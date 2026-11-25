@@ -318,4 +318,7 @@ ShellRoot {
             root.gameLibraryVisible = false;
         }
     }
+
+    // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
+    CanvasOverview { roles: Theme }
 }

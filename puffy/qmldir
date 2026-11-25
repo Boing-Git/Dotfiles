@@ -46,3 +46,4 @@ SearchBar 1.0 core/primitives/SearchBar.qml
 singleton LockScreen 1.0 LockScreen.qml
 QsText 1.0 core/primitives/QsText.qml
 singleton SettingsApply 1.0 core/SettingsApply.qml
+CanvasOverview 1.0 CanvasOverview.qml

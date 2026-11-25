@@ -330,4 +330,36 @@ return {
     MonoclePrevTabBind = "$SM + $TM + Tab",
     -- Cycle to the previous window
     MonoclePrevBind = "$MM + $left",
+
+    -- Layout Infinite
+    -- Centre the window on the left (the canvas pans to it)
+    InfiniteFocusLeftBind = "$MM + $left",
+    -- Centre the window on the right (the canvas pans to it)
+    InfiniteFocusRightBind = "$MM + $right",
+    -- Centre the window above (the canvas pans to it)
+    InfiniteFocusUpBind = "$MM + $up",
+    -- Centre the window below (the canvas pans to it)
+    InfiniteFocusDownBind = "$MM + $down",
+    -- Move the window left (at the screen's edge the canvas moves instead)
+    InfiniteMoveLeftBind = "$MM + $SM + $left",
+    -- Move the window right (at the screen's edge the canvas moves instead)
+    InfiniteMoveRightBind = "$MM + $SM + $right",
+    -- Move the window up (at the screen's edge the canvas moves instead)
+    InfiniteMoveUpBind = "$MM + $SM + $up",
+    -- Move the window down (at the screen's edge the canvas moves instead)
+    InfiniteMoveDownBind = "$MM + $SM + $down",
+    -- Make the window narrower
+    InfiniteShrinkWidthBind = "$MM + $TM + $left",
+    -- Make the window wider
+    InfiniteGrowWidthBind = "$MM + $TM + $right",
+    -- Make the window shorter
+    InfiniteShrinkHeightBind = "$MM + $TM + $up",
+    -- Make the window taller
+    InfiniteGrowHeightBind = "$MM + $TM + $down",
+    -- Switch the workspace between the canvas and tiles (each window keeps its spot)
+    InfiniteToggleBind = "$MM + $QM + D",
+    -- Hold and drag to pan the whole canvas
+    InfinitePanBind = "$MM + $SM + mouse:272",
+    -- See the whole canvas at once (click a window to go to it)
+    InfiniteOverviewBind = "$MM + Tab",
 }

@@ -18,6 +18,8 @@ elseif variables.Layout == "Master" or variables.Layout == "master" then
     require("modules.layouts.master")
 elseif variables.Layout == "Monocle" or variables.Layout == "monocle" then
     require("modules.layouts.monocle")
+elseif variables.Layout == "Infinite" or variables.Layout == "infinite" then
+    require("modules.layouts.infinite")
 end
 
 ------------------

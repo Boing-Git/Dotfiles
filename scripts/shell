@@ -5,7 +5,7 @@
 #
 #   shell list               the shells, the running one marked
 #   shell current            the one running (else the chosen one)
-#   shell start              starts the chosen one, unless a shell already runs (autostart)
+#   shell start              makes the chosen one the one running (autostart)
 #   shell switch <name>      starts <name>, waits until it answers, then stops the other
 #                            (if it doesn't answer in 15 s it's stopped and the old one stays)
 #   shell restart | stop
@@ -76,15 +76,9 @@ switch_to() {
 # saves the chosen shell (what `shell start` starts at login)
 remember() { mkdir -p "$(dirname "$state")" && echo "$1" >"$state"; }
 
-# the shell running now, else the chosen one. A shell that runs without being chosen (started
-# by hand, or the chosen one crashed and another was started) becomes the chosen one
-current() {
-    local n
-    n=$(running | head -n1)
-    [ -n "$n" ] || { chosen; return; }
-    [ "$n" = "$(chosen)" ] || remember "$n"
-    echo "$n"
-}
+# the shell running now, else the chosen one. Only `switch` changes the chosen one: a shell
+# started some other way (a bare `qs` starts Dial-E through ~/.config/quickshell) doesn't
+current() { running | head -n1 | grep . || chosen; }
 
 # Stopping the shell that holds the lock would leave the session locked with nothing to unlock
 # it: never while a lock is up (Dial-E's and Droplet's markers name this Hyprland session;
@@ -112,7 +106,7 @@ esac
 case "${1:-}" in
     list) cur=$(running); for n in "${names[@]}"; do printf '%s%s\t%s\n' "$n" "$(grep -qx "$n" <<<"$cur" && echo ' *')" "${dir[$n]}"; done ;;
     current) current ;;
-    start) [ -n "$(running)" ] || switch_to "$(chosen)" ;;
+    start) [ "$(running)" = "$(chosen)" ] || switch_to "$(chosen)" ;;
     switch) switch_to "${2:?usage: shell switch <${names[*]// /|}>}" ;;
     restart) n=$(running | head -n1); n=${n:-$(chosen)}; stop "$n"; sleep 0.3; switch_to "$n" ;;
     stop) for n in $(running); do stop "$n"; done ;;

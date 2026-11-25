@@ -126,7 +126,7 @@ Scope {
 
     PanelWindow {
         id: win
-        screen: Quickshell.screens[0]
+        screen: Quickshell.screens.find(s => !s.name.startsWith("HEADLESS")) ?? Quickshell.screens[0] ?? null
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore

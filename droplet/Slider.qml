@@ -159,7 +159,7 @@ Item {
         Text {
             id: words
             anchors.centerIn: parent
-            text: (root.node.label || "") + "  ·  " + Math.round(root.value * 100) + "%"
+            text: (root.node.label || "") + "  ·  " + (root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100) + "%")
             font.pixelSize: 12
             font.weight: 600
             color: Colors.on_surface

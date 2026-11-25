@@ -8,3 +8,4 @@ singleton Settings 1.0 Settings.qml
 Lock 1.0 Lock.qml
 Assistant 1.0 Assistant.qml
 Mascot 1.0 Mascot.qml
+CanvasOverview 1.0 CanvasOverview.qml

@@ -102,10 +102,17 @@ Item {
     // ── the shell ── which of the dotfiles' shells runs (scripts/shell): picking another starts
     // it, and this one goes once the new one answers
     property string shellNow: "dial-e"
+    property string shellRunning: "dial-e"
     Process {
         running: true
         command: [Vars.shellSwitcher, "current"]
-        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") settings.shellNow = text.trim() }
+        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") settings.shellNow = settings.shellRunning = text.trim() }
+    }
+    // turning the ring passes over shells on its way: switch only to the one it rests on
+    Timer {
+        id: shellPick
+        interval: 900
+        onTriggered: if (settings.shellNow !== settings.shellRunning) Quickshell.execDetached([Vars.shellSwitcher, "switch", settings.shellNow])
     }
     readonly property var shellSettings: [
         { source: "shell", key: "shell", label: "Shell", title: "Which shell", icon: "swap_horiz", type: "choice",
@@ -213,6 +220,9 @@ Item {
             items: Prefs.inGroup(g).map(prefSetting)
         }))
         top.push({ label: "Theme", icon: "palette", items: themeSettings })
+        // how Hyprland places windows, up here as well as in Hyprland → General
+        if (hypr.loaded) top.push({ label: "Layout", icon: "view_quilt",
+            items: hypr.vars.filter(v => v.key === "Layout").map(hyprSetting) })
         if (hypr.bindsLoaded) top.push({
             label: "Shortcuts", icon: "keyboard",
             children: bindCategories.map(c => ({
@@ -283,7 +293,8 @@ Item {
         if (s.source === "advanced") return Advanced.set(s.object, s.key, value)
         if (s.source === "preset") return s.key === "apply" ? Presets.apply(String(value)) : Presets.save(String(value))
         if (s.source === "shell") {
-            if (value !== shellNow) Quickshell.execDetached([Vars.shellSwitcher, "switch", String(value)])
+            shellNow = String(value)
+            shellPick.restart()
             return ""
         }
         if (s.source === "theme") {

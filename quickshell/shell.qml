@@ -170,4 +170,7 @@ PanelWindow{
         watchChanges: true
         onFileChanged: if (!Dials.lock || !Dials.lock.locked) Quickshell.reload(false)
     }
+
+    // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
+    CanvasOverview { roles: Roles }
 }

@@ -19,8 +19,8 @@ local vars = {
     GameMode = false,
     -- Low-spec mode for old or weak hardware such as older ThinkPads, turns off blur, shadows, translucency and heavy shell effects ("auto", "on", "off")
     LowSpec = "auto",
-    -- Select layout for hyprland
-    Layout = "Scrolling",
+    -- Select layout for hyprland ("Scrolling", "Dwindle", "Master", "Monocle", "Infinite"). Infinite: every window floats on a canvas you pan around (a port of hyprland-infinite-desktop-v2 by Sarods2D)
+    Layout = "Infinite",
 
     -- Input
     -- The keyboard layout everywhere: Hyprland (and so every app and the lock), and through Nix the login screen and the text consoles. An XKB layout with its variant in brackets, such as us, us(colemak_dh), us(dvorak), de or fr(azerty); several separated by commas, switched with the keyboard options. Shortcuts stay on the same keys: change them in Shortcuts

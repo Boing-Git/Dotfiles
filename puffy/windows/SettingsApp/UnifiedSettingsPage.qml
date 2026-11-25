@@ -192,7 +192,7 @@ ColumnLayout {
             "force_default_wallpaper": "Control display of standard anime backgrounds when starting the Hyprland compositor.",
             "gesture_direction": "Direction axes monitored when swiping with multi-touch workspace transitions.",
             "AnimateStyle": "Active motion choreography flavor defining easing mechanics and window transitions.",
-            "Layout": "Tiling layout algorithm arranging windows (Dwindle, Master, Scrolling, or Monocle).",
+            "Layout": "Tiling layout algorithm arranging windows (Dwindle, Master, Scrolling, Monocle, or Infinite: windows float on a canvas you pan).",
             "radiusSmall": "Configure the small rounding radius applied to minor UI components.",
             "radiusMedium": "Configure the medium rounding radius applied to standard UI components.",
             "radiusLarge": "Configure the large rounding radius applied to prominent UI containers.",
@@ -543,7 +543,7 @@ ColumnLayout {
                     // Ensure Hyprland enumerable properties use segmented selection chips in UI
                     if (key === "Layout") {
                         type = "enum";
-                        enums = ["Scrolling", "Dwindle", "Master", "Monocle"];
+                        enums = ["Scrolling", "Dwindle", "Master", "Monocle", "Infinite"];
                     } else if (key === "gesture_direction") {
                         type = "enum";
                         enums = ["vertical", "horizontal", "both", "all", "none"];

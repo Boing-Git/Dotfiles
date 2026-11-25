@@ -34,6 +34,8 @@ import QtQuick
 //   qs -p <this folder> ipc call circles toggle      open / close from a keybind
 //   CIRCLES_DEMO=1 qs -p <this folder>               try it: tasks only say what they'd do
 Scope {
+    id: root
+
     PanelWindow {
         id: win
         anchors { top: true; bottom: true; left: true; right: true }
@@ -687,7 +689,8 @@ Scope {
                     const s = web.slider
                     const v = s && web.grabbed ? s.valueAt(mouse.x, mouse.y) : NaN
                     if (s) s.hot = !isNaN(v)
-                    if (!isNaN(v)) { s.slide(v); for (const k of web.cands) k.hot = false; return }
+                    // (and the circles show what it now offers soon, e.g. the wallpapers it scrolled to)
+                    if (!isNaN(v)) { s.slide(v); lookSoon.start(); for (const k of web.cands) k.hot = false; return }
 
                     const c = web.candidateAt(mouse.x, mouse.y)
                     for (const k of web.cands) k.hot = k === c
@@ -725,11 +728,33 @@ Scope {
     }
 
     // the lock screen (hypridle, the Lock circle): Droplet's own
-    Lock {}
+    Lock { id: lock }
+
+    // A monitor that is turned off disconnects (DisplayPort does as it sleeps): Qt moves the
+    // windows onto a placeholder and they don't come back by themselves. So once the screens
+    // have settled after a change, rebuild (as Dial-E does); while locked, wait for the unlock
+    property bool screensMoved: false
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { root.screensMoved = true; screensSettle.restart() }
+    }
+    Timer { id: screensSettle; interval: 1000; onTriggered: root.rebuildForScreens() }
+    function rebuildForScreens() {
+        if (!screensMoved || Quickshell.screens.length === 0 || lock.locked) return
+        screensMoved = false
+        Quickshell.reload(false)
+    }
+    Connections {
+        target: lock
+        function onLockedChanged() { if (!lock.locked) root.rebuildForScreens() }
+    }
 
     // the AI, pulled down out of the top edge (Settings: Ask the AI)
     LazyLoader {
         active: Settings.assistant
         Assistant {}
     }
+
+    // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
+    CanvasOverview { roles: Colors }
 }

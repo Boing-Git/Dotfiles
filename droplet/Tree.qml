@@ -88,6 +88,29 @@ Singleton {
     function settings() {
         return Settings.all.map(s => task(s.label, s.icon, s.label + (Settings[s.key] ? " off" : " on"),
             () => Settings.toggle(s.key), { on: Settings[s.key], note: Settings[s.key] ? "On" : "Off", stay: true }))
+            .concat([group("Layout", "view_quilt", layouts, { note: layout })])
+    }
+
+    // ── layout ── how Hyprland places windows (variables.lua's Layout, through omniformis,
+    // which reloads Hyprland and puts it back if Hyprland refuses it); read as the shell opens
+    readonly property string omniformis: Quickshell.env("HOME") + "/.local/bin/omniformis"
+    property string layout: ""
+    Process {
+        id: layoutReader
+        command: [root.omniformis, "hypr", "get", "Layout"]
+        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") root.layout = text.trim() }
+    }
+    Process { id: layoutSetter; onExited: layoutReader.running = true }
+    function layouts() {
+        return [["Scrolling", "view_column", "A strip of columns you scroll along"],
+                ["Dwindle", "dashboard", "Each window splits the space in two"],
+                ["Master", "view_sidebar", "One big window, the rest stacked beside it"],
+                ["Monocle", "crop_square", "One window at a time, full size"],
+                ["Infinite", "open_with", "Windows float on a canvas you pan around"]].map(l =>
+            task(l[0], l[1], "Layout: " + l[0], () => {
+                root.layout = l[0]
+                layoutSetter.exec([root.omniformis, "hypr", "set", "Layout", l[0]])
+            }, { on: layout.toLowerCase() === l[0].toLowerCase(), note: l[2], stay: true }))
     }
 
     // ══════════════════════════════ screen time ═══════════════════════════════
@@ -129,6 +152,7 @@ Singleton {
         if (Settings.screenTime) usageReader.running = true
         if (wallpaperFiles.length === 0) wallLister.running = true
         brightReader.running = true
+        layoutReader.running = true
     }
     function total(i) {
         const d = usage.days[i]
@@ -468,15 +492,26 @@ Singleton {
         command: ["sh", "-c", 'find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | sort | head -n 500']
         stdout: StdioCollector { onStreamFinished: root.wallpaperFiles = text.split("\n").filter(l => l !== "") }
     }
+    // a page of them at a time; more than a page: a curved slider along the fan scrolls
+    // through the rest (the page keeps its size, so the circles just take new pictures)
+    readonly property int wallPage: 6
+    property real wallScroll: 0
     function wallpapersFor(text) {
         const q = text.trim().toLowerCase()
-        const hits = wallpaperFiles.filter(f => f.split("/").pop().toLowerCase().includes(q)).slice(0, 9)
+        const hits = wallpaperFiles.filter(f => f.split("/").pop().toLowerCase().includes(q))
         if (hits.length === 0) return [task("No wallpaper called that", "search_off", "Nothing to set", () => {}, { stay: true })]
-        return hits.map(f => {
+        const room = Math.max(0, hits.length - wallPage), from = Math.round(wallScroll * room)
+        const out = hits.slice(from, from + wallPage).map(f => {
             const name = f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
-            return task(name, "wallpaper", "Wallpaper set: " + name, () => Quickshell.execDetached([root.script("theme-apply.sh"), f]),
-                { art: "file://" + f.split("/").map(encodeURIComponent).join("/") })
+            // the picture (awww), then the colours from it (theme-apply.sh)
+            return task(name, "wallpaper", "Wallpaper set: " + name, () => {
+                Quickshell.execDetached(["awww", "img", f, "--transition-type", "grow", "--transition-pos", "right"])
+                Quickshell.execDetached([root.script("theme-apply.sh"), f])
+            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), stay: true })
         })
+        if (room > 0) out.push(Object.assign(slider("Scroll", "swap_horiz", wallScroll, v => { root.wallScroll = v }),
+            { shown: v => { const i = Math.round(v * room); return (i + 1) + "–" + Math.min(hits.length, i + wallPage) + " of " + hits.length } }))
+        return out
     }
 
     // ── power ── each one asks once more, so a slip of the hand can't shut the machine down

@@ -1105,6 +1105,110 @@ Flickable {
             }
             }
 
+            // Window layout: how Hyprland places windows (variables.lua's Layout, through
+            // omniformis, which puts it back if Hyprland refuses it)
+            ColumnLayout {
+                id: layoutPicker
+                Layout.fillWidth: true
+                Layout.topMargin: 8
+                spacing: 10
+
+                property string current: ""
+                Process {
+                    id: layoutReader
+                    running: true
+                    command: [Quickshell.env("HOME") + "/.local/bin/omniformis", "hypr", "get", "Layout"]
+                    stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") layoutPicker.current = text.trim() }
+                }
+
+                RowLayout {
+                    spacing: 12
+                    QsText {
+                        text: "view_quilt"
+                        font.family: "Material Symbols Outlined"
+                        font.pixelSize: 22
+                        color: Theme.on_surface_variant
+                    }
+                    QsText {
+                        text: "Window Layout"
+                        font.family: Vars.fontFamily
+                        font.pixelSize: 15
+                        font.weight: 500
+                        color: Theme.on_surface
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+
+                    Repeater {
+                        id: layoutRepeater
+                        model: [
+                            { name: "Scrolling", icon: "view_column" },
+                            { name: "Dwindle", icon: "dashboard" },
+                            { name: "Master", icon: "view_sidebar" },
+                            { name: "Monocle", icon: "crop_square" },
+                            { name: "Infinite", icon: "open_with" }
+                        ]
+                        delegate: Rectangle {
+                            antialiasing: true
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            property bool isSelected: layoutPicker.current.toLowerCase() === modelData.name.toLowerCase()
+                            property bool hasLeft: index > 0
+                            property bool hasRight: index < layoutRepeater.count - 1
+
+                            topLeftRadius: isSelected ? 19 : (hasLeft ? 6 : 19)
+                            bottomLeftRadius: isSelected ? 19 : (hasLeft ? 6 : 19)
+                            topRightRadius: isSelected ? 19 : (hasRight ? 6 : 19)
+                            bottomRightRadius: isSelected ? 19 : (hasRight ? 6 : 19)
+
+                            color: isSelected ? (Vars.tColorSelected(Theme.primary_container)) : (layoutHover.containsMouse ? (Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)) : (Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)))
+                            border.width: 0
+                            scale: layoutHover.pressed ? 1.08 : 1.0
+                            Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutBack } }
+                            Behavior on topLeftRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            Behavior on bottomLeftRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            Behavior on topRightRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            Behavior on bottomRightRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                QsText {
+                                    text: modelData.icon
+                                    font.family: parent.parent.isSelected ? filledIconFont.name : "Material Symbols Outlined"
+                                    font.pixelSize: 18
+                                    color: parent.parent.isSelected ? Theme.on_primary_container : Theme.on_surface_variant
+                                }
+                                QsText {
+                                    text: modelData.name
+                                    visible: parent.parent.width > 110
+                                    font.family: Vars.fontFamily
+                                    font.pixelSize: 13
+                                    color: parent.parent.isSelected ? Theme.on_primary_container : Theme.on_surface_variant
+                                }
+                            }
+
+                            MouseArea {
+                                id: layoutHover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (layoutPicker.current !== modelData.name) {
+                                        layoutPicker.current = modelData.name
+                                        SettingsApply.set("hypr", "Layout", modelData.name)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Row for Liquid Glass Preset
             RowLayout {
                 Layout.fillWidth: true
