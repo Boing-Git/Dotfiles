@@ -362,4 +362,18 @@ return {
     InfinitePanBind = "$MM + $SM + mouse:272",
     -- See the whole canvas at once (click a window to go to it)
     InfiniteOverviewBind = "$MM + Tab",
+
+    -- Screen AI (screenpilot)
+    -- Stop the screen AI at once (works in every submap, and while locked)
+    ScreenpilotStopBind = "$MM + Escape",
+    -- Let the screen AI carry on after a stop
+    ScreenpilotResumeBind = "$MM + $TM + Escape",
+    -- Ask the screen AI about what's on screen
+    ScreenpilotAskBind = "$MM + $TM + A",
+    -- Let the screen AI do something
+    ScreenpilotActBind = "$MM + $SM + D",
+    -- Read the selected text aloud
+    ScreenpilotSayBind = "$MM + $SM + S",
+    -- Show or hide the screen AI's own desktop (the sandbox)
+    ScreenpilotSandboxBind = "$MM + $SM + A",
 }
