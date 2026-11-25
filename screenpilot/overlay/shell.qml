@@ -1,14 +1,18 @@
 // screenpilot's overlay: a Quickshell instance of its own, started and kept running by
 // screenpilotd (qs -p <this folder>), so it works with whichever shell is up.
-//   STOP          top-right of every screen while the AI thinks, acts or waits: red, large. A click
-//                 runs `screenpilot stop` as a process, so it works even if the daemon is stuck
-//   status line   under the word: thinking / acting / paused / halted
-//   AI cursor     shared mode: a cyan arrow labelled AI that glides to where the AI will act
-//   confirm box   Yes / No under STOP when an action needs your OK
-//   prompt        the text box `screenpilot prompt ask|act` opens (the keybinds)
-//   answer card   how the last run ended, under STOP for a while (click to dismiss)
-// The daemon paints over the rects reported here in every screenshot it takes (and hides the AI
-// cursor while it takes one), and refuses AI clicks inside them.
+//   STOP          top-right of every screen while the AI thinks, acts or waits: an error-coloured
+//                 pill that squares up under the finger. A click runs `screenpilot stop` as a
+//                 process, so it works even if the daemon is stuck
+//   status        under the word: thinking / acting / paused / halted, with a breathing dot
+//   confirm box   Yes / No, unfolding out of the STOP pill when an action needs your OK
+//   answer card   how the last run ended, unfolding out of the same spot (click to dismiss)
+//   AI cursor     shared mode: the theme's tertiary arrow with an AI chip; where it lands, a ring
+//                 blooms: the spot the AI is about to act on
+//   prompt        an M3 search bar (`screenpilot prompt ask|act`, the keybinds)
+// Colours are the shells' own M3 roles, read from the current matugen theme (quickTheme.qml) and
+// followed live. Motion: spatial things on expressive springs, colour and opacity on short
+// non-bouncy curves. The daemon paints over the rects reported here in every screenshot (and hides
+// the AI cursor while it takes one), and refuses AI clicks inside them.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -36,6 +40,45 @@ ShellRoot {
     readonly property int stopH: 68
     readonly property int cardW: 360
     readonly property int confirmH: 132
+
+    // ── the theme: the shells' M3 roles (defaults: a dark M3 baseline until the file is read) ──
+    property var roles: ({})
+    function role(name, fallback) { return roles[name] !== undefined ? roles[name] : fallback }
+    readonly property color errorC: role("error", "#ffb4ab")
+    readonly property color onErrorC: role("on_error", "#690005")
+    readonly property color errorContainer: role("error_container", "#93000a")
+    readonly property color onErrorContainer: role("on_error_container", "#ffdad6")
+    readonly property color surfaceHigh: role("surface_container_high", "#2a292f")
+    readonly property color surfaceHighest: role("surface_container_highest", "#35343a")
+    readonly property color onSurface: role("on_surface", "#e4e1e9")
+    readonly property color onSurfaceVariant: role("on_surface_variant", "#c6c5d0")
+    readonly property color outlineVariant: role("outline_variant", "#46464f")
+    readonly property color primary: role("primary", "#bac3ff")
+    readonly property color onPrimary: role("on_primary", "#232c61")
+    readonly property color secondaryContainer: role("secondary_container", "#434659")
+    readonly property color onSecondaryContainer: role("on_secondary_container", "#dfe1f9")
+    readonly property color tertiary: role("tertiary", "#e7b9d5")
+    readonly property color onTertiary: role("on_tertiary", "#46263b")
+    readonly property color tertiaryContainer: role("tertiary_container", "#5e3c52")
+    readonly property color onTertiaryContainer: role("on_tertiary_container", "#ffd8ee")
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/color-schemes/current/quickTheme.qml"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const found = {}
+            const re = /property color (\w+):\s*"(#[0-9a-fA-F]{6,8})"/g
+            let m
+            while ((m = re.exec(text())) !== null) found[m[1]] = m[2]
+            root.roles = found
+        }
+    }
+
+    // motion: expressive spatial springs, quick effects
+    component Spring: SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.002 }
+    component Effect: ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
 
     function send(obj) {
         if (!sock.connected) return
@@ -107,18 +150,45 @@ ShellRoot {
     Timer { id: haltTimer; interval: 4000; onTriggered: root.haltFlash = false }
     Timer { id: answerTimer; interval: 15000; onTriggered: root.answer = "" }
 
-    // ── STOP, status, confirm, answer: top-right of each screen ──
+    // an M3 button: pill at rest, squares up while pressed, a state layer on hover and press
+    component M3Button: Rectangle {
+        id: btn
+        property string label
+        property color fill
+        property color ink
+        signal clicked
+        implicitWidth: Math.max(96, lbl.implicitWidth + 40)
+        implicitHeight: 44
+        radius: area.pressed ? 12 : height / 2
+        color: fill
+        Behavior on radius { Spring {} }
+        scale: area.pressed ? 0.96 : 1
+        Behavior on scale { Spring {} }
+        Rectangle {  // state layer
+            anchors.fill: parent
+            radius: parent.radius
+            color: btn.ink
+            opacity: area.pressed ? 0.12 : area.containsMouse ? 0.08 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+        Text { id: lbl; anchors.centerIn: parent; text: btn.label; color: btn.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
+    }
+
+    // ── STOP, status, confirm, answer: top-right of each screen, all out of one spot ──
     Variants {
         model: Quickshell.screens
 
         PanelWindow {
+            id: corner
             required property var modelData
             screen: modelData
-            visible: root.active || root.haltFlash || root.confirmReq !== null || root.answer !== ""
+            readonly property bool shown: root.active || root.haltFlash || root.confirmReq !== null || root.answer !== ""
+            visible: shown || stopPill.scale > 0.02
             anchors { top: true; right: true }
             margins { top: root.margin; right: root.margin }
             implicitWidth: root.cardW
-            implicitHeight: Math.max(1, column.implicitHeight)
+            implicitHeight: Math.max(1, column.implicitHeight + 24)
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -131,33 +201,71 @@ ShellRoot {
                 spacing: 8
 
                 Rectangle {
+                    id: stopPill
                     anchors.right: parent.right
-                    visible: root.active || root.haltFlash
+                    readonly property bool live: root.active || root.haltFlash
+                    visible: scale > 0.02
                     width: root.stopW
                     height: root.stopH
-                    radius: 20
-                    color: !root.active ? "#455a64" : stopArea.pressed ? "#8e1b1b" : stopArea.containsMouse ? "#e53935" : "#c62828"
-                    border.width: 2
-                    border.color: "#ffffff"
+                    // a pill that squares up under the finger (M3E: shape answers the press)
+                    radius: stopArea.pressed ? 18 : height / 2
+                    Behavior on radius { Spring {} }
+                    color: root.active ? root.errorC : root.surfaceHighest
+                    Behavior on color { Effect {} }
+                    transformOrigin: Item.TopRight
+                    // springs in from the corner, never pops
+                    scale: !live ? 0 : stopArea.pressed ? 0.94 : 1
+                    Behavior on scale { Spring {} }
 
-                    Column {
+                    Rectangle {  // state layer
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: root.onErrorC
+                        opacity: !root.active ? 0 : stopArea.pressed ? 0.16 : stopArea.containsMouse ? 0.08 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    }
+                    Row {
                         anchors.centerIn: parent
-                        spacing: 2
+                        spacing: 12
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.active ? "STOP" : "HALTED"
-                            color: "white"
-                            font.pixelSize: 24
-                            font.bold: true
-                            font.letterSpacing: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.active ? "stop_circle" : "pause_circle"
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 30
+                            color: root.active ? root.onErrorC : root.onSurface
                         }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.phase === "paused" ? "paused: you're using it"
-                                : root.active ? root.phase + "…"
-                                : "Super+Shift+Esc resumes"
-                            color: "#ffe9e9"
-                            font.pixelSize: 12
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 1
+                            Text {
+                                text: root.active ? "STOP" : "Halted"
+                                color: root.active ? root.onErrorC : root.onSurface
+                                font.pixelSize: 21
+                                font.weight: Font.Black
+                                font.letterSpacing: root.active ? 1.5 : 0
+                            }
+                            Row {
+                                spacing: 6
+                                Rectangle {  // breathing while it thinks; still otherwise
+                                    id: dot
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 6; height: 6; radius: 3
+                                    color: root.active ? root.onErrorC : root.onSurfaceVariant
+                                    SequentialAnimation on opacity {
+                                        running: root.phase === "thinking"
+                                        loops: Animation.Infinite
+                                        onRunningChanged: if (!running) dot.opacity = 1
+                                        NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
+                                        NumberAnimation { to: 1; duration: 650; easing.type: Easing.InOutSine }
+                                    }
+                                }
+                                Text {
+                                    text: root.phase === "paused" ? "you have it" : root.active ? root.phase : "Super ⇧ Esc"
+                                    color: root.active ? root.onErrorC : root.onSurfaceVariant
+                                    opacity: 0.85
+                                    font.pixelSize: 12
+                                }
+                            }
                         }
                     }
                     MouseArea {
@@ -170,57 +278,67 @@ ShellRoot {
                     }
                 }
 
+                // the confirm box unfolds out of the STOP pill
                 Rectangle {
-                    visible: root.confirmReq !== null
+                    id: confirmCard
+                    anchors.right: parent.right
+                    readonly property bool open: root.confirmReq !== null
+                    visible: open || opacity > 0.01
                     width: root.cardW
                     height: root.confirmH
-                    radius: 18
-                    color: "#212121"
-                    border.width: 2
-                    border.color: "#ffb300"
+                    radius: 28
+                    color: root.surfaceHigh
+                    border.width: 1
+                    border.color: root.outlineVariant
+                    transformOrigin: Item.TopRight
+                    scale: open ? 1 : 0.4
+                    opacity: open ? 1 : 0
+                    Behavior on scale { Spring {} }
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
 
                     Text {
-                        x: 16; y: 14
-                        width: parent.width - 32
+                        x: 22; y: 18
+                        width: parent.width - 44
                         text: root.confirmReq ? root.confirmReq.question : ""
-                        color: "white"
+                        color: root.onSurface
                         font.pixelSize: 15
                         wrapMode: Text.Wrap
                         maximumLineCount: 3
                         elide: Text.ElideRight
                     }
                     Row {
-                        anchors { right: parent.right; bottom: parent.bottom; margins: 14 }
-                        spacing: 10
-                        Repeater {
-                            model: [{ label: "No", yes: false, color: "#424242" }, { label: "Yes", yes: true, color: "#2e7d32" }]
-                            Rectangle {
-                                required property var modelData
-                                width: 96; height: 40; radius: 12
-                                color: modelData.color
-                                Text { anchors.centerIn: parent; text: parent.modelData.label; color: "white"; font.pixelSize: 16; font.bold: true }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.answerConfirm(parent.modelData.yes) }
-                            }
-                        }
+                        anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
+                        spacing: 8
+                        M3Button { label: "No"; fill: root.secondaryContainer; ink: root.onSecondaryContainer; onClicked: root.answerConfirm(false) }
+                        M3Button { label: "Yes"; fill: root.primary; ink: root.onPrimary; onClicked: root.answerConfirm(true) }
                     }
                 }
 
+                // how the run ended, out of the same spot
                 Rectangle {
-                    visible: root.answer !== "" && !root.active
+                    anchors.right: parent.right
+                    readonly property bool open: root.answer !== "" && !root.active
+                    visible: open || opacity > 0.01
                     width: root.cardW
-                    height: answerText.implicitHeight + 28
-                    radius: 18
-                    color: "#212121"
-                    border.width: 1
-                    border.color: root.answerIsError ? "#ef5350" : "#00e5ff"
+                    height: answerText.implicitHeight + 40
+                    radius: 28
+                    color: root.answerIsError ? root.errorContainer : root.surfaceHigh
+                    border.width: root.answerIsError ? 0 : 1
+                    border.color: root.outlineVariant
+                    transformOrigin: Item.TopRight
+                    scale: open ? 1 : 0.4
+                    opacity: open ? 1 : 0
+                    Behavior on scale { Spring {} }
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
 
                     Text {
                         id: answerText
-                        x: 16; y: 14
-                        width: parent.width - 32
+                        x: 22; y: 20
+                        width: parent.width - 44
                         text: root.answer
-                        color: "white"
-                        font.pixelSize: 14
+                        color: root.answerIsError ? root.onErrorContainer : root.onSurface
+                        font.pixelSize: 15
+                        lineHeight: 1.15
                         wrapMode: Text.Wrap
                         maximumLineCount: 12
                         elide: Text.ElideRight
@@ -248,72 +366,133 @@ ShellRoot {
             mask: Region {}
 
             Item {
+                id: aiCursor
                 // the arrow's tip is at (2, 2)
                 x: root.cursorX - cursorWin.modelData.x - 2
                 y: root.cursorY - cursorWin.modelData.y - 2
-                Behavior on x { NumberAnimation { duration: root.glideMs; easing.type: Easing.InOutCubic } }
-                Behavior on y { NumberAnimation { duration: root.glideMs; easing.type: Easing.InOutCubic } }
+                Behavior on x { NumberAnimation { duration: root.glideMs; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
+                Behavior on y { NumberAnimation { duration: root.glideMs; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
+                onXChanged: landing.restart()
+
+                // where it lands, a ring blooms: the spot the AI is about to act on
+                Rectangle {
+                    id: ring
+                    x: 2 - width / 2; y: 2 - height / 2
+                    width: 44; height: 44; radius: 22
+                    color: "transparent"
+                    border.width: 2
+                    border.color: root.tertiary
+                    scale: 0; opacity: 0
+                }
+                SequentialAnimation {
+                    id: landing
+                    PauseAnimation { duration: Math.max(0, root.glideMs - 60) }
+                    ParallelAnimation {
+                        NumberAnimation { target: ring; property: "scale"; from: 0.3; to: 1; duration: 420; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: ring; property: "opacity"; from: 0.9; to: 0; duration: 420; easing.type: Easing.InCubic }
+                    }
+                }
 
                 Canvas {
+                    id: arrow
                     width: 28; height: 34
+                    property color fill: root.tertiary
+                    property color edge: root.onTertiary
+                    onFillChanged: requestPaint()
                     onPaint: {
                         const c = getContext("2d")
                         c.reset()
                         c.beginPath()
-                        c.moveTo(2, 2); c.lineTo(2, 28); c.lineTo(9, 21); c.lineTo(14, 32)
-                        c.lineTo(19, 30); c.lineTo(14, 19); c.lineTo(24, 19); c.closePath()
-                        c.fillStyle = "#00e5ff"
+                        c.moveTo(2, 2); c.lineTo(2, 27); c.lineTo(8.5, 21); c.lineTo(13, 31)
+                        c.lineTo(18, 29); c.lineTo(13.5, 19); c.lineTo(23, 19); c.closePath()
+                        c.lineJoin = "round"
+                        c.fillStyle = fill
                         c.fill()
                         c.lineWidth = 2
-                        c.strokeStyle = "#06121f"
+                        c.strokeStyle = edge
                         c.stroke()
                     }
                 }
                 Rectangle {
-                    x: 20; y: 26
-                    width: aiLabel.implicitWidth + 12
-                    height: 18
-                    radius: 6
-                    color: "#ff2bd6"
-                    Text { id: aiLabel; anchors.centerIn: parent; text: "AI"; color: "white"; font.bold: true; font.pixelSize: 11 }
+                    x: 20; y: 24
+                    width: aiLabel.implicitWidth + 14
+                    height: 20
+                    radius: 10
+                    color: root.tertiaryContainer
+                    Text { id: aiLabel; anchors.centerIn: parent; text: "AI"; color: root.onTertiaryContainer; font.weight: Font.Black; font.pixelSize: 11 }
                 }
             }
         }
     }
 
-    // ── the prompt the keybinds open ──
+    // ── the prompt the keybinds open: an M3 search bar ──
     PanelWindow {
-        visible: root.promptMode !== ""
+        id: promptWin
+        readonly property bool open: root.promptMode !== ""
+        visible: open || bar.opacity > 0.01
         anchors.top: true
-        margins.top: 160
-        implicitWidth: 640
-        implicitHeight: 64
+        margins.top: 120
+        implicitWidth: 680
+        implicitHeight: 100
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "screenpilot-prompt"
-        WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        onVisibleChanged: if (visible) promptInput.forceActiveFocus()
+        WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        onOpenChanged: if (open) promptInput.forceActiveFocus()
 
         Rectangle {
-            anchors.fill: parent
-            radius: 22
-            color: "#1b1b21"
+            id: bar
+            readonly property bool act: root.promptMode === "act"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 8
+            width: 640
+            height: 64
+            radius: 32
+            color: root.surfaceHigh
             border.width: 2
-            border.color: root.promptMode === "act" ? "#ff2bd6" : "#00e5ff"
+            border.color: act ? root.tertiary : root.primary
+            Behavior on border.color { Effect {} }
+            transformOrigin: Item.Top
+            scale: promptWin.open ? 1 : 0.85
+            opacity: promptWin.open ? 1 : 0
+            Behavior on scale { Spring {} }
+            Behavior on opacity { NumberAnimation { duration: 150 } }
 
-            Text {
-                id: promptLabel
-                anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter }
-                text: root.promptMode === "act" ? "Do" : "Ask"
-                color: root.promptMode === "act" ? "#ff2bd6" : "#00e5ff"
-                font.pixelSize: 18
-                font.bold: true
+            Rectangle {  // the mode, as a container chip: Ask or Do
+                id: chip
+                anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                width: chipRow.implicitWidth + 24
+                height: 44
+                radius: 22
+                color: bar.act ? root.tertiaryContainer : root.secondaryContainer
+                Behavior on color { Effect {} }
+                Row {
+                    id: chipRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: bar.act ? "touch_app" : "visibility"
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 20
+                        color: bar.act ? root.onTertiaryContainer : root.onSecondaryContainer
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: bar.act ? "Do" : "Ask"
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        color: bar.act ? root.onTertiaryContainer : root.onSecondaryContainer
+                    }
+                }
             }
             TextInput {
                 id: promptInput
-                anchors { left: promptLabel.right; leftMargin: 14; right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
-                color: "white"
+                anchors { left: chip.right; leftMargin: 14; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+                color: root.onSurface
+                selectionColor: root.primary
+                selectedTextColor: root.onPrimary
                 font.pixelSize: 18
                 clip: true
                 onAccepted: {
@@ -323,6 +502,13 @@ ShellRoot {
                     root.promptMode = ""
                 }
                 Keys.onEscapePressed: { text = ""; root.promptMode = "" }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !promptInput.text
+                    text: bar.act ? "What should the AI do?" : "Ask about what's on screen"
+                    color: root.onSurfaceVariant
+                    font.pixelSize: 18
+                }
             }
         }
     }
