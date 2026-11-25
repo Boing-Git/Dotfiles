@@ -173,7 +173,7 @@ return {
 
     -- Volume and Brightness
     -- Toggle mute with the keyboard
-    VolumeMuteBind = "$MM + $TM + M",
+    VolumeMuteBind = "$MM + $QM + M",
     -- Toggle mute with the media key
     VolumeMuteKeyBind = "XF86AudioMute",
     -- Toggle the microphone mute
