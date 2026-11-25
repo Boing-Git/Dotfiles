@@ -55,7 +55,7 @@ class YieldTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self._end, d, task)
         while d.state not in ("thinking", "acting"):
             await asyncio.sleep(0.005)
-        d.on_user_input()                      # Super + Alt + D let go just after
+        d.on_user_input()                      # Super + Shift + D let go just after
         self.assertNotEqual(d.state, "halted")
 
     async def test_a_pause_never_outlives_its_run(self):

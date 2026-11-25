@@ -370,7 +370,7 @@ QtObject {
         { key: "screenTime", group: "Extras", label: "Screen time", icon: "hourglass_top", type: "bool",
           help: "Counts how long each app is used, per day, and shows it in the Screen time control. One switch for every shell: off stops the counting too." },
         { key: "screenAiClaude", group: "Extras", label: "Screen AI: Claude", icon: "cloud", type: "bool",
-          help: "screenpilot (Super + Shift + A asks about the screen, Super + Alt + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
+          help: "screenpilot (Super + Shift + A asks about the screen, Super + Shift + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
         { key: "mascots", group: "Extras", label: "Mascots", icon: "sentiment_satisfied", type: "bool",
           help: "Dial-E hides in plain sight: in an empty corner of the control center and on the lock screen. Find it." },
         { key: "automations", group: "Extras", label: "Automations", icon: "bolt", type: "bool",

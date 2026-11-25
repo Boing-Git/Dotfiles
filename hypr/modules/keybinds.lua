@@ -371,9 +371,9 @@ return {
     -- Ask the screen AI about what's on screen
     ScreenpilotAskBind = "$MM + $TM + A",
     -- Let the screen AI do something
-    ScreenpilotActBind = "$MM + $SM + D",
+    ScreenpilotActBind = "$MM + $TM + D",
     -- Read the selected text aloud
-    ScreenpilotSayBind = "$MM + $SM + S",
+    ScreenpilotSayBind = "$MM + $TM + R",
     -- Show or hide the screen AI's own desktop (the sandbox)
-    ScreenpilotSandboxBind = "$MM + $SM + A",
+    ScreenpilotSandboxBind = "$MM + $TM + W",
 }

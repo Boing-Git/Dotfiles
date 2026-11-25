@@ -13,9 +13,9 @@ commands and can't see the screen.
 | **Super + Escape** | **STOP**: works whatever has the focus, in every submap, and while locked |
 | Super + Shift + Escape | resume after a stop |
 | Super + Shift + A | ask about the screen (a text box opens; the answer shows top-right and is spoken) |
-| Super + Alt + D | let the AI do something |
-| Super + Alt + S | read the selected text aloud |
-| Super + Alt + A | show / hide the AI's own desktop (the sandbox) |
+| Super + Shift + D | let the AI do something |
+| Super + Shift + R | read the selected text aloud |
+| Super + Shift + W | show / hide the AI's own desktop (the sandbox) |
 
 They are entries in `hypr/modules/keybinds.lua` (Screen AI group), so the settings app changes
 them like any other shortcut. Hyprland runs binds only for real keyboards, so the AI can't press
@@ -76,7 +76,7 @@ overlay going away during a run is a STOP too.
 
 ## Sandbox mode (the default): the AI's own desktop
 
-A nested sway in a window on Hyprland's special workspace `screenpilot` (Super + Alt + A). It has
+A nested sway in a window on Hyprland's special workspace `screenpilot` (Super + Shift + W). It has
 its own seat, cursor and keyboard focus; the AI's input goes to its socket only, and your mouse
 and keyboard are never touched (checked: your cursor never moves during a sandbox run). Its apps
 get a home of their own (`~/.local/state/screenpilot/sandbox-home`, kept, so a login inside
