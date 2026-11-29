@@ -21,6 +21,8 @@ local vars = {
     LowSpec = "auto",
     -- Select layout for hyprland ("Scrolling", "Dwindle", "Master", "Monocle", "Infinite"). Infinite: every window floats on a canvas you pan around (a port of hyprland-infinite-desktop-v2 by Sarods2D)
     Layout = "Infinite",
+    -- Infinite layout: a dragged window snaps to the edges of the windows next to it and of the screen, lined up a gap apart
+    InfiniteSnap = true,
 
     -- Input
     -- The keyboard layout everywhere: Hyprland (and so every app and the lock), and through Nix the login screen and the text consoles. An XKB layout with its variant in brackets, such as us, us(colemak_dh), us(dvorak), de or fr(azerty); several separated by commas, switched with the keyboard options. Shortcuts stay on the same keys: change them in Shortcuts

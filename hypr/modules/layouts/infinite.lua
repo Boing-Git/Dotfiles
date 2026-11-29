@@ -9,10 +9,19 @@ local bind = require("modules.keybind_engine").bind
 -- (https://github.com/sarodscommits/hyprland-infinitie-desktop-v2, MIT License).
 --------------------------------------------------------------------------------
 
--- the toggle's tiles are dwindle's
+local vars = require("modules.variables")
+
+-- the toggle's tiles are dwindle's. InfiniteSnap: a window dragged within 20 px of a neighbour's
+-- or the screen's edge snaps to it, gaps_in / gaps_out apart (respect_gaps)
 hl.config({
     general = {
         layout = "dwindle",
+        snap = {
+            enabled = vars.InfiniteSnap,
+            window_gap = 20,
+            monitor_gap = 20,
+            respect_gaps = true,
+        },
     },
 })
 
