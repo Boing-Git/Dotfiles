@@ -507,7 +507,7 @@ Singleton {
             return task(name, "wallpaper", "Wallpaper set: " + name, () => {
                 Quickshell.execDetached(["awww", "img", f, "--transition-type", "grow", "--transition-pos", "right"])
                 Quickshell.execDetached([root.script("theme-apply.sh"), f])
-            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), stay: true })
+            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), stay: true, square: true })
         })
         if (room > 0) out.push(Object.assign(slider("Scroll", "swap_horiz", wallScroll, v => { root.wallScroll = v }),
             { shown: v => { const i = Math.round(v * room); return (i + 1) + "–" + Math.min(hits.length, i + wallPage) + " of " + hits.length } }))

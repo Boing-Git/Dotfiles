@@ -175,6 +175,10 @@ Item {
     // the way it last travelled (degrees): the wobble swings along it
     property real heading: 0
 
+    // a picture to pick (a wallpaper) is a rounded square, so it reads as a picture, not a
+    // button; everything else is round
+    readonly property real corner: node && node.square ? r * 0.42 : r
+
     x: cx - r
     y: cy - r
     width: r * 2
@@ -232,7 +236,7 @@ Item {
         anchors.centerIn: parent
         width: root.r * 2
         height: width
-        radius: width / 2
+        radius: root.corner
         color: "transparent"
         border.width: 3
         border.color: root.fill
@@ -267,7 +271,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
+            radius: root.corner
             antialiasing: true
             color: root.fill
             Behavior on color { ColorAnimation { duration: 180 } }
@@ -275,7 +279,7 @@ Item {
             // the state layer: a wash of the icon's colour while the cursor is on it
             Rectangle {
                 anchors.fill: parent
-                radius: width / 2
+                radius: root.corner
                 color: root.ink
                 opacity: root.hot && root.role === "candidate" ? 0.1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -308,13 +312,12 @@ Item {
                 readonly property real th: Math.max(1, cover.implicitHeight)
                 readonly property real fit: Math.max(root.r * 2 / tw, root.r * 2 / th)
                 fillTransform: PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, root.r - tw * fit / 2, root.r - th * fit / 2)
-                PathAngleArc {
-                    centerX: root.r
-                    centerY: root.r
-                    radiusX: root.r - 3.5
-                    radiusY: root.r - 3.5
-                    startAngle: 0
-                    sweepAngle: 360
+                PathRectangle {
+                    x: 3.5
+                    y: 3.5
+                    width: root.r * 2 - 7
+                    height: width
+                    radius: Math.max(0, root.corner - 3.5)
                 }
             }
         }
