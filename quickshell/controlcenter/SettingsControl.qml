@@ -99,27 +99,13 @@ Item {
         }
     }
 
-    // ── the shell ── which of the dotfiles' shells runs (scripts/shell): picking another starts
-    // it, and this one goes once the new one answers
-    property string shellNow: "dial-e"
-    property string shellRunning: "dial-e"
-    Process {
-        running: true
-        command: [Vars.shellSwitcher, "current"]
-        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") settings.shellNow = settings.shellRunning = text.trim() }
+    // ── the shell ── the About card (the shells as their mascots, as the About pill in the
+    // Dials control opens it): click one, then again, to switch to its shell. Settings closes
+    // so the card has the screen
+    function openShells() {
+        dial.open = false
+        if (Dials.about) Dials.about.open()
     }
-    // turning the ring passes over shells on its way: switch only to the one it rests on
-    Timer {
-        id: shellPick
-        interval: 900
-        onTriggered: if (settings.shellNow !== settings.shellRunning) Quickshell.execDetached([Vars.shellSwitcher, "switch", settings.shellNow])
-    }
-    readonly property var shellSettings: [
-        { source: "shell", key: "shell", label: "Shell", title: "Which shell", icon: "swap_horiz", type: "choice",
-          help: "Dial-E: these dials. Puffy: the panels and bar it grew from. Droplet: circles you drag onto circles. The new one starts before this one goes.",
-          value: shellNow, shown: ({ "dial-e": "Dial-E", puffy: "Puffy", droplet: "Droplet" })[shellNow] || shellNow, changed: false,
-          options: [{ value: "dial-e", label: "Dial-E" }, { value: "puffy", label: "Puffy" }, { value: "droplet", label: "Droplet" }] }
-    ]
 
     // ── Presets ── (Presets.qml) apply one (Before last apply is the undo), or save what you
     // have now under a name you type
@@ -238,7 +224,8 @@ Item {
                 items: hypr.vars.filter(v => v.category === c).map(hyprSetting)
             }))
         })
-        top.push({ label: "Shell", icon: "swap_horiz", items: shellSettings })
+        top.push({ label: "Shell", icon: "swap_horiz", open: openShells, blurb: "Dial-E   ·   Puffy   ·   Droplet",
+                   help: "Opens the shells' card: click a mascot, then again, to switch to its shell." })
         top.push({ label: "Presets", icon: "bookmarks", items: presetSettings })
         top.push({ label: "Advanced", icon: "tune", children: advancedGroups() })
         return top
@@ -326,6 +313,7 @@ Item {
         bar.clear()
         if (dial.open) dial.forceActiveFocus()
         if (!p) { const i = searchFrom; Qt.callLater(() => dial.turnInner(i, i)); return }
+        if (p.kind === "group" && p.group.open) { p.group.open(); return }
         const to = p.kind === "group" ? p.to : p.where
         path = to
         trail = to.map(() => 0)
@@ -358,11 +346,6 @@ Item {
         if (s.source === "prefs") return Prefs.set(s.key, value)
         if (s.source === "advanced") return Advanced.set(s.object, s.key, value)
         if (s.source === "preset") return s.key === "apply" ? Presets.apply(String(value)) : Presets.save(String(value))
-        if (s.source === "shell") {
-            shellNow = String(value)
-            shellPick.restart()
-            return ""
-        }
         if (s.source === "theme") {
             if (s.key === "mode") hypr.setTheme(hypr.scheme, String(value))
             else hypr.setTheme(String(value), hypr.mode)
@@ -438,7 +421,7 @@ Item {
         if (searching) { endSearch(true); return }
         if (!p) return
         if (p.kind === "back") back()
-        else if (p.kind === "group") enter(p.group)
+        else if (p.kind === "group") { if (p.group.open) p.group.open(); else enter(p.group) }
         else if (p.setting.type === "shortcut") { if (capturing) stopCapture(); else startCapture() }
         else if (p.setting.type === "bool" || p.setting.type === "choice") advance(p.setting)
         else startTyping()
@@ -644,7 +627,7 @@ Item {
             cy: settings.dial.centerY
             readonly property var g: settings.pill && settings.pill.kind === "group" ? settings.pill.group : null
             visible: !!g
-            text: g ? (g.children || g.items || []).map(i => i.label).join("   ·   ") : ""
+            text: g ? (g.blurb || (g.children || g.items || []).map(i => i.label).join("   ·   ")) : ""
             radius: settings.gapRadius
             centerDeg: settings.dial.midDeg
             maxDeg: Math.min(150, settings.dial.sweepDeg - 16)
@@ -750,7 +733,7 @@ Item {
                     : s.kind === "key" ? "Press the key you want. Esc cancels."
                     : "Press the new shortcut. Esc cancels, Backspace turns it off.")
                 : s ? s.help
-                : g ? (g.children ? g.children.length + " groups inside" : g.items.length + (g.items.length === 1 ? " setting inside" : " settings inside"))
+                : g ? (g.help ? g.help : g.children ? g.children.length + " groups inside" : g.items.length + (g.items.length === 1 ? " setting inside" : " settings inside"))
                 : p && p.kind === "back" ? "Click to go back to " + (settings.path.length > 1 ? settings.path[settings.path.length - 2] : "all settings")
                 : ""
         }
@@ -787,7 +770,7 @@ Item {
             status: "none",
 
             // the badge: a group opens, a setting shows its value (short ones as words)
-            badgeIcon: p.kind === "back" ? "undo" : p.kind === "group" ? "chevron_right"
+            badgeIcon: p.kind === "back" ? "undo" : p.kind === "group" ? (p.group.open ? "open_in_new" : "chevron_right")
                 : p.setting.type === "shortcut" ? (p.setting.clash ? "warning" : p.setting.off ? "block" : "keyboard")
                 : p.setting.shown.length > 4 ? (p.setting.type === "text" ? "edit" : "more_horiz") : "",
             badgeText: p.kind === "setting" && p.setting.type !== "shortcut" && p.setting.shown.length <= 4 ? p.setting.shown : undefined,
