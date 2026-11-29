@@ -356,6 +356,8 @@ return {
     InfiniteShrinkHeightBind = "$MM + $TM + $up",
     -- Make the window taller
     InfiniteGrowHeightBind = "$MM + $TM + $down",
+    -- Fill the screen with the window but keep it floating (again: back to its size and spot)
+    InfiniteFillBind = "$MM + $SM + F",
     -- Switch the workspace between the canvas and tiles (each window keeps its spot)
     InfiniteToggleBind = "$MM + $QM + D",
     -- Hold and drag to pan the whole canvas

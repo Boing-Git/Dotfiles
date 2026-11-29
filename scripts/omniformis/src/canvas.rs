@@ -317,6 +317,57 @@ pub fn resize(dir: Dir) {
     batch(&[resize_to(&win.addr, w, h)]);
 }
 
+// ── fill: the focused window as big as the screen, still floating on the canvas ──
+
+/// The screen less what bars reserve and gaps_out: where a filled window goes
+fn fill_area() -> Screen {
+    let s = Screen::focused();
+    let mons = query("monitors");
+    let list = mons.as_array().cloned().unwrap_or_default();
+    let m = list.iter().find(|m| m["focused"].as_bool() == Some(true)).or(list.first()).cloned().unwrap_or(Value::Null);
+    let r = |i: usize| m["reserved"][i].as_i64().unwrap_or(0); // left, top, right, bottom
+    let gap = query("getoption general:gaps_out")["css"]
+        .as_str()
+        .and_then(|c| c.split_whitespace().next()?.parse::<i64>().ok())
+        .unwrap_or(0);
+    let border = query("getoption general:border_size")["int"].as_i64().unwrap_or(0);
+    let pad = gap + border;
+    Screen { x: s.x + r(0) + pad, y: s.y + r(1) + pad, w: s.w - r(0) - r(2) - 2 * pad, h: s.h - r(1) - r(3) - 2 * pad }
+}
+
+fn fill_file() -> PathBuf {
+    state_file().with_file_name("omniformis-canvas-fill.json")
+}
+
+/// Unlike Hyprland's fullscreen, the window stays an ordinary floating one: the canvas keys
+/// still move it and the other floating windows still come over it when focused.
+/// A second press puts it back where it was and at its old size.
+pub fn fill() {
+    let Some(win) = active() else { return };
+    let mut saved: Map<String, Value> =
+        std::fs::read_to_string(fill_file()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let mut exprs = Vec::new();
+    if !win.floating {
+        exprs.push(toggle_float(&win.addr));
+    }
+    match saved.remove(&win.addr) {
+        Some(p) => {
+            let n = |k: &str| p[k].as_i64().unwrap_or(0);
+            exprs.push(resize_to(&win.addr, n("w"), n("h")));
+            exprs.push(move_to(&win.addr, n("x"), n("y")));
+        }
+        None => {
+            saved.insert(win.addr.clone(), json!({ "x": win.x, "y": win.y, "w": win.w, "h": win.h }));
+            let a = fill_area();
+            exprs.push(resize_to(&win.addr, a.w, a.h));
+            exprs.push(move_to(&win.addr, a.x, a.y));
+        }
+    }
+    // shortcut: a filled window that's closed leaves its entry here; harmless, addresses aren't reused soon
+    let _ = std::fs::write(fill_file(), serde_json::to_string(&saved).unwrap_or_default());
+    batch(&exprs);
+}
+
 // ── toggle: the workspace between the canvas and tiles, keeping where each window was ──
 
 fn state_file() -> PathBuf {

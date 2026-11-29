@@ -45,6 +45,9 @@ bind("InfiniteGrowWidthBind", canvas("resize right"), { repeating = true })
 bind("InfiniteShrinkHeightBind", canvas("resize up"), { repeating = true })
 bind("InfiniteGrowHeightBind", canvas("resize down"), { repeating = true })
 
+-- Fill the screen but stay floating (fullscreen would sit under the other floating windows); again: back
+bind("InfiniteFillBind", canvas("fill"))
+
 -- The workspace between the canvas and tiles, each window back where it was
 bind("InfiniteToggleBind", canvas("toggle"))
 

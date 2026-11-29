@@ -68,6 +68,8 @@ enum CanvasCommands {
     Resize { direction: String },
     /// Centre the window at this address (0x...) and focus it (the overview's click)
     Show { address: String },
+    /// Size the focused window to the screen but keep it floating; again: back as it was
+    Fill,
     /// Switch the workspace between the canvas and tiles, keeping where each window was
     Toggle,
     /// Pan the canvas with the cursor until `pan --stop` (a bind's press and release)
@@ -219,6 +221,7 @@ fn main() {
             CanvasCommands::Move { direction } => canvas::move_window(canvas::Dir::parse(&direction)),
             CanvasCommands::Resize { direction } => canvas::resize(canvas::Dir::parse(&direction)),
             CanvasCommands::Show { address } => canvas::show(&address),
+            CanvasCommands::Fill => canvas::fill(),
             CanvasCommands::Toggle => canvas::toggle(),
             CanvasCommands::Pan { stop } => canvas::pan(stop),
         },
