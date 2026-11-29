@@ -1088,7 +1088,7 @@ PanelWindow {
             radius: dial.settings.knobsMid
             sweep: Math.min(110, dial.sweepDeg - 20)
             fromDeg: dial.midDeg - sweep / 2
-            placeholder: askControl.typing ? "Ask Dial-E anything, then Enter" : "Type a value, then Enter"
+            placeholder: askControl.typing ? "Ask Dial-E anything, then Enter" : settingsControl.searching ? "Search settings" : "Type a value, then Enter"
             barColor: Roles.surface_container_high
             borderColor: Roles.primary
             letterColor: Roles.on_surface
@@ -1103,6 +1103,7 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             onAccepted: askControl.typing ? askControl.typed(true) : settingsControl.typed(true)
             onCancelled: askControl.typing ? askControl.typed(false) : settingsControl.typed(false)
+            onStep: dir => settingsControl.stepFound(dir)
         }
 
         // typing while a setting that takes typing is at the mark starts typing its value

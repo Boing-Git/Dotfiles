@@ -46,7 +46,7 @@ Item {
     HyprSettings { id: hypr }
     onActiveChanged: {
         if (active) { hypr.refresh(); if (!originals.taken) originals.take() }
-        else { typing = false; stopCapture(); originals.taken = false }
+        else { typing = false; searching = false; stopCapture(); originals.taken = false }
     }
 
     // ── where you are in the menu ── the groups gone into (their names), and for each the
@@ -258,6 +258,7 @@ Item {
     // ── the pills of where you are ── Back first (once inside), then its groups or settings
     //   { kind: "back" | "group" | "setting", label, icon, on, group / setting }
     readonly property var pills: {
+        if (searching) return found
         const out = []
         if (path.length > 0) out.push({ kind: "back", label: "Back", icon: "arrow_back", on: false })
         const groups = path.length === 0 ? tree : (node && node.children) || []
@@ -265,6 +266,71 @@ Item {
         for (const s of (node && node.items) || [])
             out.push({ kind: "setting", label: s.label, icon: s.icon, on: s.type === "bool" && !!s.value, setting: s })
         return out
+    }
+
+    // ── searching ── typing letters with nothing to type into at the mark searches the menu
+    // you're in and everything inside it (at the top: everything). The ring holds what
+    // matches, names starting with it first; the card's note says where each one lives.
+    // Enter (or a click) goes there, in its own group; Esc puts the menu back as it was
+    property bool searching: false
+    readonly property string query: searching ? bar.text.trim().toLowerCase() : ""
+    readonly property var found: {
+        if (!searching) return []
+        const q = query, starts = [], within = []
+        const add = (label, title, pill) => {
+            const l = String(label).toLowerCase(), t = String(title || "").toLowerCase()
+            if (q === "") return
+            if (l.startsWith(q)) starts.push(pill)
+            else if (l.indexOf(q) >= 0 || t.indexOf(q) >= 0) within.push(pill)
+        }
+        const walk = (groups, items, where) => {
+            for (const g of groups) {
+                const here = where.concat([g.label])
+                add(g.label, "", { kind: "group", label: g.label, icon: g.icon, on: false, group: g, where: where, to: here })
+                walk(g.children || [], g.items || [], here)
+            }
+            for (const it of items)
+                add(it.label, it.title, { kind: "setting", label: it.label, icon: it.icon, on: it.type === "bool" && !!it.value, setting: it, where: where })
+        }
+        if (path.length === 0) walk(tree, [], [])
+        else if (node) walk(node.children || [], node.items || [], path)
+        return starts.concat(within)
+    }
+    property int searchFrom: 0
+    function startSearch(first) {
+        searchFrom = dial.innerIndex
+        searching = true
+        typing = true
+        typedOk = true
+        bar.clear()
+        bar.insert(first)
+        bar.focusInput()
+    }
+    // a new letter: back to the first match; nothing matches: the bar shakes
+    onQueryChanged: if (searching) {
+        typedOk = found.length > 0
+        Qt.callLater(() => dial.turnInner(0, 0))
+    }
+    // Up / Down / Tab on the bar: the next match
+    function stepFound(dir) {
+        if (!searching || found.length === 0) return
+        const i = Math.max(0, Math.min(found.length - 1, dial.innerIndex + dir))
+        dial.turnInner(dial.innerIndex, i)
+    }
+    // to the match at the mark, in its own place in the menu (or leave the search: Esc)
+    function endSearch(go) {
+        const p = go ? pill : null
+        searching = false
+        typing = false
+        typedOk = true
+        bar.clear()
+        if (dial.open) dial.forceActiveFocus()
+        if (!p) { const i = searchFrom; Qt.callLater(() => dial.turnInner(i, i)); return }
+        const to = p.kind === "group" ? p.to : p.where
+        path = to
+        trail = to.map(() => 0)
+        const i = p.kind === "group" ? 0 : Math.max(0, pills.findIndex(q => q.kind === "setting" && q.setting.source === p.setting.source && q.setting.key === p.setting.key))
+        Qt.callLater(() => dial.turnInner(i, i))
     }
 
     // the pill at the mark, and its setting if it is one
@@ -369,6 +435,7 @@ Item {
     // a click on the pill at the mark
     function activate() {
         const p = pill
+        if (searching) { endSearch(true); return }
         if (!p) return
         if (p.kind === "back") back()
         else if (p.kind === "group") enter(p.group)
@@ -453,6 +520,10 @@ Item {
     property bool typedOk: true
     function startTyping(first) {
         const s = setting
+        if (searching) return
+        // a letter with nothing at the mark to type it into (a number takes digits only): a search
+        if (first !== undefined && (!s || s.type === "shortcut" || s.type === "bool" || s.type === "choice"
+                || (s.type === "number" && !/[-0-9.]/.test(first)))) { startSearch(first); return }
         if (!s || (s.type !== "number" && s.type !== "text")) return
         typedOk = true
         typing = true
@@ -465,6 +536,11 @@ Item {
 
     // Enter (keep) or Esc (don't) on the bar
     function typed(keep) {
+        if (searching) {
+            if (keep && found.length === 0) { typedOk = true; typedOk = false; return }    // it shakes
+            endSearch(keep)
+            return
+        }
         if (keep) {
             const why = put(setting, bar.text)
             if (why !== "") { typedOk = true; typedOk = false; return }     // it shakes, and stays for another go
@@ -477,7 +553,7 @@ Item {
 
     // another pill came to the mark while typing or recording: that is dropped
     onPillChanged: {
-        if (typing) typed(false)
+        if (typing && !searching) typed(false)
         if (capturing) stopCapture()
     }
 
@@ -667,7 +743,7 @@ Item {
             symbol: !p ? "settings" : isKeys ? (settings.capturing ? "fiber_manual_record" : s.clash ? "warning" : s.off ? "block" : "keyboard") : p.icon
 
             // where you are, and whether this one was changed
-            note: settings.path.concat(s && s.changed ? ["changed"] : []).join("  ·  ")
+            note: (p && p.where ? (p.where.length > 0 ? p.where : ["Settings"]) : settings.path).concat(s && s.changed ? ["changed"] : []).join("  ·  ")
             title: !p ? "Settings" : s ? s.title : p.kind === "back" ? "Back" : p.label
             body: hypr.error !== "" && s && (s.source === "hypr" || s.source === "bind") ? "Not saved: " + hypr.error
                 : isKeys && settings.capturing ? (s.kind === "modifier" ? "Press the modifier key you want. Esc cancels."
