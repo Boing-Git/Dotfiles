@@ -21,7 +21,23 @@ local vars = {
     LowSpec = "auto",
     -- Select layout for hyprland ("Scrolling", "Dwindle", "Master", "Monocle", "Infinite"). Infinite: every window floats on a canvas you pan around (a port of hyprland-infinite-desktop-v2 by Sarods2D)
     Layout = "Infinite",
-    -- Infinite layout: a dragged window snaps to the edges of the windows next to it and of the screen, lined up a gap apart
+
+    -- Layout
+    -- Dwindle: keep each split's direction when windows close or move
+    DwindlePreserveSplit = true,
+    -- Master: the share of the screen the master area takes
+    MasterSize = 0.55,
+    -- Master: where the master area sits ("left", "right", "top", "bottom", "center")
+    MasterOrientation = "left",
+    -- Master: where a new window goes ("slave", "master", "inherit")
+    MasterNewWindow = "slave",
+    -- Scrolling: a new column's width, as a share of the screen
+    ScrollingColumnWidth = 0.5,
+    -- Scrolling: which way new columns are added ("right", "left", "down", "up")
+    ScrollingDirection = "right",
+    -- Scrolling: scroll the focused column into view
+    ScrollingFollowFocus = true,
+    -- Infinite: a dragged window snaps to the edges of the windows next to it and of the screen, lined up a gap apart
     InfiniteSnap = true,
 
     -- Input

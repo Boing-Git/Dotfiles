@@ -48,6 +48,7 @@ Item {
         blur_size: [1, 20, 1], blur_passes: [1, 8, 1], blur_vibrancy: [0, 1, 0.02],
         sensitivity: [-1, 1, 0.05], follow_mouse: [0, 3, 1], gesture_fingers: [3, 5, 1],
         force_default_wallpaper: [-1, 2, 1], vrr: [0, 2, 1],
+        MasterSize: [0.1, 0.9, 0.05], ScrollingColumnWidth: [0.1, 1, 0.05],
         env_xcursor_size: [16, 64, 2], env_hyprcursor_size: [16, 64, 2], env_qt_scale_factor: [0.5, 3, 0.25]
     })
     function rangeOf(key, value) {

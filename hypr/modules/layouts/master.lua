@@ -1,4 +1,5 @@
 local bind = require("modules.keybind_engine").bind
+local vars = require("modules.variables")
 
 
 
@@ -9,11 +10,11 @@ hl.config({
     master = {
         allow_small_split = false,
         special_scale_factor = 1.0,
-        mfact = 0.55,
-        new_status = "slave",
+        mfact = vars.MasterSize,
+        new_status = vars.MasterNewWindow,
         new_on_top = false,
         new_on_active = "none",
-        orientation = "left",
+        orientation = vars.MasterOrientation,
         slave_count_for_center_master = 2,
         center_master_fallback = "left",
         smart_resizing = true,

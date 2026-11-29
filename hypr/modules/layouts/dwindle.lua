@@ -1,4 +1,5 @@
 local bind = require("modules.keybind_engine").bind
+local vars = require("modules.variables")
 
 
 
@@ -7,7 +8,7 @@ hl.config({
         layout = "dwindle",
     },
     dwindle = {
-        preserve_split = true, -- You probably want this
+        preserve_split = vars.DwindlePreserveSplit, -- You probably want this
     },
 })
 

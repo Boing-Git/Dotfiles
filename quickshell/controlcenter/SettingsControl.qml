@@ -222,7 +222,7 @@ Item {
         top.push({ label: "Theme", icon: "palette", items: themeSettings })
         // how Hyprland places windows, up here as well as in Hyprland → General
         if (hypr.loaded) top.push({ label: "Layout", icon: "view_quilt",
-            items: hypr.vars.filter(v => v.key === "Layout").map(hyprSetting) })
+            items: hypr.vars.filter(v => v.key === "Layout" || v.category === "Layout").map(hyprSetting) })
         if (hypr.bindsLoaded) top.push({
             label: "Shortcuts", icon: "keyboard",
             children: bindCategories.map(c => ({
