@@ -64,7 +64,11 @@ Item {
         // fm.advanceWidth() is a call a binding can't follow: read the metrics' font,
         // so a font set (or changed) after the text still wraps it again
         fm.font
-        const words = text.split(/\s+/).filter(s => s !== "")
+        // only what maxLines arcs could hold (no letter is under 2 px): a huge text is cut
+        // here, not wrapped whole (the last line gathering 700 KB a word at a time hung the shell)
+        const cap = Math.ceil(maxLines * maxDeg * Math.PI / 180 * radiusOf(maxLines - 1, maxLines) / 2) + 2
+        const src = text.length > cap ? text.slice(0, cap) + " …" : text
+        const words = src.split(/\s+/).filter(s => s !== "")
         if (words.length === 0) return []
         for (let n = 1; n <= maxLines; n++) {
             const l = wrap(words, n)

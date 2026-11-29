@@ -39,13 +39,22 @@ Item {
         fm.font
         const maxLen = maxDeg * Math.PI / 180 * radius
 
+        // no letter is under 2 px, so past maxLen / 2 of them nothing more fits: a huge text
+        // (a 700 KB clipboard copy) is cut here instead of measured whole, which hung the shell
+        const cap = Math.ceil(maxLen / 2) + 2
+        const src = text.length > cap ? text.slice(0, cap) : text
+
         // Latin/Greek/Cyrillic bend letter by letter; anything past them (Devanagari,
         // Arabic, Thai, emoji…) needs whole runs shaped together, so it bends word by word
-        const complex = /[^\u0000-\u052F\u1E00-\u1EFF\u2000-\u206F\u20A0-\u20CF]/.test(text)
-        let chars = complex ? text.split(/(\s+)/).filter(s => s !== "") : Array.from(text)
+        const complex = /[^\u0000-\u052F\u1E00-\u1EFF\u2000-\u206F\u20A0-\u20CF]/.test(src)
+        let chars = complex ? src.split(/(\s+)/).filter(s => s !== "") : Array.from(src)
         const width = cs => cs.reduce((w, c) => w + fm.advanceWidth(c), 0)
-        if (width(chars) > maxLen) {
-            while (chars.length > 0 && width(chars) + fm.advanceWidth("…") > maxLen) chars.pop()
+        if (src !== text || width(chars) > maxLen) {
+            // as many as fit before the "…", each measured once
+            const room = maxLen - fm.advanceWidth("…")
+            let w = 0, n = 0
+            while (n < chars.length && w + fm.advanceWidth(chars[n]) <= room) w += fm.advanceWidth(chars[n++])
+            chars = chars.slice(0, n)
             while (chars.length > 0 && chars[chars.length - 1] === " ") chars.pop()
             chars.push("…")
         }
