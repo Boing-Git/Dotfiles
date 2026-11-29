@@ -33,7 +33,7 @@ if grep -qi "nixos" /etc/os-release; then
 
     echo "Setting up omniformis CLI tool..."
     mkdir -p ~/.local/bin
-    curl -L "https://github.com/Boing-Git/OmniFormis-Shell/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
+    curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
     chmod +x ~/.local/bin/omniformis
     
     echo "Adding ~/.local/bin to Fish PATH..."
@@ -255,7 +255,7 @@ EOF
     
     echo "Setting up omniformis CLI tool..."
     mkdir -p ~/.local/bin
-    curl -L "https://github.com/Boing-Git/OmniFormis-Shell/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
+    curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
     chmod +x ~/.local/bin/omniformis
     
     echo "Adding ~/.local/bin to Fish PATH..."

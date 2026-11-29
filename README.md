@@ -256,7 +256,7 @@ If you are using NixOS or Home Manager, OmniFormis Shell provides a convenient N
 {
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    omniformis.url = "github:Boing-Git/OmniFormis-Shell";
+    omniformis.url = "github:Boing-Git/Dotfiles";
   };
   
   # ...
@@ -324,7 +324,7 @@ If the automated installer fails or you prefer to set things up manually, follow
    The custom CLI is required for theme management. Download the pre-compiled binary:
    ```bash
    mkdir -p ~/.local/bin
-   curl -L "https://github.com/Boing-Git/OmniFormis-Shell/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
+   curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
    chmod +x ~/.local/bin/omniformis
    ```
    *Make sure `~/.local/bin` is added to your shell's PATH.*
