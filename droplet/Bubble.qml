@@ -194,12 +194,17 @@ Item {
         : node.leaf ? Colors.on_tertiary_container
         : Colors.on_secondary_container
 
-    // ── the liquid to the circle it came out of ── under both discs. A candidate's
+    // ── the liquid to the circle it came out of ── under the discs. A candidate's
     // pinches off as it arrives; a connected one keeps a thread
+    // Drawn in the circles' links layer (shell.qml), so it lies under every circle, not only
+    // this one: a circle on top (a connected one is) would otherwise cover its neighbours
+    // with its neck. It is still this circle's own and goes with it
     Goo {
+        readonly property Item linksLayer: root.parent && root.parent.linkLayer ? root.parent.linkLayer : null
+        parent: linksLayer || root
         visible: !!root.from
-        x: -root.x
-        y: -root.y
+        x: linksLayer ? 0 : -root.x
+        y: linksLayer ? 0 : -root.y
         z: -1
         ax: root.from ? root.from.cx : 0
         ay: root.from ? root.from.cy : 0

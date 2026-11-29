@@ -18,8 +18,9 @@ import QtQuick
 //
 //     edge → seed → Control center → Wi-Fi → Home → Connect
 //
-// Nothing connects by clicking: a circle only joins when the one before it is dragged
-// onto it. You don't have to hold the button the whole way: let go and the circle you
+// Or just click: a click on a circle on offer joins it as if the last one had been dragged
+// onto it, a click on a slider's band sets the level there, and a click on the right edge
+// pops the drop out. You don't have to hold the button the whole way: let go and the circle you
 // held swings back to its place; pick it up again to go on. Picking up an earlier circle
 // of the chain goes back to it, and so does dragging a circle back onto the one before
 // it. Some tasks stay out after they ran (next track, a volume level): drag onto them as
@@ -163,6 +164,9 @@ Scope {
             // where the button went down, and whether it has moved off that spot since
             property point pressAt: Qt.point(0, 0)
             property bool moved: false
+            // the press did something by itself (a click that joined a circle or set a level): its
+            // release is not also a click on the empty screen
+            property bool pressUsed: false
 
             // true after a task that stays out ran, until the hand has left the circles on
             // offer: holding still on it doesn't do it over and over
@@ -562,7 +566,9 @@ Scope {
             }
 
             // ── the circles ──
-            Item { id: bubbles; anchors.fill: parent }
+            // the necks and threads between them first, so every one lies under every circle
+            Item { id: links; anchors.fill: parent }
+            Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links }
             Component { id: bubbleC; Bubble {} }
             Component { id: sliderC; Slider {} }
 
@@ -613,7 +619,7 @@ Scope {
                     text: {
                         if (web.finished) return Tree.last
                         if (web.said !== "") return web.said
-                        if (web.chain.length < 2) return "Drag the drop onto a circle"
+                        if (web.chain.length < 2) return "Click a circle, or drag the drop onto it"
                         const n = web.head.node
                         let t = web.chain.slice(1).map(b => b.node.label).join("   →   ")
                         if (n.search) t += "   ·   " + (web.query === "" ? (n.ask || "type to search")
@@ -637,6 +643,7 @@ Scope {
                     web.cursorY = mouse.y
                     web.pressAt = Qt.point(mouse.x, mouse.y)
                     web.moved = false
+                    web.pressUsed = false
                     if (web.finished || web.phase === "closing") return
 
                     // at rest only the edge can be pressed (the mask): a drop starts to come out,
@@ -661,12 +668,13 @@ Scope {
                         return
                     }
 
-                    // on a circle on offer: nothing joins by a click. The one to drag shows itself
-                    if (web.under(web.cands, mouse.x, mouse.y) || (web.slider && !isNaN(web.slider.valueAt(mouse.x, mouse.y)))) {
-                        web.head.pulse()
-                        web.head.jiggle(0.28)
-                        web.say(web.chain.length > 1 ? "Drag " + web.head.node.label + " onto it" : "Drag the drop onto it")
-                    }
+                    // a click on a circle on offer joins it (as a drag onto it would)
+                    const c = web.candidateAt(mouse.x, mouse.y)
+                    if (c) { web.pressUsed = true; web.connect(c); return }
+
+                    // a click on the slider's band: the level is set there
+                    const v = web.slider ? web.slider.valueAt(mouse.x, mouse.y) : NaN
+                    if (!isNaN(v)) { web.pressUsed = true; web.slider.slide(v); web.slider.commit(); web.say(Tree.last); lookSoon.start() }
                 }
 
                 onPositionChanged: mouse => {
@@ -709,7 +717,8 @@ Scope {
 
                 onReleased: mouse => {
                     // let go before it came free: it runs back into the edge
-                    if (web.phase === "pull") { web.restY = web.cursorY; web.phase = "rest"; return }
+                    // (a click, not a pull: it pops out on its own)
+                    if (web.phase === "pull") { web.restY = web.cursorY; web.phase = "rest"; if (!web.moved) web.popOut(); return }
                     if (web.phase !== "open" || web.finished || mouse.button !== Qt.LeftButton) return
                     const b = web.grabbed
 
@@ -721,7 +730,7 @@ Scope {
                     if (b === seed && (!web.moved || win.width - mouse.x <= win.pushIn)) { web.collapse(); return }
 
                     // a click on the empty screen: back one
-                    if (!b && !web.moved && !web.under(web.cands, mouse.x, mouse.y)) web.backOne()
+                    if (!b && !web.moved && !web.pressUsed && !web.under(web.cands, mouse.x, mouse.y)) web.backOne()
                 }
             }
         }

@@ -16,8 +16,9 @@ it is done.
 
     edge → seed → Control center → Wi-Fi → Cafe upstairs → (type the password) → Connect
 
-- Nothing joins by clicking. Clicking a circle on offer only makes the circle you should
-  drag pulse, and the words at the top say so.
+- Or just click. A click on a circle on offer joins it as if you had dragged onto it, a
+  click on a slider's band sets the level there, and a click on the right edge pops the
+  drop out.
 - You don't have to hold the button the whole way. Let go and the circle you held swings
   back to its place; press on it to pick it up again.
 - Pick up an earlier circle of the chain, or drag a circle back onto the one before it,
