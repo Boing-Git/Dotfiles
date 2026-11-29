@@ -142,7 +142,7 @@ Item {
                 fillColor: root.fill
                 strokeColor: "transparent"
                 scale: shapeScale
-                PathSvg { path: shapes.getPath(selected ? entry.shapeSelected : entry.shape) }
+                PathSvg { path: entry ? shapes.getPath(selected ? entry.shapeSelected : entry.shape) : "" }
                 // colour on the effects curve: colours never bounce (a spatial curve overshoots
                 // past the new colour and comes back, which shows as a flash)
                 Behavior on fillColor {
@@ -158,7 +158,7 @@ Item {
         SymbolIcon {
             anchors.centerIn: parent
             z: 1
-            text: entry.icon
+            text: entry ? entry.icon : ""     // (no entry for a moment while a control moves in or out)
             size: cfg.tileIconSize
             filled: selected
             color: root.ink

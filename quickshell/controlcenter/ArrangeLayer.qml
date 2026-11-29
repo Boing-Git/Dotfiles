@@ -173,6 +173,17 @@ Item {
             return
         }
 
+        // a control's own dial let go on the control center's ring of tiles: it goes back in,
+        // its tile landing where it was let go
+        if (ontoRing) {
+            landSpot = ""
+            landPoint = Qt.point(x, y)
+            Dials.attach(dialName)
+            phase = "land"
+            flight.restart()
+            return
+        }
+
         const spot = canLand ? hotSpot : ""
         if (spot === "") {
             phase = "back"
@@ -315,8 +326,12 @@ Item {
     readonly property string hotSpot: phase === "drag" && (kind === "dial" || kind === "tile" && offDial) ? spotNear(cursorX, cursorY) : ""
     readonly property bool canLand: hotSpot !== "" && (kind === "tile" ? tileCanLeave && Dials.dialAt(hotSpot) === "" : hotSpot !== Dials.spotOf(dialName))
 
-    // the held pill is a control's own dial over the control center's spot: it would go back in
-    readonly property bool goingBack: kind === "dial" && dialName.indexOf("cc-") === 0 && hotSpot !== "" && hotSpot === Dials.spotOf("center")
+    // the held pill is a control's own dial over the control center's spot, or over its ring
+    // of tiles (where the control would sit again): it would go back in
+    readonly property bool ontoRing: kind === "dial" && dialName.indexOf("cc-") === 0 && phase === "drag"
+        && dial.tileAt(cursorX - dial.x, cursorY - dial.y) !== null
+    readonly property bool goingBack: kind === "dial" && dialName.indexOf("cc-") === 0
+        && (ontoRing || hotSpot !== "" && hotSpot === Dials.spotOf("center"))
 
     // the held tile's control can move out to a dial of its own (all but Dials: Edit lives there)
     readonly property bool tileCanLeave: kind === "tile" && itemIndex >= 0 && !!dial.controls[itemIndex] && dial.controls[itemIndex].key !== "dials"
@@ -359,7 +374,7 @@ Item {
         && (phase === "fling" || phase === "drag" && offDial && dropTile < 0)
 
     // the held icon is over somewhere it can be dropped
-    readonly property bool hot: kind === "dial" ? canLand
+    readonly property bool hot: kind === "dial" ? canLand || ontoRing
         : kind === "screenshot" ? offDial
         : dropTile >= 0 || kind === "tile" && canLand
 

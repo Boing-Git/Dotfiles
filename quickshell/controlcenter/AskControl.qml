@@ -19,7 +19,7 @@ Item {
     required property var bar
 
     // ★ the card's and the dial's sizes while this is selected: controlcenter/ReaderSettings.qml ★
-    readonly property var cfg: ReaderSettings { liveSize: ask.dial.expandedSize; sweepDeg: ask.dial.sweepDeg; overInnerRing: true }
+    readonly property var cfg: ReaderSettings { liveSize: ask.dial.layoutSize; sweepDeg: ask.dial.sweepDeg; overInnerRing: true }
 
     readonly property bool active: dial.open && !!dial.currentControl && dial.currentControl.key === "ask"
 

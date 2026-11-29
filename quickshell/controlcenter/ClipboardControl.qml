@@ -22,7 +22,7 @@ Item {
     required property var dial
 
     // ★ the card's and the dial's sizes while this is selected: controlcenter/ReaderSettings.qml ★
-    readonly property var cfg: ReaderSettings { liveSize: board.dial.expandedSize; sweepDeg: board.dial.sweepDeg }
+    readonly property var cfg: ReaderSettings { liveSize: board.dial.layoutSize; sweepDeg: board.dial.sweepDeg }
 
     readonly property bool active: dial.open && !!dial.currentControl && dial.currentControl.key === "clipboard"
     onActiveChanged: if (active) refresh()

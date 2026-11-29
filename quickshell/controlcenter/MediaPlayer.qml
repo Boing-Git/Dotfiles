@@ -19,7 +19,7 @@ Item {
     property real seekPos: 0
 
     // ★ the media player's settings: controlcenter/MediaSettings.qml ★
-    readonly property var cfg: MediaSettings { liveSize: media.dial.expandedSize; sweepDeg: media.dial.sweepDeg }
+    readonly property var cfg: MediaSettings { liveSize: media.dial.layoutSize; sweepDeg: media.dial.sweepDeg }
 
     // the dial is open on the media control
     readonly property bool active: dial.open && dial.inMedia

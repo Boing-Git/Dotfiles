@@ -37,7 +37,7 @@ Item {
     required property var bar
 
     // ★ the card's and the dial's sizes while this is selected: controlcenter/ReaderSettings.qml ★
-    readonly property var cfg: ReaderSettings { liveSize: settings.dial.expandedSize; sweepDeg: settings.dial.sweepDeg }
+    readonly property var cfg: ReaderSettings { liveSize: settings.dial.layoutSize; sweepDeg: settings.dial.sweepDeg }
 
     readonly property bool active: dial.open && dial.inSettings
 

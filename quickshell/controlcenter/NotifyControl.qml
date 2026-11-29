@@ -18,7 +18,7 @@ Item {
     required property var dial
 
     // ★ the card's and the dial's sizes while this is selected: controlcenter/ReaderSettings.qml ★
-    readonly property var cfg: ReaderSettings { liveSize: notify.dial.expandedSize; sweepDeg: notify.dial.sweepDeg }
+    readonly property var cfg: ReaderSettings { liveSize: notify.dial.layoutSize; sweepDeg: notify.dial.sweepDeg }
 
     // the dial is open on this control: what's here has been looked at
     readonly property bool active: dial.open && dial.inNotify

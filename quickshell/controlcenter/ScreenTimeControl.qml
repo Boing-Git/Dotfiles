@@ -17,7 +17,7 @@ Item {
     required property var dial
 
     // ★ the card's and the dial's sizes while this is selected: controlcenter/ReaderSettings.qml ★
-    readonly property var cfg: ReaderSettings { liveSize: st.dial.expandedSize; sweepDeg: st.dial.sweepDeg }
+    readonly property var cfg: ReaderSettings { liveSize: st.dial.layoutSize; sweepDeg: st.dial.sweepDeg }
 
     readonly property bool active: dial.open && !!dial.currentControl && dial.currentControl.key === "screentime"
     onActiveChanged: if (active) _reader.running = true

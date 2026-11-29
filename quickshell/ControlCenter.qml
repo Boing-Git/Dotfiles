@@ -112,7 +112,7 @@ PanelWindow {
         // ★ settings: controlcenter/ControlCenterSettings.qml (dial, outer ring, knobs, date
         //   badge…, the inner ring too), MediaSettings.qml (the media player) and
         //   ArrangeSettings.qml (Edit in the Dials control) ★
-        readonly property var baseSettings: ControlCenterSettings { dialSize: dial.expandedSize; clockFormat: Prefs.clockFormat }
+        readonly property var baseSettings: ControlCenterSettings { dialSize: dial.layoutSize; clockFormat: Prefs.clockFormat }
 
         // a control can bring its own copy (`settings`, e.g. Media's in MediaSettings.qml),
         // used only while it's selected; every other control uses baseSettings
@@ -132,7 +132,23 @@ PanelWindow {
                 easing.bezierCurve: Prefs.defaultSpatial.bezier
             }
         }
-        expandedSize: liveSize
+        // every ring is laid out for liveSize; a control on a dial of its own (solo) shows less
+        // of it: its disc ends just past what it keeps (below), the outer ring left off
+        readonly property real layoutSize: liveSize
+        expandedSize: solo ? soloEdge : liveSize
+
+        // ── a control on a dial of its own (`only`) ── made for that one control: no outer
+        // ring of tiles (there is only it), and of the volume and brightness knobs only what
+        // goes with it (Media: its volume, in the middle of the gap). Its own value (Settings)
+        // and the timeline stay. The disc ends a band's margin past the last of them
+        readonly property bool solo: center.only !== ""
+        readonly property bool soloVolume: solo && !!currentControl && currentControl.key === "media"
+        readonly property real soloEdge: {
+            let r = settings.innerBandOuter
+            if (knobs || (currentControl && currentControl.value)) r = Math.max(r, settings.knobsMid + settings.knobGemSize / 2)
+            if (hasTimeline) r = Math.max(r, timelineOut)
+            return r + settings.bandEdgeMargin
+        }
 
         // set from a handler (not a binding) on purpose: the ring's layout depends on
         // the size, and the selected control depends on the ring
@@ -256,9 +272,9 @@ PanelWindow {
         readonly property string tlKey: timeline && timeline.key ? timeline.key() : ""
 
         // ── the knobs (volume inside, brightness outside), between the inner and outer rings ──
-        readonly property bool knobs: settings.knobsEnabled
-        readonly property bool overVolume: knobs && hovered && !overTimeline && hoverRadius >= settings.knobZoneInner && hoverRadius < settings.knobZoneMid
-        readonly property bool overBrightness: knobs && hovered && !overTimeline && hoverRadius >= settings.knobZoneMid && hoverRadius < settings.knobZoneOuter
+        readonly property bool knobs: settings.knobsEnabled && (!solo || soloVolume)
+        readonly property bool overVolume: knobs && hovered && !overTimeline && hoverRadius >= settings.knobZoneInner && hoverRadius < (solo ? settings.knobZoneOuter : settings.knobZoneMid)
+        readonly property bool overBrightness: knobs && !solo && hovered && !overTimeline && hoverRadius >= settings.knobZoneMid && hoverRadius < settings.knobZoneOuter
 
         // ── a control's own value ── (its `value`: a level like the two knobs', see
         // KnobRing) one tick ring in the knobs' place that turns whatever the pill at the
@@ -921,6 +937,7 @@ PanelWindow {
         DialBand {
             anchors.fill: parent
             cx: dial.centerX; cy: dial.centerY
+            visible: !dial.solo
 
             // all from the settings: it follows the ring (an edge dial shows 90° more)
             radius: dial.settings.ringRadius
@@ -1019,7 +1036,8 @@ PanelWindow {
             dial: center.dialItem
             shapes: shapeLib
             level: volume
-            radius: dial.settings.volumeRadius
+            radius: dial.solo ? dial.settings.knobsMid : dial.settings.volumeRadius
+            shown: dial.knobs
             gemShape: dial.settings.volumeGemShape
 
             // M3E: primary for the volume, as on the volume OSD
@@ -1037,6 +1055,7 @@ PanelWindow {
             shapes: shapeLib
             level: dial.brightness
             radius: dial.settings.brightnessRadius
+            shown: dial.knobs && !dial.solo
             gemShape: dial.settings.brightnessGemShape
 
             // M3E: tertiary, so the two knobs read apart at a glance
