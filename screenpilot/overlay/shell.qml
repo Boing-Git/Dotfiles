@@ -32,6 +32,10 @@ ShellRoot {
     property real cursorY: 0
     property int glideMs: 300
     property bool haltFlash: false
+    property string resumeKeys: ""   // the resume shortcut as bound, from the daemon
+    // "CTRL + SHIFT + Escape" as a short label: "Ctrl ⇧ Esc"
+    readonly property string resumeLabel: resumeKeys.replace(/SUPER/g, "Super").replace(/CTRL/g, "Ctrl")
+        .replace(/SHIFT/g, "⇧").replace(/ALT/g, "Alt").replace(/Escape/g, "Esc").replace(/ \+ /g, " ")
     readonly property bool active: phase === "thinking" || phase === "acting" || phase === "paused"
     readonly property string cli: Quickshell.env("SCREENPILOT_CLI") || "screenpilot"
 
@@ -87,6 +91,7 @@ ShellRoot {
     }
 
     function handle(ev) {
+        if (ev.resumeKeys) resumeKeys = ev.resumeKeys
         if (ev.type === "status" || ev.type === "state") {
             phase = ev.state
             reason = ev.reason || ""
@@ -112,6 +117,7 @@ ShellRoot {
         } else if (ev.type === "prompt") {
             promptMode = ev.mode
         } else if (ev.type === "answer" || ev.type === "error") {
+            if (phase === "halted") { haltFlash = true; haltTimer.restart() }  // asked while stopped: show the way back
             answer = ev.text || ""
             answerIsError = ev.type === "error"
             answerTimer.restart()
@@ -147,7 +153,7 @@ ShellRoot {
     Timer { interval: 1000; repeat: true; running: !sock.connected; onTriggered: sock.connected = true }
     Connections { target: Quickshell; function onScreensChanged() { root.reportRects() } }
 
-    Timer { id: haltTimer; interval: 4000; onTriggered: root.haltFlash = false }
+    Timer { id: haltTimer; interval: 8000; onTriggered: root.haltFlash = false }
     Timer { id: answerTimer; interval: 15000; onTriggered: root.answer = "" }
 
     // an M3 button: pill at rest, squares up while pressed, a state layer on hover and press
@@ -220,8 +226,8 @@ ShellRoot {
                     Rectangle {  // state layer
                         anchors.fill: parent
                         radius: parent.radius
-                        color: root.onErrorC
-                        opacity: !root.active ? 0 : stopArea.pressed ? 0.16 : stopArea.containsMouse ? 0.08 : 0
+                        color: root.active ? root.onErrorC : root.onSurface
+                        opacity: stopArea.pressed ? 0.12 : stopArea.containsMouse ? 0.08 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
                     Row {
@@ -229,7 +235,7 @@ ShellRoot {
                         spacing: 12
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: root.active ? "stop_circle" : "pause_circle"
+                            text: root.active ? "stop_circle" : "play_circle"
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 30
                             color: root.active ? root.onErrorC : root.onSurface
@@ -238,7 +244,7 @@ ShellRoot {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 1
                             Text {
-                                text: root.active ? "STOP" : "Halted"
+                                text: root.active ? "STOP" : "Resume"
                                 color: root.active ? root.onErrorC : root.onSurface
                                 font.pixelSize: 21
                                 font.weight: Font.Black
@@ -260,7 +266,8 @@ ShellRoot {
                                     }
                                 }
                                 Text {
-                                    text: root.phase === "paused" ? "you have it" : root.active ? root.phase : "Super ⇧ Esc"
+                                    text: root.phase === "paused" ? "you have it" : root.active ? root.phase
+                                        : "stopped" + (root.resumeLabel ? " · " + root.resumeLabel : "")
                                     color: root.active ? root.onErrorC : root.onSurfaceVariant
                                     opacity: 0.85
                                     font.pixelSize: 12
@@ -272,9 +279,10 @@ ShellRoot {
                         id: stopArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: root.active
+                        enabled: root.active || root.phase === "halted"
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached([root.cli, "stop"])
+                        // its own process either way, so it works even if the daemon is stuck
+                        onClicked: Quickshell.execDetached([root.cli, root.active ? "stop" : "resume"])
                     }
                 }
 

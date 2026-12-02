@@ -95,14 +95,23 @@ async def _env():
     return dict(os.environ, PATH=await _session_path()) if os.environ.get("INVOCATION_ID") else None
 
 
-async def _shortcuts():
-    """Every shortcut with its keys, so answers name real keys, not made-up ones."""
+async def binds():
+    """The shortcuts as the settings app lists them (omniformis), or [] without it."""
     try:
         out = await proc.run(["omniformis", "hypr", "binds", "--json"], env=await _env(), timeout=10)
-        binds = json.loads(out)["binds"]
+        return json.loads(out)["binds"]
     except (RuntimeError, OSError, TimeoutError, ValueError, KeyError):
-        return ""
-    lines = [", ".join(b["resolved"]) + ": " + b["description"] for b in binds if b.get("resolved") and b.get("description")]
+        return []
+
+
+async def keys_of(name):
+    """One shortcut's keys as bound now (ScreenpilotResumeBind -> "CTRL + SHIFT + Escape"), or ""."""
+    return next((", ".join(b["resolved"]) for b in await binds() if b.get("key") == name), "")
+
+
+async def _shortcuts():
+    """Every shortcut with its keys, so answers name real keys, not made-up ones."""
+    lines = [", ".join(b["resolved"]) + ": " + b["description"] for b in await binds() if b.get("resolved") and b.get("description")]
     return ("\n\nThe keyboard shortcuts (keys: what they do; shortcut_run takes what one does):\n"
             + "\n".join(lines)) if lines else ""
 

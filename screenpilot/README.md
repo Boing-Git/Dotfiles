@@ -11,7 +11,7 @@ commands and can't see the screen.
 | Key | What |
 |---|---|
 | **Super + Escape** | **STOP**: works whatever has the focus, in every submap, and while locked |
-| Super + Shift + Escape | resume after a stop |
+| Ctrl + Shift + Escape | resume after a stop (or click Resume, top-right). With keyd here, Ctrl is the Alt key |
 | Super + Shift + A | ask about the screen (a text box opens; the answer shows top-right and is spoken) |
 | Super + Shift + D | let the AI do something |
 | Super + Shift + R | read the selected text aloud |

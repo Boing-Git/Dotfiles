@@ -167,6 +167,15 @@ class OllamaTest(unittest.IsolatedAsyncioTestCase):
 
 
 class LocalTest(unittest.IsolatedAsyncioTestCase):
+    async def test_done_right_after_a_failed_step_is_sent_back_once(self):
+        b, seen = local('{"action": "done", "text": "Done."}', '{"action": "wait"}', '{"action": "done", "text": "Can\'t."}')
+        s = b.session("show the music workspace")
+        self.assertEqual(await s.step(SHOT, "{}", "workspace -> error: no such workspace"), Action("wait"))
+        self.assertIn("Your last step failed", seen[1]["messages"][-1]["content"][0]["text"])
+        # the same failure again: its done stands
+        self.assertEqual(await s.step(SHOT, "{}", "workspace -> error: no such workspace"), Action("done", text="Can't."))
+        self.assertEqual(len(seen), 3)
+
     async def test_ask_sends_image_and_question(self):
         b, seen = local("<think>hm</think>Click the blue button.")
         self.assertEqual(await b.ask("what now?", SHOT, "{}"), "Click the blue button.")
@@ -182,12 +191,13 @@ class LocalTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await s.step(SHOT, "{}", "click done"), Action("done", text="ok"))
         self.assertIn("click done", seen[1]["messages"][-1]["content"][0]["text"])
 
-    async def test_one_retry_then_an_error(self):
-        b, seen = local("no idea", '{"action": "wait"}')
+    async def test_two_retries_then_an_error(self):
+        b, seen = local("no idea", "still none", '{"action": "wait"}')
         self.assertEqual(await b.session("x").step(SHOT, "{}", ""), Action("wait"))
-        b, seen = local("no idea", "still no idea")
+        b, seen = local("no idea", "still no idea", "none at all")
         with self.assertRaisesRegex(RuntimeError, "local model"):
             await b.session("x").step(SHOT, "{}", "")
+        self.assertEqual(len(seen), 3)
 
 
 if __name__ == "__main__":

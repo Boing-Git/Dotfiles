@@ -54,7 +54,8 @@ Reply with exactly one JSON object and nothing else, one of:
 {{"action": "<command>", "args": {{...}}}}   (one of the desktop's commands, below)
 {{"action": "done", "text": "what you did, in one sentence"}}
 X and Y are positions on the screenshot from 0 to 1000: (0, 0) is the top-left corner, (1000, 1000) the bottom-right. Add "reason": "a few words" to every action.
-Flat grey boxes on the screenshot are screenpilot's own controls: never click there. Use "done" when the task is finished or can't be done."""
+Flat grey boxes on the screenshot are screenpilot's own controls: never click there.
+Check on each screenshot that your last step worked. If it didn't, or it failed, try another way (a command, a shortcut, the mouse or keyboard). Use "done" when the task is finished, or when nothing else can work."""
 
 
 COMMANDS = ("Besides the mouse and keyboard you have the desktop's own commands (open apps, media, volume, "
@@ -257,6 +258,7 @@ class LocalSession:
     def __init__(self, backend, goal):
         self.b, self.goal, self.history = backend, goal, []
         self.system, self.commands = None, set()
+        self.pushed_back = None   # the failed step a "done" was already sent back for
 
     async def step(self, shot, context, note):
         if self.system is None:
@@ -273,16 +275,24 @@ class LocalSession:
         text = (f"Task: {self.goal}\n\nWhat you did so far:\n" + ("\n".join(self.history[-12:]) or "(nothing yet)")
                 + f"\n\nOpen windows: {context}\n\nWhat is the next single action? If what you did so far has "
                 "finished the task, the action is done.")
-        reply = await self.b.chat(self.system, text, shot, act=True)
-        try:
-            action = from_json(reply, shot.size, self.commands)
-        except (ValueError, KeyError, TypeError) as e:
-            reply = await self.b.chat(self.system, text + f"\n\nYour last reply was not one JSON action ({e}). "
-                                      "Reply with only the JSON object.", shot, act=True)
-            try:
-                action = from_json(reply, shot.size, self.commands)
-            except (ValueError, KeyError, TypeError) as e:
-                raise RuntimeError(f"the local model didn't answer with an action, twice ({e})") from e
+        action = await self._action(text, shot)
+        # giving up right after a failed step: once per failure, it hears that and tries again
+        if action.kind == "done" and (note.startswith("refused") or " -> error:" in note) and self.pushed_back != note:
+            self.pushed_back = note
+            action = await self._action(text + "\n\nYour last step failed, so the task isn't done. Try another way "
+                                        "(a command, a shortcut, the mouse or keyboard); answer done only if nothing "
+                                        "else can work.", shot)
         what = (action.target, action.text) if action.kind == "tool" else (action.kind, action.text or action.keys or action.target)
         self.history.append(" ".join(filter(None, (*what, f"({action.reason})" if action.reason else ""))))
         return action
+
+    async def _action(self, text, shot, tries=3):
+        """The model's next action; a reply that isn't one is asked for again."""
+        ask = text
+        for n in range(tries):
+            try:
+                return from_json(await self.b.chat(self.system, ask, shot, act=True), shot.size, self.commands)
+            except (ValueError, KeyError, TypeError) as e:
+                if n == tries - 1:
+                    raise RuntimeError(f"the local model didn't answer with an action, {tries} times ({e})") from e
+                ask = text + f"\n\nYour last reply was not one JSON action ({e}). Reply with only the JSON object."

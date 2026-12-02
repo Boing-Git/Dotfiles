@@ -64,6 +64,7 @@ class Daemon:
         self.last_user_input = 0.0
         self.run_started = 0.0
         self.resume_state = "thinking"
+        self.resume_keys = ""      # the resume shortcut as bound (the settings app can change it)
 
     # ── the parts later modules provide (the tests replace them) ──
     def sandbox_display(self):
@@ -219,7 +220,13 @@ class Daemon:
     # ── state ──
     def status(self):
         return {"type": "status", "state": self.state, "reason": self.reason,
-                "backend": self.cfg["backend"], "mode": self.cfg["mode"]}
+                "backend": self.cfg["backend"], "mode": self.cfg["mode"], "resumeKeys": self.resume_keys}
+
+    async def read_resume_keys(self):
+        """At start and whenever a halted daemon is asked for something: what the overlay and the
+        errors name as the way back."""
+        from . import desktop
+        self.resume_keys = await desktop.keys_of("ScreenpilotResumeBind") or self.resume_keys
 
     def broadcast(self, event):
         """To the overlay (listeners) and to the client following a run (subscribers)."""
@@ -282,7 +289,7 @@ class Daemon:
         self._halt(reason)
         if self.task and not self.task.done():
             self.task.cancel()
-        self.broadcast({"type": "state", "state": "halted", "reason": reason})
+        self.broadcast({"type": "state", "state": "halted", "reason": reason, "resumeKeys": self.resume_keys})
         self.broadcast({"type": "cursor", "hide": True})
 
     def resume(self):
@@ -408,7 +415,9 @@ class Daemon:
             send({"type": "ok"})
         elif cmd == "prompt":
             if self.state == "halted":  # said on the overlay too: a keybind has no terminal
-                why = {"type": "error", "text": "halted: Super + Shift + Escape resumes"}
+                await self.read_resume_keys()
+                why = {"type": "error", "resumeKeys": self.resume_keys,
+                       "text": f"halted: {self.resume_keys or 'screenpilot resume'} or the Resume button carries on"}
                 self.broadcast(why)
                 return send(why)
             if self.task and not self.task.done():
@@ -534,6 +543,7 @@ class Daemon:
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, quit_.set)
+        await self.read_resume_keys()
         log("listening on", config.socket_path(), "state", self.state)
         keeper = asyncio.ensure_future(self.keep_overlay())
         await quit_.wait()

@@ -78,6 +78,9 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
             text = await desktop.knowledge(self.cfg)
         self.assertIn("SUPER + Z: Toggle the music workspace", text)
         self.assertNotIn("Nothing", text)
+        with mock.patch.dict(os.environ, {"PATH": f"{bin_}:{os.environ['PATH']}"}):
+            self.assertEqual(await desktop.keys_of("MusicWorkspaceBind"), "SUPER + Z")
+            self.assertEqual(await desktop.keys_of("Missing"), "")
 
     async def test_a_command_runs_with_its_arguments(self):
         r = await desktop.run(self.cfg, "media", {"action": "play"})
