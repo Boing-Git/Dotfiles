@@ -137,12 +137,13 @@ BINDS = {"binds": [
 ran = []
 tools.run = lambda cmd, **kw: json.dumps(BINDS) if cmd[0] == "omniformis" else ran.append(cmd) or ""
 assert tools.call("keybinds_search", {"query": "music"})[1][0]["name"] == "MusicWorkspaceBind"
-for spelling in ("MusicWorkspaceBind", "toggle the music workspace", "super+z"):
+for spelling in ("MusicWorkspaceBind", "toggle the music workspace", "super+z", "Z + win"):
     assert tools.call("shortcut_run", {"name": spelling}) == ("ok", "done: Toggle the music workspace"), spelling
-assert ran[0][:2] == ["hyprctl", "eval"] and '["MusicWorkspaceBind"]' in ran[0][2] and len(ran) == 3
+assert ran[0][:2] == ["hyprctl", "eval"] and '["MusicWorkspaceBind"]' in ran[0][2] and len(ran) == 4
 assert tools.call("shortcut_run", {"name": "SuspendBind"}) == ("confirm", "Suspend the system?")
 assert tools.call("shortcut_run", {"name": "SuspendBind"}, confirmed=True)[0] == "ok"
-assert tools.call("shortcut_run", {"name": "ScreenpilotResumeBind"})[0] == "error" and len(ran) == 4
+assert tools.call("shortcut_run", {"name": "ScreenpilotResumeBind"})[0] == "error" and len(ran) == 5
+assert tools.call("shortcut_run", {"name": "super+shift+z"})[0] == "error"  # not SUPER + Z
 assert tools.call("shortcut_run", {"name": "fly"})[0] == "error"
 assert tools.call("power", {"action": "reboot"}) == ("confirm", "Restart the computer?")
 

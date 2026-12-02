@@ -328,12 +328,17 @@ def keybinds_search(query):
     return [{"name": b["key"], "does": b["description"], "keys": ", ".join(b["resolved"]) or b["combo"]} for b in hits[:12]] or "no shortcut matches"
 
 
-# a shortcut by its name, what it does or its keys, spelt as keybinds_search lists them
+KEY_ALIASES = {"win": "super", "meta": "super", "logo": "super", "cmd": "super", "control": "ctrl",
+               "esc": "escape", "enter": "return"}
+
+
+# a shortcut by its name, what it does or its keys (in any order: shift+super+z is SUPER + SHIFT + Z)
 def find_shortcut(name):
     norm = lambda s: re.sub(r"\s+", "", str(s)).lower()
+    keys = lambda s: frozenset(KEY_ALIASES.get(k, k) for k in norm(s).split("+"))
     want = norm(name)
     for b in json.loads(run(["omniformis", "hypr", "binds", "--json"]))["binds"]:
-        if want in (norm(b["key"]), norm(b["description"]), *map(norm, b["resolved"])):
+        if want in (norm(b["key"]), norm(b["description"])) or any(keys(r) == keys(name) for r in b["resolved"]):
             return b
     raise ToolError(f"no shortcut {name!r}: keybinds_search lists them")
 

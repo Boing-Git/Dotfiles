@@ -119,6 +119,8 @@ Limits:
   run, before typing where a password is asked for, and before anything whose text, keys or the
   AI's own words look like deleting, sending, buying or sudo. Set `confirm` to always or never.
   No answer within 2 minutes means no.
+- Nothing is done while the screen is locked (the running shell's `lock.isLocked`, checked at every
+  action): the run stops there. A model shown the lock screen tries to type a password.
 - Every run is logged in `~/.local/state/screenpilot/runs/<time>/`: the goal, one JSON line per
   action (time, action, result, screenshot path), the screenshots. The last 20 runs are kept.
 - Screenshots go only to the backend in use: Ollama on this machine, or Anthropic with Claude.

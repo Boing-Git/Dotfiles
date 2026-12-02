@@ -111,13 +111,27 @@ class Daemon:
         self.broadcast({"type": "cursor", "x": x, "y": y, "ms": GLIDE_MS})
         await asyncio.sleep(GLIDE_MS / 1000)
 
+    async def locked(self):
+        """The lock screen is up (whichever shell runs it)."""
+        from . import desktop
+        return await desktop.locked(self.cfg)
+
     async def execute(self, action, shot):
         from . import executor
+        if await self.locked():  # checked at each action: the screen can lock while the model thinks
+            raise RuntimeError("the screen is locked, so I stopped: I never act at the lock screen")
         if action.kind == "tool":
             return await self.run_tool(action)
         while self.state == "paused":   # the user has the controls
             await asyncio.sleep(0.05)
         sandboxed = self.sandbox_display() is not None
+        if action.kind == "key" and not sandboxed and not action.target and len(action.keys.split()) == 1:
+            # Hyprland runs its binds for real keys only: a combo bound there runs as that
+            # shortcut, as the user's own press would; any other key is typed
+            from . import desktop
+            r = await desktop.run(self.cfg, "shortcut_run", {"name": action.keys})
+            if not str(r.get("result", "")).startswith("no shortcut"):
+                return await self._command("shortcut_run", {"name": action.keys}, r)
         try:
             if sandboxed:  # absolute motion spans the sandbox's one output, which is the whole shot
                 f = shot.frame
@@ -131,21 +145,25 @@ class Daemon:
             return f"refused: {e}"  # the model hears why and tries something else
 
     async def run_tool(self, action):
-        """One of the shell's own commands (scripts/assistant/tools.py), on the user's desktop.
-        One that asks first (power) asks through the confirm box."""
-        from . import desktop
+        """One of the shell's own commands (scripts/assistant/tools.py), on the user's desktop."""
         try:
             args = json.loads(action.text or "{}")
             if not isinstance(args, dict):
                 raise ValueError
         except ValueError:
             return f"refused: the arguments for {action.target} are not a JSON object"
-        r = await desktop.run(self.cfg, action.target, args)
+        return await self._command(action.target, args)
+
+    async def _command(self, name, args, r=None):
+        """Runs a command (unless r is its result already) and says how it went. One that asks
+        first (power, a shortcut that suspends...) asks through the confirm box."""
+        from . import desktop
+        r = r or await desktop.run(self.cfg, name, args)
         if r.get("kind") == "confirm":
             if not await self.confirm(f"{r.get('result')} (the AI asks)"):
-                return f"{action.target}: the user said no"
-            r = await desktop.run(self.cfg, action.target, args, confirmed=True)
-        return f"{action.target} -> {r.get('kind')}: {json.dumps(r.get('result'), ensure_ascii=False)[:1500]}"
+                return f"{name}: the user said no"
+            r = await desktop.run(self.cfg, name, args, confirmed=True)
+        return f"{name} -> {r.get('kind')}: {json.dumps(r.get('result'), ensure_ascii=False)[:1500]}"
 
     async def capture(self, mode="monitor"):
         from . import capture

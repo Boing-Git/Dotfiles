@@ -57,13 +57,11 @@ async def run(cfg, name, args, confirmed=False):
     if not path.exists():
         return {"kind": "error", "result": f"the shell's commands aren't there ({path})"}
     cmd = [sys.executable, path, "call", name, json.dumps(args)] + (["--yes"] if confirmed else [])
-    env = None
-    if os.environ.get("INVOCATION_ID"):  # under the service, whose PATH and cgroup aren't the session's
-        env = dict(os.environ, PATH=await _session_path())
-        # a scope of its own: the apps (or shell) it opens outlive a STOP's kill of the service
+    if os.environ.get("INVOCATION_ID"):  # under the service, whose cgroup isn't the session's:
+        # a scope of its own, so the apps (or shell) it opens outlive a STOP's kill of the service
         cmd = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"] + cmd
     try:
-        out = await proc.run(cmd, env=env, timeout=60, check=False)
+        out = await proc.run(cmd, env=await _env(), timeout=60, check=False)
         return json.loads(out)
     except (ValueError, TimeoutError) as e:
         return {"kind": "error", "result": f"{name} failed ({e})"}
@@ -92,6 +90,32 @@ def _pc_summary():
             f"; user {os.environ.get('USER', '?')}, home {os.path.expanduser('~')}.")
 
 
+async def _env():
+    """None, or under the service the session's PATH, which the desktop's commands come from."""
+    return dict(os.environ, PATH=await _session_path()) if os.environ.get("INVOCATION_ID") else None
+
+
+async def _shortcuts():
+    """Every shortcut with its keys, so answers name real keys, not made-up ones."""
+    try:
+        out = await proc.run(["omniformis", "hypr", "binds", "--json"], env=await _env(), timeout=10)
+        binds = json.loads(out)["binds"]
+    except (RuntimeError, OSError, TimeoutError, ValueError, KeyError):
+        return ""
+    lines = [", ".join(b["resolved"]) + ": " + b["description"] for b in binds if b.get("resolved") and b.get("description")]
+    return ("\n\nThe keyboard shortcuts (keys: what they do; shortcut_run takes what one does):\n"
+            + "\n".join(lines)) if lines else ""
+
+
+async def locked(cfg):
+    """True while the running shell's lock screen is up (each shell answers lock.isLocked)."""
+    try:
+        out = await proc.run([_tools(cfg).parents[1] / "shell", "ipc", "call", "lock", "isLocked"], timeout=5)
+    except (RuntimeError, OSError, TimeoutError):
+        return False  # no shell answering: no lock screen of its own either
+    return out.decode().strip() == "true"
+
+
 async def _shell_now(cfg):
     """The shell running now and what it offers (scripts/shell), so the model needn't guess."""
     try:
@@ -112,4 +136,4 @@ async def knowledge(cfg):
         _pc = _pc_summary()
     ctx = _tools(cfg).with_name("context.md")
     dots = ctx.read_text() if ctx.exists() else ""
-    return _pc + await _shell_now(cfg) + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")
+    return _pc + await _shell_now(cfg) + await _shortcuts() + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")

@@ -7,7 +7,11 @@ import textwrap
 import unittest
 from pathlib import Path
 
+import contextlib
+
 from screenpilot import config, desktop, safety
+from screenpilot.capture import Shot
+from screenpilot.geometry import Frame
 from screenpilot.actions import Action, from_claude, from_json
 from helpers import FakeDaemon, private_runtime
 from test_keymap import Recorder
@@ -25,6 +29,8 @@ FAKE_TOOLS = textwrap.dedent('''\
         open(sys.argv[0] + ".log", "a").write(json.dumps([name, args, "--yes" in sys.argv]) + "\\n")
         if name == "power" and "--yes" not in sys.argv:
             print(json.dumps({"kind": "confirm", "result": "Restart the computer?"}))
+        elif name == "shortcut_run" and args["name"] != "super+z":
+            print(json.dumps({"kind": "error", "result": "no shortcut " + repr(args["name"])}))
         else:
             print(json.dumps({"kind": "ok", "result": {"did": name, **args}}))
 ''')
@@ -60,6 +66,19 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("The shell running now: droplet.", text)
         self.assertIn("shell_actions", text)  # the fake tools.py's answer to shell_actions
 
+    async def test_the_knowledge_has_the_real_shortcuts(self):
+        from unittest import mock
+        bin_ = Path(self.cfg["dotfiles"]) / "bin"
+        bin_.mkdir()
+        (bin_ / "omniformis").write_text("#!/bin/sh\necho '" + json.dumps({"binds": [
+            {"key": "MusicWorkspaceBind", "description": "Toggle the music workspace", "resolved": ["SUPER + Z"]},
+            {"key": "Unbound", "description": "Nothing", "resolved": []}]}) + "'\n")
+        (bin_ / "omniformis").chmod(0o755)
+        with mock.patch.dict(os.environ, {"PATH": f"{bin_}:{os.environ['PATH']}"}):
+            text = await desktop.knowledge(self.cfg)
+        self.assertIn("SUPER + Z: Toggle the music workspace", text)
+        self.assertNotIn("Nothing", text)
+
     async def test_a_command_runs_with_its_arguments(self):
         r = await desktop.run(self.cfg, "media", {"action": "play"})
         self.assertEqual(r, {"kind": "ok", "result": {"did": "media", "action": "play"}})
@@ -94,6 +113,35 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         note = await d.execute(Action("tool", target="power", text='{"action": "reboot"}'), None)
         self.assertIn("said no", note)                      # nobody to ask: no
         self.assertEqual([json.loads(l)[2] for l in self.log.read_text().splitlines()], [False])
+
+    async def test_a_bound_key_runs_as_its_shortcut_and_any_other_is_typed(self):
+        class Keys(Recorder):
+            @contextlib.asynccontextmanager
+            async def burst(self, user_moved):
+                yield
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Keys())
+        shot = Shot(b"", Frame(0, 0, 100, 100, 100, 100))
+        self.assertIn("shortcut_run -> ok", await d.execute(Action("key", keys="super+z"), shot))
+        self.assertEqual(d.input.typed(), [])
+        self.assertEqual(await d.execute(Action("key", keys="ctrl+l"), shot), "key done")
+        self.assertIn(ord("l"), d.input.typed())  # keysyms
+
+    async def test_nothing_is_done_while_the_screen_is_locked(self):
+        d = FakeDaemon(self.cfg, input=Recorder())
+
+        async def locked():
+            return True
+        d.locked = locked
+        with self.assertRaisesRegex(RuntimeError, "locked"):
+            await d.execute(Action("tool", target="media", text='{"action": "play"}'), None)
+        self.assertFalse(self.log.exists())  # tools.py never ran
+
+    async def test_the_lock_comes_from_the_running_shell(self):
+        shell = Path(self.cfg["dotfiles"]) / "scripts" / "shell"
+        self.assertFalse(await desktop.locked(self.cfg))  # no scripts/shell: no lock screen
+        shell.write_text('#!/bin/sh\n[ "$*" = "ipc call lock isLocked" ] && echo true\n')
+        shell.chmod(0o755)
+        self.assertTrue(await desktop.locked(self.cfg))
 
     async def test_bad_arguments_are_refused(self):
         d = FakeDaemon(self.cfg, input=Recorder())

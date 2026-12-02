@@ -68,6 +68,9 @@ class FakeDaemon(daemon.Daemon):
     async def guard_problem(self):
         return None
 
+    async def locked(self):
+        return False
+
     def backend(self):
         return SlowBackend(self)
 
