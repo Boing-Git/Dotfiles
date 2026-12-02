@@ -8,7 +8,7 @@
 //            Stopped, it turns into Resume with the resume shortcut as bound, for a few seconds
 //            and again whenever you ask while stopped
 //   step     under STOP: what the AI is doing now, in its own words
-//   confirm  an M3E dialog, Cancel / Allow, when an action needs your OK
+//   confirm  an M3E dialog, Cancel / Allow all (this run) / Allow once, when an action needs your OK
 //   answer   a card with how the last run ended (hovering keeps it, × closes it)
 //   AI cursor  shared mode: the theme's tertiary arrow with an AI chip; where it lands, a ring
 //            blooms: the spot the AI is about to act on
@@ -190,9 +190,9 @@ ShellRoot {
         }
     }
 
-    function answerConfirm(yes) {
+    function answerConfirm(yes, all) {
         if (!confirmReq) return
-        send({ cmd: "confirm", id: confirmReq.id, yes: yes })
+        send({ cmd: "confirm", id: confirmReq.id, yes: yes, all: all === true })
         confirmReq = null
     }
 
@@ -517,7 +517,8 @@ ShellRoot {
                                 spacing: 8
                                 topPadding: 8      // supporting text to actions: 24
                                 Button { filled: false; label: "Cancel"; onClicked: root.answerConfirm(false) }
-                                Button { label: "Allow"; onClicked: root.answerConfirm(true) }
+                                Button { filled: false; label: "Allow all"; onClicked: root.answerConfirm(true, true) }  // the rest of this run
+                                Button { label: "Allow once"; onClicked: root.answerConfirm(true) }
                             }
                         }
                     }

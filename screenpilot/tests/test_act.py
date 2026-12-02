@@ -84,6 +84,17 @@ class ActLoopTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(asked), 1)
         self.assertEqual(d.done, ["click"])
 
+    async def test_allow_all_asks_no_more_this_run_only(self):
+        script = lambda: Scripted(Action("click", 1, 1), Action("type", text="hi"), Action("done", text="ok"))
+        d = ActDaemon(script(), confirm="always")
+        asked = []
+        d.listeners.add(Answerer(d, asked, yes=True, every=True))
+        await self.run_act(d)
+        self.assertEqual((len(asked), d.done), (1, ["click", "type"]))   # one question, both steps
+        d.script = script()
+        await self.run_act(d)
+        self.assertEqual(len(asked), 2)                                  # the next run asks again
+
     async def test_no_stops_the_run(self):
         d = ActDaemon(Scripted(Action("click", 1, 1)), confirm="risky")
         d.listeners.add(Answerer(d, [], yes=False))
@@ -99,8 +110,8 @@ class ActLoopTest(unittest.IsolatedAsyncioTestCase):
 
 class Answerer:
     """Stands in for the overlay: answers every confirm question."""
-    def __init__(self, d, asked, yes):
-        self.d, self.asked, self.yes = d, asked, yes
+    def __init__(self, d, asked, yes, every=False):
+        self.d, self.asked, self.yes, self.every = d, asked, yes, every
 
     def is_closing(self):
         return False
@@ -109,7 +120,7 @@ class Answerer:
         event = json.loads(line)
         if event["type"] == "confirm":
             self.asked.append(event["question"])
-            asyncio.get_running_loop().call_soon(self.d.answer_confirm, event["id"], self.yes)
+            asyncio.get_running_loop().call_soon(self.d.answer_confirm, event["id"], self.yes, self.every)
 
 
 if __name__ == "__main__":

@@ -52,6 +52,7 @@ class Daemon:
         self.listeners = set()     # the overlay: every event, and the confirm questions
         self.confirms = {}
         self.confirm_id = 0
+        self.allow_all = False     # "Allow all": no more questions until this run ends
         self.protected_rects = []
         self.reason = ""
         self.state = "halted" if config.halt_path().exists() else "idle"
@@ -372,7 +373,9 @@ class Daemon:
 
     async def confirm(self, question):
         """Yes or No from the overlay's confirm box (a rect the AI can't click). Nobody to ask,
-        or no answer in two minutes, is no."""
+        or no answer in two minutes, is no. After "Allow all", yes for the rest of the run."""
+        if self.allow_all:
+            return True
         if not self.listeners:
             return False
         self.confirm_id += 1
@@ -387,9 +390,10 @@ class Daemon:
             del self.confirms[cid]
             self.broadcast({"type": "confirmed", "id": cid})
 
-    def answer_confirm(self, cid, yes):
+    def answer_confirm(self, cid, yes, every=False):
         fut = self.confirms.get(cid)
         if fut and not fut.done():
+            self.allow_all = bool(yes and every)
             fut.set_result(bool(yes))
 
     def set_state(self, state):
@@ -454,6 +458,7 @@ class Daemon:
         self.capture_mode = capture_mode if kind == "ask" else "monitor"  # ACT sees the whole screen
         self.run_kind = kind
         self.run_started = time.monotonic()
+        self.allow_all = False     # an "Allow all" covers one run only
         if self.input:
             self.input.paused = False  # a pause belongs to the run it happened in
         run = agent.run_act if kind == "act" else agent.run_ask
@@ -523,7 +528,7 @@ class Daemon:
             self.listeners.add(writer)
             send(self.status())
         elif cmd == "confirm":
-            self.answer_confirm(req.get("id"), req.get("yes") is True)
+            self.answer_confirm(req.get("id"), req.get("yes") is True, req.get("all") is True)
             send({"type": "ok"})
         elif cmd in config.RUNTIME:  # backend, mode
             if req.get("name"):
