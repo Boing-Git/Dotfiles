@@ -417,7 +417,7 @@ class Daemon:
             if self.state == "halted":  # said on the overlay too: a keybind has no terminal
                 await self.read_resume_keys()
                 why = {"type": "error", "resumeKeys": self.resume_keys,
-                       "text": f"halted: {self.resume_keys or 'screenpilot resume'} or the Resume button carries on"}
+                       "text": f"Stopped: {self.resume_keys or '`screenpilot resume`'}, or Resume above, carries on."}
                 self.broadcast(why)
                 return send(why)
             if self.task and not self.task.done():

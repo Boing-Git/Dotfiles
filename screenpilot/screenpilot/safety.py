@@ -44,8 +44,14 @@ def risky(action, context) -> str | None:
 
 
 def describe(action) -> str:
-    if action.kind == "tool":
-        return f"use {action.target} {action.text}" + (f" ({action.reason})" if action.reason else "")
+    if action.kind == "tool":  # what a person reads: use workspace (name: music), not JSON
+        try:
+            args = json.loads(action.text or "{}")
+        except ValueError:
+            args = action.text
+        what = ", ".join(f"{k}: {' '.join(map(str, v)) if isinstance(v, list) else v}"[:80]
+                         for k, v in args.items()) if isinstance(args, dict) else str(args)[:80]
+        return f"use {action.target}" + (f" ({what})" if what else "") + (f" — {action.reason}" if action.reason else "")
     what = action.text or action.keys or action.target
     where = f" at ({action.x:.0f}, {action.y:.0f})" if action.x is not None and action.y is not None else ""
     return f"{action.kind.replace('_', ' ')}{where}" + (f": {what}" if what else "") + \

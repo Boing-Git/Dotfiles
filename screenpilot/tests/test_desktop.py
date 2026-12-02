@@ -166,6 +166,12 @@ class ParsingTest(unittest.TestCase):
         self.assertEqual(from_json('{"action": "media", "args": {"action": "play_pause"}}', (100, 100), {"media"}),
                          Action("tool", target="media", text='{"action": "play_pause"}'))
 
+    def test_a_command_reads_as_words_not_json(self):
+        self.assertEqual(safety.describe(Action("tool", target="workspace", text='{"name": "music"}', reason="to play")),
+                         "use workspace (name: music) — to play")
+        self.assertEqual(safety.describe(Action("tool", target="shell_action", text='{"target": "circles", "args": ["a", "b"]}')),
+                         "use shell_action (target: circles, args: a b)")
+
     def test_risky_commands(self):
         self.assertIsNotNone(safety.risky(Action("tool", target="dotfile_edit", text="{}"), "{}"))
         self.assertIsNotNone(safety.risky(Action("tool", target="power", text='{"action": "reboot"}'), "{}"))

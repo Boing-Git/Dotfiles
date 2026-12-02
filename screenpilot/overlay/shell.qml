@@ -1,19 +1,23 @@
 // screenpilot's overlay: a Quickshell instance of its own, started and kept running by
-// screenpilotd (qs -p <this folder>), so it works with whichever shell is up.
-//   STOP          top-right of every screen while the AI thinks, acts or waits: an error-coloured
-//                 pill that squares up under the finger. A click runs `screenpilot stop` as a
-//                 process, so it works even if the daemon is stuck
-//   status        under the word: thinking / acting / paused / halted, with a breathing dot
-//   confirm box   Yes / No, unfolding out of the STOP pill when an action needs your OK
-//   answer card   how the last run ended, unfolding out of the same spot (click to dismiss)
-//   AI cursor     shared mode: the theme's tertiary arrow with an AI chip; where it lands, a ring
-//                 blooms: the spot the AI is about to act on
-//   prompt        an M3 search bar (`screenpilot prompt ask|act`, the keybinds)
+// screenpilotd (qs -p <this folder>), so it works with whichever shell is up. M3 Expressive to the
+// token (quickshell/Design language): sizes, corners, type, state layers, elevation and springs
+// come from its token tables.
+//   STOP     top-right while the AI thinks, acts or waits: an error-coloured medium extended FAB
+//            holding M3E's morphing loading indicator while the AI works. A click runs
+//            `screenpilot stop` as its own process, so it works even if the daemon is stuck.
+//            Stopped, it turns into Resume with the resume shortcut as bound, for a few seconds
+//            and again whenever you ask while stopped
+//   step     under STOP: what the AI is doing now, in its own words
+//   confirm  an M3E dialog, Cancel / Allow, when an action needs your OK
+//   answer   a card with how the last run ended (hovering keeps it, × closes it)
+//   AI cursor  shared mode: the theme's tertiary arrow with an AI chip; where it lands, a ring
+//            blooms: the spot the AI is about to act on
+//   prompt   an M3E search bar (`screenpilot prompt ask|act`, the keybinds); Tab switches Ask / Do
 // Colours are the shells' own M3 roles, read from the current matugen theme (quickTheme.qml) and
-// followed live. Motion: spatial things on expressive springs, colour and opacity on short
-// non-bouncy curves. The daemon paints over the rects reported here in every screenshot (and hides
-// the AI cursor while it takes one), and refuses AI clicks inside them.
+// followed live. The daemon paints over the rects reported here (STOP, the step, the dialog) in
+// every screenshot, hides the AI cursor while it takes one, and refuses AI clicks inside them.
 import QtQuick
+import QtQuick.Effects   // RectangularShadow only: MultiEffect crashes this Qt (quickshell notes)
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -25,46 +29,67 @@ ShellRoot {
     property string reason: ""
     property string answer: ""
     property bool answerIsError: false
+    property int answerHeld: 0          // pointers resting on the answer card: it stays
     property var confirmReq: null
     property string promptMode: ""
+    property string stepText: ""        // what the AI is doing now
+    property string stepKind: ""
+    property int stepN: 0
     property bool cursorShown: false
     property real cursorX: 0
     property real cursorY: 0
     property int glideMs: 300
     property bool haltFlash: false
-    property string resumeKeys: ""   // the resume shortcut as bound, from the daemon
+    property string resumeKeys: ""      // the resume shortcut as bound, from the daemon
     // "CTRL + SHIFT + Escape" as a short label: "Ctrl ⇧ Esc"
     readonly property string resumeLabel: resumeKeys.replace(/SUPER/g, "Super").replace(/CTRL/g, "Ctrl")
         .replace(/SHIFT/g, "⇧").replace(/ALT/g, "Alt").replace(/Escape/g, "Esc").replace(/ \+ /g, " ")
     readonly property bool active: phase === "thinking" || phase === "acting" || phase === "paused"
+    readonly property bool working: phase === "thinking" || phase === "acting"
     readonly property string cli: Quickshell.env("SCREENPILOT_CLI") || "screenpilot"
 
+    // ── M3E tokens (quickshell/Design language/src/tokens/defaults), in px ──
     readonly property int margin: 16
-    readonly property int stopW: 176
-    readonly property int stopH: 68
+    readonly property int pad: 12                 // room round the surfaces for their shadows
+    readonly property int fabW: 204
+    readonly property int fabH: 80                 // medium extended FAB: 80 high, corners 20
     readonly property int cardW: 360
-    readonly property int confirmH: 132
+    readonly property int stepW: 304
+    readonly property string font: "Google Sans Flex"
+    // the type scale: [size, line height, weight, tracking]
+    readonly property var type: ({
+        headlineSmall: [24, 32, 400, 0], titleLarge: [22, 28, 400, 0], titleMedium: [16, 24, 500, 0.15],
+        bodyLarge: [16, 24, 400, 0.5], bodyMedium: [14, 20, 400, 0.25],
+        labelLarge: [14, 20, 500, 0.1], labelMedium: [12, 16, 500, 0.5], labelSmall: [11, 16, 500, 0.5]
+    })
+    // springs [stiffness, damping ratio]: expressive spatial fast and default, effects default
+    readonly property var fast: [800, 0.6]
+    readonly property var spatial: [380, 0.8]
+    readonly property var effects: [1600, 1]
 
     // ── the theme: the shells' M3 roles (defaults: a dark M3 baseline until the file is read) ──
+    // "on X" roles are named inkX: a property named on + capital letter reads as a signal
+    // handler to QML, and its binding silently stays black
     property var roles: ({})
     function role(name, fallback) { return roles[name] !== undefined ? roles[name] : fallback }
     readonly property color errorC: role("error", "#ffb4ab")
-    readonly property color onErrorC: role("on_error", "#690005")
+    readonly property color inkErrorC: role("on_error", "#690005")
     readonly property color errorContainer: role("error_container", "#93000a")
-    readonly property color onErrorContainer: role("on_error_container", "#ffdad6")
+    readonly property color inkErrorContainer: role("on_error_container", "#ffdad6")
     readonly property color surfaceHigh: role("surface_container_high", "#2a292f")
-    readonly property color surfaceHighest: role("surface_container_highest", "#35343a")
-    readonly property color onSurface: role("on_surface", "#e4e1e9")
-    readonly property color onSurfaceVariant: role("on_surface_variant", "#c6c5d0")
-    readonly property color outlineVariant: role("outline_variant", "#46464f")
+    readonly property color inkSurface: role("on_surface", "#e4e1e9")
+    readonly property color inkSurfaceVariant: role("on_surface_variant", "#c6c5d0")
     readonly property color primary: role("primary", "#bac3ff")
-    readonly property color onPrimary: role("on_primary", "#232c61")
+    readonly property color inkPrimary: role("on_primary", "#232c61")
+    readonly property color primaryContainer: role("primary_container", "#3a4379")
+    readonly property color inkPrimaryContainer: role("on_primary_container", "#dee0ff")
+    readonly property color secondary: role("secondary", "#c3c5dd")
     readonly property color secondaryContainer: role("secondary_container", "#434659")
-    readonly property color onSecondaryContainer: role("on_secondary_container", "#dfe1f9")
+    readonly property color inkSecondaryContainer: role("on_secondary_container", "#dfe1f9")
     readonly property color tertiary: role("tertiary", "#e7b9d5")
-    readonly property color onTertiary: role("on_tertiary", "#46263b")
+    readonly property color inkTertiary: role("on_tertiary", "#46263b")
     readonly property color tertiaryContainer: role("tertiary_container", "#5e3c52")
-    readonly property color onTertiaryContainer: role("on_tertiary_container", "#ffd8ee")
+    readonly property color inkTertiaryContainer: role("on_tertiary_container", "#ffd8ee")
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/color-schemes/current/quickTheme.qml"
@@ -80,10 +105,7 @@ ShellRoot {
         }
     }
 
-    // motion: expressive spatial springs, quick effects
-    component Spring: SpringAnimation { spring: 4.2; damping: 0.42; epsilon: 0.002 }
-    component Effect: ColorAnimation { duration: 150; easing.type: Easing.OutCubic }
-
+    // ── the daemon ──
     function send(obj) {
         if (!sock.connected) return
         sock.write(JSON.stringify(obj) + "\n")
@@ -93,6 +115,7 @@ ShellRoot {
     function handle(ev) {
         if (ev.resumeKeys) resumeKeys = ev.resumeKeys
         if (ev.type === "status" || ev.type === "state") {
+            const was = phase
             phase = ev.state
             reason = ev.reason || ""
             if (phase === "halted") {
@@ -100,9 +123,19 @@ ShellRoot {
                 haltTimer.restart()
                 confirmReq = null
                 cursorShown = false
-                reportRects()
+            } else {
+                haltFlash = false
             }
-            if (active) answer = ""
+            if (active && !(was === "thinking" || was === "acting" || was === "paused")) {  // a new run
+                answer = ""
+                stepText = ""
+                stepN = 0
+            }
+        } else if (ev.type === "step") {
+            const words = ev.reason || ev.text || ""
+            stepN += 1
+            stepKind = ev.kind || ""
+            stepText = words.charAt(0).toUpperCase() + words.slice(1)
         } else if (ev.type === "cursor") {
             if (ev.hide) { cursorShown = false; return }
             glideMs = ev.ms || 0
@@ -111,9 +144,8 @@ ShellRoot {
             cursorShown = true
         } else if (ev.type === "confirm") {
             confirmReq = ev
-            reportRects()
         } else if (ev.type === "confirmed") {  // answered, or timed out (no answer is no)
-            if (confirmReq && confirmReq.id === ev.id) { confirmReq = null; reportRects() }
+            if (confirmReq && confirmReq.id === ev.id) confirmReq = null
         } else if (ev.type === "prompt") {
             promptMode = ev.mode
         } else if (ev.type === "answer" || ev.type === "error") {
@@ -124,234 +156,393 @@ ShellRoot {
         }
     }
 
-    // where the AI may never click, in layout coordinates: STOP, and the confirm box while it shows
-    function reportRects() {
-        const rects = []
-        for (const s of Quickshell.screens) {
-            const w = confirmReq ? cardW : stopW
-            const h = stopH + (confirmReq ? 8 + confirmH : 0)
-            rects.push([s.x + s.width - margin - w, s.y + margin, w, h])
+    // where the AI may never click, per screen (each corner reports its own), sent as one list
+    property var rectsBy: ({})
+    function setRects(screen, list) {
+        if (list) rectsBy[screen] = list
+        else delete rectsBy[screen]
+        rectsTimer.restart()
+    }
+    Timer {
+        id: rectsTimer
+        interval: 30
+        onTriggered: {
+            let all = []
+            for (const k in root.rectsBy) all = all.concat(root.rectsBy[k])
+            root.send({ cmd: "overlay", rects: all })
         }
-        send({ cmd: "overlay", rects: rects })
     }
 
     function answerConfirm(yes) {
         if (!confirmReq) return
         send({ cmd: "confirm", id: confirmReq.id, yes: yes })
         confirmReq = null
-        reportRects()
+    }
+
+    function kindIcon(k) {
+        return ({ tool: "bolt", click: "ads_click", double_click: "ads_click", right_click: "ads_click",
+                  middle_click: "ads_click", move: "arrow_selector_tool", drag: "drag_pan", scroll: "swipe_vertical",
+                  type: "keyboard", key: "keyboard_command_key", focus: "select_window", wait: "hourglass_top" })[k]
+               || "auto_awesome"
     }
 
     Socket {
         id: sock
         path: (Quickshell.env("XDG_RUNTIME_DIR") || "") + "/screenpilot.sock"
         connected: true
-        onConnectedChanged: if (connected) { root.send({ cmd: "subscribe" }); root.reportRects() }
+        onConnectedChanged: if (connected) { root.send({ cmd: "subscribe" }); rectsTimer.restart() }
         parser: SplitParser { onRead: line => { try { root.handle(JSON.parse(line)) } catch (e) {} } }
     }
     // the daemon restarts, or isn't listening yet: try again every second
     Timer { interval: 1000; repeat: true; running: !sock.connected; onTriggered: sock.connected = true }
-    Connections { target: Quickshell; function onScreensChanged() { root.reportRects() } }
 
     Timer { id: haltTimer; interval: 8000; onTriggered: root.haltFlash = false }
-    Timer { id: answerTimer; interval: 15000; onTriggered: root.answer = "" }
+    Timer { id: answerTimer; interval: 15000; onTriggered: if (root.answerHeld > 0) restart(); else root.answer = "" }
 
-    // an M3 button: pill at rest, squares up while pressed, a state layer on hover and press
-    component M3Button: Rectangle {
+    // ── the pieces ──
+    // text on the M3E type scale, the font's optical size and weight axes set to match
+    // (as the Settings app's Txt does)
+    component Txt: Text {
+        property string role: "bodyMedium"
+        property int weight: root.type[role][2]
+        font.family: root.font
+        font.pixelSize: root.type[role][0]
+        font.letterSpacing: root.type[role][3]
+        font.weight: weight
+        font.variableAxes: ({ "opsz": root.type[role][0], "wght": weight })
+        lineHeightMode: Text.FixedHeight
+        lineHeight: root.type[role][1]
+    }
+    // a surface lifted off the screen: M3 elevation as a soft shadow under it
+    component Surface: Rectangle {
+        property int level: 3
+        RectangularShadow {
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+            offset.y: parent.level
+            blur: 4 * parent.level
+            color: Qt.rgba(0, 0, 0, 0.3)
+        }
+    }
+    // a card or dialog unfolding out of where it hangs: its size on the spatial spring, its fade
+    // on the effects one
+    component Unfold: Item {
+        id: unfold
+        property bool open: false
+        transformOrigin: Item.TopRight
+        scale: grow.value
+        opacity: fade.value
+        visible: fade.value > 0.01
+        SpringValue {
+            id: grow
+            to: unfold.open ? 1 : 0.8
+            stiffness: root.spatial[0]
+            dampingRatio: root.spatial[1]
+            epsilon: 0.001
+            Component.onCompleted: snap(to)
+        }
+        SpringValue {
+            id: fade
+            to: unfold.open ? 1 : 0
+            stiffness: root.effects[0]
+            dampingRatio: root.effects[1]
+            epsilon: 0.001
+            Component.onCompleted: snap(to)
+        }
+    }
+    // an M3E button, small (40 high): round at rest, its corners square up while pressed
+    component Button: Rectangle {
         id: btn
         property string label
-        property color fill
-        property color ink
+        property bool filled: true
+        property color tint: root.primary     // filled: its container; text button: its label
+        property color ink: root.inkPrimary
+        readonly property color content: filled ? ink : tint
         signal clicked
-        implicitWidth: Math.max(96, lbl.implicitWidth + 40)
-        implicitHeight: 44
-        radius: area.pressed ? 12 : height / 2
-        color: fill
-        Behavior on radius { Spring {} }
-        scale: area.pressed ? 0.96 : 1
-        Behavior on scale { Spring {} }
+        implicitWidth: Math.max(64, btnLabel.implicitWidth + (filled ? 32 : 24))
+        implicitHeight: 40
+        radius: btnShape.value
+        color: filled ? tint : "transparent"
+        SpringValue {
+            id: btnShape
+            to: btnArea.pressed ? 8 : 20
+            stiffness: root.fast[0]
+            dampingRatio: root.fast[1]
+            Component.onCompleted: snap(to)
+        }
         Rectangle {  // state layer
             anchors.fill: parent
             radius: parent.radius
-            color: btn.ink
-            opacity: area.pressed ? 0.12 : area.containsMouse ? 0.08 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            color: btn.content
+            opacity: btnArea.pressed ? 0.1 : btnArea.containsMouse ? 0.08 : 0
         }
-        Text { id: lbl; anchors.centerIn: parent; text: btn.label; color: btn.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
-        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
+        Txt { id: btnLabel; anchors.centerIn: parent; role: "labelLarge"; text: btn.label; color: btn.content }
+        MouseArea { id: btnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
+    }
+    // an M3E standard icon button (40, its 24 icon)
+    component IconButton: Rectangle {
+        id: ibtn
+        property string icon
+        property color ink: root.inkSurfaceVariant
+        signal clicked
+        width: 40
+        height: 40
+        radius: 20
+        color: Qt.rgba(ink.r, ink.g, ink.b, ibtnArea.pressed ? 0.1 : ibtnArea.containsMouse ? 0.08 : 0)
+        Symbol { anchors.centerIn: parent; name: ibtn.icon; color: ibtn.ink }
+        MouseArea { id: ibtnArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ibtn.clicked() }
     }
 
-    // ── STOP, status, confirm, answer: top-right of each screen, all out of one spot ──
+    // ── STOP, the step, the dialog, the answer: top-right of each screen, out of one spot ──
     Variants {
         model: Quickshell.screens
 
         PanelWindow {
             id: corner
             required property var modelData
+            property string key: modelData.name
             screen: modelData
             readonly property bool shown: root.active || root.haltFlash || root.confirmReq !== null || root.answer !== ""
-            visible: shown || stopPill.scale > 0.02
+            visible: shown || fab.visible || stepCard.visible || confirmCard.visible || answerCard.visible
             anchors { top: true; right: true }
-            margins { top: root.margin; right: root.margin }
-            implicitWidth: root.cardW
-            implicitHeight: Math.max(1, column.implicitHeight + 24)
+            margins { top: root.margin - root.pad; right: root.margin - root.pad }
+            implicitWidth: root.cardW + 2 * root.pad
+            implicitHeight: Math.max(1, column.implicitHeight + 2 * root.pad + 8)
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "screenpilot-stop"
             mask: Region { item: column }
 
+            // this screen's no-go areas, in layout pixels: STOP always (it may be about to show),
+            // the step and the dialog while they show
+            function report() {
+                const s = modelData
+                const out = [[s.x + s.width - root.margin - root.fabW, s.y + root.margin, root.fabW, root.fabH]]
+                for (const it of [stepCard, confirmCard])
+                    if (it.visible) out.push([s.x + s.width - root.margin - it.width, s.y + root.margin + it.y, it.width, it.height])
+                root.setRects(key, out)
+            }
+            Component.onCompleted: report()
+            Component.onDestruction: root.setRects(key, null)
+
             Column {
                 id: column
-                anchors.right: parent.right
+                anchors { right: parent.right; top: parent.top; margins: root.pad }
                 spacing: 8
 
-                Rectangle {
-                    id: stopPill
+                // STOP (Resume once stopped): a medium extended FAB
+                Item {
+                    id: fab
                     anchors.right: parent.right
+                    width: root.fabW
+                    height: root.fabH
                     readonly property bool live: root.active || root.haltFlash
-                    visible: scale > 0.02
-                    width: root.stopW
-                    height: root.stopH
-                    // a pill that squares up under the finger (M3E: shape answers the press)
-                    radius: stopArea.pressed ? 18 : height / 2
-                    Behavior on radius { Spring {} }
-                    color: root.active ? root.errorC : root.surfaceHighest
-                    Behavior on color { Effect {} }
+                    visible: pop.value > 0.02
                     transformOrigin: Item.TopRight
-                    // springs in from the corner, never pops
-                    scale: !live ? 0 : stopArea.pressed ? 0.94 : 1
-                    Behavior on scale { Spring {} }
-
-                    Rectangle {  // state layer
-                        anchors.fill: parent
-                        radius: parent.radius
-                        color: root.active ? root.onErrorC : root.onSurface
-                        opacity: stopArea.pressed ? 0.12 : stopArea.containsMouse ? 0.08 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                    scale: pop.value
+                    // springs in from the corner (a little past, then back), never pops
+                    SpringValue {
+                        id: pop
+                        to: !fab.live ? 0 : fabArea.pressed ? 0.95 : 1
+                        stiffness: root.fast[0]
+                        dampingRatio: root.fast[1]
+                        epsilon: 0.001
+                        Component.onCompleted: snap(to)
                     }
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 12
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.active ? "stop_circle" : "play_circle"
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 30
-                            color: root.active ? root.onErrorC : root.onSurface
+                    // M3E: the shape answers the press, corners 20 squaring up to 12
+                    SpringValue {
+                        id: fabCorners
+                        to: fabArea.pressed ? 12 : 20
+                        stiffness: root.fast[0]
+                        dampingRatio: root.fast[1]
+                        Component.onCompleted: snap(to)
+                    }
+
+                    Surface {
+                        id: fabFace
+                        anchors.fill: parent
+                        radius: fabCorners.value
+                        color: root.active ? root.errorC : root.primaryContainer
+                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        readonly property color ink: root.active ? root.inkErrorC : root.inkPrimaryContainer
+
+                        Rectangle {  // state layer
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: fabFace.ink
+                            opacity: fabArea.pressed ? 0.1 : fabArea.containsMouse ? 0.08 : 0
                         }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 1
-                            Text {
-                                text: root.active ? "STOP" : "Resume"
-                                color: root.active ? root.onErrorC : root.onSurface
-                                font.pixelSize: 21
-                                font.weight: Font.Black
-                                font.letterSpacing: root.active ? 1.5 : 0
-                            }
-                            Row {
-                                spacing: 6
-                                Rectangle {  // breathing while it thinks; still otherwise
-                                    id: dot
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 6; height: 6; radius: 3
-                                    color: root.active ? root.onErrorC : root.onSurfaceVariant
-                                    SequentialAnimation on opacity {
-                                        running: root.phase === "thinking"
-                                        loops: Animation.Infinite
-                                        onRunningChanged: if (!running) dot.opacity = 1
-                                        NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
-                                        NumberAnimation { to: 1; duration: 650; easing.type: Easing.InOutSine }
-                                    }
+                        Row {
+                            anchors { left: parent.left; leftMargin: 22; verticalCenter: parent.verticalCenter }
+                            spacing: 12
+                            Item {  // M3E's loading indicator while it works; a hand while you have it
+                                width: 36
+                                height: 36
+                                anchors.verticalCenter: parent.verticalCenter
+                                LoadingIndicator { anchors.fill: parent; visible: root.working; color: fabFace.ink }
+                                Symbol {
+                                    anchors.centerIn: parent
+                                    visible: !root.working
+                                    size: 28
+                                    filled: true
+                                    name: root.phase === "paused" ? "back_hand" : "play_arrow"
+                                    color: fabFace.ink
                                 }
-                                Text {
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                Txt {
+                                    role: "titleLarge"
+                                    text: root.active ? "STOP" : "Resume"
+                                    weight: 700
+                                    font.letterSpacing: root.active ? 1.2 : 0
+                                    color: fabFace.ink
+                                }
+                                Txt {
+                                    role: "labelMedium"
+                                    width: root.fabW - 22 - 36 - 12 - 18
+                                    elide: Text.ElideRight
                                     text: root.phase === "paused" ? "you have it" : root.active ? root.phase
-                                        : "stopped" + (root.resumeLabel ? " · " + root.resumeLabel : "")
-                                    color: root.active ? root.onErrorC : root.onSurfaceVariant
+                                        : root.resumeLabel || "stopped"
+                                    color: fabFace.ink
                                     opacity: 0.85
-                                    font.pixelSize: 12
                                 }
                             }
                         }
                     }
                     MouseArea {
-                        id: stopArea
+                        id: fabArea
                         anchors.fill: parent
                         hoverEnabled: true
-                        enabled: root.active || root.phase === "halted"
+                        enabled: fab.live && (root.active || root.phase === "halted")
                         cursorShape: Qt.PointingHandCursor
                         // its own process either way, so it works even if the daemon is stuck
                         onClicked: Quickshell.execDetached([root.cli, root.active ? "stop" : "resume"])
                     }
                 }
 
-                // the confirm box unfolds out of the STOP pill
-                Rectangle {
-                    id: confirmCard
+                // what the AI is doing now, in its own words
+                Unfold {
+                    id: stepCard
                     anchors.right: parent.right
-                    readonly property bool open: root.confirmReq !== null
-                    visible: open || opacity > 0.01
-                    width: root.cardW
-                    height: root.confirmH
-                    radius: 28
-                    color: root.surfaceHigh
-                    border.width: 1
-                    border.color: root.outlineVariant
-                    transformOrigin: Item.TopRight
-                    scale: open ? 1 : 0.4
-                    opacity: open ? 1 : 0
-                    Behavior on scale { Spring {} }
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                    Text {
-                        x: 22; y: 18
-                        width: parent.width - 44
-                        text: root.confirmReq ? root.confirmReq.question : ""
-                        color: root.onSurface
-                        font.pixelSize: 15
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                    }
-                    Row {
-                        anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
-                        spacing: 8
-                        M3Button { label: "No"; fill: root.secondaryContainer; ink: root.onSecondaryContainer; onClicked: root.answerConfirm(false) }
-                        M3Button { label: "Yes"; fill: root.primary; ink: root.onPrimary; onClicked: root.answerConfirm(true) }
+                    open: root.active && root.stepText !== ""
+                    width: root.stepW
+                    height: stepCol.implicitHeight + 24
+                    onVisibleChanged: corner.report()
+                    onYChanged: corner.report()
+                    onHeightChanged: corner.report()
+                    Surface {
+                        anchors.fill: parent
+                        radius: 16
+                        color: root.surfaceHigh
+                        Symbol { x: 16; y: 14; size: 20; name: root.kindIcon(root.stepKind); color: root.primary }
+                        Column {
+                            id: stepCol
+                            x: 48
+                            y: 12
+                            width: parent.width - 48 - 16
+                            Txt { role: "labelMedium"; text: "Step " + root.stepN; color: root.inkSurfaceVariant }
+                            Txt {
+                                role: "bodyMedium"
+                                width: parent.width
+                                text: root.stepText
+                                color: root.inkSurface
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+                        }
                     }
                 }
 
-                // how the run ended, out of the same spot
-                Rectangle {
+                // the dialog when an action needs your OK
+                Unfold {
+                    id: confirmCard
                     anchors.right: parent.right
-                    readonly property bool open: root.answer !== "" && !root.active
-                    visible: open || opacity > 0.01
+                    open: root.confirmReq !== null
                     width: root.cardW
-                    height: answerText.implicitHeight + 40
-                    radius: 28
-                    color: root.answerIsError ? root.errorContainer : root.surfaceHigh
-                    border.width: root.answerIsError ? 0 : 1
-                    border.color: root.outlineVariant
-                    transformOrigin: Item.TopRight
-                    scale: open ? 1 : 0.4
-                    opacity: open ? 1 : 0
-                    Behavior on scale { Spring {} }
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                    Text {
-                        id: answerText
-                        x: 22; y: 20
-                        width: parent.width - 44
-                        text: root.answer
-                        color: root.answerIsError ? root.onErrorContainer : root.onSurface
-                        font.pixelSize: 15
-                        lineHeight: 1.15
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 12
-                        elide: Text.ElideRight
+                    height: dialog.implicitHeight + 48
+                    onVisibleChanged: corner.report()
+                    onYChanged: corner.report()
+                    onHeightChanged: corner.report()
+                    Surface {
+                        anchors.fill: parent
+                        radius: 28
+                        color: root.surfaceHigh
+                        Column {
+                            id: dialog
+                            x: 24
+                            y: 24
+                            width: parent.width - 48
+                            spacing: 16
+                            Symbol { anchors.horizontalCenter: parent.horizontalCenter; name: "gpp_maybe"; color: root.secondary }
+                            Txt {
+                                role: "headlineSmall"
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "Allow this step?"
+                                color: root.inkSurface
+                            }
+                            Txt {
+                                role: "bodyMedium"
+                                width: parent.width
+                                text: root.confirmReq ? root.confirmReq.question : ""
+                                color: root.inkSurfaceVariant
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 6
+                                elide: Text.ElideRight
+                            }
+                            Row {
+                                anchors.right: parent.right
+                                spacing: 8
+                                topPadding: 8      // supporting text to actions: 24
+                                Button { filled: false; label: "Cancel"; onClicked: root.answerConfirm(false) }
+                                Button { label: "Allow"; onClicked: root.answerConfirm(true) }
+                            }
+                        }
                     }
-                    MouseArea { anchors.fill: parent; onClicked: root.answer = "" }
+                }
+
+                // how the run ended
+                Unfold {
+                    id: answerCard
+                    anchors.right: parent.right
+                    open: root.answer !== "" && !root.active
+                    width: root.cardW
+                    height: Math.max(56, answerText.implicitHeight + 32)
+                    HoverHandler { onHoveredChanged: root.answerHeld += hovered ? 1 : -1 }
+                    Surface {
+                        anchors.fill: parent
+                        radius: 12
+                        color: root.answerIsError ? root.errorContainer : root.surfaceHigh
+                        Symbol {
+                            x: 16
+                            y: 16
+                            filled: true
+                            name: root.answerIsError ? "error" : "check_circle"
+                            color: root.answerIsError ? root.inkErrorContainer : root.primary
+                        }
+                        Txt {
+                            id: answerText
+                            x: 52
+                            y: 18
+                            width: parent.width - 52 - 48
+                            role: "bodyMedium"
+                            text: root.answer
+                            color: root.answerIsError ? root.inkErrorContainer : root.inkSurface
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 12
+                            elide: Text.ElideRight
+                        }
+                        IconButton {
+                            anchors { top: parent.top; right: parent.right; margins: 4 }
+                            icon: "close"
+                            ink: root.answerIsError ? root.inkErrorContainer : root.inkSurfaceVariant
+                            onClicked: root.answer = ""
+                        }
+                    }
                 }
             }
         }
@@ -378,6 +569,7 @@ ShellRoot {
                 // the arrow's tip is at (2, 2)
                 x: root.cursorX - cursorWin.modelData.x - 2
                 y: root.cursorY - cursorWin.modelData.y - 2
+                // the daemon waits glideMs before it acts here: a fixed time, not a spring
                 Behavior on x { NumberAnimation { duration: root.glideMs; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
                 Behavior on y { NumberAnimation { duration: root.glideMs; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
                 onXChanged: landing.restart()
@@ -385,12 +577,16 @@ ShellRoot {
                 // where it lands, a ring blooms: the spot the AI is about to act on
                 Rectangle {
                     id: ring
-                    x: 2 - width / 2; y: 2 - height / 2
-                    width: 44; height: 44; radius: 22
+                    x: 2 - width / 2
+                    y: 2 - height / 2
+                    width: 44
+                    height: 44
+                    radius: 22
                     color: "transparent"
                     border.width: 2
                     border.color: root.tertiary
-                    scale: 0; opacity: 0
+                    scale: 0
+                    opacity: 0
                 }
                 SequentialAnimation {
                     id: landing
@@ -403,9 +599,10 @@ ShellRoot {
 
                 Canvas {
                     id: arrow
-                    width: 28; height: 34
+                    width: 28
+                    height: 34
                     property color fill: root.tertiary
-                    property color edge: root.onTertiary
+                    property color edge: root.inkTertiary
                     onFillChanged: requestPaint()
                     onPaint: {
                         const c = getContext("2d")
@@ -422,26 +619,38 @@ ShellRoot {
                     }
                 }
                 Rectangle {
-                    x: 20; y: 24
+                    x: 20
+                    y: 24
                     width: aiLabel.implicitWidth + 14
                     height: 20
                     radius: 10
                     color: root.tertiaryContainer
-                    Text { id: aiLabel; anchors.centerIn: parent; text: "AI"; color: root.onTertiaryContainer; font.weight: Font.Black; font.pixelSize: 11 }
+                    Txt { id: aiLabel; anchors.centerIn: parent; role: "labelSmall"; weight: 900; text: "AI"; color: root.inkTertiaryContainer }
                 }
             }
         }
     }
 
-    // ── the prompt the keybinds open: an M3 search bar ──
+    // ── the prompt the keybinds open: an M3E search bar ──
+    function submit() {
+        const words = promptInput.text.trim()
+        if (words) Quickshell.execDetached([root.cli, root.promptMode, words])
+        closePrompt()
+    }
+    function closePrompt() {
+        promptInput.text = ""
+        root.promptMode = ""
+    }
+    function switchMode() { root.promptMode = root.promptMode === "act" ? "ask" : "act" }
+
     PanelWindow {
         id: promptWin
         readonly property bool open: root.promptMode !== ""
-        visible: open || bar.opacity > 0.01
+        visible: open || bar.visible
         anchors.top: true
-        margins.top: 120
-        implicitWidth: 680
-        implicitHeight: 100
+        margins.top: 120 - root.pad
+        implicitWidth: 640 + 2 * root.pad
+        implicitHeight: 56 + 2 * root.pad + 8
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -449,73 +658,107 @@ ShellRoot {
         WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         onOpenChanged: if (open) promptInput.forceActiveFocus()
 
-        Rectangle {
+        Unfold {
             id: bar
             readonly property bool act: root.promptMode === "act"
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 8
-            width: 640
-            height: 64
-            radius: 32
-            color: root.surfaceHigh
-            border.width: 2
-            border.color: act ? root.tertiary : root.primary
-            Behavior on border.color { Effect {} }
+            open: promptWin.open
             transformOrigin: Item.Top
-            scale: promptWin.open ? 1 : 0.85
-            opacity: promptWin.open ? 1 : 0
-            Behavior on scale { Spring {} }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            x: root.pad
+            y: root.pad
+            width: 640
+            height: 56
+            Surface {
+                anchors.fill: parent
+                radius: 28
+                color: root.surfaceHigh
 
-            Rectangle {  // the mode, as a container chip: Ask or Do
-                id: chip
-                anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
-                width: chipRow.implicitWidth + 24
-                height: 44
-                radius: 22
-                color: bar.act ? root.tertiaryContainer : root.secondaryContainer
-                Behavior on color { Effect {} }
-                Row {
-                    id: chipRow
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: bar.act ? "touch_app" : "visibility"
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 20
-                        color: bar.act ? root.onTertiaryContainer : root.onSecondaryContainer
+                // the mode, Ask or Do: a tonal toggle (click it, or Tab)
+                Rectangle {
+                    id: chip
+                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                    width: chipRow.implicitWidth + 28
+                    height: 40
+                    radius: 20
+                    color: bar.act ? root.tertiaryContainer : root.secondaryContainer
+                    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    readonly property color ink: bar.act ? root.inkTertiaryContainer : root.inkSecondaryContainer
+                    Rectangle {  // state layer
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: chip.ink
+                        opacity: chipArea.pressed ? 0.1 : chipArea.containsMouse ? 0.08 : 0
                     }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: bar.act ? "Do" : "Ask"
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        color: bar.act ? root.onTertiaryContainer : root.onSecondaryContainer
+                    Row {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: 8
+                        Symbol { anchors.verticalCenter: parent.verticalCenter; size: 20; filled: true; name: bar.act ? "touch_app" : "visibility"; color: chip.ink }
+                        Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: bar.act ? "Do" : "Ask"; color: chip.ink }
+                    }
+                    MouseArea {
+                        id: chipArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { root.switchMode(); promptInput.forceActiveFocus() }
                     }
                 }
-            }
-            TextInput {
-                id: promptInput
-                anchors { left: chip.right; leftMargin: 14; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
-                color: root.onSurface
-                selectionColor: root.primary
-                selectedTextColor: root.onPrimary
-                font.pixelSize: 18
-                clip: true
-                onAccepted: {
-                    const words = text.trim()
-                    if (words) Quickshell.execDetached([root.cli, root.promptMode, words])
-                    text = ""
-                    root.promptMode = ""
+                TextInput {
+                    id: promptInput
+                    anchors { left: chip.right; leftMargin: 16; right: sendButton.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    color: root.inkSurface
+                    selectionColor: root.primary
+                    selectedTextColor: root.inkPrimary
+                    font.family: root.font
+                    font.pixelSize: 16
+                    font.letterSpacing: 0.5
+                    clip: true
+                    onAccepted: root.submit()
+                    Keys.onEscapePressed: root.closePrompt()
+                    Keys.onTabPressed: root.switchMode()
+                    Keys.onBacktabPressed: root.switchMode()
+                    Txt {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !promptInput.text
+                        role: "bodyLarge"
+                        text: bar.act ? "What should the AI do?" : "Ask about what's on screen"
+                        color: root.inkSurfaceVariant
+                    }
+                    Txt {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        visible: !promptInput.text
+                        role: "labelMedium"
+                        text: "Tab: " + (bar.act ? "Ask" : "Do")
+                        color: root.inkSurfaceVariant
+                        opacity: 0.8
+                    }
                 }
-                Keys.onEscapePressed: { text = ""; root.promptMode = "" }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: !promptInput.text
-                    text: bar.act ? "What should the AI do?" : "Ask about what's on screen"
-                    color: root.onSurfaceVariant
-                    font.pixelSize: 18
+                // send: a filled icon button once there is something to send
+                Rectangle {
+                    id: sendButton
+                    anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    readonly property bool ready: promptInput.text.trim() !== ""
+                    width: 40
+                    height: 40
+                    radius: 20
+                    color: ready ? (bar.act ? root.tertiary : root.primary) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    readonly property color ink: ready ? (bar.act ? root.inkTertiary : root.inkPrimary) : root.inkSurfaceVariant
+                    Rectangle {  // state layer
+                        anchors.fill: parent
+                        radius: 20
+                        color: sendButton.ink
+                        opacity: sendArea.pressed ? 0.1 : sendArea.containsMouse ? 0.08 : 0
+                    }
+                    Symbol { anchors.centerIn: parent; name: "arrow_upward"; color: sendButton.ink }
+                    MouseArea {
+                        id: sendArea
+                        anchors.fill: parent
+                        enabled: sendButton.ready
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.submit()
+                    }
                 }
             }
         }

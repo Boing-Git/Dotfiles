@@ -33,7 +33,7 @@ async def run_act(d, goal: str) -> str:
                 return "You said no, so I stopped there."
             first = False
             d.set_state("acting")
-            d.broadcast({"type": "step", "text": safety.describe(action)})
+            d.broadcast({"type": "step", "text": safety.describe(action), "kind": action.kind, "reason": action.reason})
             note = await d.execute(action, shot)
             log.step(action, shot, note)
     return f"Stopped after {d.cfg['maxSteps']} steps without finishing."
