@@ -325,7 +325,37 @@ def keybinds_search(query):
     binds = json.loads(run(["omniformis", "hypr", "binds", "--json"]))["binds"]
     terms = query.lower().split()
     hits = [b for b in binds if all(t in (b["description"] + " " + b["key"] + " " + " ".join(b["resolved"])).lower() for t in terms)]
-    return [{"does": b["description"], "keys": ", ".join(b["resolved"]) or b["combo"]} for b in hits[:12]] or "no shortcut matches"
+    return [{"name": b["key"], "does": b["description"], "keys": ", ".join(b["resolved"]) or b["combo"]} for b in hits[:12]] or "no shortcut matches"
+
+
+# a shortcut by its name, what it does or its keys, spelt as keybinds_search lists them
+def find_shortcut(name):
+    norm = lambda s: re.sub(r"\s+", "", str(s)).lower()
+    want = norm(name)
+    for b in json.loads(run(["omniformis", "hypr", "binds", "--json"]))["binds"]:
+        if want in (norm(b["key"]), norm(b["description"]), *map(norm, b["resolved"])):
+            return b
+    raise ToolError(f"no shortcut {name!r}: keybinds_search lists them")
+
+
+# a shortcut's action, run without its keys (Hyprland ignores the screen AI's virtual keys), from
+# the bind engine's name -> action table; never the screen AI's own (STOP, resume): they are the user's
+def shortcut_run(name):
+    b = find_shortcut(name)
+    if b["key"].startswith("Screenpilot") or not re.fullmatch(r"\w+", b["key"]):
+        raise ToolError(f"'{b['description'] or b['key']}' is only for the user")
+    run(["hyprctl", "eval", 'local d = (package.loaded["modules.keybind_engine"].dispatchers or {})["%s"] '
+         'if d == nil then error("it has no action in the running Hyprland") '
+         'elseif type(d) == "function" then d() else hl.dispatch(d) end' % b["key"]])
+    return f"done: {b['description'] or b['key']}"
+
+
+# the dotfiles' own Settings app (scripts/settings), on a page
+def settings_open(page=""):
+    if not re.fullmatch(r"[\w/-]*", page):
+        raise ToolError("a page looks like hyprland, hyprland/animations or droplet/motion")
+    detach([DOTS / "scripts" / "settings"] + ([page] if page else []))
+    return "opened Settings" + (f" on {page}" if page else "")
 
 
 # ── shells ──
@@ -346,7 +376,10 @@ BLOCKED_IPC = {("prefs", "resetAll")}  # would wipe every setting
 def shell_action(target, function, args=None):
     if (target, function) in BLOCKED_IPC:
         raise ToolError("not allowed from the assistant")
-    return run([SHELL, "ipc", "call", target, function] + [str(a) for a in (args or [])]).strip() or "done"
+    out = run([SHELL, "ipc", "call", target, function] + [str(a) for a in (args or [])]).strip()
+    if re.match(r"(Target not found|Function not found|Too (few|many) arguments)", out):  # qs exits 0 on these
+        raise ToolError(f"{out} shell_actions lists what the running shell offers.")
+    return out or "done"
 
 
 # ── theme ──
@@ -812,8 +845,18 @@ def volume(action, percent=None):
     return run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]).strip() or "done"
 
 
-# focuses a workspace (Hyprland's Lua dispatcher)
-def workspace(number):
+# focuses a workspace (Hyprland's Lua dispatcher), or shows a special one unless it shows already
+def workspace(number=None, name=None):
+    if name:
+        name = str(name).removeprefix("special:")
+        if not re.fullmatch(r"[\w-]+", name):
+            raise ToolError("a special workspace's name is letters, digits, - and _")
+        if not any(m.get("focused") and m["specialWorkspace"]["name"] == f"special:{name}"
+                   for m in json.loads(run(["hyprctl", "monitors", "-j"]) or "[]")):
+            run(["hyprctl", "dispatch", f'hl.dsp.workspace.toggle_special("{name}")'])
+        return f"special:{name} shows"
+    if number is None:
+        raise ToolError("give a number, or a special workspace's name")
     run(["hyprctl", "dispatch", f"hl.dsp.focus({{ workspace = {int(number)} }})"])
     return f"workspace {number}"
 
@@ -859,10 +902,14 @@ TOOLS = {
                         {"query": p("string", "words to look for, e.g. 'lock blur' or 'gaps'"), "source": p("string", "only this source", ["dial-e", "dial-e-advanced", "hyprland", "puffy"])}, ["query"], False),
     "setting_set": (setting_set, "Change one setting found with settings_search.",
                     {"source": p("string", "where the setting lives", ["dial-e", "dial-e-advanced", "hyprland", "puffy"]), "key": p("string", "the exact key"), "value": p("string", "the new value")}, ["source", "key", "value"], False),
+    "settings_open": (settings_open, "Open the desktop's own Settings app (every setting of Hyprland, the theme, the shells and the apps; not GNOME's), on a page if given.",
+                      {"page": p("string", "e.g. hyprland, hyprland/animations, theme, terminal, dial-e, puffy/motion, droplet/settings")}, [], False),
     "keybinds_search": (keybinds_search, "Find keyboard shortcuts by what they do or by key.", {"query": p("string", "e.g. 'screenshot' or 'SUPER + T'")}, ["query"], False),
+    "shortcut_run": (shortcut_run, "Do what a keyboard shortcut does, without pressing it: special workspaces (music, scratchboard...), the shell's dials and panels, window moves, screenshots, every action keybinds_search finds.",
+                     {"name": p("string", "the shortcut's name from keybinds_search (or what it does, or its keys)")}, ["name"], False),
     "shell_switch": (shell_switch, "Switch the desktop shell.", {"name": p("string", "the shell", ["dial-e", "puffy", "droplet"])}, ["name"], False),
     "shell_actions": (shell_actions, "List what the running shell can do (its IPC targets and functions).", {}, [], False),
-    "shell_action": (shell_action, "Run one of the running shell's actions listed by shell_actions, e.g. target 'center' function 'go' args ['settings'].",
+    "shell_action": (shell_action, "Run one of the running shell's actions listed by shell_actions (each shell has its own).",
                      {"target": p("string", "IPC target"), "function": p("string", "function name"), "args": {"type": "array", "items": {"type": "string"}, "description": "its arguments"}}, ["target", "function"], False),
     "wallpapers": (wallpapers, "List wallpapers (pictures in ~/Pictures/Wallpapers), optionally by name.", {"query": p("string", "part of the file name")}, [], False),
     "wallpaper_set": (wallpaper_set, "Set the wallpaper and recolour the desktop from it.", {"path": p("string", "the picture's path")}, ["path"], False),
@@ -874,7 +921,8 @@ TOOLS = {
     "open_path": (open_path, "Open a file in its app, or a folder in the file manager.", {"path": p("string", "the path")}, ["path"], False),
     "media": (media, "Control the music or video playing.", {"action": p("string", "what to do", ["play_pause", "next", "previous", "status"])}, ["action"], False),
     "volume": (volume, "Speaker volume.", {"action": p("string", "what to do", ["get", "set", "mute"]), "percent": p("integer", "0 to 100, for set")}, ["action"], False),
-    "workspace": (workspace, "Go to a workspace.", {"number": p("integer", "the workspace number")}, ["number"], False),
+    "workspace": (workspace, "Go to a workspace: a number, or a special workspace by name (music, scratchboard, sysinfo).",
+                  {"number": p("integer", "the workspace number"), "name": p("string", "a special workspace, e.g. music")}, [], False),
     "power": (power, "Lock, suspend, log out, restart or shut down. Log out, restart and shut down ask the user first.",
               {"action": p("string", "what to do", ["lock", "suspend", "logout", "reboot", "shutdown"])}, ["action"], False),
     "windows": (windows, "The windows open now: their class (what window rules match), title and workspace.", {}, [], False),
@@ -905,9 +953,22 @@ TOOLS = {
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
 
 
-# true for a step the user must confirm (ASKS_FIRST)
+# shortcuts that end the session, the shell or the power, so they ask like power does
+RISKY_SHORTCUT = re.compile(r"kill|exit|log ?out|suspend|shut ?down|reboot|power ?off", re.I)
+
+
+# the question for a step the user must confirm (ASKS_FIRST, a risky shortcut), or None
 def asks_first(name, args):
-    return any(name == n and args.get("action") == a for n, a in ASKS_FIRST)
+    if any(name == n and args.get("action") == a for n, a in ASKS_FIRST):
+        return {"logout": "Log out?", "reboot": "Restart the computer?", "shutdown": "Shut down the computer?"}[args["action"]]
+    if name == "shortcut_run":
+        try:
+            b = find_shortcut(args["name"])
+        except ToolError:
+            return None  # shortcut_run says so itself
+        if RISKY_SHORTCUT.search(b["key"] + " " + b["description"]):
+            return f"{b['description'] or b['key']}?"
+    return None
 
 
 # TOOLS as Ollama's `tools` list (JSON schema per function)
@@ -930,9 +991,10 @@ def call(name, args, confirmed=False):
         enum = props[k].get("enum")
         if enum and v not in enum:
             return "error", f"{k} is one of {', '.join(enum)}"
-    if asks_first(name, args) and not confirmed:
-        return "confirm", {"logout": "Log out?", "reboot": "Restart the computer?", "shutdown": "Shut down the computer?"}[args["action"]]
     try:
+        question = None if confirmed else asks_first(name, args)
+        if question:
+            return "confirm", question
         return "ok", fn(**args)
     except ToolError as e:
         return "error", str(e)

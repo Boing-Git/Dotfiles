@@ -1,0 +1,125 @@
+"""The shell's own commands (scripts/assistant/tools.py) as actions, with a fake tools.py."""
+import asyncio
+import json
+import os
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+from screenpilot import config, desktop, safety
+from screenpilot.actions import Action, from_claude, from_json
+from helpers import FakeDaemon, private_runtime
+from test_keymap import Recorder
+
+FAKE_TOOLS = textwrap.dedent('''\
+    import json, sys
+    TOOLS = [{"type": "function", "function": {"name": "media", "description": "Play or pause music.",
+              "parameters": {"type": "object", "properties": {"action": {"type": "string"}}, "required": ["action"]}}},
+             {"type": "function", "function": {"name": "power", "description": "Lock, suspend, reboot.",
+              "parameters": {"type": "object", "properties": {"action": {"type": "string"}}}}}]
+    if sys.argv[1] == "list":
+        print(json.dumps(TOOLS))
+    else:
+        name, args = sys.argv[2], json.loads(sys.argv[3])
+        open(sys.argv[0] + ".log", "a").write(json.dumps([name, args, "--yes" in sys.argv]) + "\\n")
+        if name == "power" and "--yes" not in sys.argv:
+            print(json.dumps({"kind": "confirm", "result": "Restart the computer?"}))
+        else:
+            print(json.dumps({"kind": "ok", "result": {"did": name, **args}}))
+''')
+
+
+class DesktopTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        private_runtime(self)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        d = Path(tmp.name) / "scripts" / "assistant"
+        d.mkdir(parents=True)
+        (d / "tools.py").write_text(FAKE_TOOLS)
+        (d / "context.md").write_text("Dial-E is the dial shell. Super + A opens the assistant.")
+        self.log = d / "tools.py.log"
+        self.cfg = dict(config.load(), dotfiles=tmp.name)
+        desktop._specs.clear()
+
+    async def test_the_commands_and_the_knowledge(self):
+        specs = await desktop.specs(self.cfg)
+        self.assertEqual([s["name"] for s in specs], ["media", "power"])
+        self.assertIn("required", specs[0]["parameters"])
+        text = await desktop.knowledge(self.cfg)
+        self.assertIn("Dial-E is the dial shell", text)
+        self.assertIn("This computer", text)
+        self.assertNotIn("The shell running now", text)  # no scripts/shell here
+
+    async def test_the_knowledge_names_the_running_shell_and_its_actions(self):
+        shell = Path(self.cfg["dotfiles"]) / "scripts" / "shell"
+        shell.write_text("#!/bin/sh\necho droplet\n")
+        shell.chmod(0o755)
+        text = await desktop.knowledge(self.cfg)
+        self.assertIn("The shell running now: droplet.", text)
+        self.assertIn("shell_actions", text)  # the fake tools.py's answer to shell_actions
+
+    async def test_a_command_runs_with_its_arguments(self):
+        r = await desktop.run(self.cfg, "media", {"action": "play"})
+        self.assertEqual(r, {"kind": "ok", "result": {"did": "media", "action": "play"}})
+
+    async def test_under_the_service_it_has_its_own_scope_and_the_session_path(self):
+        from unittest import mock
+        seen = []
+
+        async def fake_run(cmd, env=None, timeout=None, check=True):
+            seen.append((list(map(str, cmd)), env))
+            return b"PATH=/home/u/.local/bin:/usr/bin\n" if cmd[0] == "systemctl" else b'{"kind": "ok", "result": 1}'
+        desktop._path = None
+        self.addCleanup(setattr, desktop, "_path", None)
+        with mock.patch.dict(os.environ, {"INVOCATION_ID": "x"}), mock.patch.object(desktop.proc, "run", fake_run):
+            self.assertEqual((await desktop.run(self.cfg, "media", {}))["kind"], "ok")
+        cmd, env = seen[-1]
+        self.assertEqual(cmd[:3], ["systemd-run", "--user", "--scope"])
+        self.assertTrue(env["PATH"].startswith("/home/u/.local/bin:/usr/bin:"))
+
+    async def test_missing_tools_is_a_plain_error(self):
+        cfg = dict(self.cfg, dotfiles="/nonexistent")
+        self.assertEqual(await desktop.specs(cfg), [])
+        self.assertEqual((await desktop.run(cfg, "media", {}))["kind"], "error")
+
+    async def test_the_daemon_runs_a_tool_action(self):
+        d = FakeDaemon(self.cfg, input=Recorder())
+        note = await d.execute(Action("tool", target="media", text='{"action": "play"}'), None)
+        self.assertIn('"did": "media"', note)
+
+    async def test_a_command_that_asks_first_goes_through_the_confirm_box(self):
+        d = FakeDaemon(self.cfg, input=Recorder())
+        note = await d.execute(Action("tool", target="power", text='{"action": "reboot"}'), None)
+        self.assertIn("said no", note)                      # nobody to ask: no
+        self.assertEqual([json.loads(l)[2] for l in self.log.read_text().splitlines()], [False])
+
+    async def test_bad_arguments_are_refused(self):
+        d = FakeDaemon(self.cfg, input=Recorder())
+        self.assertTrue((await d.execute(Action("tool", target="media", text="not json"), None)).startswith("refused"))
+
+
+class ParsingTest(unittest.TestCase):
+    def test_claude_custom_tool(self):
+        self.assertEqual(from_claude("media", {"action": "play"}, toolset=False),
+                         Action("tool", target="media", text='{"action": "play"}'))
+
+    def test_local_tool(self):
+        self.assertEqual(from_json('{"action": "tool", "name": "app_open", "args": {"name": "Spotify"}}', (100, 100)),
+                         Action("tool", target="app_open", text='{"name": "Spotify"}'))
+
+    def test_local_command_as_the_action_itself(self):
+        self.assertEqual(from_json('{"action": "app_open", "name": "Spotify", "reason": "music"}', (100, 100), {"app_open"}),
+                         Action("tool", target="app_open", text='{"name": "Spotify"}', reason="music"))
+        self.assertEqual(from_json('{"action": "media", "args": {"action": "play_pause"}}', (100, 100), {"media"}),
+                         Action("tool", target="media", text='{"action": "play_pause"}'))
+
+    def test_risky_commands(self):
+        self.assertIsNotNone(safety.risky(Action("tool", target="dotfile_edit", text="{}"), "{}"))
+        self.assertIsNotNone(safety.risky(Action("tool", target="power", text='{"action": "reboot"}'), "{}"))
+        self.assertIsNone(safety.risky(Action("tool", target="media", text='{"action": "play"}'), "{}"))
+
+
+if __name__ == "__main__":
+    unittest.main()

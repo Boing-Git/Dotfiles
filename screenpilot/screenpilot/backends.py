@@ -11,12 +11,17 @@ Screenshots go only to the backend in use; `screenpilot backend claude|local` sw
 import base64
 import os
 import re
+import urllib.parse
 
 import httpx
 
+from . import desktop
 from .actions import Action, from_claude, from_json
 
 DEFAULT_CLAUDE = "claude-opus-5-5"
+OLLAMA_CONTEXT = 16384  # the commands, the dotfiles' notes, history and a screenshot
+# replies are short; without a cap a small model can ramble for minutes (seen: 7000 tokens, a timeout)
+MAX_TOKENS = {"act": 600, "ask": 800}
 NOT_EXECUTED = "Not executed: an earlier computer action in this turn failed."
 # toolset members screenpilot can't carry out are withheld rather than answered with errors
 TOOLSET = {"type": "computer_toolset_20260801",
@@ -45,9 +50,36 @@ Reply with exactly one JSON object and nothing else, one of:
 {{"action": "key", "keys": "ctrl+l"}}   (several in a row: "ctrl+a Delete")
 {{"action": "focus", "window": "firefox"}}
 {{"action": "wait"}}
+{{"action": "<command>", "args": {{...}}}}   (one of the desktop's commands, below)
 {{"action": "done", "text": "what you did, in one sentence"}}
 X and Y are positions on the screenshot from 0 to 1000: (0, 0) is the top-left corner, (1000, 1000) the bottom-right. Add "reason": "a few words" to every action.
 Flat grey boxes on the screenshot are screenpilot's own controls: never click there. Use "done" when the task is finished or can't be done."""
+
+
+COMMANDS = ("Besides the mouse and keyboard you have the desktop's own commands (open apps, media, volume, "
+            "settings of every shell, shortcuts, windows and window rules, files, automations, the dotfiles, power, "
+            "status). Prefer a command whenever one can do the step: \"open Spotify and play\" is app_open then "
+            "media, never hunting for icons. Use the mouse and keyboard only for what no command does. The commands "
+            "always act on the user's own desktop. Your key presses never reach the desktop's shortcuts: for what a "
+            "shortcut does (special workspaces, the shell's dials and panels), find it with keybinds_search and run "
+            "it with shortcut_run.")
+
+
+def _where(cfg):
+    if cfg.get("mode") == "sandbox":
+        return ("The screenshot shows your own sandbox desktop (a nested sway: no launcher, nothing of the user's); "
+                "the mouse and keyboard act there.")
+    return "The screenshot shows the user's desktop; the mouse and keyboard act there."
+
+
+def _command_list(specs):
+    lines = []
+    for t in specs:
+        props = t.get("parameters", {}).get("properties", {})
+        args = ", ".join(f"{k}: {v.get('type', 'any')}" + (f" ({'|'.join(map(str, v['enum']))})" if v.get("enum") else "")
+                         for k, v in props.items())
+        lines.append(f"- {t['name']}({args}): {t.get('description', '').splitlines()[0][:200]}")
+    return "\n".join(lines)
 
 
 def _image(shot):
@@ -70,6 +102,7 @@ class Claude:
                                    "~/.config/screenpilot/env and restart the service")
             client = anthropic.AsyncAnthropic()
         self.client = client
+        self.cfg = cfg
         self.model = cfg["claudeModel"] or DEFAULT_CLAUDE
 
     async def create(self, **kw):
@@ -82,7 +115,8 @@ class Claude:
         return resp
 
     async def ask(self, question, shot, context):
-        resp = await self.create(system=ASK_SYSTEM, messages=[{"role": "user", "content": [
+        system = ASK_SYSTEM + "\n\n" + await desktop.knowledge(self.cfg)
+        resp = await self.create(system=system, messages=[{"role": "user", "content": [
             {"type": "text", "text": f"Open windows: {context}\n\nQuestion: {question}"}, _image(shot)]}])
         return " ".join(b.text for b in resp.content if b.type == "text").strip()
 
@@ -98,9 +132,12 @@ class ClaudeSession:
         self.b, self.goal = backend, goal
         self.messages, self.queue, self.results = [], [], []
         self.pending, self.failed, self.said = None, False, ""
+        self.tools, self.system, self.computer = None, None, set()
 
     def _result(self, tool_id, content, error=False):
-        r = {"type": "tool_result", "tool_use_id": tool_id, "toolset_name": "computer", "content": content}
+        r = {"type": "tool_result", "tool_use_id": tool_id, "content": content}
+        if tool_id in self.computer:
+            r["toolset_name"] = "computer"
         if error:
             r["is_error"] = True
             self.failed = True  # the rest of this batch is not executed
@@ -118,11 +155,11 @@ class ClaudeSession:
                 block = self.queue.pop(0)
                 if self.failed:
                     self._text_result(block.id, NOT_EXECUTED, error=True)
-                elif block.name == "screenshot":
+                elif block.id in self.computer and block.name == "screenshot":
                     self._result(block.id, [_image(shot)])
                 else:
                     try:
-                        action = from_claude(block.name, block.input)
+                        action = from_claude(block.name, block.input, toolset=block.id in self.computer)
                     except (ValueError, KeyError, TypeError) as e:
                         self._text_result(block.id, f"error: {e}", error=True)
                         continue
@@ -136,10 +173,18 @@ class ClaudeSession:
                 self.messages.append({"role": "user", "content": [
                     {"type": "text", "text": f"Task: {self.goal}\n\nOpen windows: {context}"}, _image(shot)]})
             self.results, self.failed = [], False
-            resp = await self.b.create(system=ACT_CLAUDE, tools=[TOOLSET], messages=self.messages)
+            if self.tools is None:
+                specs = await desktop.specs(self.b.cfg)
+                self.tools = [TOOLSET] + [{"name": t["name"], "description": t.get("description", ""),
+                                           "input_schema": t.get("parameters") or {"type": "object", "properties": {}}}
+                                          for t in specs]
+                self.system = "\n\n".join([ACT_CLAUDE, _where(self.b.cfg), COMMANDS if specs else "",
+                                            await desktop.knowledge(self.b.cfg)])
+            resp = await self.b.create(system=self.system, tools=self.tools, messages=self.messages)
             # its whole turn goes back unchanged (thinking blocks included)
             self.messages.append({"role": "assistant", "content": [b.to_dict() for b in resp.content]})
             self.queue = [b for b in resp.content if b.type == "tool_use"]
+            self.computer |= {b.id for b in self.queue if getattr(b, "toolset_name", None) == "computer"}
             self.said = " ".join(b.text for b in resp.content if b.type == "text").strip()
             if not self.queue:
                 return Action("done", text=self.said or "Done.")
@@ -147,31 +192,59 @@ class ClaudeSession:
 
 class Local:
     def __init__(self, cfg, http=None):
-        self.url = cfg["localUrl"].rstrip("/") + "/chat/completions"
+        self.cfg = cfg
+        self.url = cfg["localUrl"].rstrip("/")
+        # Ollama's OpenAI endpoint keeps its 4096-token default and refuses (or cuts) longer prompts
+        self.ollama = urllib.parse.urlparse(self.url).port == 11434
         self.model = cfg["localModel"]
         self.http = http
 
-    async def chat(self, system, text, shot):
-        body = {"model": self.model, "temperature": 0.1, "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": [
-                {"type": "text", "text": text},
-                {"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(shot.png).decode()}}]}]}
-        try:
-            if self.http:
-                r = await self.http.post(self.url, json=body)
-            else:
-                async with httpx.AsyncClient(timeout=180) as http:
-                    r = await http.post(self.url, json=body)
-        except httpx.HTTPError as e:
-            raise RuntimeError(f"the local model at {self.url} isn't answering ({e}). Is Ollama on?") from e
-        if r.status_code != 200:
-            raise RuntimeError(f"the local model ({self.model}) said {r.status_code}: {r.text[:200]}")
-        content = r.json()["choices"][0]["message"]["content"] or ""
+    async def chat(self, system, text, shot, act=False):
+        image = base64.b64encode(shot.png).decode()
+        kind = "act" if act else "ask"
+        if self.ollama:  # its own API: room for prompt + screenshot (num_ctx), and a cap on thinking
+            url = self.url.rsplit("/v1", 1)[0] + "/api/chat"
+            body = {"model": self.model, "stream": False, "think": False,
+                    "options": {"temperature": 0.1, "num_ctx": OLLAMA_CONTEXT, "num_predict": MAX_TOKENS[kind]},
+                    "messages": [{"role": "system", "content": system},
+                                 {"role": "user", "content": text, "images": [image]}]}
+            if act:
+                body["format"] = "json"  # an action is always one JSON object
+        else:
+            url = self.url + "/chat/completions"
+            body = {"model": self.model, "temperature": 0.1, "max_tokens": MAX_TOKENS[kind], "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": [
+                    {"type": "text", "text": text},
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64," + image}}]}]}
+        if self.ollama:
+            msg = (await self._post(url, body))["message"]
+            if not msg.get("content") and msg.get("thinking"):
+                # qwen3-vl (the thinking build) thinks despite think=false and can spend the whole budget
+                # on it: close its thoughts where they stopped and have it answer from them
+                thought = msg["thinking"].replace("<think>", "").replace("</think>", "").strip()
+                body["messages"].append({"role": "assistant", "content": f"<think>\n{thought}\n</think>\n\n"})
+                msg = (await self._post(url, body))["message"]
+            content = msg.get("content") or ""
+        else:
+            content = (await self._post(url, body))["choices"][0]["message"]["content"] or ""
         return re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
 
+    async def _post(self, url, body):
+        try:
+            if self.http:
+                r = await self.http.post(url, json=body)
+            else:
+                async with httpx.AsyncClient(timeout=180) as http:
+                    r = await http.post(url, json=body)
+        except httpx.HTTPError as e:
+            raise RuntimeError(f"the local model at {url} isn't answering ({e}). Is Ollama on?") from e
+        if r.status_code != 200:
+            raise RuntimeError(f"the local model ({self.model}) said {r.status_code}: {r.text[:200]}")
+        return r.json()
+
     async def ask(self, question, shot, context):
-        return await self.chat(ASK_SYSTEM, f"Open windows: {context}\n\nQuestion: {question}", shot)
+        return await self.chat(ASK_SYSTEM + "\n\n" + await desktop.knowledge(self.cfg), f"Open windows: {context}\n\nQuestion: {question}", shot)
 
     def session(self, goal):
         return LocalSession(self, goal)
@@ -182,22 +255,33 @@ class LocalSession:
 
     def __init__(self, backend, goal):
         self.b, self.goal, self.history = backend, goal, []
+        self.system, self.commands = None, set()
 
     async def step(self, shot, context, note):
+        if self.system is None:
+            specs = await desktop.specs(self.b.cfg)
+            self.commands = {t["name"] for t in specs}
+            parts = [ACT_LOCAL, _where(self.b.cfg)]
+            if specs:
+                parts += [COMMANDS, 'To use one: {"action": "<command>", "args": {...}}, e.g. '
+                          '{"action": "media", "args": {"action": "play_pause"}}. The commands:\n'
+                          + _command_list(specs)]
+            self.system = "\n\n".join(parts + [await desktop.knowledge(self.b.cfg)])
         if self.history and note:
             self.history[-1] += f" -> {note}"
         text = (f"Task: {self.goal}\n\nWhat you did so far:\n" + ("\n".join(self.history[-12:]) or "(nothing yet)")
-                + f"\n\nOpen windows: {context}\n\nWhat is the next single action?")
-        reply = await self.b.chat(ACT_LOCAL, text, shot)
+                + f"\n\nOpen windows: {context}\n\nWhat is the next single action? If what you did so far has "
+                "finished the task, the action is done.")
+        reply = await self.b.chat(self.system, text, shot, act=True)
         try:
-            action = from_json(reply, shot.size)
+            action = from_json(reply, shot.size, self.commands)
         except (ValueError, KeyError, TypeError) as e:
-            reply = await self.b.chat(ACT_LOCAL, text + f"\n\nYour last reply was not one JSON action ({e}). "
-                                      "Reply with only the JSON object.", shot)
+            reply = await self.b.chat(self.system, text + f"\n\nYour last reply was not one JSON action ({e}). "
+                                      "Reply with only the JSON object.", shot, act=True)
             try:
-                action = from_json(reply, shot.size)
+                action = from_json(reply, shot.size, self.commands)
             except (ValueError, KeyError, TypeError) as e:
                 raise RuntimeError(f"the local model didn't answer with an action, twice ({e})") from e
-        self.history.append(" ".join(filter(None, (action.kind, action.text or action.keys or action.target,
-                                                   f"({action.reason})" if action.reason else ""))))
+        what = (action.target, action.text) if action.kind == "tool" else (action.kind, action.text or action.keys or action.target)
+        self.history.append(" ".join(filter(None, (*what, f"({action.reason})" if action.reason else ""))))
         return action

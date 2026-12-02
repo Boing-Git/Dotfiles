@@ -113,6 +113,8 @@ class Daemon:
 
     async def execute(self, action, shot):
         from . import executor
+        if action.kind == "tool":
+            return await self.run_tool(action)
         while self.state == "paused":   # the user has the controls
             await asyncio.sleep(0.05)
         sandboxed = self.sandbox_display() is not None
@@ -127,6 +129,23 @@ class Daemon:
                                               on_point=self.glide)
         except executor.Refused as e:
             return f"refused: {e}"  # the model hears why and tries something else
+
+    async def run_tool(self, action):
+        """One of the shell's own commands (scripts/assistant/tools.py), on the user's desktop.
+        One that asks first (power) asks through the confirm box."""
+        from . import desktop
+        try:
+            args = json.loads(action.text or "{}")
+            if not isinstance(args, dict):
+                raise ValueError
+        except ValueError:
+            return f"refused: the arguments for {action.target} are not a JSON object"
+        r = await desktop.run(self.cfg, action.target, args)
+        if r.get("kind") == "confirm":
+            if not await self.confirm(f"{r.get('result')} (the AI asks)"):
+                return f"{action.target}: the user said no"
+            r = await desktop.run(self.cfg, action.target, args, confirmed=True)
+        return f"{action.target} -> {r.get('kind')}: {json.dumps(r.get('result'), ensure_ascii=False)[:1500]}"
 
     async def capture(self, mode="monitor"):
         from . import capture

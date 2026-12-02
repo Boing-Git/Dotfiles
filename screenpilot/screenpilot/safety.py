@@ -16,6 +16,8 @@ RISKY_WORDS = re.compile(r"\b(delete|remove|erase|wipe|format|send|submit|post|p
 PASSWORD_PLACE = re.compile(r"password|passphrase|passcode|pin ?entry|pinentry|unlock|keyring|polkit|"
                             r"authenticat|sign ?in|log ?in|bitwarden|keepass|1password", re.I)
 RISKY_KEYS = {"shift+delete", "ctrl+return", "ctrl+enter", "shift+del"}
+# the shell's commands that change files or rules (power asks by itself)
+RISKY_TOOLS = {"dotfile_edit", "dotfile_undo", "automation_save", "window_rule_add", "window_rule_remove", "power"}
 
 
 def _active(context):
@@ -28,6 +30,8 @@ def _active(context):
 
 def risky(action, context) -> str | None:
     """Why this action needs a yes, or None."""
+    if action.kind == "tool":
+        return f"{action.target} changes your setup" if action.target in RISKY_TOOLS else None
     if action.kind == "type" and PASSWORD_PLACE.search(_active(context)):
         return "it would type where a password is asked for"
     for words in (action.text if action.kind == "type" else "", action.reason):
@@ -40,6 +44,8 @@ def risky(action, context) -> str | None:
 
 
 def describe(action) -> str:
+    if action.kind == "tool":
+        return f"use {action.target} {action.text}" + (f" ({action.reason})" if action.reason else "")
     what = action.text or action.keys or action.target
     where = f" at ({action.x:.0f}, {action.y:.0f})" if action.x is not None and action.y is not None else ""
     return f"{action.kind.replace('_', ' ')}{where}" + (f": {what}" if what else "") + \

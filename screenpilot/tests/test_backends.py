@@ -43,7 +43,7 @@ def last_results(call):
 class ClaudeTest(unittest.IsolatedAsyncioTestCase):
     def backend(self, *responses):
         self.fake = FakeClaude(*responses)
-        return backends.Claude(dict(config.DEFAULTS), client=self.fake)
+        return backends.Claude(dict(config.DEFAULTS, dotfiles="/nonexistent"), client=self.fake)
 
     async def test_ask_sends_the_question_before_the_screenshot(self):
         b = self.backend(reply(Block(type="text", text="Press Save."), stop="end_turn"))
@@ -95,7 +95,17 @@ class ClaudeTest(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
         with mock.patch.dict(os.environ, {"HOME": "/nonexistent", "XDG_CONFIG_HOME": "/nonexistent"}, clear=True):
             with self.assertRaisesRegex(RuntimeError, "screenpilot/env"):
-                backends.Claude(dict(config.DEFAULTS))
+                backends.Claude(dict(config.DEFAULTS, dotfiles="/nonexistent"))
+
+    async def test_a_shell_command_comes_back_without_toolset_name(self):
+        b = self.backend(reply(Block(type="tool_use", id="t1", name="media", input={"action": "play"}, toolset_name=None)),
+                         reply(Block(type="text", text="Playing."), stop="end_turn"))
+        s = b.session("play music")
+        self.assertEqual(await s.step(SHOT, "{}", ""), Action("tool", target="media", text='{"action": "play"}'))
+        await s.step(SHOT, "{}", "media -> ok: playing")
+        (r,) = last_results(self.fake.calls[1])
+        self.assertNotIn("toolset_name", r)
+        self.assertEqual(r["content"][0]["text"], "media -> ok: playing")
 
     async def test_refusal_is_an_error(self):
         b = self.backend(reply(stop="refusal"))
@@ -109,8 +119,51 @@ def local(*answers):
     def handler(request):
         seen.append(json.loads(request.content))
         return httpx.Response(200, json={"choices": [{"message": {"content": answers[len(seen) - 1]}}]})
-    b = backends.Local(dict(config.DEFAULTS), http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    cfg = dict(config.DEFAULTS, dotfiles="/nonexistent", localUrl="http://127.0.0.1:8080/v1")  # llama.cpp-style
+    b = backends.Local(cfg, http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
     return b, seen
+
+
+class OllamaTest(unittest.IsolatedAsyncioTestCase):
+    async def test_ollama_gets_its_own_api_with_room_for_the_screenshot(self):
+        seen = []
+
+        def handler(request):
+            seen.append((str(request.url), json.loads(request.content)))
+            return httpx.Response(200, json={"message": {"content": "<think>x</think>It is VSCodium."}})
+        b = backends.Local(dict(config.DEFAULTS, dotfiles="/nonexistent"),
+                           http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        self.assertEqual(await b.ask("what is open?", SHOT, "{}"), "It is VSCodium.")
+        url, body = seen[0]
+        self.assertEqual(url, "http://127.0.0.1:11434/api/chat")
+        self.assertGreaterEqual(body["options"]["num_ctx"], 16384)
+        self.assertFalse(body["think"])
+        self.assertEqual(len(body["messages"][-1]["images"]), 1)
+
+    async def test_an_action_is_one_short_json_object(self):
+        seen = []
+
+        def handler(request):
+            seen.append(json.loads(request.content))
+            return httpx.Response(200, json={"message": {"content": '{"action": "wait"}'}})
+        b = backends.Local(dict(config.DEFAULTS, dotfiles="/nonexistent"),
+                           http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        self.assertEqual(await b.session("play music").step(SHOT, "{}", ""), Action("wait"))
+        self.assertEqual(seen[0]["format"], "json")
+        self.assertLessEqual(seen[0]["options"]["num_predict"], 1000)
+
+    async def test_thinking_cut_short_is_closed_and_answered_from(self):
+        seen = []
+        replies = [{"content": "", "thinking": "<think>\nThe music is a command"}, {"content": '{"action": "wait"}'}]
+
+        def handler(request):
+            seen.append(json.loads(request.content))
+            return httpx.Response(200, json={"message": replies[len(seen) - 1]})
+        b = backends.Local(dict(config.DEFAULTS, dotfiles="/nonexistent"),
+                           http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        self.assertEqual(await b.session("play music").step(SHOT, "{}", ""), Action("wait"))
+        self.assertEqual(seen[1]["messages"][-1],
+                         {"role": "assistant", "content": "<think>\nThe music is a command\n</think>\n\n"})
 
 
 class LocalTest(unittest.IsolatedAsyncioTestCase):

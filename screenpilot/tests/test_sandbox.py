@@ -28,3 +28,19 @@ class SandboxEnvTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SandboxStopTest(unittest.IsolatedAsyncioTestCase):
+    async def test_stop_when_sway_is_already_gone(self):
+        import asyncio
+        private_runtime(self)
+        sb = Sandbox()
+
+        class Gone:  # as when `swaymsg exit` raced its own reply: sway is gone, not yet reaped
+            returncode = None
+            def kill(self): raise ProcessLookupError
+            async def wait(self): return 0
+        sb.proc = Gone()
+        sb.display = "wayland-9"
+        await sb.stop()             # must not raise
+        self.assertIsNone(sb.display)

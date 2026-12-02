@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass
 
 KINDS = ("screenshot", "move", "click", "double_click", "right_click", "middle_click", "drag",
-         "scroll", "type", "key", "focus", "wait", "done")
+         "scroll", "type", "key", "focus", "wait", "done", "tool")
 
 
 @dataclass
@@ -19,7 +19,7 @@ class Action:
     dy: int = 0
     text: str = ""                  # type: what to type; done: the answer
     keys: str = ""                  # key: a combo like "ctrl+shift+t"
-    target: str = ""                # focus: a window or workspace
+    target: str = ""                # focus: a window or workspace; tool: the command
     reason: str = ""                # the model's own words, for the log and the overlay
 
     def __post_init__(self):
@@ -32,8 +32,11 @@ _CLICKS = {"left_click": "click", "right_click": "right_click", "middle_click": 
            "double_click": "double_click"}
 
 
-def from_claude(name: str, inp: dict) -> Action:
-    """A computer toolset call (computer_toolset_20260801: the action is the block's name)."""
+def from_claude(name: str, inp: dict, toolset=True) -> Action:
+    """A computer toolset call (computer_toolset_20260801: the action is the block's name), or
+    with toolset=False one of the shell's commands."""
+    if not toolset:
+        return Action("tool", target=name, text=json.dumps(inp))
     xy = inp.get("coordinate") or [None, None]
     if name in _CLICKS:
         return Action(_CLICKS[name], *xy, keys=inp.get("text") or "")
@@ -60,7 +63,7 @@ def _number(v):
     return v
 
 
-def from_json(text: str, size) -> Action:
+def from_json(text: str, size, commands=()) -> Action:
     """The local model's reply: one JSON object somewhere in it (fences, prose and <think> around
     it are skipped). Its x and y are per mille of the screenshot (0..1000, as Qwen-VL points)."""
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
@@ -92,8 +95,15 @@ def from_json(text: str, size) -> Action:
         return Action("key", keys=str(obj["keys"]), reason=reason)
     if kind == "focus":
         return Action("focus", target=str(obj["window"]), reason=reason)
+    if kind == "tool":
+        if not isinstance(obj.get("args", {}), dict):
+            raise ValueError("args is an object")
+        return Action("tool", target=str(obj["name"]), text=json.dumps(obj.get("args", {})), reason=reason)
     if kind == "wait":
         return Action("wait", reason=reason)
     if kind == "done":
         return Action("done", text=str(obj.get("text", "")), reason=reason)
+    if kind in commands:  # a command's name as the action, with "args" or its other keys (small models write both)
+        args = obj["args"] if isinstance(obj.get("args"), dict) else {k: v for k, v in obj.items() if k not in ("action", "reason")}
+        return Action("tool", target=kind, text=json.dumps(args), reason=reason)
     raise ValueError(f"unknown action {kind!r}")

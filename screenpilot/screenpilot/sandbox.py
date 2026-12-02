@@ -82,7 +82,11 @@ class Sandbox:
                 await proc.run(["swaymsg", "exit"], env=dict(self.env(), WAYLAND_DISPLAY=self.display or ""), timeout=2)
                 await asyncio.wait_for(p.wait(), 3)
             except (RuntimeError, OSError, TimeoutError):
-                p.kill()
+                # `swaymsg exit` often loses its own reply as sway quits: sway may be gone already
+                try:
+                    p.kill()
+                except ProcessLookupError:
+                    pass
                 await p.wait()
         self.display = None
 

@@ -15,7 +15,7 @@ MODES = ("sandbox", "shared")
 RUNTIME = {"backend": BACKENDS, "mode": MODES}  # `screenpilot backend|mode <value>` (and each shell's switch)
 
 DEFAULTS = {
-    "mode": "sandbox",                  # sandbox | shared
+    "mode": "shared",                   # shared (your desktop) | sandbox (its own)
     "backend": "local",                 # claude | local
     "confirm": "risky",                 # always | risky | never
     "maxSteps": 20,
@@ -34,6 +34,7 @@ DEFAULTS = {
     "voice": "",                        # path to a piper .onnx voice; empty = no speech
     "sharedMove": "hyprctl",            # hyprctl (Hyprland moves the cursor) | virtual (absolute motion)
     "keepRuns": 20,
+    "dotfiles": "~/Dotfiles",          # its scripts/assistant: the shell's commands and knowledge
 }
 
 

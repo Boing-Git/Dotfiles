@@ -1,0 +1,115 @@
+"""The shell's own commands, and what the AI knows about this desktop.
+
+The commands are the mascots' assistant's (scripts/assistant/tools.py in the dotfiles: apps,
+media, volume, settings of every shell, shortcuts, windows and rules, files, automations, the
+dotfiles themselves with undo, power, status). They run as plain argument lists, never through a
+shell, and always on the user's own desktop (also in sandbox mode). The knowledge is that
+assistant's context.md (how these dotfiles are laid out) plus a short summary of this PC.
+"""
+import json
+import os
+import platform
+import shutil
+import sys
+from pathlib import Path
+
+from . import proc
+
+_specs = {}       # tools.py path -> its commands, read once
+_pc = None
+_path = None
+
+
+async def _session_path():
+    """The session's PATH, then the service's: the unit's own lacks ~/.local/bin (omniformis)
+    and the user's profile, which tools.py's commands come from."""
+    global _path
+    if _path is None:
+        try:
+            out = (await proc.run(["systemctl", "--user", "show-environment"], timeout=5)).decode()
+            _path = next((line[5:] for line in out.splitlines() if line.startswith("PATH=")), "")
+        except (RuntimeError, OSError, TimeoutError):
+            _path = ""
+    return ":".join(p for p in (_path, os.environ.get("PATH", "")) if p)
+
+
+def _tools(cfg):
+    return Path(os.path.expanduser(cfg["dotfiles"])) / "scripts" / "assistant" / "tools.py"
+
+
+async def specs(cfg):
+    """[{name, description, parameters}] for every command; [] without the dotfiles."""
+    path = _tools(cfg)
+    if path not in _specs:
+        if not path.exists():
+            return []
+        try:
+            out = await proc.run([sys.executable, path, "list"], timeout=30)
+            _specs[path] = [t["function"] for t in json.loads(out)]
+        except (RuntimeError, ValueError, KeyError, TimeoutError):
+            return []
+    return _specs[path]
+
+
+async def run(cfg, name, args, confirmed=False):
+    """{"kind": "ok" | "error" | "confirm", "result": ...}"""
+    path = _tools(cfg)
+    if not path.exists():
+        return {"kind": "error", "result": f"the shell's commands aren't there ({path})"}
+    cmd = [sys.executable, path, "call", name, json.dumps(args)] + (["--yes"] if confirmed else [])
+    env = None
+    if os.environ.get("INVOCATION_ID"):  # under the service, whose PATH and cgroup aren't the session's
+        env = dict(os.environ, PATH=await _session_path())
+        # a scope of its own: the apps (or shell) it opens outlive a STOP's kill of the service
+        cmd = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"] + cmd
+    try:
+        out = await proc.run(cmd, env=env, timeout=60, check=False)
+        return json.loads(out)
+    except (ValueError, TimeoutError) as e:
+        return {"kind": "error", "result": f"{name} failed ({e})"}
+
+
+def _pc_summary():
+    def first(path, key, sep=":"):
+        try:
+            with open(path) as f:
+                for line in f:
+                    if line.startswith(key) and sep in line:
+                        return line.split(sep, 1)[1].strip()
+        except OSError:
+            pass
+        return "?"
+    mem = first("/proc/meminfo", "MemTotal")
+    gb = f"{int(mem.split()[0]) / 1048576:.0f} GB" if mem != "?" else "?"
+    gpu = ""
+    if shutil.which("nvidia-smi"):
+        import subprocess
+        gpu = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+                             capture_output=True, text=True).stdout.strip()
+    os_name = first("/etc/os-release", "PRETTY_NAME", "=").strip('"')
+    return (f"This computer: {platform.node()}, {os_name}, Linux {platform.release()}, Hyprland (Wayland); "
+            f"CPU {first('/proc/cpuinfo', 'model name')}; {gb} RAM" + (f"; GPU {gpu}" if gpu else "") +
+            f"; user {os.environ.get('USER', '?')}, home {os.path.expanduser('~')}.")
+
+
+async def _shell_now(cfg):
+    """The shell running now and what it offers (scripts/shell), so the model needn't guess."""
+    try:
+        name = (await proc.run([_tools(cfg).parents[1] / "shell", "current"], timeout=5)).decode().strip()
+    except (RuntimeError, OSError, TimeoutError):
+        return ""
+    if not name:
+        return ""
+    actions = await run(cfg, "shell_actions", {})
+    offers = f" What it offers through shell_action:\n{actions['result']}" if actions.get("kind") == "ok" else ""
+    return f"\n\nThe shell running now: {name}.{offers}"
+
+
+async def knowledge(cfg):
+    """What the AI knows before it looks: this PC, the shell running now, how the dotfiles work."""
+    global _pc
+    if _pc is None:
+        _pc = _pc_summary()
+    ctx = _tools(cfg).with_name("context.md")
+    dots = ctx.read_text() if ctx.exists() else ""
+    return _pc + await _shell_now(cfg) + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")

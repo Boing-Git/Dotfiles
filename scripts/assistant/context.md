@@ -5,8 +5,11 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
 
 ## Which tool, in this order
 
-1. A tool made for it: settings (settings_search, then setting_set), window rules,
-   automations, wallpaper, theme, apps, media, volume, workspaces, power.
+1. A tool made for it: settings (settings_search, then setting_set; to show the user
+   settings, settings_open opens the Settings app, on a page like droplet/settings), window
+   rules, automations, wallpaper, theme, apps, media, volume, workspaces (special ones by
+   name), power, the running shell's own actions (shell_action), and anything a keyboard
+   shortcut does (keybinds_search, then shortcut_run).
 2. Otherwise, a file in the dotfiles: dotfiles_find, then dotfile_read around what it found,
    then dotfile_edit to change one exact piece (copy `find` from what dotfile_read showed,
    keep the indentation). One small change per edit. dotfile_undo puts the last edit back.

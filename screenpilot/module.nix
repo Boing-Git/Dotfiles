@@ -45,8 +45,8 @@ in
     };
     mode = mkOption {
       type = types.enum [ "sandbox" "shared" ];
-      default = "sandbox";
-      description = "Where ACT works: its own nested desktop (sandbox) or yours (shared).";
+      default = "shared";
+      description = "Where ACT works: your desktop (shared) or its own nested one (sandbox).";
     };
     backend = mkOption {
       type = types.enum [ "local" "claude" ];

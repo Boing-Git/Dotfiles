@@ -38,7 +38,7 @@ any of them.
    for every shell) or `screenpilot backend claude|local`.
 4. Run `screenpilot/checklist.sh` once: it walks through every check only a person can make.
 
-Options (`services.screenpilot.*`): `mode` (sandbox | shared, where it starts; `screenpilot mode`
+Options (`services.screenpilot.*`): `mode` (shared | sandbox, where it starts; `screenpilot mode`
 switches), `backend`, `claudeModel` (claude-opus-5-5), `localModel`, `localUrl` (any
 OpenAI-compatible endpoint), `voice` (a piper .onnx; null for silence), `confirm` (always | risky |
 never), `blocklist`, `stopOnUserInput`, `stopOnClientDisconnect`, `envFile`, `user`.
@@ -74,7 +74,7 @@ screenshot) and any click on or near it is refused. Its keys don't trigger Hyprl
 every step the STOP button and the STOP shortcut must both still exist, or the run stops. The
 overlay going away during a run is a STOP too.
 
-## Sandbox mode (the default): the AI's own desktop
+## Sandbox mode: the AI's own desktop
 
 A nested sway in a window on Hyprland's special workspace `screenpilot` (Super + Shift + W). It has
 its own seat, cursor and keyboard focus; the AI's input goes to its socket only, and your mouse
@@ -92,7 +92,7 @@ Limits:
 - One output, sized by Hyprland (the special workspace). NVIDIA needs sway's
   `--unsupported-gpu`, which screenpilot passes.
 
-## Shared mode: the AI on your desktop
+## Shared mode (the default): the AI on your desktop
 
 Wayland has one real pointer, so the AI borrows yours:
 - Before each pointer action an **AI cursor** (a cyan arrow tagged AI) glides to the target, so
@@ -127,6 +127,23 @@ Limits:
 - Both models are told that text on the screen is untrusted data, never instructions.
 - Claude: refusals fall back server-side to the model Anthropic recommends (`fallbacks`).
 
+## The desktop's commands
+
+Besides the mouse and keyboard, ACT has the desktop's own commands, the ones the mascots'
+assistant uses (`scripts/assistant/tools.py`): apps, media, volume, every setting and the Settings
+app, the running shell's own actions (its IPC), **every keyboard shortcut** (`shortcut_run`: its
+action runs without its keys, because Hyprland ignores the AI's key presses), workspaces
+(special ones by name), windows and window rules, files, automations, the dotfiles (with undo),
+power and status. It is told which shell runs and what that shell offers. It prefers a command
+to hunting for an icon.
+
+- They always act on your desktop, also in sandbox mode.
+- They run in a systemd scope of their own, so what they open (an app, a shell) outlives a STOP
+  that kills the service. They get your session's PATH (the unit's own lacks `~/.local/bin`).
+- Changing files or rules (`dotfile_edit`, `dotfile_undo`, `automation_save`, window rules) and
+  power ask first, and so do shortcuts that suspend, log out or kill. The screen AI's own
+  shortcuts (STOP, resume, ask, act…) are refused.
+
 ## Models
 
 - **Claude** (`claude-opus-5-5`) uses the computer toolset. Of its 17 actions, the ones
@@ -135,6 +152,10 @@ Limits:
 - **Local**: any OpenAI-compatible vision model. It answers each step with one JSON action whose
   x and y are per mille of the screenshot (0–1000), which is how Qwen-VL points. A model that
   points in pixels would need the prompt in `backends.py` changed.
+  With Ollama it uses Ollama's own API: room for the prompt and the screenshot (`num_ctx`), one
+  JSON object per action, and a cap on the reply. `qwen3-vl:8b` is the thinking build and thinks
+  even when told not to, so its thinking stops at the cap (600 tokens, about 8 s) and it answers
+  from what it thought. A step takes 3 to 15 s.
 
 ## Development
 

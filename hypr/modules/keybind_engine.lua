@@ -156,7 +156,14 @@ end
 --- A name missing from keybinds.lua (e.g. its line is commented out) counts as
 --- empty, so commenting an entry disables it. Only a literal combination,
 --- one containing "+", is used as-is.
+-- name -> its action, so a shortcut can run without its keys (`hyprctl eval`, tools.py's
+-- shortcut_run); a {n} family shares one name, so it is left out
+local dispatchers = {}
+
 function M.bind(name, dispatcher, opts, subs)
+    if subs == nil then
+        dispatchers[name] = dispatcher
+    end
     local spec = binds[name]
     if spec == nil then
         if not name:find("+", 1, true) then
@@ -178,5 +185,6 @@ end
 
 M.variables = VARIABLES
 M.binds = binds
+M.dispatchers = dispatchers
 
 return M

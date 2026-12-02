@@ -128,4 +128,46 @@ with tempfile.TemporaryDirectory() as d:
     assert tools.replaced("x = 1\nx = 1\n", "x = 1", "x = 2") is None
     assert tools.call("dotfile_edit", {"path": "scripts/assistant/tools.py", "find": "a", "replace": "b"})[0] == "error"
 
+# shortcuts run by name, description or keys through the bind engine; the screen AI's own never,
+# and one that suspends asks first
+BINDS = {"binds": [
+    {"key": "MusicWorkspaceBind", "description": "Toggle the music workspace", "resolved": ["SUPER + Z"], "combo": "$MM + Z"},
+    {"key": "SuspendBind", "description": "Suspend the system", "resolved": ["SUPER + SHIFT + L"], "combo": ""},
+    {"key": "ScreenpilotResumeBind", "description": "Resume the screen AI", "resolved": ["CTRL + SHIFT + Escape"], "combo": ""}]}
+ran = []
+tools.run = lambda cmd, **kw: json.dumps(BINDS) if cmd[0] == "omniformis" else ran.append(cmd) or ""
+assert tools.call("keybinds_search", {"query": "music"})[1][0]["name"] == "MusicWorkspaceBind"
+for spelling in ("MusicWorkspaceBind", "toggle the music workspace", "super+z"):
+    assert tools.call("shortcut_run", {"name": spelling}) == ("ok", "done: Toggle the music workspace"), spelling
+assert ran[0][:2] == ["hyprctl", "eval"] and '["MusicWorkspaceBind"]' in ran[0][2] and len(ran) == 3
+assert tools.call("shortcut_run", {"name": "SuspendBind"}) == ("confirm", "Suspend the system?")
+assert tools.call("shortcut_run", {"name": "SuspendBind"}, confirmed=True)[0] == "ok"
+assert tools.call("shortcut_run", {"name": "ScreenpilotResumeBind"})[0] == "error" and len(ran) == 4
+assert tools.call("shortcut_run", {"name": "fly"})[0] == "error"
+assert tools.call("power", {"action": "reboot"}) == ("confirm", "Restart the computer?")
+
+# a special workspace by name: shown, and not toggled away when it already shows
+mons = [{"focused": True, "specialWorkspace": {"name": ""}}]
+ran.clear()
+tools.run = lambda cmd, **kw: json.dumps(mons) if cmd[1] == "monitors" else ran.append(cmd) or ""
+assert tools.call("workspace", {"name": "special:music"}) == ("ok", "special:music shows")
+assert ran == [["hyprctl", "dispatch", 'hl.dsp.workspace.toggle_special("music")']], ran
+mons[0]["specialWorkspace"]["name"] = "special:music"
+assert tools.call("workspace", {"name": "music"})[0] == "ok" and len(ran) == 1
+assert tools.call("workspace", {"name": 'a")'})[0] == "error" and tools.call("workspace", {})[0] == "error"
+assert tools.call("workspace", {"number": 3})[0] == "ok" and "workspace = 3" in ran[-1][2]
+
+# the dotfiles' Settings app on a page; nothing but a page name reaches its command line
+opened = []
+tools.detach = opened.append
+assert tools.call("settings_open", {"page": "droplet/motion"}) == ("ok", "opened Settings on droplet/motion")
+assert opened == [[tools.DOTS / "scripts" / "settings", "droplet/motion"]]
+assert tools.call("settings_open", {"page": "--help; rm"})[0] == "error" and len(opened) == 1
+
+# the shell's "not found" (qs exits 0 on it) is an error for the model, not a success
+tools.run = lambda cmd, **kw: "Target not found."
+assert tools.call("shell_action", {"target": "center", "function": "go"})[0] == "error"
+tools.run = lambda cmd, **kw: ""
+assert tools.call("shell_action", {"target": "circles", "function": "open"}) == ("ok", "done")
+
 print("assistant: all passed")
