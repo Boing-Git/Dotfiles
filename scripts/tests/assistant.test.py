@@ -184,19 +184,22 @@ def fake(cmd, **kw):
     return ""
 tools.run = fake
 assert tools.call("window_show", {"app": "codium"}) == ("ok", "codium is in view and focused")
-assert ran[-1] == ["omniformis", "canvas", "show", "0xc"], ran            # the canvas pans to it
+assert ran[-2:] == [["omniformis", "canvas", "show", "0xc"], ["hyprctl", "dispatch", "hl.dsp.window.bring_to_top()"]], ran
 layout[0] = "Scrolling"
 tools.call("window_show", {"app": "dotfiles"})                             # by title; scrolling follows focus
-assert ran[-1] == ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0xc" })'], ran
+assert ran[-2] == ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0xc" })'], ran
 layout[0] = "Infinite"
 tools.call("window_show", {"app": "spotify"})                              # another workspace: go there
-assert ran[-1][1] == "dispatch" and "0xb" in ran[-1][2], ran
+assert ran[-2][1] == "dispatch" and "0xb" in ran[-2][2], ran
 assert tools.call("window_move", {"app": "spotify", "workspace": "music"})[0] == "ok"
 assert ran[-1][2] == 'hl.dsp.window.move({ window = "address:0xb", workspace = "special:music", follow = false })', ran
 tools.call("window_move", {"app": "zen", "workspace": "3"})
 assert 'workspace = 3,' in ran[-1][2], ran
 assert tools.call("window_move", {"app": "zen", "workspace": 'x" })'})[0] == "error"
 assert tools.call("window_show", {"app": "steam"})[0] == "error"
+tools.call("window_show", {"app": "address:0xb"})                         # the exact window
+assert "0xb" in ran[-2][2], ran
+assert tools.call("window_show", {"app": "address:0xff"})[0] == "error"
 # a numbered family's keys point at the commands instead of failing
 tools.run = lambda cmd, **kw: json.dumps({"binds": [{"key": "WorkspaceMoveBind", "description": "Move the window to workspace {n}",
                                                     "combo": "$MM + $QM + {n}", "resolved": ["SUPER + CTRL + 0", "SUPER + CTRL + 1"]}]})

@@ -123,6 +123,7 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
             async def burst(self, user_moved):
                 yield
         d = FakeDaemon(dict(self.cfg, mode="shared"), input=Keys())
+        d.ai_window, d.fake_active = "0x1", {"address": "0x1"}   # the window the keys go to
         shot = Shot(b"", Frame(0, 0, 100, 100, 100, 100))
         self.assertIn("shortcut_run -> ok", await d.execute(Action("key", keys="super+z"), shot))
         self.assertEqual(d.input.typed(), [])
@@ -163,6 +164,47 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         shell.write_text("#!/bin/sh\necho puffy\n")
         shell.chmod(0o755)
         self.assertEqual(await desktop.current_shell(self.cfg), "puffy")
+
+    async def test_keys_go_only_into_the_window_the_ai_picked(self):
+        shot = Shot(b"", Frame(0, 0, 1000, 1000, 1000, 1000))
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())
+        # what happened: it clicked the desktop beside VSCodium, which kept the focus, and typed
+        d.fake_active = {"address": "0xcode", "class": "codium", "at": [80, 70], "size": [980, 650]}
+        await d.execute(Action("click", 1075, 237), shot)
+        self.assertIsNone(d.ai_window)                       # the desktop: no window picked
+        note = await d.execute(Action("type", text="pcbway"), shot)
+        self.assertTrue(note.startswith("refused") and "codium" in note, note)
+        self.assertEqual(d.input.typed(), [])                # nothing reached VSCodium
+        # a click into a window picks it; focus that drifts away (your pointer, a popup) comes back
+        await d.execute(Action("click", 500, 300), shot)
+        self.assertEqual(d.ai_window, "0xcode")
+        d.ai_window, d.fake_active = "0xzen", {"address": "0xcode"}
+        self.assertEqual(await d.execute(Action("type", text="hi"), shot), "type done")
+        self.assertEqual(d.focused, "0xzen")
+
+    async def test_a_window_a_command_opens_comes_forward_with_the_keys(self):
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())
+        d.ai_window = "0xcode"
+        opened = []
+
+        async def windows():   # the browser shows up a moment after the command
+            opened.append(1)
+            return [] if len(opened) < 3 else [{"address": "0xzen", "class": "zen-beta", "focusHistoryID": 0}]
+        d.windows = windows
+        note = await d.execute(Action("tool", target="app_open", text='{"name": "zen"}'), None)
+        self.assertIn("zen-beta opened", note)
+        self.assertEqual(d.ai_window, "0xzen")
+        logged = [json.loads(l)[:2] for l in self.log.read_text().splitlines()]
+        self.assertIn(["window_show", {"app": "address:0xzen"}], logged)
+
+    async def test_the_pointer_goes_back_once_when_the_run_ends(self):
+        from unittest import mock
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())
+        d.user_pointer, d.run_started, d.last_user_input = {"x": 640, "y": 400}, 10.0, 0.0
+        with mock.patch("screenpilot.shared.dispatch") as dispatch:
+            await d.finish_act()
+            await d.finish_act()                             # once only
+        dispatch.assert_called_once_with("hl.dsp.cursor.move({ x = 640, y = 400 })")
 
     async def test_nothing_is_done_while_the_screen_is_locked(self):
         d = FakeDaemon(self.cfg, input=Recorder())

@@ -27,6 +27,8 @@ LINE_LIMIT = 64 * 1024
 CAPTURE_MODES = ("monitor", "window", "region")
 GLIDE_MS = 350  # how long the AI cursor takes to reach a target before the AI acts there
 INPUT_GRACE_S = 0.75  # a run's first moments: the keys that started it are being let go
+# commands that open a window (shortcuts that do say "Open..."): the AI waits for it
+OPENERS = ("app_open", "open_path", "settings_open", "automation_run")
 
 
 def log(*args):
@@ -39,6 +41,8 @@ def overlay_dir() -> Path:
 
 
 class Daemon:
+    OPEN_WAIT_S = 6   # how long a command's new window is waited for
+
     def __init__(self, cfg, *, input=None, tts=None):
         self.cfg = cfg
         self.input = input
@@ -66,6 +70,8 @@ class Daemon:
         self.resume_state = "thinking"
         self.resume_keys = ""      # the resume shortcut as bound (the settings app can change it)
         self.shell = ""            # the running shell: its mascot rides the AI's cursor
+        self.ai_window = None      # shared mode: the window the AI's keys go to (address), or none
+        self.user_pointer = None   # shared mode: where your pointer was when the run began
 
     # ── the parts later modules provide (the tests replace them) ──
     def sandbox_display(self):
@@ -94,6 +100,8 @@ class Daemon:
             self.input.box = shared.layout_box(await capture.hypr("monitors"))
             from . import desktop
             self.shell = await desktop.current_shell(self.cfg)
+            self.ai_window = (await self.active_window()).get("address")   # at first: the one you had
+            self.user_pointer = await capture.hypr("cursorpos")
             if self.watcher is None or self.watcher.done():
                 self.watcher = asyncio.ensure_future(userwatch.watch(self.on_user_input))
                 self.watcher.add_done_callback(lambda t: t.cancelled() or log("can't watch your input:", t.exception()))
@@ -143,20 +151,26 @@ class Daemon:
             # Hyprland runs its binds for real keys only: a combo bound there runs as that
             # shortcut, as the user's own press would; any other key is typed
             from . import desktop
+            before = await self._addresses()
             r = await desktop.run(self.cfg, "shortcut_run", {"name": action.keys})
             if not str(r.get("result", "")).startswith("no shortcut"):
-                return await self._command("shortcut_run", {"name": action.keys}, r)
+                return await self._command("shortcut_run", {"name": action.keys}, r, before)
         if action.kind == "focus" and not sandboxed:  # the layout's way: the canvas pans, the columns scroll
             return await self._command("window_show", {"app": action.target})
+        if action.kind in ("type", "key") and not sandboxed:
+            problem = await self._keys_target()
+            if problem:
+                return f"refused: {problem}"
         try:
             if sandboxed:  # absolute motion spans the sandbox's one output, which is the whole shot
                 f = shot.frame
                 self.input.box = (f.ox, f.oy, f.lw, f.lh)
                 return await executor.execute(action, shot, self.input)
-            began = time.monotonic()
-            async with self.input.burst(lambda: self.last_user_input > began):
-                return await executor.execute(action, shot, self.input, protected=self.protected_rects,
-                                              on_point=self.glide)
+            note = await executor.execute(action, shot, self.input, protected=self.protected_rects,
+                                          on_point=self.glide)
+            if action.kind in ("click", "double_click", "right_click", "middle_click", "drag"):
+                await self._pick_clicked(*shot.frame.to_layout(action.x, action.y))
+            return note
         except executor.Refused as e:
             return f"refused: {e}"  # the model hears why and tries something else
         except ConnectionError as e:  # dropped mid-run: a fresh connection, and the model tries again
@@ -175,16 +189,106 @@ class Daemon:
             return f"refused: the arguments for {action.target} are not a JSON object"
         return await self._command(action.target, args)
 
-    async def _command(self, name, args, r=None):
+    async def _command(self, name, args, r=None, before=None):
         """Runs a command (unless r is its result already) and says how it went. One that asks
-        first (power, a shortcut that suspends...) asks through the confirm box."""
+        first (power, a shortcut that suspends...) asks through the confirm box. In shared mode a
+        window it opens is waited for, brought to the front and given the AI's keys; one it shows
+        gets them too."""
         from . import desktop
+        shared_mode = self.sandbox_display() is None
+        if before is None and shared_mode:
+            before = await self._addresses()
         r = r or await desktop.run(self.cfg, name, args)
         if r.get("kind") == "confirm":
             if not await self.confirm(f"{r.get('result')} (the AI asks)"):
                 return f"{name}: the user said no"
             r = await desktop.run(self.cfg, name, args, confirmed=True)
-        return f"{name} -> {r.get('kind')}: {json.dumps(r.get('result'), ensure_ascii=False)[:1500]}"
+        note = f"{name} -> {r.get('kind')}: {json.dumps(r.get('result'), ensure_ascii=False)[:1500]}"
+        if shared_mode and r.get("kind") == "ok":
+            if name == "window_show":
+                self.ai_window = (await self.active_window()).get("address")
+            elif name in OPENERS or "open" in str(r.get("result", "")).lower():
+                opened = await self._opened(before)
+                if opened:
+                    note += f"; {opened} opened, is in front and has the keys"
+        return note
+
+    # ── the windows (the tests replace these three) ──
+    async def windows(self):
+        from . import capture
+        return await capture.hypr("clients")
+
+    async def active_window(self):
+        from . import capture
+        try:
+            return await capture.hypr("activewindow") or {}
+        except (RuntimeError, OSError, ValueError, TimeoutError):
+            return {}
+
+    async def focus_address(self, address):
+        from . import shared
+        await shared.dispatch(f'hl.dsp.focus({{ window = "address:{address}" }})')
+
+    async def _addresses(self):
+        try:
+            return {c["address"] for c in await self.windows()}
+        except (RuntimeError, OSError, ValueError, TimeoutError):
+            return set()
+
+    async def _opened(self, before):
+        """The window a command opened (an app takes a moment to show one), brought into view and
+        made the one the AI types in: its class, or "" if none came."""
+        from . import desktop
+        end = time.monotonic() + self.OPEN_WAIT_S
+        while time.monotonic() < end:
+            try:
+                new = [c for c in await self.windows() if c["address"] not in before]
+            except (RuntimeError, OSError, ValueError, TimeoutError):
+                new = []
+            if new:
+                c = min(new, key=lambda c: c.get("focusHistoryID", 99))
+                await desktop.run(self.cfg, "window_show", {"app": "address:" + c["address"]})
+                self.ai_window = c["address"]
+                return c.get("class") or "a window"
+            await asyncio.sleep(0.25)
+        return ""
+
+    async def _pick_clicked(self, x, y):
+        """A click into a window makes it the one the AI types in; a click on no window (the
+        desktop, a bar) picks none, so the keys can't wander into whatever had the focus."""
+        await asyncio.sleep(0.05)  # the compositor takes the click first
+        a = await self.active_window()
+        (ax, ay), (aw, ah) = a.get("at", (0, 0)), a.get("size", (0, 0))
+        self.ai_window = a.get("address") if a and ax <= x < ax + aw and ay <= y < ay + ah else None
+
+    async def _keys_target(self):
+        """Keys and text go only into the window the AI picked: the one it clicked into, showed or
+        opened (at first, the one you had). Focus that drifted away is put back first. With none
+        picked, the reason it refuses."""
+        a = await self.active_window()
+        if not self.ai_window:
+            return (f"the keys would go to {a.get('class') or 'no window'}, which you didn't pick: click into "
+                    "the window you mean, or bring it up with window_show, first")
+        if a.get("address") != self.ai_window:
+            try:
+                await self.focus_address(self.ai_window)
+            except (RuntimeError, OSError, TimeoutError):
+                self.ai_window = None
+                return "the window you were typing in is gone: pick one again"
+            await asyncio.sleep(0.05)
+        return None
+
+    async def finish_act(self):
+        """The run over: your pointer back where it was (shared mode), unless you moved it. Only
+        now, not after each action: Hyprland's focus follows the mouse, so putting it back each
+        time took the focus (and the AI's typing) to the window under your pointer."""
+        pos, self.user_pointer = self.user_pointer, None
+        if pos and self.last_user_input < self.run_started + INPUT_GRACE_S:
+            from . import shared
+            try:
+                await shared.dispatch(f"hl.dsp.cursor.move({{ x = {pos['x']}, y = {pos['y']} }})")
+            except (RuntimeError, OSError, TimeoutError):
+                pass
 
     async def capture(self, mode="monitor"):
         from . import capture

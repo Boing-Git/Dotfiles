@@ -99,7 +99,9 @@ Wayland has one real pointer, so the AI borrows yours:
   to act: an arrow with the running shell's mascot riding it (it looks and runs the way it goes,
   and lands with a squash; the AI tag if the dotfiles' `shared/Mascot.qml` can't be had). The
   model never sees that cursor.
-- Your pointer is saved before each action and put back after it, unless you moved it.
+- Your pointer goes back where it was when the run ends, unless you moved it. Not after each
+  action: Hyprland's focus follows the mouse, and putting it back took the focus (and the AI's
+  typing) to the window under your pointer.
 - **You come first.** Any event from your own keyboard or mouse (read from `/dev/input`; the
   AI's never appear there) pauses the AI and lets go of whatever it holds. It carries on after
   1.5 s of quiet, or on resume. With `stopOnUserInput` it stops instead.
@@ -110,8 +112,10 @@ Limits:
 - While it acts, your pointer is the AI's. Don't fight it: pause (just move the mouse) or stop.
 - Moves go through Hyprland's `cursor.move`, which landed within 3 px in testing. Absolute
   virtual-pointer motion landed off and is not used by default.
-- Clicks and keys land wherever the focus is. A popup that steals focus between screenshot and
-  action gets them.
+- Keys and text go only into the window the AI picked: the one it clicked into, brought up or
+  opened (at first, the one you had). A click on the desktop picks none, and typing is then
+  refused; focus that drifted away is put back first. A window a command opens (an app, a
+  shortcut) is waited for, brought to the front and given the keys.
 - AT-SPI (pressing buttons and filling fields without the pointer) is **not built yet**.
   Browser automation (CDP) is skipped: Zen is Firefox-based and has no CDP.
 

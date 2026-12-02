@@ -66,7 +66,8 @@ COMMANDS = ("Besides the mouse and keyboard you have the desktop's own commands 
             "shortcut does (special workspaces, the shell's dials and panels), find it with keybinds_search and run "
             "it with shortcut_run. The window list says where each window is: one off screen (the infinite canvas and "
             "the scrolling layout keep windows out of view) is not in the screenshot, so bring it in with window_show "
-            "before you click it; window_move moves a window to another workspace.")
+            "before you click it; window_move moves a window to another workspace. Your keys and text go only "
+            "into the window you last clicked into, brought up or opened: click into the field you mean first.")
 
 
 def _where(cfg):

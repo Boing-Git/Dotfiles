@@ -12,6 +12,13 @@ async def run_ask(d, question: str) -> str:
 
 async def run_act(d, goal: str) -> str:
     await d.prepare_act()
+    try:
+        return await _act(d, goal)
+    finally:
+        await d.finish_act()   # your pointer back where it was
+
+
+async def _act(d, goal):
     session = d.backend().session(goal)
     log = safety.RunLog(config.state_dir() / "runs", goal, d.cfg["keepRuns"])
     note, first = "", True

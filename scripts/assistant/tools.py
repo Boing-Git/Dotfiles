@@ -465,6 +465,11 @@ def windows():
 def find_window(app):
     q = str(app).lower().strip()
     clients = sorted(json.loads(run(["hyprctl", "clients", "-j"]) or "[]"), key=lambda c: c.get("focusHistoryID", 99))
+    if q.startswith("address:"):  # the exact one (the screen AI, for a window that just opened)
+        for c in clients:
+            if c.get("address", "").lower() == q[8:]:
+                return c
+        raise ToolError(f"no window {app}")
     for keys in (("class", "initialClass"), ("title", "initialTitle")):
         for c in clients:
             if q and any(q in c.get(k, "").lower() for k in keys):
@@ -481,6 +486,9 @@ def window_show(app):
         run(["omniformis", "canvas", "show", c["address"]])
     else:
         run(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:%s" })' % c["address"]])
+    # in front of the rest too: on the canvas floating windows overlap, and a focused one can stay
+    # behind another (nothing to do for a tile)
+    run(["hyprctl", "dispatch", "hl.dsp.window.bring_to_top()"], check=False)
     return f"{c['class']} is in view and focused"
 
 

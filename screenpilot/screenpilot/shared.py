@@ -5,8 +5,6 @@ Its events never pass through /dev/input, so the user's own (userwatch.py) are e
 apart, and Hyprland runs no binds for them. Around each action the real cursor is saved and put
 back; key combos aimed at a window go there with send_shortcut, without moving the focus.
 """
-import contextlib
-import json
 import re
 
 from . import proc
@@ -83,12 +81,3 @@ class SharedInput(WaylandInput):
         await dispatch(f"hl.dsp.send_shortcut({{ mods = '{mods}', key = '{_selector(key)}', "
                        f"window = 'class:(?i){_selector(window)}' }})")
 
-    @contextlib.asynccontextmanager
-    async def burst(self, user_moved):
-        """Puts the real cursor back where it was after an action, unless the user took it."""
-        pos = json.loads(await proc.run(["hyprctl", "-j", "cursorpos"], timeout=5))
-        try:
-            yield
-        finally:
-            if not user_moved():
-                await dispatch(f"hl.dsp.cursor.move({{ x = {pos['x']}, y = {pos['y']} }})")

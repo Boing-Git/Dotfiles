@@ -22,6 +22,13 @@ bind("ScreenpilotSandboxBind", hl.dsp.workspace.toggle_special("screenpilot"), {
 -- (The overlay is kept out of the model's screenshots by the daemon itself: no_screen_share on
 -- a layer does not hide it from grim on Hyprland 0.57.)
 
+-- The AI's cursor is hidden for each screenshot: without a fade-out, or it is still in the picture
+hl.layer_rule({
+    name = "screenpilot-cursor",
+    match = { namespace = "^screenpilot-cursor$" },
+    no_anim = true,
+})
+
 -- The sandbox (a nested sway; its window's class is wlroots) lives in its own special
 -- workspace and keeps drawing while hidden, or the AI's screenshots of it would hang
 hl.window_rule({

@@ -71,6 +71,22 @@ class FakeDaemon(daemon.Daemon):
     async def locked(self):
         return False
 
+    # the windows: none, unless a test gives some (never the real desktop's)
+    OPEN_WAIT_S = 0.3
+    fake_windows = ()
+    fake_active = {}
+    focused = None
+
+    async def windows(self):
+        return list(self.fake_windows)
+
+    async def active_window(self):
+        return dict(self.fake_active)
+
+    async def focus_address(self, address):
+        self.focused = address
+        self.fake_active = {"address": address}
+
     def backend(self):
         return SlowBackend(self)
 
