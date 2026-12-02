@@ -39,6 +39,12 @@ ShellRoot {
     property real cursorX: 0
     property real cursorY: 0
     property int glideMs: 300
+    // the running shell's mascot rides the AI's cursor: it looks and runs the way the cursor
+    // glides, and lands with a squash
+    property string mascotKind: ""
+    property point cursorLook: Qt.point(0, 0)
+    property real cursorRun: 0
+    signal landed()
     property bool haltFlash: false
     property string resumeKeys: ""      // the resume shortcut as bound, from the daemon
     // "CTRL + SHIFT + Escape" as a short label: "Ctrl ⇧ Esc"
@@ -90,6 +96,8 @@ ShellRoot {
     readonly property color inkTertiary: role("on_tertiary", "#46263b")
     readonly property color tertiaryContainer: role("tertiary_container", "#5e3c52")
     readonly property color inkTertiaryContainer: role("on_tertiary_container", "#ffd8ee")
+    readonly property color primaryFixed: role("primary_fixed", "#dde1ff")
+    readonly property color inkPrimaryFixed: role("on_primary_fixed", "#00174b")
 
     FileView {
         path: Quickshell.env("HOME") + "/.config/color-schemes/current/quickTheme.qml"
@@ -138,7 +146,15 @@ ShellRoot {
             stepText = words.charAt(0).toUpperCase() + words.slice(1)
         } else if (ev.type === "cursor") {
             if (ev.hide) { cursorShown = false; return }
+            if (ev.mascot !== undefined) mascotKind = ev.mascot
             glideMs = ev.ms || 0
+            const dx = ev.x - cursorX, dy = ev.y - cursorY, d = Math.hypot(dx, dy)
+            if (cursorShown && d > 4) {  // the mascot runs the way it glides, looking there
+                cursorLook = Qt.point(dx / d, dy / d)
+                cursorRun = dx >= 0 ? 2 : -2
+                landTimer.interval = Math.max(60, glideMs)
+                landTimer.restart()
+            }
             cursorX = ev.x
             cursorY = ev.y
             cursorShown = true
@@ -197,6 +213,7 @@ ShellRoot {
     Timer { interval: 1000; repeat: true; running: !sock.connected; onTriggered: sock.connected = true }
 
     Timer { id: haltTimer; interval: 8000; onTriggered: root.haltFlash = false }
+    Timer { id: landTimer; onTriggered: { root.cursorRun = 0; root.landed() } }
     Timer { id: answerTimer; interval: 15000; onTriggered: if (root.answerHeld > 0) restart(); else root.answer = "" }
 
     // ── the pieces ──
@@ -618,9 +635,42 @@ ShellRoot {
                         c.stroke()
                     }
                 }
+                // the running shell's mascot (shared/Mascot.qml in the dotfiles, loaded as it is
+                // there); the AI tag when it can't be had
+                Loader {
+                    id: buddy
+                    x: 16
+                    y: 18
+                    width: 38
+                    height: 38
+                    readonly property string kind: root.mascotKind
+                    readonly property string dots: Quickshell.env("SCREENPILOT_DOTFILES") || ""
+                    onKindChanged: load()
+                    Component.onCompleted: load()
+                    function load() {
+                        if (!dots || !["dial-e", "puffy", "droplet"].includes(kind)) { setSource(""); return }
+                        setSource("file://" + dots + "/shared/Mascot.qml", {
+                            kind: kind, body: root.primaryContainer, ink: root.inkPrimaryContainer,
+                            eyeWhite: root.primaryFixed, pupil: root.inkPrimaryFixed, accent: root.primary })
+                    }
+                    onLoaded: {  // the theme and the glide, live from here on
+                        item.body = Qt.binding(() => root.primaryContainer)
+                        item.ink = Qt.binding(() => root.inkPrimaryContainer)
+                        item.eyeWhite = Qt.binding(() => root.primaryFixed)
+                        item.pupil = Qt.binding(() => root.inkPrimaryFixed)
+                        item.accent = Qt.binding(() => root.primary)
+                        item.look = Qt.binding(() => root.cursorLook)
+                        item.run = Qt.binding(() => root.cursorRun)
+                    }
+                    Connections {
+                        target: root
+                        function onLanded() { if (buddy.item) buddy.item.react("land") }
+                    }
+                }
                 Rectangle {
                     x: 20
                     y: 24
+                    visible: buddy.status !== Loader.Ready
                     width: aiLabel.implicitWidth + 14
                     height: 20
                     radius: 10

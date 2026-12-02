@@ -65,6 +65,7 @@ class Daemon:
         self.run_started = 0.0
         self.resume_state = "thinking"
         self.resume_keys = ""      # the resume shortcut as bound (the settings app can change it)
+        self.shell = ""            # the running shell: its mascot rides the AI's cursor
 
     # ── the parts later modules provide (the tests replace them) ──
     def sandbox_display(self):
@@ -91,6 +92,8 @@ class Daemon:
                 self.input = await asyncio.to_thread(shared.SharedInput, os.environ["WAYLAND_DISPLAY"],
                                                      self.cfg["delayMs"] / 1000, self.cfg["sharedMove"])
             self.input.box = shared.layout_box(await capture.hypr("monitors"))
+            from . import desktop
+            self.shell = await desktop.current_shell(self.cfg)
             if self.watcher is None or self.watcher.done():
                 self.watcher = asyncio.ensure_future(userwatch.watch(self.on_user_input))
                 self.watcher.add_done_callback(lambda t: t.cancelled() or log("can't watch your input:", t.exception()))
@@ -119,7 +122,7 @@ class Daemon:
     async def glide(self, x, y):
         """Shared mode: the AI cursor glides to where the AI is about to act, before it acts."""
         self.cursor_shown = True
-        self.broadcast({"type": "cursor", "x": x, "y": y, "ms": GLIDE_MS})
+        self.broadcast({"type": "cursor", "x": x, "y": y, "ms": GLIDE_MS, "mascot": self.shell})
         await asyncio.sleep(GLIDE_MS / 1000)
 
     async def locked(self):
@@ -535,6 +538,7 @@ class Daemon:
         long as the daemon does. Losing it during a run is STOP: its button is gone."""
         env = {k: v for k, v in os.environ.items() if k != "QML_IMPORT_PATH"}
         env.setdefault("SCREENPILOT_CLI", shutil.which("screenpilot") or "screenpilot")
+        env.setdefault("SCREENPILOT_DOTFILES", os.path.expanduser(self.cfg["dotfiles"]))  # the shells' mascot
         while True:
             self.overlay = await asyncio.create_subprocess_exec(*self.overlay_cmd, env=env,
                                                                 stdin=subprocess.DEVNULL)

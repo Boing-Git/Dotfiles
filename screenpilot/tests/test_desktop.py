@@ -153,6 +153,17 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("window_show -> ok", await d.execute(Action("focus", target="spotify"), None))
         self.assertEqual(json.loads(self.log.read_text().splitlines()[-1])[:2], ["window_show", {"app": "spotify"}])
 
+    async def test_the_glide_names_the_shell_whose_mascot_rides_the_cursor(self):
+        d = FakeDaemon(self.cfg, input=Recorder())
+        d.shell, events = "droplet", []
+        d.broadcast = events.append
+        await d.glide(10, 20)
+        self.assertEqual(events[0]["mascot"], "droplet")
+        shell = Path(self.cfg["dotfiles"]) / "scripts" / "shell"
+        shell.write_text("#!/bin/sh\necho puffy\n")
+        shell.chmod(0o755)
+        self.assertEqual(await desktop.current_shell(self.cfg), "puffy")
+
     async def test_nothing_is_done_while_the_screen_is_locked(self):
         d = FakeDaemon(self.cfg, input=Recorder())
 

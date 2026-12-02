@@ -125,12 +125,17 @@ async def locked(cfg):
     return out.decode().strip() == "true"
 
 
-async def _shell_now(cfg):
-    """The shell running now and what it offers (scripts/shell), so the model needn't guess."""
+async def current_shell(cfg):
+    """dial-e, puffy or droplet (scripts/shell current), or "" without one."""
     try:
-        name = (await proc.run([_tools(cfg).parents[1] / "shell", "current"], timeout=5)).decode().strip()
+        return (await proc.run([_tools(cfg).parents[1] / "shell", "current"], timeout=5)).decode().strip()
     except (RuntimeError, OSError, TimeoutError):
         return ""
+
+
+async def _shell_now(cfg):
+    """The shell running now and what it offers (scripts/shell), so the model needn't guess."""
+    name = await current_shell(cfg)
     if not name:
         return ""
     actions = await run(cfg, "shell_actions", {})

@@ -95,8 +95,10 @@ Limits:
 ## Shared mode (the default): the AI on your desktop
 
 Wayland has one real pointer, so the AI borrows yours:
-- Before each pointer action an **AI cursor** (a cyan arrow tagged AI) glides to the target, so
-  you see where it is about to act. The model never sees that cursor.
+- Before each pointer action an **AI cursor** glides to the target, so you see where it is about
+  to act: an arrow with the running shell's mascot riding it (it looks and runs the way it goes,
+  and lands with a squash; the AI tag if the dotfiles' `shared/Mascot.qml` can't be had). The
+  model never sees that cursor.
 - Your pointer is saved before each action and put back after it, unless you moved it.
 - **You come first.** Any event from your own keyboard or mouse (read from `/dev/input`; the
   AI's never appear there) pauses the AI and lets go of whatever it holds. It carries on after
