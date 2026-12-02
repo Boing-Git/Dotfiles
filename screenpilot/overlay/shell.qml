@@ -134,6 +134,7 @@ ShellRoot {
             } else {
                 haltFlash = false
             }
+            if (!active) cursorShown = false  // a run over, however it ended: no AI cursor left behind
             if (active && !(was === "thinking" || was === "acting" || was === "paused")) {  // a new run
                 answer = ""
                 stepText = ""
@@ -550,7 +551,7 @@ ShellRoot {
                             text: root.answer
                             color: root.answerIsError ? root.inkErrorContainer : root.inkSurface
                             wrapMode: Text.Wrap
-                            maximumLineCount: 12
+                            maximumLineCount: 18  // the answer, then what it did step by step
                             elide: Text.ElideRight
                         }
                         IconButton {

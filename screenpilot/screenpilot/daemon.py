@@ -25,7 +25,7 @@ from .sandbox import Sandbox
 
 LINE_LIMIT = 64 * 1024
 CAPTURE_MODES = ("monitor", "window", "region")
-GLIDE_MS = 350  # how long the AI cursor takes to reach a target before the AI acts there
+GLIDE_MS = 220  # how long the AI cursor takes to reach a target before the AI acts there
 INPUT_GRACE_S = 0.75  # a run's first moments: the keys that started it are being let go
 # commands that open a window (shortcuts that do say "Open..."): the AI waits for it
 OPENERS = ("app_open", "open_path", "settings_open", "automation_run")
@@ -287,6 +287,9 @@ class Daemon:
         """The run over: your pointer back where it was (shared mode), unless you moved it. Only
         now, not after each action: Hyprland's focus follows the mouse, so putting it back each
         time took the focus (and the AI's typing) to the window under your pointer."""
+        if self.cursor_shown:  # the last action can be the run's last (max steps, timeout, an error)
+            self.cursor_shown = False
+            self.broadcast({"type": "cursor", "hide": True})
         pos, self.user_pointer = self.user_pointer, None
         if pos and self.last_user_input < self.run_started + INPUT_GRACE_S:
             from . import shared
@@ -461,7 +464,7 @@ class Daemon:
         try:
             event = {"type": "answer", "text": await run(self, text)}
             if self.tts:
-                self.tts.say(event["text"])
+                self.tts.say(event["text"].split("\n\nWhat I did:")[0])  # the steps are for reading
         except asyncio.CancelledError:
             event = {"type": "error", "text": f"stopped ({self.reason or 'cancelled'})"}
         except TimeoutError:

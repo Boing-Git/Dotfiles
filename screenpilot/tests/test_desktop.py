@@ -207,10 +207,13 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
         d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())
         d.user_pointer, d.run_started, d.last_user_input = {"x": 640, "y": 400}, 10.0, 0.0
+        d.cursor_shown, events = True, []   # a run that ended on an action: its cursor goes too
+        d.broadcast = events.append
         with mock.patch("screenpilot.shared.dispatch") as dispatch:
             await d.finish_act()
             await d.finish_act()                             # once only
         dispatch.assert_called_once_with("hl.dsp.cursor.move({ x = 640, y = 400 })")
+        self.assertEqual(events, [{"type": "cursor", "hide": True}])
 
     async def test_nothing_is_done_while_the_screen_is_locked(self):
         d = FakeDaemon(self.cfg, input=Recorder())

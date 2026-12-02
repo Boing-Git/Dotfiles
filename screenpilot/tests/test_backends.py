@@ -149,8 +149,13 @@ class OllamaTest(unittest.IsolatedAsyncioTestCase):
         b = backends.Local(dict(config.DEFAULTS, dotfiles="/nonexistent"),
                            http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
         self.assertEqual(await b.session("play music").step(SHOT, "{}", ""), Action("wait"))
-        self.assertEqual(seen[0]["format"], "json")
+        self.assertEqual(seen[0]["format"]["required"], ["action", "reason"])  # it always says why
         self.assertLessEqual(seen[0]["options"]["num_predict"], 1000)
+        s = b.session("find a pcb site")   # the same kind of action over and over: it hears so
+        for _ in range(3):
+            await s.step(SHOT, "{}", "")
+        await s.step(SHOT, "{}", "")
+        self.assertIn("last 3 actions were all wait", seen[-1]["messages"][-1]["content"])
 
     async def test_thinking_cut_short_is_closed_and_answered_from(self):
         seen = []

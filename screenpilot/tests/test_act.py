@@ -55,7 +55,8 @@ class ActLoopTest(unittest.IsolatedAsyncioTestCase):
     async def test_runs_until_done_and_logs_each_action(self):
         d = ActDaemon(Scripted(Action("click", 1, 1), Action("type", text="hi"), Action("done", text="Finished.")),
                       confirm="never")
-        self.assertEqual(await self.run_act(d), {"type": "answer", "text": "Finished."})
+        # its words, then each step it took (the user sees how it did it, not only that it did)
+        self.assertEqual(await self.run_act(d), {"type": "answer", "text": "Finished.\n\nWhat I did:\n1. click at (1, 1)\n2. type: hi"})
         self.assertEqual(d.done, ["click", "type"])
         self.assertEqual(d.script.notes, ["", "click done", "type done"])
         (run,) = (config.state_dir() / "runs").iterdir()
@@ -79,7 +80,7 @@ class ActLoopTest(unittest.IsolatedAsyncioTestCase):
         d = ActDaemon(Scripted(Action("click", 1, 1), Action("done", text="ok")), confirm="risky")
         asked = []
         d.listeners.add(Answerer(d, asked, yes=True))
-        self.assertEqual((await self.run_act(d))["text"], "ok")
+        self.assertTrue((await self.run_act(d))["text"].startswith("ok\n"))
         self.assertEqual(len(asked), 1)
         self.assertEqual(d.done, ["click"])
 
