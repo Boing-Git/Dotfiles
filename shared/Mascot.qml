@@ -258,20 +258,37 @@ Item {
         SpringValue { id: py; to: root.gaze.y * eye.travel + eye.travel * 0.35; stiffness: root.mood === "dizzy" ? 400 : 140; dampingRatio: root.calm ? 1 : 0.22; epsilon: 0.05 }
         width: size
         height: size
+        // shut (a blink, asleep, squinting with joy): the eye stays a round eye with nothing in it
+        // but a line, bowed up into a smile when happy. (Squashing the eye flat, with the round
+        // pupil showing through the slit, looked creepy.)
+        readonly property bool shut: root.eyeOpen < 0.5
+        readonly property real bow: root.mood === "happy" || root.mood === "love" ? eye.size * 0.22 : 0
         Rectangle {
             anchors.fill: parent
             radius: width / 2
             color: root.eyeWhite
             border.width: Math.max(1, eye.size * 0.06)
             border.color: root.pupil
-            transform: Scale { origin.x: eye.size / 2; origin.y: eye.size / 2; yScale: root.eyeOpen }
+        }
+        Shape {
+            anchors.fill: parent
+            visible: eye.shut
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: root.pupil
+                strokeWidth: Math.max(1.5, eye.size * 0.09)
+                capStyle: ShapePath.RoundCap
+                fillColor: "transparent"
+                startX: eye.size * 0.24; startY: eye.size / 2 + eye.bow * 0.35
+                PathQuad { x: eye.size * 0.76; y: eye.size / 2 + eye.bow * 0.35; controlX: eye.size / 2; controlY: eye.size / 2 - eye.bow * 0.9 }
+            }
         }
         Rectangle {
             width: eye.size * (root.held ? 0.34 : 0.46)
             height: width
             radius: width / 2
             color: root.pupil
-            visible: root.eyeOpen > 0.3
+            visible: !eye.shut
             x: eye.size / 2 - width / 2 + Math.max(-eye.travel, Math.min(eye.travel, px.value))
             y: eye.size / 2 - height / 2 + Math.max(-eye.travel, Math.min(eye.travel, py.value))
         }
