@@ -70,6 +70,14 @@ class InputLogicTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sum(1 for e in r.sent if e[0] == "keymap"), 1)
         self.assertEqual(r.held, set())
 
+    async def test_no_modifiers_before_a_keymap(self):
+        r = Recorder()
+        r.let_go()                       # you touched the mouse before the AI pressed any key
+        self.assertEqual(r.sent, [])     # nothing sent: no modifiers without a keymap
+        await r.click("left", mods=4)    # a ctrl+click as the very first event
+        kinds = [e[0] for e in r.sent]
+        self.assertLess(kinds.index("keymap"), kinds.index("mods"))
+
     async def test_combo_sets_and_clears_modifiers(self):
         r = Recorder()
         await r.key("ctrl+shift+t")

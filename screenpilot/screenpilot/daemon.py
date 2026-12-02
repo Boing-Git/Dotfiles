@@ -78,7 +78,7 @@ class Daemon:
         """Points the AI's input at its target before an ACT run."""
         if self.cfg["mode"] == "sandbox":
             display = await self.sandbox.start()
-            if getattr(self.input, "display", None) != display:
+            if getattr(self.input, "display", None) != display or not await self._input_alive():
                 self._close_input()
                 from .wayland import WaylandInput
                 self.input = await asyncio.to_thread(WaylandInput, display, self.cfg["delayMs"] / 1000)
@@ -86,7 +86,7 @@ class Daemon:
                 self.input.focus_window = self.sandbox.focus
         else:
             from . import capture, shared, userwatch
-            if not isinstance(self.input, shared.SharedInput):
+            if not isinstance(self.input, shared.SharedInput) or not await self._input_alive():
                 self._close_input()
                 self.input = await asyncio.to_thread(shared.SharedInput, os.environ["WAYLAND_DISPLAY"],
                                                      self.cfg["delayMs"] / 1000, self.cfg["sharedMove"])
@@ -94,6 +94,16 @@ class Daemon:
             if self.watcher is None or self.watcher.done():
                 self.watcher = asyncio.ensure_future(userwatch.watch(self.on_user_input))
                 self.watcher.add_done_callback(lambda t: t.cancelled() or log("can't watch your input:", t.exception()))
+
+    async def _input_alive(self):
+        """The compositor can drop the AI's input connection (a protocol error ends it): a run never
+        starts on a dead one."""
+        if not hasattr(self.input, "alive"):
+            return True
+        if await asyncio.to_thread(self.input.alive):
+            return True
+        log("the input connection was lost:", getattr(self.input, "lost", ""))
+        return False
 
     def _close_input(self):
         if hasattr(self.input, "close"):
@@ -144,6 +154,11 @@ class Daemon:
                                               on_point=self.glide)
         except executor.Refused as e:
             return f"refused: {e}"  # the model hears why and tries something else
+        except ConnectionError as e:  # dropped mid-run: a fresh connection, and the model tries again
+            log("the input connection dropped:", e)
+            self._close_input()
+            await self.prepare_act()
+            return "that didn't reach the screen (the input connection dropped, and is back): try it again"
 
     async def run_tool(self, action):
         """One of the shell's own commands (scripts/assistant/tools.py), on the user's desktop."""

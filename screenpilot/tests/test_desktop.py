@@ -129,6 +129,25 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await d.execute(Action("key", keys="ctrl+l"), shot), "key done")
         self.assertIn(ord("l"), d.input.typed())  # keysyms
 
+    async def test_a_dropped_input_connection_is_a_retry_not_a_crash(self):
+        class Dropped(Recorder):
+            @contextlib.asynccontextmanager
+            async def burst(self, user_moved):
+                yield
+
+            def _button(self, code, state):
+                raise BrokenPipeError(32, "Broken pipe")
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Dropped())
+        prepared = []
+
+        async def prepare_act():
+            prepared.append(1)
+        d.prepare_act = prepare_act
+        note = await d.execute(Action("click", 10, 10), Shot(b"", Frame(0, 0, 100, 100, 100, 100)))
+        self.assertIn("try it again", note)
+        self.assertEqual(prepared, [1])          # a fresh connection for the next step
+        self.assertIsNone(d.input)
+
     async def test_nothing_is_done_while_the_screen_is_locked(self):
         d = FakeDaemon(self.cfg, input=Recorder())
 

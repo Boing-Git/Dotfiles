@@ -137,14 +137,14 @@ class Input:
         """mods: held for this click only (ctrl+click)."""
         await self._gate()
         if mods:
-            self._mods(mods)
+            self._set_mods(mods)
         try:
             await self.press(button)
             await self._pause(0.04)
             await self.release(button)
         finally:
             if mods:
-                self._mods(0)
+                self._set_mods(0)
 
     async def double_click(self, button="left", mods=0):
         await self.click(button, mods)
@@ -167,6 +167,15 @@ class Input:
                 await self._gate()
                 self._axis(axis, 1 if n > 0 else -1)
                 await self._pause()
+
+    def _set_mods(self, mask):
+        """Modifiers only ever go with a keymap: sent before one, they are a protocol error and the
+        compositor drops the whole connection (every later event: a broken pipe)."""
+        if not self.keysyms:
+            if not mask:
+                return                 # without a keymap nothing can be held: nothing to let go
+            self._codes([0xffe1])      # any keymap will do (Shift_L's)
+        self._mods(mask)
 
     def _codes(self, keysyms):
         """Keycodes for these keysyms, uploading one keymap first if any is new."""
@@ -199,11 +208,11 @@ class Input:
         mask, keysym = parse_combo(combo)
         await self._gate()
         (code,) = self._codes([keysym])
-        self._mods(mask)
+        self._set_mods(mask)
         try:
             await self._tap(code)
         finally:
-            self._mods(0)
+            self._set_mods(0)
 
     def release_all(self):
         """STOP: let go of everything, then refuse events until unblock(). Never raises."""
@@ -219,7 +228,7 @@ class Input:
                 pass
         self.held.clear()
         try:
-            self._mods(0)
+            self._set_mods(0)
         except Exception:
             pass
 
@@ -331,6 +340,15 @@ class WaylandInput(Input):
         finally:
             os.close(fd)
         self._roundtrip()  # the compositor has the keymap before the first key
+
+    def alive(self):
+        """Still connected: a round trip gets its answer (and drains the events nobody reads)."""
+        try:
+            self._roundtrip()
+            return True
+        except (OSError, RuntimeError) as e:   # dropped (ConnectionError), or a wayland error
+            self.lost = str(e)
+            return False
 
     def close(self):
         try:
