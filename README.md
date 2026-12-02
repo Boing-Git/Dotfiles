@@ -74,7 +74,7 @@ Changing a setting never restarts the shell unless it has to. Where a change goe
 * **Circular icon badges** on the Wi-Fi and Bluetooth pages, using solid Material 3 accent colours so icons stay readable on dark cards.
 * **Interactive drag splitter** for the sidebar with spring-backed easing.
 * **Liquid Glass, translucency and blur presets** switch instantly and update Hyprland in the same step.
-* **Bezier curve editor** to visualise and tune Hyprland and Quickshell animation profiles, saved as reusable presets.
+* **Settings app** (`scripts/settings`, shared with Dial-E and Droplet): Material 3 Expressive to the token, with a navigation rail of places, each with its settings and motion. Hyprland's settings and every animation in its docs (bezier handles and springs, applied live, the vertical variant made from the normal one), the colour scheme, Dial-E's, Puffy's and Droplet's own settings and springs or curves (each played in that shell's own example), and WezTerm, cava, btop, fastfetch and Starship.
 * **Quick & Presets**: save your whole look (wallpaper, scheme, mask shape, panel settings) and restore it in one click.
 
 ### 📶 Wi-Fi

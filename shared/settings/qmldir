@@ -1,0 +1,37 @@
+singleton Colors 1.0 Colors.qml
+singleton Look 1.0 Look.qml
+singleton Hypr 1.0 Hypr.qml
+singleton Shells 1.0 Shells.qml
+Icon 1.0 Icon.qml
+Toggle 1.0 Toggle.qml
+Slide 1.0 Slide.qml
+Graph 1.0 Graph.qml
+BezierPad 1.0 BezierPad.qml
+Spark 1.0 Spark.qml
+Stage 1.0 Stage.qml
+CurvePanel 1.0 CurvePanel.qml
+HyprPage 1.0 HyprPage.qml
+ShellPage 1.0 ShellPage.qml
+Mover 1.0 Mover.qml
+DialScene 1.0 DialScene.qml
+PuffyScene 1.0 PuffyScene.qml
+DropletScene 1.0 DropletScene.qml
+Goo 1.0 Goo.qml
+SpringValue 1.0 SpringValue.qml
+Mascot 1.0 Mascot.qml
+Txt 1.0 Txt.qml
+Button 1.0 Button.qml
+IconButton 1.0 IconButton.qml
+Chip 1.0 Chip.qml
+NavRail 1.0 NavRail.qml
+Tabs 1.0 Tabs.qml
+Snackbar 1.0 Snackbar.qml
+ButtonGroup 1.0 ButtonGroup.qml
+TextField 1.0 TextField.qml
+ChoiceMenu 1.0 ChoiceMenu.qml
+SettingsList 1.0 SettingsList.qml
+CommandSettings 1.0 CommandSettings.qml
+FileSettings 1.0 FileSettings.qml
+DropletSettings 1.0 DropletSettings.qml
+ThemePage 1.0 ThemePage.qml
+SearchBar 1.0 SearchBar.qml

@@ -481,6 +481,9 @@ Singleton {
                 'sleep 0.9; mkdir -p "$1"; f="$1/$(date +%Y-%m-%d_%H-%M-%S).png"; grim "$f" && wl-copy < "$f"', "sh", shotDir])),
             task("Screenshot to edit", "draw", "Opening it in Satty", () => Quickshell.execDetached(["sh", "-c",
                 'sleep 0.9; grim - | satty --filename - --output-filename "$1/$(date +%Y-%m-%d_%H-%M-%S).png"', "sh", shotDir])),
+            // Hyprland's animations and every shell's springs: the Motion tabs of the dotfiles'
+            // Settings app (shared/settings), a window of its own
+            task("Motion", "animation", "Opening Motion in Settings", () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/motion", "hyprland"])),
             group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name" })
         ]
     }

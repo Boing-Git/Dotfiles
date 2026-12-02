@@ -66,7 +66,7 @@ hl.window_rule({
 local float_classes = {
     "guifetch", "yad", "zenity", "wev", "org\\.gnome\\.FileRoller", "file-roller",
     "blueman-manager", "com\\.github\\.GradienceTeam\\.Gradience", "feh", "imv",
-    "system-config-printer", "quickshell"
+    "system-config-printer", "quickshell", "dotfiles\\.settings"
 }
 
 for _, app_class in ipairs(float_classes) do

@@ -107,6 +107,13 @@ Item {
         if (Dials.about) Dials.about.open()
     }
 
+    // ── motion ── Motion in the dotfiles' Settings app (shared/settings, a window of its own): every Hyprland
+    // animation, and each shell's own springs and curves. Settings closes so it has the screen
+    function openMotion() {
+        dial.open = false
+        Quickshell.execDetached([Vars.motionEditor, "hyprland"])
+    }
+
     // ── Presets ── (Presets.qml) apply one (Before last apply is the undo), or save what you
     // have now under a name you type
     readonly property var presetSettings: [
@@ -226,6 +233,8 @@ Item {
         })
         top.push({ label: "Shell", icon: "swap_horiz", open: openShells, blurb: "Dial-E   ·   Puffy   ·   Droplet",
                    help: "Opens the shells' card: click a mascot, then again, to switch to its shell." })
+        top.push({ label: "Motion", icon: "animation", open: openMotion, blurb: "Hyprland   ·   Dial-E   ·   Puffy   ·   Droplet",
+                   help: "Opens the Motion editor: every Hyprland animation and curve, and each shell's own springs." })
         top.push({ label: "Presets", icon: "bookmarks", items: presetSettings })
         top.push({ label: "Advanced", icon: "tune", children: advancedGroups() })
         return top

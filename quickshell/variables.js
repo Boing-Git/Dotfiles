@@ -1,4 +1,5 @@
 .pragma library
+.import "motion.js" as Motion
 
 // Shell configuration, as a shared QML JavaScript library.
 // Import it in QML with:   import "variables.js" as Vars
@@ -359,6 +360,10 @@ const clipboard = {
 // the switcher every shell starts through (Settings → Shell runs `<it> switch <name>`)
 const shellSwitcher = "/home/boing/Dotfiles/scripts/shell";
 
+// the Motion editor every shell opens (Settings → Motion): Hyprland's animations and the
+// shells' own springs and curves: the dotfiles' Settings app (shared/settings), a window of its own
+const motionEditor = "/home/boing/Dotfiles/scripts/motion";
+
 // the presets (Presets.qml): one JSON file each, so they can be copied in and out, or kept in git
 const presetsPath = "/home/boing/.config/dial-quickshell/presets";
 
@@ -495,24 +500,25 @@ const workspaceOsdCount = 10;
 //                           easing.type: Easing.BezierSpline
 //                           easing.bezierCurve: Vars.expressiveFastSpatial.bezier }
 
-// ── springs (M3E, copied from Design language/src/tokens/defaults/motion.ts) ──
+// ── springs ── M3E's, kept in motion.js (the format every shell's motion.js shares, which the
+// Motion editor writes) and read here by mode, speed and kind.
 // dampingRatio: 1 = no bounce, lower = more bounce. stiffness: higher = faster.
 const springs = {
     standard: {
-        fast:    { spatial: { dampingRatio: 0.9, stiffness: 1400 }, effects: { dampingRatio: 1, stiffness: 3800 } },
-        default: { spatial: { dampingRatio: 0.9, stiffness: 700  }, effects: { dampingRatio: 1, stiffness: 1600 } },
-        slow:    { spatial: { dampingRatio: 0.9, stiffness: 300  }, effects: { dampingRatio: 1, stiffness: 800  } },
+        fast:    { spatial: Motion.springs.standardFastSpatial,    effects: Motion.springs.standardFastEffects },
+        default: { spatial: Motion.springs.standardDefaultSpatial, effects: Motion.springs.standardDefaultEffects },
+        slow:    { spatial: Motion.springs.standardSlowSpatial,    effects: Motion.springs.standardSlowEffects },
     },
     expressive: {
-        fast:    { spatial: { dampingRatio: 0.6, stiffness: 800 }, effects: { dampingRatio: 1, stiffness: 3800 } },
-        default: { spatial: { dampingRatio: 0.7, stiffness: 380 }, effects: { dampingRatio: 1, stiffness: 1600 } },
-        slow:    { spatial: { dampingRatio: 0.8, stiffness: 200 }, effects: { dampingRatio: 1, stiffness: 800  } },
+        fast:    { spatial: Motion.springs.expressiveFastSpatial,    effects: Motion.springs.expressiveFastEffects },
+        default: { spatial: Motion.springs.expressiveDefaultSpatial, effects: Motion.springs.expressiveDefaultEffects },
+        slow:    { spatial: Motion.springs.expressiveSlowSpatial,    effects: Motion.springs.expressiveSlowEffects },
     },
 };
 
 // a short, very bouncy spring for shakes (a search with no match, a knob pulled past its
 // end): kicked sideways (kickFor) and left to ring out round 0
-const shakeSpring = { dampingRatio: 0.12, stiffness: 2000 };
+const shakeSpring = Motion.springs.shake;
 
 // true: every animation follows the springs. false: M3E's published cubic-bezier
 // stand-ins for three of them (below), and the dials grow / snap along those curves.

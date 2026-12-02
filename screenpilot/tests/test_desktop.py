@@ -181,6 +181,12 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         d.ai_window, d.fake_active = "0xzen", {"address": "0xcode"}
         self.assertEqual(await d.execute(Action("type", text="hi"), shot), "type done")
         self.assertEqual(d.focused, "0xzen")
+        # focus follows the mouse: hovering a window picks it; hovering the desktop unpicks nothing
+        d.ai_window, d.fake_active = "0xzen", {"address": "0xcode", "at": [80, 70], "size": [980, 650]}
+        await d.execute(Action("move", 500, 300), shot)
+        self.assertEqual(d.ai_window, "0xcode")
+        await d.execute(Action("move", 1075, 237), shot)
+        self.assertEqual(d.ai_window, "0xcode")
 
     async def test_a_window_a_command_opens_comes_forward_with_the_keys(self):
         d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())

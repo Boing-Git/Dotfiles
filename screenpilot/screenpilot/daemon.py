@@ -170,6 +170,8 @@ class Daemon:
                                           on_point=self.glide)
             if action.kind in ("click", "double_click", "right_click", "middle_click", "drag"):
                 await self._pick_clicked(*shot.frame.to_layout(action.x, action.y))
+            elif action.kind == "move":  # focus follows the mouse: hovering a window gives it the keys
+                await self._pick_clicked(*shot.frame.to_layout(action.x, action.y), keep=True)
             return note
         except executor.Refused as e:
             return f"refused: {e}"  # the model hears why and tries something else
@@ -253,13 +255,16 @@ class Daemon:
             await asyncio.sleep(0.25)
         return ""
 
-    async def _pick_clicked(self, x, y):
+    async def _pick_clicked(self, x, y, keep=False):
         """A click into a window makes it the one the AI types in; a click on no window (the
-        desktop, a bar) picks none, so the keys can't wander into whatever had the focus."""
+        desktop, a bar) picks none, so the keys can't wander into whatever had the focus. keep: a
+        hover, which picks the window it focused but never unpicks one."""
         await asyncio.sleep(0.05)  # the compositor takes the click first
         a = await self.active_window()
         (ax, ay), (aw, ah) = a.get("at", (0, 0)), a.get("size", (0, 0))
-        self.ai_window = a.get("address") if a and ax <= x < ax + aw and ay <= y < ay + ah else None
+        inside = a and ax <= x < ax + aw and ay <= y < ay + ah
+        if inside or not keep:
+            self.ai_window = a.get("address") if inside else None
 
     async def _keys_target(self):
         """Keys and text go only into the window the AI picked: the one it clicked into, showed or

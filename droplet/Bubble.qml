@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "motion.js" as Motion
 
 // One circle of the circle shell: an icon in a disc with its name under it.
 //
@@ -49,9 +50,9 @@ Item {
     property int delay: 0
 
     // its travel spring: looser than M3E's (380 / 0.7), so it swings a little past its
-    // place and comes back; stiffer while it follows the hand
-    property real stiffness: grabbed ? 720 : 300
-    property real damping: grabbed ? 0.64 : 0.58
+    // place and comes back; stiffer while it follows the hand (motion.js: travel, held)
+    property real stiffness: grabbed ? Motion.springs.held.stiffness : Motion.springs.travel.stiffness
+    property real damping: grabbed ? Motion.springs.held.dampingRatio : Motion.springs.travel.dampingRatio
 
     // ── afloat ── in its place it drifts a few px round it, each circle on its own beat
     property real drift: 2.6
@@ -76,8 +77,8 @@ Item {
     // thin, then short and wide, and rings out. jiggle(0.2) is a swing of about 20%
     SpringValue {
         id: wob
-        stiffness: 300
-        dampingRatio: 0.2
+        stiffness: Motion.springs.wobble.stiffness
+        dampingRatio: Motion.springs.wobble.dampingRatio
         epsilon: 0.002
     }
     function jiggle(amount) { wob.kick(amount * Math.sqrt(wob.stiffness)) }
@@ -107,8 +108,8 @@ Item {
             : !root.started || root.role === "gone" ? 0
             : root.role === "chain" || root.role === "done" ? 1.12
             : root.hot ? 1.1 : 1
-        stiffness: 800
-        dampingRatio: 0.6
+        stiffness: Motion.springs.pop.stiffness
+        dampingRatio: Motion.springs.pop.dampingRatio
         epsilon: 0.002
     }
 

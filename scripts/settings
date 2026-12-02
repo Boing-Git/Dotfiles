@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Settings: the dotfiles' settings app (shared/settings): Hyprland, the theme, the shells and
+# the apps, each with its Motion (Hyprland's animations, every shell's springs and curves).
+# Opens it, or brings the open one to the page asked for and focuses it.
+#
+#   settings [page]      e.g. hyprland, hyprland/animations, dial-e/motion, terminal
+#                        (or: qs ipc -p shared/settings call settings open <page>)
+#
+# It runs as its own Quickshell instance, beside whichever shell runs, so it can't take a
+# shell down with it.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/settings"
+page=${1:-}
+
+# already open: show that page and bring it forward
+if qs ipc -p "$app" call settings open "$page" >/dev/null 2>&1; then
+    hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\.settings)$" }))' >/dev/null 2>&1 || true
+    exit 0
+fi
+
+# QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+SETTINGS_PAGE="$page" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

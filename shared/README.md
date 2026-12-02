@@ -10,3 +10,7 @@ QML used by more than one shell, linked into each (a shell can't import above it
   `quickshell/`, `puffy/` and `droplet/CanvasOverview.qml`, each listed in its qmldir.
 
 Edit them here; every shell picks the change up.
+
+- `settings/`: the dotfiles' settings app (Hyprland, the theme, the shells and the apps, each with
+  its settings and motion). Not linked into the shells: it runs as its own Quickshell instance,
+  which each shell opens through `scripts/settings` / `scripts/motion` (see `settings/README.md`).

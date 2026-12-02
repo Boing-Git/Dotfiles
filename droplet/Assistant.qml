@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import "motion.js" as Motion
 
 // Droplet's way to ask the local AI. Pull a drop of liquid down out of the middle of the top
 // edge (or press Super + A): it stretches, pinches off and spreads into the bar you type in.
@@ -153,7 +154,7 @@ Scope {
         SpringValue {
             id: dx
             to: root.phase === "pull" ? win.cx + (win.handX - win.cx) * 0.12 : win.cx
-            stiffness: 500; dampingRatio: 0.75; epsilon: 0.1
+            stiffness: Motion.springs.assistantDrop.stiffness; dampingRatio: Motion.springs.assistantDrop.dampingRatio; epsilon: 0.1
         }
         SpringValue {
             id: dy
@@ -161,8 +162,8 @@ Scope {
                 : root.phase === "open" ? root.barY + root.barHeight / 2
                 : root.phase === "closing" && spread.value > 0.08 ? root.barY + root.barHeight / 2
                 : -root.dropR * 1.6
-            stiffness: root.phase === "open" ? 260 : 420
-            dampingRatio: root.phase === "open" ? 0.62 : 0.8
+            stiffness: root.phase === "open" ? Motion.springs.assistantRise.stiffness : Motion.springs.assistantReturn.stiffness
+            dampingRatio: root.phase === "open" ? Motion.springs.assistantRise.dampingRatio : Motion.springs.assistantReturn.dampingRatio
             epsilon: 0.1
             onValueChanged: if (root.phase === "closing" && value <= -root.dropR * 1.5) root.phase = "rest"
         }
@@ -171,7 +172,7 @@ Scope {
             id: spread
             // closing is opening backwards: the bar stays wide until the card is back in it
             to: (root.phase === "open" && dy.value > root.barY - 8) || (root.phase === "closing" && card.t > 0.04) ? 1 : 0
-            stiffness: 420; dampingRatio: 0.55; epsilon: 0.002
+            stiffness: Motion.springs.assistantSpread.stiffness; dampingRatio: Motion.springs.assistantSpread.dampingRatio; epsilon: 0.002
         }
 
         readonly property real barW: 2 * root.dropR + (wideW - 2 * root.dropR) * spread.value
@@ -303,7 +304,7 @@ Scope {
         Rectangle {
             id: card
             readonly property bool wanted: root.phase === "open" && root.hasCard && spread.value > 0.9
-            SpringValue { id: cardT; to: card.wanted ? 1 : 0; stiffness: 380; dampingRatio: 0.62; epsilon: 0.002 }
+            SpringValue { id: cardT; to: card.wanted ? 1 : 0; stiffness: Motion.springs.assistantCard.stiffness; dampingRatio: Motion.springs.assistantCard.dampingRatio; epsilon: 0.002 }
             readonly property real t: Math.max(0, cardT.value)
             readonly property real fullH: content.implicitHeight + 36
 

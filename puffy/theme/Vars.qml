@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "variables.js" as RawVars
+import "motion.js" as Motion
 
 QtObject {
     id: root
@@ -32,7 +33,8 @@ QtObject {
     property real fontRounding: RawVars.fontRounding !== undefined ? RawVars.fontRounding : 0
     property real fontGrading: RawVars.fontGrading !== undefined ? RawVars.fontGrading : 0
     property bool fontBaselineEnabled: RawVars.fontBaselineEnabled !== undefined ? RawVars.fontBaselineEnabled : false
-    property real animationDuration: RawVars.animationDuration !== undefined ? RawVars.animationDuration : 0
+    // the length Puffy's moves take (motion.js, which the Motion editor writes)
+    property real animationDuration: Motion.durations.base.duration
     property real flickDeceleration: RawVars.flickDeceleration !== undefined ? RawVars.flickDeceleration : 0
     property real maximumFlickVelocity: RawVars.maximumFlickVelocity !== undefined ? RawVars.maximumFlickVelocity : 0
     property bool _translucent: RawVars._translucent !== undefined ? RawVars._translucent : false
@@ -123,20 +125,23 @@ QtObject {
     property real desktopAudioVisualizerRadius: RawVars.desktopAudioVisualizerRadius !== undefined ? RawVars.desktopAudioVisualizerRadius : 42
     property string desktopAudioVisualizerPresets: RawVars.desktopAudioVisualizerPresets !== undefined ? RawVars.desktopAudioVisualizerPresets : "[]"
     property real historyUpdated: RawVars.historyUpdated !== undefined ? RawVars.historyUpdated : 0
-    property var m3Standard: RawVars.m3Standard
-    property var m3StandardDecelerate: RawVars.m3StandardDecelerate
-    property var m3StandardAccelerate: RawVars.m3StandardAccelerate
-    property var m3EmphasizedDecelerate: RawVars.m3EmphasizedDecelerate
-    property var m3EmphasizedAccelerate: RawVars.m3EmphasizedAccelerate
-    property var m3ExpressiveSpatialFast: RawVars.m3ExpressiveSpatialFast
-    property var m3ExpressiveSpatialSlow: RawVars.m3ExpressiveSpatialSlow
-    property var customStandard: RawVars.customStandard
-    property var customStandardDecelerate: RawVars.customStandardDecelerate
-    property var customStandardAccelerate: RawVars.customStandardAccelerate
-    property var customEmphasizedDecelerate: RawVars.customEmphasizedDecelerate
-    property var customEmphasizedAccelerate: RawVars.customEmphasizedAccelerate
-    property var customExpressiveSpatialFast: RawVars.customExpressiveSpatialFast
-    property var customExpressiveSpatialSlow: RawVars.customExpressiveSpatialSlow
+    // the curves as Qt's BezierSpline takes them: [x1, y1, x2, y2, 1, 1]. Qt ignores a list
+    // that isn't whole cubic pieces, so the four handles alone ran every move linearly.
+    // m3…: M3's own; custom…: Puffy's, from motion.js (the Motion editor writes them)
+    property var m3Standard: spline(RawVars.m3Standard)
+    property var m3StandardDecelerate: spline(RawVars.m3StandardDecelerate)
+    property var m3StandardAccelerate: spline(RawVars.m3StandardAccelerate)
+    property var m3EmphasizedDecelerate: spline(RawVars.m3EmphasizedDecelerate)
+    property var m3EmphasizedAccelerate: spline(RawVars.m3EmphasizedAccelerate)
+    property var m3ExpressiveSpatialFast: spline(RawVars.m3ExpressiveSpatialFast)
+    property var m3ExpressiveSpatialSlow: spline(RawVars.m3ExpressiveSpatialSlow)
+    property var customStandard: spline(Motion.curves.standard.bezier)
+    property var customStandardDecelerate: spline(Motion.curves.standardDecelerate.bezier)
+    property var customStandardAccelerate: spline(Motion.curves.standardAccelerate.bezier)
+    property var customEmphasizedDecelerate: spline(Motion.curves.emphasizedDecelerate.bezier)
+    property var customEmphasizedAccelerate: spline(Motion.curves.emphasizedAccelerate.bezier)
+    property var customExpressiveSpatialFast: spline(Motion.curves.expressiveSpatialFast.bezier)
+    property var customExpressiveSpatialSlow: spline(Motion.curves.expressiveSpatialSlow.bezier)
 
     // Low-spec mode, decided by Hyprland (hypr/modules/hardware.lua) from its LowSpec variable:
     // opaque panels, no wallpaper mask or audio visualizer, and less multisampling on layers
@@ -170,7 +175,6 @@ QtObject {
         if (root.fontRounding !== RawVars.fontRounding) root.fontRounding = RawVars.fontRounding;
         if (root.fontGrading !== RawVars.fontGrading) root.fontGrading = RawVars.fontGrading;
         if (root.fontBaselineEnabled !== RawVars.fontBaselineEnabled) root.fontBaselineEnabled = RawVars.fontBaselineEnabled;
-        if (root.animationDuration !== RawVars.animationDuration) root.animationDuration = RawVars.animationDuration;
         if (root.flickDeceleration !== RawVars.flickDeceleration) root.flickDeceleration = RawVars.flickDeceleration;
         if (root.maximumFlickVelocity !== RawVars.maximumFlickVelocity) root.maximumFlickVelocity = RawVars.maximumFlickVelocity;
         if (root._translucent !== RawVars._translucent) root._translucent = RawVars._translucent;
@@ -270,6 +274,7 @@ QtObject {
         root.update();
     }
 
+    function spline(p) { return p && p.length === 4 ? p.concat([1, 1]) : p }
     function getTopLeftRadius(style, pos, isGame, defRad) { return RawVars.getTopLeftRadius(style, pos, isGame, defRad); }
     function getTopRightRadius(style, pos, isGame, defRad) { return RawVars.getTopRightRadius(style, pos, isGame, defRad); }
     function getBottomLeftRadius(style, pos, isGame, defRad) { return RawVars.getBottomLeftRadius(style, pos, isGame, defRad); }
@@ -292,7 +297,7 @@ QtObject {
         var targetAlpha = (alpha !== undefined && alpha !== null) ? alpha : 0.90;
         return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, targetAlpha);
     }
-    function getFadeCurve(isOpen) { return RawVars.getFadeCurve(isOpen); }
+    function getFadeCurve(isOpen) { return isOpen ? root.customEmphasizedDecelerate : root.customEmphasizedAccelerate; }
     
     function setLive(key, val) {
         RawVars[key] = val;

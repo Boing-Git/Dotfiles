@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Settings at a Motion page (scripts/settings): Hyprland's animations, or a shell's own springs
+# and curves. The shells' Motion entries open it through here.
+#
+#   motion [hyprland | dial-e | puffy | droplet]
+case "${1:-hyprland}" in
+    dial-e | puffy | droplet) page="$1/motion" ;;
+    *) page="hyprland/animations" ;;
+esac
+exec "$(dirname "$(readlink -f "$0")")/settings" "$page"

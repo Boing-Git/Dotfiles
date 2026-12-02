@@ -153,8 +153,8 @@ Item {
         },
         {
             id: "bezier",
-            name: "Curve Editor",
-            subtitle: "Interactive custom bezier creator",
+            name: "Motion Editor",
+            subtitle: "Puffy's curves and Hyprland's animations (opens its own window)",
             icon: "\ue71c",
             section: "Appearance & Animations",
             hue: 0.06,
@@ -593,6 +593,13 @@ Item {
                                 currentSection: root.currentSection
                                 navItems: root.navItems
                                 onCurrentSectionChanged: {
+                                    // the curve editor is the Motion editor now, a window of its own every
+                                    // shell opens: open it at Puffy's curves and stay on this page
+                                    if (currentSection === "bezier") {
+                                        Quickshell.execDetached([Quickshell.shellDir + "/../scripts/motion", "puffy"]);
+                                        currentSection = root.currentSection;
+                                        return;
+                                    }
                                     if (root.currentSection !== currentSection) {
                                         root.currentSection = currentSection;
                                     }
@@ -690,20 +697,9 @@ Item {
                         searchText: root.globalSearchText
                     }
 
-                    BezierEditorPage {
-                        id: bezierPage
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        pageTitle: root.currentNavItem ? root.currentNavItem.name : ""
-                        pageIcon: root.currentNavItem ? root.currentNavItem.icon : ""
-                        pageShape: root.currentNavItem ? root.currentNavItem.shape : "Circle"
-                        pageColor: root.currentNavColor
-                        pageOnColor: root.currentNavOnColor
-                        searchText: root.globalSearchText
-                        onSettingsChanged: {
-                            unifiedPage.loadSettings();
-                        }
-                    }
+                    // index 2 was the curve editor; it moved to the Motion editor (scripts/motion),
+                    // so this keeps the pages after it where they are
+                    Item {}
 
                     WifiPage {
                         id: wifiPage

@@ -1,0 +1,66 @@
+import QtQuick
+
+// An M3 filter chip, to the token: 32 px, 8 px corners, label large. Unselected: outlined (1 px
+// outline variant), the label on-surface-variant. Selected: secondary container, a check in
+// front (or its own icon, filled). 8 / 10 % state layer. `mono`: the label in the code face (a
+// curve's or a style's name).
+Item {
+    id: root
+    property string text
+    property string icon
+    property bool selected: false
+    property bool mono: false
+    signal clicked()
+
+    readonly property color content: selected ? Colors.on_secondary_container : Colors.on_surface_variant
+    readonly property bool lead: icon !== "" || selected
+    implicitHeight: 32
+    implicitWidth: row.implicitWidth + (lead ? 8 : 16) + 16
+    opacity: enabled ? 1 : Look.disabled
+    activeFocusOnTab: enabled
+
+    Rectangle {
+        anchors.fill: parent
+        radius: Look.cornerSmall
+        color: root.selected ? Colors.secondary_container : "transparent"
+        border.width: root.selected ? 0 : 1
+        border.color: Colors.outline_variant
+        Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Look.cornerSmall
+        color: root.content
+        opacity: mouse.pressed ? Look.pressed : mouse.containsMouse || root.activeFocus ? Look.hover : 0
+        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+    }
+    Row {
+        id: row
+        x: root.lead ? 8 : 16
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 8
+        Icon {
+            visible: root.lead
+            anchors.verticalCenter: parent.verticalCenter
+            name: root.selected ? "check" : root.icon
+            size: 18
+            color: root.content
+        }
+        Txt {
+            anchors.verticalCenter: parent.verticalCenter
+            role: "labelLarge"
+            text: root.text
+            color: root.content
+            font.family: root.mono ? Look.mono : Look.font
+        }
+    }
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        enabled: root.enabled
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.clicked()
+    }
+    Keys.onSpacePressed: root.clicked()
+}

@@ -1,0 +1,349 @@
+//@ pragma AppId dotfiles.settings
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "schema.js" as S
+
+// Settings: the dotfiles' settings app, Material 3 Expressive to the token. A navigation rail of
+// places (Hyprland, the shells, ...), each with its tabs (its settings, its motion), in one
+// window every shell opens. It runs on its own (scripts/settings starts it), so nothing here can
+// stop a shell.
+//
+//   scripts/settings [place[/tab]]                 open it there, e.g. dial-e/motion
+//   scripts/motion [hyprland | dial-e | ...]       the same, at a Motion tab
+//   qs ipc -p <this folder> call settings open <place[/tab]>     once it runs
+//   MOTION_DRY=1 …                                 send and write nothing (tests)
+ShellRoot {
+    id: app
+
+    // ── the places and their tabs ──
+    readonly property var places: [
+        { header: "Desktop" },
+        { id: "hyprland", label: "Hyprland", icon: "desktop_windows", tabs: [{ id: "settings", label: "Settings" }, { id: "animations", label: "Animations" }] },
+        { id: "theme", label: "Theme", icon: "palette", tabs: [{ id: "scheme", label: "Scheme" }] },
+        { header: "Shells" },
+        { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { id: "puffy", label: "Puffy", icon: "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { header: "Apps" },
+        { id: "terminal", label: "Terminal", icon: "terminal", app: "terminal", tabs: [{ id: "settings", label: "Settings" }] },
+        { id: "visualizer", label: "Visualizer", icon: "graphic_eq", app: "visualizer", tabs: [{ id: "settings", label: "Settings" }] },
+        { id: "monitor", label: "Monitor", icon: "monitoring", app: "monitor", tabs: [{ id: "settings", label: "Settings" }] },
+        { id: "fetch", label: "Fetch", icon: "info", app: "fetch", tabs: [{ id: "settings", label: "Settings" }] },
+        { id: "prompt", label: "Prompt", icon: "chevron_right", app: "prompt", tabs: [{ id: "settings", label: "Settings" }] }
+    ]
+    function placeOf(id) { return places.find(p => p.id === id) || null }
+
+    // where you are, kept across a reload (a new theme reloads the app)
+    PersistentProperties {
+        id: kept
+        reloadableId: "settings-place"
+        property string place: "hyprland"
+        // (a JS object can't cross a reload: the tabs as JSON)
+        property string tabs: "{}"
+        // the first start goes where it was asked to; a reload stays where you were
+        onLoaded: app.go(Quickshell.env("SETTINGS_PAGE") || (Quickshell.env("MOTION_PAGE") ? (Quickshell.env("MOTION_PAGE") === "hyprland" ? "hyprland/animations" : Quickshell.env("MOTION_PAGE") + "/motion") : ""))
+    }
+    property alias place: kept.place
+    readonly property var tabOf: { try { return JSON.parse(kept.tabs) } catch (e) { return {} } }    // the tab last open in each place
+    readonly property var placeInfo: placeOf(place)
+    readonly property string tab: { const t = tabOf[place]; return t || (placeInfo && placeInfo.tabs.length ? placeInfo.tabs[0].id : "") }
+    readonly property string page: place + "/" + tab
+
+    // "dial-e/motion", "hyprland" (its first tab), or the Motion editor's old names
+    function go(where) {
+        let w = String(where || "")
+        if (["dial-e", "puffy", "droplet"].indexOf(w) >= 0 && Quickshell.env("MOTION_PAGE") === w) w += "/motion"
+        const parts = w.split("/"), p = placeOf(parts[0])
+        if (!p) return
+        place = p.id
+        if (parts[1] && p.tabs.find(t => t.id === parts[1])) { const m = Object.assign({}, tabOf); m[p.id] = parts[1]; kept.tabs = JSON.stringify(m) }
+    }
+    function pickTab(id) { const m = Object.assign({}, tabOf); m[place] = id; kept.tabs = JSON.stringify(m) }
+    readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
+    // the search box narrows the settings page you're on
+    property string query: ""
+    onPlaceChanged: query = ""
+    readonly property bool searchable: tab === "settings"
+
+    // ── where each place's settings come from ──
+    readonly property string omni: 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" "$@"'
+    CommandSettings {
+        id: hyprSrc
+        listArgs: ["sh", "-c", app.omni, "sh", "hypr", "list", "--json"]
+        parse: j => S.hyprItems(j)
+        setArgs: (id, v) => ["sh", "-c", app.omni, "sh", "hypr", "set", id, v]
+        unavailable: "Couldn't read Hyprland's settings (omniformis hypr list)"
+        onFailed: t => snack.show(t, "error")
+    }
+    CommandSettings {
+        id: puffySrc
+        listArgs: ["sh", "-c", app.omni, "sh", "qs", "list", "--json"]
+        parse: j => S.puffyItems(j)
+        setArgs: (id, v) => ["sh", "-c", app.omni, "sh", "qs", "set", id, v]
+        unavailable: "Couldn't read Puffy's settings (omniformis qs list)"
+        onFailed: t => snack.show(t, "error")
+    }
+    CommandSettings {
+        id: dialSrc
+        listArgs: ["qs", "ipc", "-p", app.dotfiles + "/quickshell", "call", "prefs", "listJson"]
+        parse: j => S.dialItems(j)
+        setArgs: (id, v) => ["qs", "ipc", "-p", app.dotfiles + "/quickshell", "call", "prefs", "set", id, v]
+        unavailable: "Dial-E isn't running. Its settings live in the shell itself, so switch to it (Settings → Shell in any shell) to change them here."
+        onFailed: t => snack.show(t, "error")
+    }
+    DropletSettings { id: dropletSrc; onFailed: t => snack.show(t, "error") }
+
+    IpcHandler {
+        target: "settings"
+        function open(where: string): void { app.go(where); win.visible = true }
+        // open Hyprland's animations at one of its leaves, e.g. windowsIn
+        function leaf(name: string): void { Hypr.select(name); app.go("hyprland/animations"); win.visible = true }
+        function close(): void { Qt.exit(0) }
+    }
+    // the Motion editor's IPC, for anything that still calls it
+    IpcHandler {
+        target: "motion"
+        function open(page: string): void { app.go(page === "hyprland" || page === "" ? "hyprland/animations" : page + "/motion"); win.visible = true }
+        function leaf(name: string): void { Hypr.select(name); app.go("hyprland/animations"); win.visible = true }
+        function close(): void { Qt.exit(0) }
+    }
+
+    property bool railOpen: true
+
+    FloatingWindow {
+        id: win
+        title: "Settings"
+        visible: true
+        implicitWidth: 1440
+        implicitHeight: 900
+        // as small as a phone held sideways: the pages fold (M3's adaptive layouts)
+        minimumSize: Qt.size(640, 480)
+        color: Colors.surface
+        // closing the window ends the app (Qt.quit has no receiver in Quickshell)
+        onVisibleChanged: if (!visible) Qt.exit(0)
+        onClosed: Qt.exit(0)
+        // M3's adaptive rail: expanded only where the pages still have room beside it
+        Component.onCompleted: app.railOpen = width >= 1500
+
+        Shortcut { sequences: [StandardKey.Undo]; enabled: app.page === "hyprland/animations"; onActivated: Hypr.undo() }
+        Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
+
+        RowLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            NavRail {
+                Layout.fillHeight: true
+                Layout.preferredWidth: implicitWidth
+                model: app.places
+                current: app.place
+                // expanded only where the pages still have room beside it
+                expanded: app.railOpen && win.width >= 1000
+                onPicked: id => app.place = id
+                onMenuClicked: app.railOpen = !app.railOpen
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.rightMargin: 24
+                spacing: 0
+
+                // ── the top app bar: where you are, what's happening, close ──
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: 80
+                    Txt {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "titleLarge"
+                        text: app.placeInfo ? app.placeInfo.label + (Shells.running === app.place ? "  ·  running" : "") : ""
+                    }
+                    SearchBar {
+                        id: search
+                        visible: app.searchable
+                        anchors.right: actions.left
+                        anchors.rightMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(360, parent.width * 0.4)
+                        placeholder: width >= 320 ? "Search " + (app.placeInfo ? app.placeInfo.label : "") + "'s settings" : "Search"
+                        onTextChanged: app.query = text
+                        Connections { target: app; function onPlaceChanged() { search.text = "" } }
+                    }
+                    Row {
+                        id: actions
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        // the Hyprland page saves as you go: say where that is
+                        Row {
+                            readonly property bool show: app.page === "hyprland/animations" && Hypr.status !== "" && (Hypr.statusKind === "ok" || Hypr.statusKind === "busy")
+                            visible: show
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+                            rightPadding: 8
+                            Icon { anchors.verticalCenter: parent.verticalCenter; name: Hypr.statusKind === "busy" ? "sync" : "check_circle"; size: 20; color: Colors.on_surface_variant }
+                            Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: Hypr.status; color: Colors.on_surface_variant }
+                        }
+                        IconButton {
+                            visible: app.page === "hyprland/animations"
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: "undo"
+                            tip: "Undo (Ctrl+Z)"
+                            enabled: Hypr.undoStack.length > 0
+                            onClicked: Hypr.undo()
+                        }
+                        IconButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: "close"
+                            tip: "Close (Ctrl+W)"
+                            onClicked: Qt.exit(0)
+                        }
+                    }
+                }
+
+                Tabs {
+                    visible: !!app.placeInfo && app.placeInfo.tabs.length > 1
+                    Layout.fillWidth: true
+                    model: app.placeInfo ? app.placeInfo.tabs : []
+                    current: app.tab
+                    onPicked: id => app.pickTab(id)
+                }
+
+                // ── the page ──
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.topMargin: 8
+                    Layout.bottomMargin: 24
+
+                    Txt {
+                        visible: app.page === "hyprland/animations" && !Hypr.ready
+                        anchors.centerIn: parent
+                        role: "bodyLarge"
+                        text: Hypr.loadError || "Reading Hyprland's animations…"
+                        color: Hypr.loadError ? Colors.error : Colors.on_surface_variant
+                    }
+                    HyprPage { anchors.fill: parent; visible: app.page === "hyprland/animations" && Hypr.ready }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "hyprland/settings"
+                        items: hyprSrc.items; error: hyprSrc.error; loading: hyprSrc.loading; query: app.query
+                        note: "hypr/modules/variables.lua, through omniformis: Hyprland reloads with each change."
+                        onChanged: (id, v) => hyprSrc.set(id, v)
+                    }
+                    ThemePage { anchors.fill: parent; visible: app.page === "theme/scheme"; onFailed: t => snack.show(t, "error") }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "dial-e/settings"
+                        items: dialSrc.items; error: dialSrc.error; loading: dialSrc.loading; query: app.query
+                        note: "Dial-E's own settings (its Settings dial has them too): they change at once, while it runs."
+                        onChanged: (id, v) => dialSrc.set(id, v)
+                        onVisibleChanged: if (visible) dialSrc.refresh()
+                    }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "puffy/settings"
+                        items: puffySrc.items; error: puffySrc.error; loading: puffySrc.loading; query: app.query
+                        note: "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written."
+                        onChanged: (id, v) => puffySrc.set(id, v)
+                    }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "droplet/settings"
+                        items: dropletSrc.items; error: dropletSrc.error; query: app.query
+                        note: "Droplet reads its own three when it starts; Screen time and the screen AI change at once, for every shell."
+                        onChanged: (id, v) => dropletSrc.set(id, v)
+                    }
+                    // the apps: each one's settings in its own config file
+                    Repeater {
+                        model: app.places.filter(p => !!p.app)
+                        Item {
+                            id: appPage
+                            required property var modelData
+                            anchors.fill: parent
+                            visible: app.page === modelData.id + "/settings"
+                            FileSettings { id: fileSrc; app: appPage.modelData.app; onFailed: t => snack.show(t, "error") }
+                            SettingsList {
+                                anchors.fill: parent
+                                items: fileSrc.items; error: fileSrc.error; query: app.query
+                                note: fileSrc.info.name + ": " + fileSrc.info.file + ". " + fileSrc.info.note
+                                onChanged: (id, v) => fileSrc.set(id, v)
+                            }
+                        }
+                    }
+                    ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
+                    ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }
+                    ShellPage { anchors.fill: parent; visible: app.page === "droplet/motion"; shell: "droplet" }
+
+                    // what just happened: errors, notes, and what Apply did
+                    Snackbar {
+                        id: snack
+                        z: 20
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 8
+                    }
+                }
+            }
+        }
+
+        Connections {
+            target: Hypr
+            function onStatusChanged() { if (Hypr.statusKind === "error" || Hypr.statusKind === "note") snack.show(Hypr.status, Hypr.statusKind) }
+            function onLoadErrorChanged() { if (Hypr.loadError) snack.show(Hypr.loadError, "error") }
+        }
+        Connections {
+            target: Shells
+            function onStatusChanged() { snack.show(Shells.status, Shells.statusKind) }
+        }
+    }
+
+    // ── what "Try it on the desktop" opens: a window, or a layer like a bar ──
+    FloatingWindow {
+        id: testWin
+        title: Hypr.testTitle
+        visible: false
+        implicitWidth: 440
+        implicitHeight: 280
+        color: Colors.primary_container
+        Column {
+            anchors.centerIn: parent
+            spacing: 8
+            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "animation"; size: 40; color: Colors.on_primary_container; filled: true }
+            Txt { anchors.horizontalCenter: parent.horizontalCenter; role: "titleLarge"; text: "Motion test"; color: Colors.on_primary_container }
+        }
+        Timer { id: testWinTimer; onTriggered: testWin.visible = false }
+    }
+    PanelWindow {
+        id: testLayer
+        visible: false
+        anchors.top: true
+        anchors.left: true
+        anchors.right: true
+        margins.top: 12
+        margins.left: 200
+        margins.right: 200
+        implicitHeight: 72
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.namespace: "motion-test"
+        WlrLayershell.layer: WlrLayer.Top
+        color: "transparent"
+        Rectangle {
+            anchors.fill: parent
+            radius: Look.cornerExtraLarge
+            color: Colors.tertiary_container
+            Txt { anchors.centerIn: parent; role: "titleMedium"; text: "Motion test layer"; color: Colors.on_tertiary_container }
+        }
+        Timer { id: testLayerTimer; onTriggered: testLayer.visible = false }
+    }
+    Connections {
+        target: Hypr
+        function onTestWindow(ms) { testWin.visible = true; testWinTimer.interval = ms; testWinTimer.restart() }
+        function onTestLayer(ms) { testLayer.visible = true; testLayerTimer.interval = ms; testLayerTimer.restart() }
+    }
+}

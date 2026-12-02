@@ -2,7 +2,6 @@
 
           var _liquidGlass = false;
 var _translucent = true;
-var animationDuration = 240;
 var assistant = true;
 var mascots = true;
 var automations = true;
@@ -20,13 +19,6 @@ var clockShowTicks = false;
 var componentOpacity = 0.5;
 var cornerPower = 4.6;
 var currentBrightness = 1;
-var customEmphasizedAccelerate = [ 0.300000, 0.000000, 0.800000, 0.150000 ];
-var customEmphasizedDecelerate = [ 0.050000, 0.700000, 0.100000, 1.000000 ];
-var customExpressiveSpatialFast = [ 0.420000, 1.670000, 0.210000, 0.900000 ];
-var customExpressiveSpatialSlow = [ 0.390000, 1.290000, 0.350000, 0.980000 ];
-var customStandard = [ 0.200000, 0.000000, 0.000000, 1.000000 ];
-var customStandardAccelerate = [ 0.300000, 0.000000, 1.000000, 1.000000 ];
-var customStandardDecelerate = [ 0.000000, 0.000000, 0.000000, 1.000000 ];
 var desktopCalenderAnchorCurve = 0;
 var desktopCalenderAnchorEnabled = false;
 var desktopCalenderAnchorPoint = "Center";
@@ -117,10 +109,6 @@ var wallpaperMaskOffsetX = 0;
 var wallpaperMaskOffsetY = 0;
 var wallpaperMaskScale = 1.1;
 var wallpaperMaskShape = "Clamshell";
-
-          function getFadeCurve(isOpen) {
-              return isOpen ? customEmphasizedDecelerate : customEmphasizedAccelerate;
-          }
 
           // "Flat" positions flush against the screen edge exactly the same as "Attached" does
           // (see defaultEdgeMargin in TopPills.qml, activeMargin in Overview.qml/GameLibrary.qml,

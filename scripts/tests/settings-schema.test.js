@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+// Checks shared/settings/schema.js (what the Settings app's pages show): the apps' config files
+// read and written in place (every other line untouched), and the sources' settings turned into
+// the one shape the pages draw.
+//   node scripts/tests/settings-schema.test.js
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert")
+const root = path.resolve(__dirname, "../..")
+
+function load(file) {
+    const src = fs.readFileSync(file, "utf8").replace(/^\s*\.pragma library\s*$/m, "")
+    const names = [...src.matchAll(/^(?:const|function|let|var)\s+([A-Za-z0-9_]+)/gm)].map(m => m[1])
+    const ctx = {}
+    vm.runInNewContext(src + "\n;globalThis.__lib = {" + names.join(",") + "}", ctx)
+    return ctx.__lib
+}
+const S = load(path.join(root, "shared/settings/schema.js"))
+let n = 0
+const test = (name, fn) => { fn(); n++; console.log("ok -", name) }
+const lines = t => t.split("\n")
+const changed = (a, b) => lines(b).filter((l, i) => l !== lines(a)[i]).length
+
+test("every app's settings read out of its real file and write back in place", () => {
+    for (const app in S.APPS) {
+        const a = S.APPS[app], text = fs.readFileSync(path.join(root, a.file), "utf8")
+        assert.strictEqual(S.appItems(app, text).length, a.settings.length)
+        for (const s of a.settings) {
+            const v = S.readSetting(text, s), there = !!S.locate(text, s.at)
+            if (there) assert.strictEqual(S.writeSetting(text, s, v), text, app + "." + s.id + ": the same value changes nothing")
+            const next = s.type === "bool" ? !v : s.type === "number" ? Math.min(s.max, (+v || 0) + s.step)
+                : s.type === "choice" ? s.options.find(o => o !== v) : "a test value"
+            const out = S.writeSetting(text, s, next)
+            if (out === null) { assert.ok(!there, app + "." + s.id + ": one that's there can be written"); continue }
+            assert.strictEqual(JSON.stringify(S.readSetting(out, s)), JSON.stringify(next), app + "." + s.id + " reads back")
+            if (there) {
+                assert.strictEqual(lines(out).length, lines(text).length, app + "." + s.id + ": no lines added")
+                assert.strictEqual(changed(text, out), 1, app + "." + s.id + ": one line changed")
+            }
+        }
+    }
+})
+
+test("a value not in its file yet goes where its kind of file takes it", () => {
+    const ini = "[general]\nframerate = 60\n\n[smoothing]\n# monstercat = 1\n"
+    const s = S.appSetting("visualizer", "monstercat")
+    assert.strictEqual(S.readSetting(ini, s), false)
+    const out = S.writeSetting(ini, s, true)
+    assert.ok(/\[smoothing\]\nmonstercat = 1/.test(out), out)
+    assert.strictEqual(S.readSetting(out, s), true)
+    const toml = '"$schema" = \'x\'\npalette = "colors"\nformat = """\n$all\n"""\n[time]\ndisabled = true\n'
+    const nl = S.appSetting("prompt", "add_newline")
+    const t2 = S.writeSetting(toml, nl, false)
+    assert.ok(/^"\$schema" = 'x'\nadd_newline = false\n/.test(t2), t2)
+    // a [table]'s own key of the same name isn't the top-level one
+    assert.strictEqual(S.readSetting('[character]\nadd_newline = false\n', nl), true)
+})
+
+test("Hyprland's settings: choices read out of the help, ranges, words for the names", () => {
+    const items = S.hyprItems([
+        { key: "MasterOrientation", category: "Layout", type: "string", value: "left", enums: [], help: 'Master: where the master area sits ("left", "right", "top")' },
+        { key: "gaps_in", category: "Decoration", type: "number", value: 5, enums: [], help: "Set the gap size between windows (inner)" },
+        { key: "Browser", category: "General", type: "string", value: "zen", enums: [], help: "Set the browser" },
+        { key: "vrr", category: "Misc", type: "number", value: 0, enums: [], help: "Set variable refresh rate" },
+        { key: "AnimateStyle", category: "Animation Style", type: "string", value: "custom", enums: ["expressive", "custom"], help: "Select style" }
+    ])
+    const by = id => items.find(i => i.id === id)
+    assert.strictEqual(JSON.stringify(by("MasterOrientation").options), '["left","right","top"]')
+    assert.strictEqual(by("MasterOrientation").help, "Master: where the master area sits")
+    assert.strictEqual(by("gaps_in").max, 50)
+    assert.strictEqual(by("gaps_in").unit, "px")
+    assert.strictEqual(by("Browser").help, "", "help that only repeats the name goes")
+    assert.strictEqual(by("vrr").type, "choice")
+    assert.strictEqual(by("AnimateStyle").group, "Animation style")
+})
+
+test("Puffy's settings: its own titles, choices and ranges; state and internals left out", () => {
+    const items = S.puffyItems({ clockShape: "Sunny", panelOpacity: 0.6, mascots: true, _translucent: true, currentBrightness: 1, m3Standard: [0.2, 0, 0, 1], fontFamily: "X" })
+    const ids = items.map(i => i.id)
+    assert.ok(ids.indexOf("_translucent") < 0 && ids.indexOf("currentBrightness") < 0 && ids.indexOf("m3Standard") < 0)
+    const shape = items.find(i => i.id === "clockShape")
+    assert.strictEqual(shape.type, "choice")
+    assert.strictEqual(shape.label, "Desktop clock outline shape")
+    assert.strictEqual(items.find(i => i.id === "panelOpacity").max, 1)
+    assert.strictEqual(items.find(i => i.id === "fontFamily").type, "text")
+})
+
+test("Dial-E's settings keep its own types, ranges and defaults", () => {
+    const items = S.dialItems([
+        { key: "glide", group: "Feel", label: "Glide", type: "number", value: 8, default: 8, help: "h", min: 0, max: 10 },
+        { key: "inactiveScale", group: "Design", label: "Unpicked size", type: "number", value: 0.85, default: 0.8, min: 0.5, max: 1 },
+        { key: "shapeStyle", group: "Design", label: "Shapes", type: "choice", value: "round", default: "expressive", options: ["expressive", "round"] }
+    ])
+    assert.strictEqual(items[0].step, 1)
+    assert.strictEqual(items[1].step, 0.01)
+    assert.strictEqual(JSON.stringify(items[2].optionLabels), '["Expressive","Round"]')
+    assert.strictEqual(items[2].default, "expressive")
+})
+
+console.log(`\n${n} passed`)

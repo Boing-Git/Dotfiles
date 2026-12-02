@@ -143,6 +143,19 @@ async def _shell_now(cfg):
     return f"\n\nThe shell running now: {name}.{offers}"
 
 
+async def _focus_rule():
+    """How a window gets the keys here (Hyprland's input:follow_mouse), so the model doesn't click
+    just to focus one: that click also presses whatever is under it."""
+    try:
+        mode = json.loads(await proc.run(["hyprctl", "-j", "getoption", "input:follow_mouse"], timeout=5))["int"]
+    except (RuntimeError, OSError, TimeoutError, ValueError, KeyError):
+        return ""
+    if mode == 1:
+        return ("\n\nFocus follows the mouse: moving the pointer onto a window gives it the keys, no click "
+                "needed (a click also presses whatever is under it). Click only the field or button you mean.")
+    return "\n\nA window gets the keys when it is clicked: moving the pointer over it doesn't focus it."
+
+
 async def knowledge(cfg):
     """What the AI knows before it looks: this PC, the shell running now, how the dotfiles work."""
     global _pc
@@ -150,4 +163,4 @@ async def knowledge(cfg):
         _pc = _pc_summary()
     ctx = _tools(cfg).with_name("context.md")
     dots = ctx.read_text() if ctx.exists() else ""
-    return _pc + await _shell_now(cfg) + await _shortcuts() + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")
+    return _pc + await _focus_rule() + await _shell_now(cfg) + await _shortcuts() + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")

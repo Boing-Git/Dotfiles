@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Widgets
 import "theme/variables.js" as Vars
+import "theme/motion.js" as Motion
 import "."
 import "desktop/Widgets" as Widgets
 import "core/primitives" as Primitives
@@ -142,14 +143,14 @@ Item {
                     
                     ParallelAnimation {
                         id: entranceAnim
-                        NumberAnimation { target: card; property: "entranceOpacity"; to: 1; duration: Vars.animationDuration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
-                        NumberAnimation { target: card; property: "entranceScale"; to: 1; duration: Vars.animationDuration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
+                        NumberAnimation { target: card; property: "entranceOpacity"; to: 1; duration: Motion.durations.base.duration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curves.emphasizedDecelerate.bezier.concat([1, 1]) }
+                        NumberAnimation { target: card; property: "entranceScale"; to: 1; duration: Motion.durations.base.duration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curves.emphasizedDecelerate.bezier.concat([1, 1]) }
                     }
 
                     ParallelAnimation {
                         id: exitAnim
-                        NumberAnimation { target: card; property: "entranceOpacity"; to: 0; duration: Vars.animationDuration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
-                        NumberAnimation { target: card; property: "entranceScale"; to: 0.95; duration: Vars.animationDuration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
+                        NumberAnimation { target: card; property: "entranceOpacity"; to: 0; duration: Motion.durations.base.duration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curves.emphasizedAccelerate.bezier.concat([1, 1]) }
+                        NumberAnimation { target: card; property: "entranceScale"; to: 0.95; duration: Motion.durations.base.duration * 1.5; easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.curves.emphasizedAccelerate.bezier.concat([1, 1]) }
                         onFinished: sessionLock.locked = false;
                     }
 
@@ -374,7 +375,7 @@ Item {
                             color: root.authError ? Theme.error : Theme.on_surface_variant
                             visible: root.statusMessage !== ""
                             opacity: visible ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
+                            Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration } }
                             transform: Translate { y: card.entranceOffset * 0.25 }
                         }
                         

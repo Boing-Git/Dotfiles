@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
+import "motion.js" as Motion
 
 // Droplet's lock screen: the time, and under it a string of drops, one per letter typed,
 // joined like water (Goo). A wrong password makes them drip away; the right one runs them
@@ -169,11 +170,11 @@ Scope {
                         SpringValue {
                             id: px
                             to: drop.alive ? drop.homeX : (drop.prev ? drop.prev.cx : row.width / 2)
-                            stiffness: 300
-                            dampingRatio: 0.62
+                            stiffness: Motion.springs.lockSlide.stiffness
+                            dampingRatio: Motion.springs.lockSlide.dampingRatio
                             epsilon: 0.05
                         }
-                        SpringValue { id: grow; to: drop.alive ? 1 : 0; stiffness: 420; dampingRatio: 0.55; epsilon: 0.002 }
+                        SpringValue { id: grow; to: drop.alive ? 1 : 0; stiffness: Motion.springs.lockGrow.stiffness; dampingRatio: Motion.springs.lockGrow.dampingRatio; epsilon: 0.002 }
                         Component.onCompleted: {
                             prev = index > 0 ? drops.itemAt(index - 1) : null
                             px.snap(prev ? prev.cx : row.width / 2)
@@ -244,8 +245,8 @@ Scope {
                 id: keeper
                 width: 56
                 height: 56
-                SpringValue { id: keeperX; to: root.count > 0 ? row.endX + row.gap + 12 : surface.width / 2 - 28; stiffness: 260; dampingRatio: 0.6; epsilon: 0.1 }
-                SpringValue { id: keeperY; to: row.y + row.height / 2 - 28 - (root.count > 0 ? 0 : 54); stiffness: 260; dampingRatio: 0.6; epsilon: 0.1 }
+                SpringValue { id: keeperX; to: root.count > 0 ? row.endX + row.gap + 12 : surface.width / 2 - 28; stiffness: Motion.springs.keeper.stiffness; dampingRatio: Motion.springs.keeper.dampingRatio; epsilon: 0.1 }
+                SpringValue { id: keeperY; to: row.y + row.height / 2 - 28 - (root.count > 0 ? 0 : 54); stiffness: Motion.springs.keeper.stiffness; dampingRatio: Motion.springs.keeper.dampingRatio; epsilon: 0.1 }
                 Component.onCompleted: { keeperX.snap(keeperX.to); keeperY.snap(keeperY.to) }
                 // where you put it (pick it up: it keeps riding the drops from there, until the
                 // lock opens); poke, pet or fling it
