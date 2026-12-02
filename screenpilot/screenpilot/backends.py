@@ -64,7 +64,9 @@ COMMANDS = ("Besides the mouse and keyboard you have the desktop's own commands 
             "media, never hunting for icons. Use the mouse and keyboard only for what no command does. The commands "
             "always act on the user's own desktop. Your key presses never reach the desktop's shortcuts: for what a "
             "shortcut does (special workspaces, the shell's dials and panels), find it with keybinds_search and run "
-            "it with shortcut_run.")
+            "it with shortcut_run. The window list says where each window is: one off screen (the infinite canvas and "
+            "the scrolling layout keep windows out of view) is not in the screenshot, so bring it in with window_show "
+            "before you click it; window_move moves a window to another workspace.")
 
 
 def _where(cfg):

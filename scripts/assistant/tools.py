@@ -347,6 +347,9 @@ def find_shortcut(name):
 # the bind engine's name -> action table; never the screen AI's own (STOP, resume): they are the user's
 def shortcut_run(name):
     b = find_shortcut(name)
+    if "{n}" in b.get("combo", ""):  # one of ten (workspace 1..10): one name, no single action
+        raise ToolError(f"'{b['description']}' is a numbered family of shortcuts: use workspace (go to one) "
+                        "or window_move (move a window to one)")
     if b["key"].startswith("Screenpilot") or not re.fullmatch(r"\w+", b["key"]):
         raise ToolError(f"'{b['description'] or b['key']}' is only for the user")
     run(["hyprctl", "eval", 'local d = (package.loaded["modules.keybind_engine"].dispatchers or {})["%s"] '
@@ -455,6 +458,42 @@ def windows():
         raise ToolError("hyprctl gave no window list")
     return [{"class": c.get("class", ""), "title": c.get("title", "")[:60], "workspace": c.get("workspace", {}).get("name", "")}
             for c in clients] or "no windows open"
+
+
+# an open window by its app or title (the class holding the words first, then the title; the
+# most recently focused first)
+def find_window(app):
+    q = str(app).lower().strip()
+    clients = sorted(json.loads(run(["hyprctl", "clients", "-j"]) or "[]"), key=lambda c: c.get("focusHistoryID", 99))
+    for keys in (("class", "initialClass"), ("title", "initialTitle")):
+        for c in clients:
+            if q and any(q in c.get(k, "").lower() for k in keys):
+                return c
+    raise ToolError(f"no {app!r} window is open (windows lists them)")
+
+
+# a window into view and focused, whatever the layout: on the infinite canvas it pans there
+# (omniformis canvas show), the scrolling layout follows the focus, another workspace is gone to
+def window_show(app):
+    c = find_window(app)
+    here = json.loads(run(["hyprctl", "activeworkspace", "-j"]) or "{}").get("id")
+    if c["workspace"]["id"] == here and run(["omniformis", "hypr", "get", "Layout"]).strip().lower() == "infinite":
+        run(["omniformis", "canvas", "show", c["address"]])
+    else:
+        run(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:%s" })' % c["address"]])
+    return f"{c['class']} is in view and focused"
+
+
+# a window to another workspace, staying where you are: a number, or a special workspace by name
+def window_move(app, workspace):
+    c = find_window(app)
+    ws = str(workspace).strip()
+    if not re.fullmatch(r"(special:)?[\w-]+", ws):
+        raise ToolError("a workspace is a number or a special workspace's name (music, scratchboard, sysinfo)")
+    target = ws if ws.isdigit() else '"%s"' % (ws if ws.startswith("special:") else "special:" + ws)
+    run(["hyprctl", "dispatch", 'hl.dsp.window.move({ window = "address:%s", workspace = %s, follow = false })'
+         % (c["address"], target)])
+    return f"{c['class']} moved to workspace {target.strip(chr(34))}"
 
 
 # the window classes an app's windows have: the open windows whose class holds the name, and
@@ -931,6 +970,10 @@ TOOLS = {
     "power": (power, "Lock, suspend, log out, restart or shut down. Log out, restart and shut down ask the user first.",
               {"action": p("string", "what to do", ["lock", "suspend", "logout", "reboot", "shutdown"])}, ["action"], False),
     "windows": (windows, "The windows open now: their class (what window rules match), title and workspace.", {}, [], False),
+    "window_show": (window_show, "Bring a window into view and focus it, whatever the layout: on the infinite canvas it pans there, in the scrolling layout it scrolls there, on another workspace it goes there. Use it for a window that is off screen before clicking it.",
+                    {"app": p("string", "the app's name or part of the window's title")}, ["app"], False),
+    "window_move": (window_move, "Move a window to another workspace, staying where you are: a workspace number, or a special workspace (music, scratchboard, sysinfo).",
+                    {"app": p("string", "the app's name or part of the window's title"), "workspace": p("string", "a number, or music / scratchboard / sysinfo")}, ["app", "workspace"], False),
     "window_rules": (window_rules, "The window rules added with window_rule_add.", {}, [], False),
     "window_rule_add": (window_rule_add, "Add a window rule for an app: every window of it opens on a workspace (a number, a name, or special:<name> for a special workspace, e.g. special:scratchpad), floats, gets a size or opacity, is pinned, fullscreen or on a monitor. Give the app's name (e.g. 'vscodium', 'firefox'); its window class is found for you. Kept, and applied at once to windows that open from now on.",
                         {"app": p("string", "the app's name or window class"), "workspace": p("string", "a number, a name, or special:<name>"),

@@ -118,6 +118,16 @@ async def grab(cfg, mode="monitor", *, sandbox_env=None, protected=()) -> Shot:
             if not active:
                 raise RuntimeError("no active window to capture")
             (ox, oy), (lw, lh) = active["at"], active["size"]
+            # only what is on its screen: the infinite canvas and the scrolling layout leave windows
+            # half out of view, and grim would fill the rest with black
+            mon = next((m for m in monitors if m.get("id") == active.get("monitor")), None)
+            if mon:
+                mw, mh = logical_size(mon)
+                x0, y0 = max(ox, mon["x"]), max(oy, mon["y"])
+                x1, y1 = min(ox + lw, mon["x"] + mw), min(oy + lh, mon["y"] + mh)
+                if x1 <= x0 or y1 <= y0:
+                    raise RuntimeError("the active window is off screen: bring it into view first")
+                ox, oy, lw, lh = round(x0), round(y0), round(x1 - x0), round(y1 - y0)
             raw = await proc.run(["grim", "-g", f"{ox},{oy} {lw}x{lh}", "-"], timeout=10)
         elif mode == "region":
             sel = (await proc.run(["slurp"], timeout=120)).decode().strip()    # "x,y wxh"

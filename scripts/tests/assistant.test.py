@@ -171,4 +171,36 @@ assert tools.call("shell_action", {"target": "center", "function": "go"})[0] == 
 tools.run = lambda cmd, **kw: ""
 assert tools.call("shell_action", {"target": "circles", "function": "open"}) == ("ok", "done")
 
+# windows by app or title: brought into view the layout's way, moved without following
+CLIENTS = [{"class": "zen-beta", "title": "YouTube", "address": "0xa", "workspace": {"id": 1, "name": "1"}, "focusHistoryID": 0},
+           {"class": "Spotify", "title": "Spotify Premium", "address": "0xb", "workspace": {"id": -98, "name": "special:music"}, "focusHistoryID": 2},
+           {"class": "codium", "title": "Dotfiles", "address": "0xc", "workspace": {"id": 1, "name": "1"}, "focusHistoryID": 1}]
+layout, ran = ["Infinite"], []
+def fake(cmd, **kw):
+    if cmd[:2] == ["hyprctl", "clients"]: return json.dumps(CLIENTS)
+    if cmd[:2] == ["hyprctl", "activeworkspace"]: return json.dumps({"id": 1})
+    if cmd[:3] == ["omniformis", "hypr", "get"]: return layout[0]
+    ran.append(cmd)
+    return ""
+tools.run = fake
+assert tools.call("window_show", {"app": "codium"}) == ("ok", "codium is in view and focused")
+assert ran[-1] == ["omniformis", "canvas", "show", "0xc"], ran            # the canvas pans to it
+layout[0] = "Scrolling"
+tools.call("window_show", {"app": "dotfiles"})                             # by title; scrolling follows focus
+assert ran[-1] == ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0xc" })'], ran
+layout[0] = "Infinite"
+tools.call("window_show", {"app": "spotify"})                              # another workspace: go there
+assert ran[-1][1] == "dispatch" and "0xb" in ran[-1][2], ran
+assert tools.call("window_move", {"app": "spotify", "workspace": "music"})[0] == "ok"
+assert ran[-1][2] == 'hl.dsp.window.move({ window = "address:0xb", workspace = "special:music", follow = false })', ran
+tools.call("window_move", {"app": "zen", "workspace": "3"})
+assert 'workspace = 3,' in ran[-1][2], ran
+assert tools.call("window_move", {"app": "zen", "workspace": 'x" })'})[0] == "error"
+assert tools.call("window_show", {"app": "steam"})[0] == "error"
+# a numbered family's keys point at the commands instead of failing
+tools.run = lambda cmd, **kw: json.dumps({"binds": [{"key": "WorkspaceMoveBind", "description": "Move the window to workspace {n}",
+                                                    "combo": "$MM + $QM + {n}", "resolved": ["SUPER + CTRL + 0", "SUPER + CTRL + 1"]}]})
+kind, why = tools.call("shortcut_run", {"name": "ctrl+super+0"})
+assert kind == "error" and "window_move" in why, why
+
 print("assistant: all passed")

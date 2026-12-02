@@ -143,6 +143,8 @@ class Daemon:
             r = await desktop.run(self.cfg, "shortcut_run", {"name": action.keys})
             if not str(r.get("result", "")).startswith("no shortcut"):
                 return await self._command("shortcut_run", {"name": action.keys}, r)
+        if action.kind == "focus" and not sandboxed:  # the layout's way: the canvas pans, the columns scroll
+            return await self._command("window_show", {"app": action.target})
         try:
             if sandboxed:  # absolute motion spans the sandbox's one output, which is the whole shot
                 f = shot.frame

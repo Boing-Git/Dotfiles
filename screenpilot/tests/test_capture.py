@@ -83,6 +83,14 @@ class ContextTest(unittest.TestCase):
         self.assertNotIn("pid", text)
         self.assertNotIn("0xabc", text)
 
+    def test_where_each_window_is(self):
+        # the infinite canvas: windows past every edge of the 1920x1080 screen
+        cases = {"on screen": client("a", 1), "partly on screen": client("b", 1, at=(-200, 100)),
+                 "off screen, left": client("c", 1, at=(-900, 100)), "off screen, right": client("d", 1, at=(1920, 0)),
+                 "off screen, below": client("e", 1, at=(100, 1500)), "another workspace": client("f", 2)}
+        for want, c in cases.items():
+            self.assertEqual(context.view(c, MONITORS), want, c["class"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -148,6 +148,11 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(prepared, [1])          # a fresh connection for the next step
         self.assertIsNone(d.input)
 
+    async def test_focus_brings_the_window_into_view_the_layouts_way(self):
+        d = FakeDaemon(dict(self.cfg, mode="shared"), input=Recorder())
+        self.assertIn("window_show -> ok", await d.execute(Action("focus", target="spotify"), None))
+        self.assertEqual(json.loads(self.log.read_text().splitlines()[-1])[:2], ["window_show", {"app": "spotify"}])
+
     async def test_nothing_is_done_while_the_screen_is_locked(self):
         d = FakeDaemon(self.cfg, input=Recorder())
 
