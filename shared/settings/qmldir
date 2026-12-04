@@ -35,3 +35,15 @@ FileSettings 1.0 FileSettings.qml
 DropletSettings 1.0 DropletSettings.qml
 ThemePage 1.0 ThemePage.qml
 SearchBar 1.0 SearchBar.qml
+ShortcutsPage 1.0 ShortcutsPage.qml
+DialSettings 1.0 DialSettings.qml
+CommonSettings 1.0 CommonSettings.qml
+Page 1.0 Page.qml
+Heading 1.0 Heading.qml
+ListRow 1.0 ListRow.qml
+WifiPage 1.0 WifiPage.qml
+BluetoothPage 1.0 BluetoothPage.qml
+TasksPage 1.0 TasksPage.qml
+AboutPage 1.0 AboutPage.qml
+PuffyQuickPage 1.0 PuffyQuickPage.qml
+ScreenTimePage 1.0 ScreenTimePage.qml

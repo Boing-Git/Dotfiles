@@ -1,0 +1,3 @@
+# graphify has no QML parser: read .qml with its JavaScript one. It gets every function and
+# the calls inside a file; links between .qml files (Tree.roots(), Bubble {}) are not seen.
+language.qml=javascript

@@ -385,8 +385,9 @@ Singleton {
                 ["hl.dispatch(hl.dsp.window.move({ x = 180, y = 0, relative = true, " + win + " }))",
                  "hl.dispatch(hl.dsp.window.move({ x = -180, y = 0, relative = true, " + win + " }))"])
         } else if (k === "focus") {
+            // the test window opens, then the focus goes back to this app: both borders change
             testWindow(1900)
-            _detached('sleep 0.8; hyprctl eval "$1" >/dev/null', ['hl.dispatch(hl.dsp.focus({ window = "title:^(Motion)$" }))'])
+            _detached('sleep 0.8; hyprctl eval "$1" >/dev/null', ['hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\\\.settings)$" }))'])
         } else if (k === "special") {
             testWindow(3300)
             _detached('sleep 0.5; hyprctl eval "$1" >/dev/null; sleep 0.25; hyprctl eval "$2" >/dev/null; sleep 1.2; hyprctl eval "$2" >/dev/null',

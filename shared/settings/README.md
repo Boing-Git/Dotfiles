@@ -1,10 +1,12 @@
 # Settings
 
-The dotfiles' settings app: Hyprland, the theme, the three shells and the apps, each with its
-settings and (for Hyprland and the shells) its motion, in one Material 3 Expressive window. Every
-shell opens it: Dial-E's Settings → Motion, Puffy's Settings → Motion Editor, Droplet's Tools →
-Motion, or `scripts/settings [place[/tab]]` (`scripts/motion [hyprland | dial-e | puffy | droplet]`
-opens a Motion tab). It is its own Quickshell instance (`qs -p shared/settings`), so it can't take
+The dotfiles' settings app: Hyprland, the shortcuts, the theme, the three shells, the system
+(Wi-Fi, Bluetooth, the task manager, About) and the apps, each with its settings and (for Hyprland
+and the shells) its motion, in one Material 3 Expressive window. It is the only place settings
+live: no shell has its own any more. Every shell opens it at its own page: Super + , (in every
+shell), Dial-E's Settings tile, Puffy's Settings, Droplet's Settings circle, or
+`scripts/settings [place[/tab]]` (`scripts/motion [hyprland | dial-e | puffy | droplet]` opens a
+Motion tab). It is its own Quickshell instance (`qs -p shared/settings`), so it can't take
 a shell down.
 
 ## Places
@@ -18,9 +20,12 @@ lists fold into a menu on the picked thing's name.
 |---|---|---|
 | Hyprland | Settings · Animations | `omniformis hypr list/set` (`hypr/modules/variables.lua`) · Motion's Hyprland page |
 | Theme | Scheme | `~/.config/color-schemes`, set with `omniformis theme set <name> <mode>` |
-| Dial-E | Settings · Motion | Dial-E's Prefs over IPC (`prefs listJson / set`; it must run) · `quickshell/motion.js` |
-| Puffy | Settings · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `puffy/theme/motion.js` |
-| Droplet | Settings · Motion | `~/.local/state/droplet/settings.json`, `scripts/screentime.py`, `screenpilot backend` · `droplet/motion.js` |
+| Shortcuts | Shortcuts | `omniformis hypr binds / set` (`hypr/modules/keybinds.lua`), recorded with `keycapture.js` |
+| All shells | Settings · Screen time | which shell runs (`scripts/shell switch`), Screen time (`scripts/screentime.py`), the screen AI's model (`screenpilot backend`): `CommonSettings.qml`; today's use per app (`ScreenTimePage.qml`) |
+| Dial-E | Settings · Motion | Dial-E's own Prefs, Presets and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches · `quickshell/motion.js` |
+| Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its global style, the wallpaper's scheme and transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
+| Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
+| Wi-Fi, Bluetooth, Task manager, About | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
 | Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
 
 A settings page is `SettingsList`: M3 list items in their groups, one control each (a switch, up

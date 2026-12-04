@@ -11,13 +11,12 @@ import "../theme"
 PanelWindow {
     id: topWindow
     
-    signal toggleFloatingSettings()
     
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     WlrLayershell.namespace: "quickshell"
     WlrLayershell.layer: WlrLayer.Top
-    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded
+    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded
     WlrLayershell.keyboardFocus: hasAnyPopupOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
@@ -101,7 +100,6 @@ PanelWindow {
         if (item !== emojiPickerItem) emojiPickerItem.expanded = false;
         if (item !== cheatSheetItem) cheatSheetItem.expanded = false;
         if (item !== notificationPopupItem) notificationPopupItem.expanded = false;
-        if (item !== settingsAppItem) settingsAppItem.expanded = false;
         if (item !== workspacesItem) workspacesItem.cancelOverlay();
         if (item !== volumeOsdItem) volumeOsdItem.isVisible = false;
         if (item !== brightnessOsdItem) brightnessOsdItem.isVisible = false;
@@ -147,9 +145,6 @@ PanelWindow {
         }
         Region {
             item: cheatSheetItem.expanded ? cheatSheetItem.panelMask : null
-        }
-        Region {
-            item: settingsAppItem.expanded ? settingsAppItem.panelMask : null
         }
         Region {
             item: volumeOsdItem.isVisible ? volumeOsdItem.panelMask : null
@@ -199,8 +194,8 @@ PanelWindow {
         // defaultEdgeMargin or guessing its cross-axis thickness).
         width: clockPill.width
         height: clockPill.height
-        x: clockPill.x - clockPill.width / 2
-        y: clockPill.y - clockPill.heigth / 2
+        x: clockPill.x
+        y: clockPill.y
 
         MouseArea {
             id: clockHoverArea
@@ -208,7 +203,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton
             onEntered: {
-                if (!(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (!(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -216,7 +211,7 @@ PanelWindow {
                 topWindow.suppressHover = false;
             }
             onPositionChanged: {
-                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -348,7 +343,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
 
-        readonly property bool hasAnyOverlay: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible
+        readonly property bool hasAnyOverlay: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible
         readonly property bool isHoverTriggered: !topWindow.suppressHover && (topWindow.pillHoverGrace || clockHoverArea.containsMouse || clockPill.isHovered)
 
         property bool isShown: {
@@ -412,7 +407,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
 
         onRequestCloseAll: {
             // A workspace switch happened and the pill is visible — dismiss any open popups
@@ -590,19 +585,9 @@ PanelWindow {
         }
     }
 
+    // the dotfiles' Settings app (shared/settings, its own window) at Puffy's page
     function toggleSettings() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = settingsAppItem.expanded;
-            if (wasExpanded) {
-                settingsAppItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(settingsAppItem);
-                settingsAppItem.expanded = true;
-                _forceDropGrab = false;
-            }
-        }
+        Quickshell.execDetached([Quickshell.shellDir + "/../scripts/settings", "puffy"]);
     }
 
     PowerMenu {
@@ -735,7 +720,7 @@ PanelWindow {
         width: 100
         height: 40
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || volumeOsdItem.isVisible || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded
+        forceHidePill: launcherItem.expanded || volumeOsdItem.isVisible || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded
 
         onExpandedChanged: {
             if (expanded) {
@@ -793,7 +778,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || settingsAppItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || brightnessOsdItem.isVisible
+        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || brightnessOsdItem.isVisible
     }
 
     BrightnessOsd {
@@ -814,7 +799,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || settingsAppItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || volumeOsdItem.isVisible
+        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || volumeOsdItem.isVisible
     }
 
     WallpaperSwitcher {
@@ -836,7 +821,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
 
         onExpandedChanged: {
             if (expanded) {
@@ -897,7 +882,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
 
         onExpandedChanged: {
             if (expanded) {
@@ -907,46 +892,7 @@ PanelWindow {
                 wallpaperSwitcherItem.expanded = false;
                 powerMenuItem.expanded = false;
                 emojiPickerItem.expanded = false;
-                settingsAppItem.expanded = false;
             }
-        }
-
-        onCloseRequested: expanded = false
-    }
-
-    SettingsApp {
-        id: settingsAppItem
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || colorSchemeSwitcherItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
-        onDetachToggled: function(isFloating) {
-            if (isFloating) topWindow.toggleFloatingSettings();
-        }
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(settingsAppItem);
-            }
-        }
-
-        onOpenWallpaperSwitcherRequested: {
-            toggleWallpaper();
         }
 
         onCloseRequested: expanded = false
@@ -971,7 +917,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || settingsAppItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || volumeOsdItem.isVisible
 
         onExpandedChanged: {
             if (expanded) {
@@ -984,7 +930,7 @@ PanelWindow {
     }
 
     Repeater {
-        model: [launcherItem, clockPill, workspacesItem, powerMenuItem, emojiPickerItem, colorSchemeSwitcherItem, wallpaperSwitcherItem, settingsAppItem, controlCenterItem, notificationPopupItem, polkitItem, volumeOsdItem, brightnessOsdItem, cheatSheetItem]
+        model: [launcherItem, clockPill, workspacesItem, powerMenuItem, emojiPickerItem, colorSchemeSwitcherItem, wallpaperSwitcherItem, controlCenterItem, notificationPopupItem, polkitItem, volumeOsdItem, brightnessOsdItem, cheatSheetItem]
         delegate: Item {
             property var targetPanel: modelData
             property bool hasPanel: !!(targetPanel?.panel)

@@ -16,8 +16,6 @@ WallpaperSwitcher 1.0 windows/WallpaperSwitcher.qml
 ColorSchemeSwitcher 1.0 windows/ColorSchemeSwitcher.qml
 EmojiPicker 1.0 windows/EmojiPicker.qml
 KeybindCheatSheet 1.0 windows/KeybindCheatSheet.qml
-SettingsApp 1.0 windows/SettingsApp.qml
-SettingsWindow 1.0 windows/SettingsWindow.qml
 
 NotificationCard 1.0 popups/NotificationCard.qml
 NotificationPopup 1.0 popups/NotificationPopup.qml

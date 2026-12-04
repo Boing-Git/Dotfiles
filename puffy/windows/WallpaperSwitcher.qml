@@ -42,12 +42,6 @@ Item {
         property string awwwTransitionAngle: "30"
     }
 
-    Settings {
-        id: themeModeSettings
-        category: "ColorScheme"
-        property string currentMode: "dark"
-    }
-
     signal closeRequested
 
 
@@ -164,7 +158,7 @@ Item {
                 anchors.margins: Vars.spacingSmall
                 width: 44
                 height: 44
-                running: matugenProc.running
+                running: Theme.generating
                 z: 10
             }
 
@@ -282,7 +276,8 @@ Item {
                             command: ["bash", "-c",
                                 "DIR='" + resolvedDir.replace(/'/g, "'\\''") + "'; " +
                                 "if [ ! -d \"$DIR\" ]; then DIR='" + defaultDir + "'; fi; " +
-                                "find \"$DIR\" -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif)$'"
+                                // (the trailing / lets a folder that is a link work too)
+                                "find \"$DIR\"/ -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif)$'"
                             ]
                             running: true
                             stdout: StdioCollector {
@@ -304,14 +299,6 @@ Item {
                                         }
                                     }
 
-                                    // If 0 wallpapers found and we had a stale stored dir, clear it
-                                    if (items.length === 0 && settings.wallpaperDir !== "") {
-                                        settings.wallpaperDir = "";
-                                    }
-                                    // Also clear stale currentWallpaper if it references a missing path
-                                    if (settings.currentWallpaper !== "" && settings.currentWallpaper.indexOf("/wallpapers/") !== -1) {
-                                        settings.currentWallpaper = "";
-                                    }
 
                                     items.sort((a, b) => a.fileName.toLowerCase().localeCompare(b.fileName.toLowerCase()));
                                     for (var j = 0; j < items.length; j++) {
@@ -355,66 +342,15 @@ Item {
         }
     }
 
+    // the wallpaper (awww, with the chosen transition), then its colours (theme/Theme.qml: matugen
+    // and set-theme.sh, which recolours Puffy where it stands: nothing restarts)
     function executeWallpaperChange(filePath) {
-        console.log("[USER ACTION] Wallpaper selected: " + filePath);
         settings.currentWallpaper = filePath;
-
-        var matugenSchemeArg = (settings.matugenScheme === "scheme-auto" || settings.matugenScheme === "auto") ? "scheme-tonal-spot" : (settings.matugenScheme || "scheme-tonal-spot");
-        
-        // Execute awww immediately via detached process
-        var safePath = filePath.replace(/'/g, "'\\''");
-        var trans = settings.awwwTransitionType || "wipe";
-        var step = settings.awwwTransitionStep || "90";
-        var angle = settings.awwwTransitionAngle || "30";
-        Quickshell.execDetached({
-            command: ["bash", "-c", "awww img '" + safePath + "' --transition-type " + trans + " --transition-angle " + angle + " --transition-step " + step]
-        });
-
-        // Run matugen via the Process component
-        var mode = themeModeSettings.currentMode || "dark";
-        var cmd = "";
-        if (settings.matugenScheme === "scheme-auto" || settings.matugenScheme === "auto" || !settings.matugenScheme) {
-            // First run matugen immediately for instant feedback, then run auto_scheme_matugen to refine it in background
-            cmd = "bash ~/Dotfiles/scripts/theme-apply.sh '" + safePath + "' " + matugenSchemeArg + " saturation";
-            // We run auto_scheme_matugen.sh in detached process so it doesn't block UI and can update later
-            Quickshell.execDetached({
-                command: ["bash", "-c", "sleep 1.5; bash ~/Dotfiles/scripts/auto_scheme_matugen.sh '" + safePath + "' " + mode + "; bash ~/.config/color-schemes/set-theme.sh material-you " + mode + "; nohup bash ~/Dotfiles/scripts/reload.sh >/dev/null 2>&1 &"]
-            });
-        } else {
-            // the shared theming script (scripts/theme-apply.sh): the repo's matugen config,
-            // one run at a time, a log and a notification when it fails
-            cmd = "bash ~/Dotfiles/scripts/theme-apply.sh '" + safePath + "' " + matugenSchemeArg + " saturation";
-        }
-                  
-        matugenProc.command = ["bash", "-c", cmd];
-        matugenProc.running = true;
-    }
-
-    Process {
-        id: matugenProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim().length > 0)
-                    console.log("[MATUGEN STDOUT]\n" + this.text);
-            }
-        }
-        stderr: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim().length > 0)
-                    console.error("[MATUGEN STDERR]\n" + this.text);
-            }
-        }
-        onExited: (code, status) => {
-            if (code === 0) {
-                // Delay slightly to ensure matugen has fully flushed to disk, then run set-theme and reload
-                var mode = themeModeSettings.currentMode || "dark";
-                Quickshell.execDetached({
-                    command: ['bash', '-c', 'sleep 0.5; bash ~/.config/color-schemes/set-theme.sh material-you ' + mode + '; nohup bash ~/Dotfiles/scripts/reload.sh >/dev/null 2>&1 &']
-                });
-            } else {
-                console.error("[USER ACTION] Matugen failed with exit code: " + code + ". Skipping color sync.");
-            }
-        }
+        Quickshell.execDetached(["awww", "img", filePath,
+            "--transition-type", settings.awwwTransitionType || "wipe",
+            "--transition-angle", settings.awwwTransitionAngle || "30",
+            "--transition-step", settings.awwwTransitionStep || "90"]);
+        Theme.fromWallpaper(filePath, settings.matugenScheme || "scheme-auto", Theme.mode);
     }
 
 }

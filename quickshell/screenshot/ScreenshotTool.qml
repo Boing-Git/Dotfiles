@@ -25,6 +25,13 @@ PanelWindow {
     // back (a DisplayPort monitor does as it sleeps) the window follows it back
     screen: Dials.screen
 
+    // Droplet's look (Droplet uses this tool too, through its droplet/dial-e link): the
+    // toolbar's buttons are round drops of their own and Copy a bigger primary one, instead
+    // of the M3E toolbar and its FAB
+    property bool drops: false
+    readonly property color barFill: drops ? Roles.secondary_container : "transparent"
+    readonly property color barInk: drops ? Roles.on_secondary_container : Roles.on_surface
+    readonly property real barPressedRadius: drops ? cfg.buttonSize / 2 : cfg.buttonPressedRadius
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -417,22 +424,22 @@ PanelWindow {
             height: tool.cfg.toolbarHeight
             width: buttons.width + tool.cfg.toolbarPadding * 2
             radius: height / 2
-            color: Roles.surface_container
+            color: tool.drops ? "transparent" : Roles.surface_container
             antialiasing: true
 
             Row {
                 id: buttons
                 anchors.centerIn: parent
-                spacing: tool.cfg.toolbarGap
+                spacing: tool.drops ? tool.cfg.toolbarGap * 3 : tool.cfg.toolbarGap
 
                 IconButton {
                     icon: "close"
                     label: "Close  ·  Esc"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    containerColor: "transparent"
-                    contentColor: Roles.on_surface
+                    pressedRadius: tool.barPressedRadius
+                    containerColor: tool.barFill
+                    contentColor: tool.barInk
                     onClicked: tool.close()
                 }
                 IconButton {
@@ -442,10 +449,10 @@ PanelWindow {
                     // M3E toggle: tonal while it's on
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    radius: tool.whole ? tool.cfg.buttonPressedRadius : size / 2
-                    containerColor: tool.whole ? Roles.secondary_container : "transparent"
-                    contentColor: tool.whole ? Roles.on_secondary_container : Roles.on_surface
+                    pressedRadius: tool.barPressedRadius
+                    radius: tool.whole ? tool.barPressedRadius : size / 2
+                    containerColor: tool.whole ? (tool.drops ? Roles.tertiary_container : Roles.secondary_container) : tool.barFill
+                    contentColor: tool.whole ? (tool.drops ? Roles.on_tertiary_container : Roles.on_secondary_container) : tool.barInk
                     onClicked: tool.toggleWhole()
                 }
                 IconButton {
@@ -453,9 +460,9 @@ PanelWindow {
                     label: "Annotate  ·  E"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    containerColor: "transparent"
-                    contentColor: Roles.on_surface
+                    pressedRadius: tool.barPressedRadius
+                    containerColor: tool.barFill
+                    contentColor: tool.barInk
                     onClicked: tool.shoot("edit")
                 }
                 IconButton {
@@ -463,9 +470,9 @@ PanelWindow {
                     label: "Save  ·  Ctrl+S"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    containerColor: "transparent"
-                    contentColor: Roles.on_surface
+                    pressedRadius: tool.barPressedRadius
+                    containerColor: tool.barFill
+                    contentColor: tool.barInk
                     onClicked: tool.shoot("save")
                 }
             }
@@ -481,10 +488,10 @@ PanelWindow {
             label: "Copy  ·  Enter"
             size: tool.cfg.fabSize
             iconSize: tool.cfg.fabIconSize
-            radius: tool.cfg.fabRadius
-            pressedRadius: tool.cfg.fabPressedRadius
-            containerColor: Roles.primary_container
-            contentColor: Roles.on_primary_container
+            radius: tool.drops ? size / 2 : tool.cfg.fabRadius
+            pressedRadius: tool.drops ? size / 2 : tool.cfg.fabPressedRadius
+            containerColor: tool.drops ? Roles.primary : Roles.primary_container
+            contentColor: tool.drops ? Roles.on_primary : Roles.on_primary_container
             onClicked: tool.shoot("copy")
         }
     }

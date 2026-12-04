@@ -26,7 +26,7 @@ local vars = {
     -- Dwindle: keep each split's direction when windows close or move
     DwindlePreserveSplit = true,
     -- Master: the share of the screen the master area takes
-    MasterSize = 0.55,
+    MasterSize = 0.5,
     -- Master: where the master area sits ("left", "right", "top", "bottom", "center")
     MasterOrientation = "left",
     -- Master: where a new window goes ("slave", "master", "inherit")
@@ -87,9 +87,9 @@ local vars = {
     -- Set the gap size between windows and screen edge (outer)
     gaps_out = 13,
     -- Set the border size
-    border_size = 2,
+    border_size = 4,
     -- Set window rounding
-    rounding = 8,
+    rounding = 15,
     -- Set rounding power (higher = larger area the rounding is applied)
     rounding_power = 10,
     -- Set active window opacity
@@ -109,9 +109,9 @@ local vars = {
     -- Enable window shadows
     shadow_enabled = true,
     -- Set shadow range
-    shadow_range = 30,
+    shadow_range = 44,
     -- Set shadow render power
-    shadow_render_power = 2,
+    shadow_render_power = 3,
 
     -- Blur
     -- Enable blur
@@ -165,7 +165,7 @@ local vars = {
 
     -- Animation Style
     -- Select animation style for hyprland ("expressive", "spring", "jelly", "flyingcards", "snappy", "cinematic", "minimal", "fluid", "aggressive", "elegant", "playful", "elastic", "swift", "relaxed", "slipstream", "standard", "fluent", "custom", "none")
-    AnimateStyle = "expressive",
+    AnimateStyle = "custom",
     
     -- --- Custom Animation Profile ---
     

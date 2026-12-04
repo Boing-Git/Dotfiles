@@ -595,7 +595,13 @@ Rectangle {
                             id: playerSelectorMouse
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: playerDropdown.visible = !playerDropdown.visible
+                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                            activeFocusOnTab: true
+                            Primitives.FocusRing { target: playerSelectorMouse.parent }
+                            onClicked: activate()
+                            function activate() {
+                                playerDropdown.visible = !playerDropdown.visible;
+                            }
                         }
                     }
 
@@ -622,7 +628,13 @@ Rectangle {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: if (mprisPlayer) {
+                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                            activeFocusOnTab: true
+                            Primitives.FocusRing { target: parent.parent }
+                            onClicked: activate()
+                            function activate() {
+                                if (!mprisPlayer)
+                                    return;
                                 if (typeof mprisPlayer.togglePlaying === "function")
                                     mprisPlayer.togglePlaying();
                                 else if (typeof mprisPlayer.playPause === "function")
@@ -655,7 +667,11 @@ Rectangle {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                        activeFocusOnTab: true
+                        Primitives.FocusRing { target: parent.parent }
+                        onClicked: activate()
+                        function activate() {
                             mediaPlayerRoot.slideDirection = -1;
                             if (mprisPlayer)
                                 mprisPlayer.previous();
@@ -815,7 +831,11 @@ Rectangle {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                        activeFocusOnTab: true
+                        Primitives.FocusRing { target: parent.parent }
+                        onClicked: activate()
+                        function activate() {
                             mediaPlayerRoot.slideDirection = 1;
                             if (mprisPlayer)
                                 mprisPlayer.next();
@@ -834,7 +854,11 @@ Rectangle {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: mediaPlayerRoot.isExpanded = !mediaPlayerRoot.isExpanded
+                        // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                        activeFocusOnTab: true
+                        Primitives.FocusRing { target: parent.parent }
+                        onClicked: activate()
+                        function activate() { mediaPlayerRoot.isExpanded = !mediaPlayerRoot.isExpanded }
                     }
                 }
             }
@@ -1094,7 +1118,11 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                            activeFocusOnTab: true
+                            Primitives.FocusRing { target: itemMouse.parent }
+                            onClicked: activate()
+                            function activate() {
                                 mediaPlayerRoot.preferredMprisPlayer = modelData;
                                 playerDropdown.visible = false;
                             }

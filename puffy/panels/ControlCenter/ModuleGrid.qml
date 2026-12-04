@@ -9,6 +9,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "../../theme"
 import "../.."
+import "../../core/primitives" as Primitives
 
 ColumnLayout {
     id: moduleGridRoot
@@ -469,6 +470,13 @@ ColumnLayout {
                 Behavior on border.color { ColorAnimation { duration: 250 } }
                 
                 property string moduleId: model.moduleId
+
+                // the keys (core/keynav.js): Enter does what a click on the tile does (its menu
+                // when it has one), Space switches it
+                activeFocusOnTab: !moduleGridRoot.isEditorMode
+                function activate() { if (hasSubMenu) doAction(); else doToggle(); }
+                function toggle() { doToggle(); }
+                Primitives.FocusRing {}
                 
                 property bool isActive: (moduleId === "wifi" ? Networking.wifiEnabled : false) || 
                                         (moduleId === "bluetooth" ? moduleGridRoot.adapterState : false) || 

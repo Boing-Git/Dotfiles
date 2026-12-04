@@ -30,6 +30,7 @@ DialDelegate {
     property bool useAwww: true
     property real transitionDuration: 1.2
     property bool useMatugen: true
+    property bool usePlymouth: true
     required property var reelColor
 
     // the holes along the film strip, and the loading spinner
@@ -193,6 +194,13 @@ DialDelegate {
 
         // the desktop's colours from it (scripts/theme-apply.sh: matugen, never prompting)
         if (useMatugen) Prefs.applyTheme(path)
+
+             // the matching Plymouth boot splash
+        if (usePlymouth && !plymouthProc.running)
+            plymouthProc.exec(["sh", "-c",
+                               "exec bash ~/Dotfiles/scripts/build-plymouth.sh \"$1\"",
+                               "sh", path])
+
         currentPath = path       // the one we just applied is now the current one
         wallpaperSelected(path)
     }
@@ -203,6 +211,8 @@ DialDelegate {
     onFlung: speed => wallpapers.fling(speed)
 
     Process { id: awwwProc }
+
+    Process { id: plymouthProc }
 
     // `awww query` prints e.g. "DP-1: 1920x1080, ..., currently displaying: image: /path/to/file.png"
     // (one line per monitor; the first one wins)

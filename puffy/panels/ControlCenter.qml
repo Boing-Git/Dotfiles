@@ -15,6 +15,7 @@ import QtCore
 import "../theme"
 import "../core/primitives" as Primitives
 import "ControlCenter" as CC
+import "../core/keynav.js" as KeyNav
 
 Item {
     id: root
@@ -37,6 +38,14 @@ Item {
     property var activeTrayMenu: null
     property real trayMenuX: 0
     property real trayMenuY: 0
+
+    // ↻: Hyprland's config and the Steam games again, then Puffy reloads in place (the same
+    // process: nothing is killed and relaunched, so no crash report and no second Puffy)
+    Process {
+        id: refresher
+        command: ["bash", "-c", 'hyprctl reload >/dev/null 2>&1; python3 "$HOME/Dotfiles/scripts/extract_steam_games.py" >/dev/null 2>&1; true']
+        onExited: Quickshell.reload(false)
+    }
 
     Process {
         id: uptimeProc
@@ -99,8 +108,28 @@ Item {
             activeTrayMenu = null;
         }
     }
-    Keys.onEscapePressed: {
-        root.expanded = false;
+    // The keys (core/keynav.js, the same in every panel): the arrows move between the controls of
+    // what's showing, Enter / Space work the one holding the keys, Escape goes back from a
+    // submenu (or Edit), then closes
+    // a submenu opening or closing hides the control holding the keys: the panel takes them back,
+    // and the next arrow starts on what shows now
+    onCurrentSubMenuChanged: if (root.expanded) root.forceActiveFocus()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            if (root.activeTrayMenu !== null)
+                root.activeTrayMenu = null;
+            else if (root.currentSubMenu !== "")
+                root.currentSubMenu = "";
+            else if (root.isEditorMode)
+                root.isEditorMode = false;
+            else
+                root.expanded = false;
+            root.forceActiveFocus();
+            event.accepted = true;
+            return;
+        }
+        if (KeyNav.handle(event, expandedUI, Window.activeFocusItem))
+            event.accepted = true;
     }
 
     Item {
@@ -151,7 +180,8 @@ Item {
             if (root.currentSubMenu === "bluetooth") return Math.min(800, bluetoothMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "display") return Math.min(800, displayMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "disk") return Math.min(800, diskMenuObj.implicitHeight + (Vars.spacingLarge * 2));
-            return 660; // Main dashboard
+            // the dashboard fits what it holds, up to the sub-menus' 800 (then it scrolls)
+            return Math.min(800, mainDashboardFlickable.contentHeight + Vars.spacingLarge * 3);
         }
         
         width: root.expanded ? 600 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
@@ -376,11 +406,14 @@ Item {
                                 Rectangle {
                                     antialiasing: true
                                     Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
+                                    activeFocusOnTab: true
+                                    function activate() { root.isEditorMode = !root.isEditorMode }
+                                    Primitives.FocusRing {}
                                     color: editHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (editHover.containsMouse || root.isEditorMode ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
                                     QsText { anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: root.isEditorMode ? Theme.primary : Theme.on_surface; text: "edit" }
                                     MouseArea { 
                                         id: editHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: root.isEditorMode = !root.isEditorMode 
+                                        onClicked: parent.activate() 
                                     }
                                     Behavior on radius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                                     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -390,6 +423,12 @@ Item {
                                 Rectangle {
                                     antialiasing: true
                                     Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
+                                    activeFocusOnTab: true
+                                    function activate() {
+                                        refreshAnim.restart();
+                                        refresher.running = true;
+                                    }
+                                    Primitives.FocusRing {}
                                     color: refreshHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (refreshHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
                                     QsText { 
                                         id: refreshIcon
@@ -406,10 +445,7 @@ Item {
                                     }
                                     MouseArea { 
                                         id: refreshHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: {
-                                            refreshAnim.restart();
-                                            Quickshell.execDetached({ command: ["bash", "-c", "nohup bash ~/Dotfiles/scripts/reload.sh >/dev/null 2>&1 &"] });
-                                        }
+                                        onClicked: parent.activate()
                                     }
                                     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 }
@@ -418,6 +454,12 @@ Item {
                                 Rectangle {
                                     antialiasing: true
                                     Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
+                                    activeFocusOnTab: true
+                                    function activate() {
+                                        settingsAnim.restart();
+                                        root.openSettingsRequested();
+                                    }
+                                    Primitives.FocusRing {}
                                     color: settingsHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (settingsHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
                                     QsText { 
                                         id: settingsIcon
@@ -434,10 +476,7 @@ Item {
                                     }
                                     MouseArea { 
                                         id: settingsHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: { 
-                                            settingsAnim.restart();
-                                            root.openSettingsRequested();
-                                        } 
+                                        onClicked: parent.activate()
                                     }
                                     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 }
@@ -446,11 +485,14 @@ Item {
                                 Rectangle {
                                     antialiasing: true
                                     Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
+                                    activeFocusOnTab: true
+                                    function activate() { root.openPowerMenuRequested() }
+                                    Primitives.FocusRing {}
                                     color: powerHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (powerHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
                                     QsText { anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: Theme.on_surface; text: "power_settings_new" }
                                     MouseArea { 
                                         id: powerHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: { root.openPowerMenuRequested() } 
+                                        onClicked: parent.activate()
                                     }
                                     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 }

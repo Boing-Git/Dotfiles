@@ -87,6 +87,20 @@ Item {
     }
 
     onSearchTextChanged: rebuildRows()
+    // the list scrolled by dy, eased, never past its ends
+    function scrollBy(dy) {
+        scrollAnim.to = Math.max(0, Math.min(scroller.contentHeight - scroller.height, (scrollAnim.running ? scrollAnim.to : scroller.contentY) + dy));
+        scrollAnim.restart();
+    }
+    NumberAnimation {
+        id: scrollAnim
+        target: scroller
+        property: "contentY"
+        duration: Vars.animationDuration
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Vars.customExpressiveSpatialSlow
+    }
+
     onExpandedChanged: {
         if (!expanded) {
             MorphState.notifyClosed();
@@ -181,7 +195,22 @@ Item {
                     iconText: "search"
                     defaultHeight: 44
                     onTextChanged: root.searchText = text
-                    Keys.onEscapePressed: root.expanded = false
+                    // the keys: typing searches, Up / Down (and Page Up / Down) scroll the list,
+                    // Escape clears what's typed, then closes
+                    onEscapePressed: {
+                        if (text !== "")
+                            text = "";
+                        else
+                            root.expanded = false;
+                    }
+                    onDownPressed: root.scrollBy(140)
+                    onUpPressed: root.scrollBy(-140)
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
+                            root.scrollBy((event.key === Qt.Key_PageDown ? 1 : -1) * scroller.height * 0.85);
+                            event.accepted = true;
+                        }
+                    }
                 }
 
                 Flickable {
@@ -308,8 +337,10 @@ Item {
             Row {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 5
+                // the keys themselves (SUPER + T), not the modifier variables they're written with
+                // ($MM + T): this is for looking a shortcut up; Settings → Shortcuts edits them
                 Repeater {
-                    model: KeyCapture.tokens(row.entry.combo)
+                    model: KeyCapture.tokens((row.entry.resolved && row.entry.resolved[0]) || row.entry.combo || "")
                     delegate: KeyChip {
                         required property string modelData
                         token: modelData

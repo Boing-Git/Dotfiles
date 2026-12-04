@@ -24,8 +24,15 @@ import Quickshell.Services.Mpris
 //   big     true: a bigger circle
 //   live    a function → this circle as it is now: once it is in the chain, it keeps up
 //           (the cover and title of what's playing)
-//   stay    (task) true: the chain stays out after it ran, to do it again or do another
-//           (next track, a volume level); without it the chain lights up and is let go
+//   away    (task) true: it takes you somewhere else (an app, a window, a workspace, the
+//           power menu, a screenshot): the chain lights up and is let go. Every other task
+//           leaves everything out as it is, to do it again or do another (a toggle, a level,
+//           the next track)
+//   back    (task) true: what the last circle stands for is gone once it ran (a closed
+//           window): it goes back one
+//   square  (task) its `art` is a picture to pick (a wallpaper): a bigger rounded square
+//   page    (group) at most this many of its circles are out at once; the rest scroll
+//           (shell.qml), as any group's do past the shell's `most`
 //   search  (group) a function(text) → [circle, ...]: while this group is the last of the
 //           chain, typing narrows what it offers (apps by name), or is handed to its
 //           tasks (a Wi-Fi password); `ask` is the hint shown for it;
@@ -78,39 +85,13 @@ Singleton {
             group("Tools", "construction", tools),
             Settings.screenTime ? group("Screen time", "hourglass_top", screenTime, { note: pretty(total(0)) + " today" }) : null,
             Settings.automations ? group("Automations", "bolt", automations, { note: automationList.length + (automationList.length === 1 ? " automation" : " automations") }) : null,
-            group("Settings", "settings", settings),
+            // every setting is in the dotfiles' Settings app (shared/settings, a window of its own):
+            // Droplet's, every shell's, Hyprland's, the shortcuts; it opens at Droplet's page
+            task("Settings", "settings", "Opening Settings", () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/settings", "droplet"]),
+                { away: true, note: "Every setting" }),
             group("Shells", "swap_horiz", shells),
             group("Power", "power_settings_new", power)
         ].filter(c => c)
-    }
-
-    // ── settings ── Droplet's own (Settings.qml): each one flips as you drop onto it
-    function settings() {
-        return Settings.all.map(s => task(s.label, s.icon, s.label + (Settings[s.key] ? " off" : " on"),
-            () => Settings.toggle(s.key), { on: Settings[s.key], note: Settings[s.key] ? "On" : "Off", stay: true }))
-            .concat([group("Layout", "view_quilt", layouts, { note: layout })])
-    }
-
-    // ── layout ── how Hyprland places windows (variables.lua's Layout, through omniformis,
-    // which reloads Hyprland and puts it back if Hyprland refuses it); read as the shell opens
-    readonly property string omniformis: Quickshell.env("HOME") + "/.local/bin/omniformis"
-    property string layout: ""
-    Process {
-        id: layoutReader
-        command: [root.omniformis, "hypr", "get", "Layout"]
-        stdout: StdioCollector { onStreamFinished: if (text.trim() !== "") root.layout = text.trim() }
-    }
-    Process { id: layoutSetter; onExited: layoutReader.running = true }
-    function layouts() {
-        return [["Scrolling", "view_column", "A strip of columns you scroll along"],
-                ["Dwindle", "dashboard", "Each window splits the space in two"],
-                ["Master", "view_sidebar", "One big window, the rest stacked beside it"],
-                ["Monocle", "crop_square", "One window at a time, full size"],
-                ["Infinite", "open_with", "Windows float on a canvas you pan around"]].map(l =>
-            task(l[0], l[1], "Layout: " + l[0], () => {
-                root.layout = l[0]
-                layoutSetter.exec([root.omniformis, "hypr", "set", "Layout", l[0]])
-            }, { on: layout.toLowerCase() === l[0].toLowerCase(), note: l[2], stay: true }))
     }
 
     // ══════════════════════════════ screen time ═══════════════════════════════
@@ -135,13 +116,13 @@ Singleton {
     }
     function automations() {
         const runs = automationList.map(a => task(a.name, a.icon || "bolt", "Running " + a.name,
-            () => Quickshell.execDetached(["python3", root.script("automate/automate.py"), "run", a.id]), { note: a.steps + " steps" }))
+            () => Quickshell.execDetached(["python3", root.script("automate/automate.py"), "run", a.id]), { note: a.steps + " steps", away: true }))
         // always last: how to make one (the AI opens with the question begun)
         const none = runs.length ? "" : "None yet. "
         return runs.concat(Settings.assistant
             ? [task(none + "Make one: tell the AI", "auto_awesome", "Finish the sentence for the AI",
-                    () => root.startAsk("make an automation that "))]
-            : [task(none + "Make one: a file in ~/.config/automations", "bolt", "Nothing to run", () => {}, { stay: true })])
+                    () => root.startAsk("make an automation that "), { away: true })]
+            : [task(none + "Make one: a file in ~/.config/automations", "bolt", "Nothing to run", () => {})])
     }
 
     // opening the shell reads what can change meanwhile: today's screen time, the automations,
@@ -152,7 +133,6 @@ Singleton {
         if (Settings.screenTime) usageReader.running = true
         if (wallpaperFiles.length === 0) wallLister.running = true
         brightReader.running = true
-        layoutReader.running = true
     }
     function total(i) {
         const d = usage.days[i]
@@ -167,26 +147,26 @@ Singleton {
     function usageCircle(cls, seconds) {
         const e = entryOf(cls)
         return task(e ? e.name : cls, "apps", "Opening " + (e ? e.name : cls), () => { if (e) e.execute() },
-            { image: e ? Quickshell.iconPath(e.icon, true) : "", note: pretty(seconds) })
+            { image: e ? Quickshell.iconPath(e.icon, true) : "", note: pretty(seconds), away: !!e })
     }
     function screenTime() {
         const today = usage.days[0] ? usage.days[0].apps : {}
         const apps = Object.keys(today).sort((a, b) => today[b] - today[a]).slice(0, 9).map(c => usageCircle(c, today[c]))
-        if (apps.length === 0) apps.push(task("Nothing yet today", "hourglass_empty", "Nothing to open", () => {}, { stay: true }))
+        if (apps.length === 0) apps.push(task("Nothing yet today", "hourglass_empty", "Nothing to open", () => {}))
         return apps.concat([group("Last 7 days", "date_range", week, { note: pretty([0, 1, 2, 3, 4, 5, 6].reduce((a, i) => a + total(i), 0)) })])
     }
     function week() {
         return usage.days.map((d, i) => group(i === 0 ? "Today" : i === 1 ? "Yesterday" : Qt.formatDate(new Date(d.date + "T12:00"), "dddd"),
             "calendar_today", () => {
                 const apps = Object.keys(d.apps).sort((a, b) => d.apps[b] - d.apps[a]).slice(0, 9)
-                return apps.length ? apps.map(c => usageCircle(c, d.apps[c])) : [task("Nothing that day", "hourglass_empty", "Nothing to open", () => {}, { stay: true })]
+                return apps.length ? apps.map(c => usageCircle(c, d.apps[c])) : [task("Nothing that day", "hourglass_empty", "Nothing to open", () => {})]
             }, { note: pretty(total(i)) }))
     }
 
     // ── shells ── the dotfiles' other shells (scripts/shell): the new one starts before this goes
     function shells() {
         return [["Dial-E", "dial-e", "donut_large"], ["Puffy", "puffy", "bubble_chart"]].map(s =>
-            task(s[0], s[2], "Switching to " + s[0], () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/shell", "switch", s[1]])))
+            task(s[0], s[2], "Switching to " + s[0], () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/shell", "switch", s[1]]), { away: true }))
     }
 
     // ═════════════════════════════ control center ═════════════════════════════
@@ -276,7 +256,7 @@ Singleton {
         const ready = text.length >= 8
         return [task(ready ? "Connect" : "Password…", ready ? "key" : "password",
             ready ? "Connecting to " + name : "Type the password first (8 or more)",
-            () => { if (ready && n) n.connectWithPsk(text) }, { stay: !ready, note: "•".repeat(Math.min(text.length, 16)) })]
+            () => { if (ready && n) n.connectWithPsk(text) }, { note: "•".repeat(Math.min(text.length, 16)) })]
     }
 
     // ── Bluetooth ── on / off and scan, then the devices: a known one connects,
@@ -295,7 +275,7 @@ Singleton {
         if (!a.enabled) return out
         out.push(task(a.discovering ? "Stop scan" : "Scan", a.discovering ? "bluetooth_searching" : "search",
             a.discovering ? "Stopped scanning" : "Scanning for devices", () => { a.discovering = !a.discovering },
-            { stay: true, on: a.discovering }))
+            { on: a.discovering }))
         const devs = Bluetooth.devices.values
             .filter(d => d.paired || d.connected || a.discovering)
             .sort((x, y) => (y.connected - x.connected) || (y.paired - x.paired))
@@ -329,7 +309,7 @@ Singleton {
     function nameOf(n) { return n ? (n.nickname || n.description || n.name) : "" }
     function volume() {
         const out = [task(muted ? "Unmute" : "Mute", muted ? "volume_up" : "volume_off", muted ? "Sound is on" : "Muted",
-            () => { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted }, { stay: true })]
+            () => { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted })]
         out.push(slider("Volume", "volume_up", muted ? 0 : level,
             v => { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = v } }))
         return out
@@ -338,13 +318,13 @@ Singleton {
         const list = nodes.filter(n => n.audio && n.isSink && !n.isStream)
         if (list.length === 0) return [task("No outputs", "volume_off", "Nothing to do", () => {})]
         return list.slice(0, 10).map(n => task(nameOf(n), n.name.indexOf("bluez") === 0 ? "headphones" : n.name.indexOf("hdmi") >= 0 ? "tv" : "speaker",
-            "Sound plays on " + nameOf(n), () => { Pipewire.preferredDefaultAudioSink = n }, { on: n === sink, stay: true }))
+            "Sound plays on " + nameOf(n), () => { Pipewire.preferredDefaultAudioSink = n }, { on: n === sink }))
     }
     function microphones() {
         const out = [task(micMuted ? "Unmute" : "Mute", micMuted ? "mic" : "mic_off", micMuted ? "Microphone is on" : "Microphone muted",
-            () => { if (source && source.audio) source.audio.muted = !source.audio.muted }, { stay: true })]
+            () => { if (source && source.audio) source.audio.muted = !source.audio.muted })]
         for (const n of nodes.filter(n => n.audio && !n.isSink && !n.isStream).slice(0, 8))
-            out.push(task(nameOf(n), "mic", "Listening on " + nameOf(n), () => { Pipewire.preferredDefaultAudioSource = n }, { on: n === source, stay: true }))
+            out.push(task(nameOf(n), "mic", "Listening on " + nameOf(n), () => { Pipewire.preferredDefaultAudioSource = n }, { on: n === source }))
         return out
     }
 
@@ -381,7 +361,7 @@ Singleton {
             .sort((a, b) => ((used[b.id] || 0) - (used[a.id] || 0)) || a.name.localeCompare(b.name))
     }
     function appCircle(e) {
-        return task(e.name, "apps", "Opening " + e.name, () => e.execute(), { image: Quickshell.iconPath(e.icon, true) })
+        return task(e.name, "apps", "Opening " + e.name, () => e.execute(), { image: Quickshell.iconPath(e.icon, true), away: true })
     }
     function appsFor(text) {
         const q = text.trim().toLowerCase()
@@ -391,7 +371,7 @@ Singleton {
         const has = all.filter(e => !e.name.toLowerCase().startsWith(q)
             && (e.name + " " + (e.genericName || "") + " " + (e.keywords || []).join(" ")).toLowerCase().includes(q))
         const found = starts.concat(has).slice(0, 10).map(appCircle)
-        return found.length > 0 ? found : [task("Nothing called that", "search_off", "Nothing to open", () => {}, { stay: true })]
+        return found.length > 0 ? found : [task("Nothing called that", "search_off", "Nothing to open", () => {})]
     }
     // (the app list is read in the background the first time it is asked for: ask at
     // once, so it is there when Apps is first opened)
@@ -426,24 +406,24 @@ Singleton {
         })
     }
     function media(p) {
-        if (!p) return [task("Nothing playing", "music_off", "Nothing to do", () => {}, { stay: true })]
+        if (!p) return [task("Nothing playing", "music_off", "Nothing to do", () => {})]
         const out = [
-            task("Previous", "skip_previous", "Previous track", () => { if (p.canGoPrevious) p.previous() }, { stay: true }),
+            task("Previous", "skip_previous", "Previous track", () => { if (p.canGoPrevious) p.previous() }),
             task(p.isPlaying ? "Pause" : "Play", p.isPlaying ? "pause" : "play_arrow", p.isPlaying ? "Paused" : "Playing",
-                () => { if (p.canTogglePlaying) p.togglePlaying() }, { stay: true, big: true }),
-            task("Next", "skip_next", "Next track", () => { if (p.canGoNext) p.next() }, { stay: true })
+                () => { if (p.canTogglePlaying) p.togglePlaying() }, { big: true }),
+            task("Next", "skip_next", "Next track", () => { if (p.canGoNext) p.next() })
         ]
         if (p.canSeek && p.positionSupported) {
-            out.unshift(task("Back 10 s", "replay_10", "Back ten seconds", () => p.seek(-10), { stay: true }))
-            out.push(task("On 10 s", "forward_10", "On ten seconds", () => p.seek(10), { stay: true }))
+            out.unshift(task("Back 10 s", "replay_10", "Back ten seconds", () => p.seek(-10)))
+            out.push(task("On 10 s", "forward_10", "On ten seconds", () => p.seek(10)))
         }
         if (p.shuffleSupported) out.push(task("Shuffle", "shuffle", p.shuffle ? "Shuffle is off" : "Shuffle is on",
-            () => { p.shuffle = !p.shuffle }, { stay: true, on: p.shuffle }))
+            () => { p.shuffle = !p.shuffle }, { on: p.shuffle }))
         if (p.loopSupported) out.push(task("Repeat", p.loopState === MprisLoopState.Track ? "repeat_one" : "repeat", "Repeat changed", () => {
             p.loopState = p.loopState === MprisLoopState.None ? MprisLoopState.Playlist
                 : p.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
-        }, { stay: true, on: p.loopState !== MprisLoopState.None }))
-        if (p.canRaise) out.push(task("Show player", "open_in_new", "Showing " + (p.identity || "the player"), () => p.raise()))
+        }, { on: p.loopState !== MprisLoopState.None }))
+        if (p.canRaise) out.push(task("Show player", "open_in_new", "Showing " + (p.identity || "the player"), () => p.raise(), { away: true }))
         return out
     }
 
@@ -455,10 +435,10 @@ Singleton {
         return list.slice(0, 12).map(w => {
             const e = DesktopEntries.heuristicLookup(w.appId)
             return group(w.title || w.appId, "web_asset", () => [
-                task("Go to", "open_in_new", "Went to " + (w.title || w.appId), () => w.activate()),
+                task("Go to", "open_in_new", "Went to " + (w.title || w.appId), () => w.activate(), { away: true }),
                 task(w.fullscreen ? "Leave full screen" : "Full screen", w.fullscreen ? "fullscreen_exit" : "fullscreen",
                     "Full screen changed", () => { w.fullscreen = !w.fullscreen }),
-                task("Close", "close", "Closed " + (w.title || w.appId), () => w.close())
+                task("Close", "close", "Closed " + (w.title || w.appId), () => w.close(), { back: true })
             ], { image: e ? Quickshell.iconPath(e.icon, true) : "", on: w.activated, note: e ? e.name : w.appId })
         })
     }
@@ -468,23 +448,18 @@ Singleton {
         const out = []
         const here = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
         for (let i = 1; i <= 8; i++) out.push(task(String(i), "counter_" + i, "On workspace " + i,
-            () => Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${i} })` : `workspace ${i}`), { on: i === here }))
+            () => Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${i} })` : `workspace ${i}`), { on: i === here, away: true }))
         return out
     }
 
-    // ── tools ── Droplet's own: a screenshot (once the circles have run back in, so they
-    // aren't in it), and the wallpapers (the colours follow, through theme-apply.sh)
-    readonly property string shotDir: Quickshell.env("HOME") + "/Pictures/Screenshots"
+    // ── tools ── a screenshot (shell.qml opens Dial-E's screenshot tool: an area, the whole
+    // screen, annotate, save or copy), and the wallpapers (the colours follow, through
+    // theme-apply.sh)
+    signal shoot()
     function tools() {
         return [
-            task("Screenshot", "screenshot_monitor", "Screenshot copied and saved", () => Quickshell.execDetached(["sh", "-c",
-                'sleep 0.9; mkdir -p "$1"; f="$1/$(date +%Y-%m-%d_%H-%M-%S).png"; grim "$f" && wl-copy < "$f"', "sh", shotDir])),
-            task("Screenshot to edit", "draw", "Opening it in Satty", () => Quickshell.execDetached(["sh", "-c",
-                'sleep 0.9; grim - | satty --filename - --output-filename "$1/$(date +%Y-%m-%d_%H-%M-%S).png"', "sh", shotDir])),
-            // Hyprland's animations and every shell's springs: the Motion tabs of the dotfiles'
-            // Settings app (shared/settings), a window of its own
-            task("Motion", "animation", "Opening Motion in Settings", () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/motion", "hyprland"])),
-            group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name" })
+            task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
+            group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name", page: 6 })
         ]
     }
 
@@ -495,26 +470,19 @@ Singleton {
         command: ["sh", "-c", 'find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | sort | head -n 500']
         stdout: StdioCollector { onStreamFinished: root.wallpaperFiles = text.split("\n").filter(l => l !== "") }
     }
-    // a page of them at a time; more than a page: a curved slider along the fan scrolls
-    // through the rest (the page keeps its size, so the circles just take new pictures)
-    readonly property int wallPage: 6
-    property real wallScroll: 0
+    // (six at a time, the group's `page`: the shell's slider scrolls through the rest)
     function wallpapersFor(text) {
         const q = text.trim().toLowerCase()
         const hits = wallpaperFiles.filter(f => f.split("/").pop().toLowerCase().includes(q))
-        if (hits.length === 0) return [task("No wallpaper called that", "search_off", "Nothing to set", () => {}, { stay: true })]
-        const room = Math.max(0, hits.length - wallPage), from = Math.round(wallScroll * room)
-        const out = hits.slice(from, from + wallPage).map(f => {
+        if (hits.length === 0) return [task("No wallpaper called that", "search_off", "Nothing to set", () => {})]
+        return hits.map(f => {
             const name = f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
-            // the picture (awww), then the colours from it (theme-apply.sh)
+            // the picture (awww, growing from Droplet's edge), then the colours from it (theme-apply.sh)
             return task(name, "wallpaper", "Wallpaper set: " + name, () => {
-                Quickshell.execDetached(["awww", "img", f, "--transition-type", "grow", "--transition-pos", "right"])
+                Quickshell.execDetached(["awww", "img", f, "--transition-type", "grow", "--transition-pos", Settings.edge])
                 Quickshell.execDetached([root.script("theme-apply.sh"), f])
-            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), stay: true, square: true })
+            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), square: true })
         })
-        if (room > 0) out.push(Object.assign(slider("Scroll", "swap_horiz", wallScroll, v => { root.wallScroll = v }),
-            { shown: v => { const i = Math.round(v * room); return (i + 1) + "–" + Math.min(hits.length, i + wallPage) + " of " + hits.length } }))
-        return out
     }
 
     // ── power ── each one asks once more, so a slip of the hand can't shut the machine down
@@ -527,6 +495,6 @@ Singleton {
             ["Restart", "restart_alt", "Restarting", ["systemctl", "reboot"]],
             ["Shut down", "power_settings_new", "Shutting down", ["systemctl", "poweroff"]]
         ]
-        return items.map(i => group(i[0], i[1], () => [task("Yes, " + i[0].toLowerCase(), "check", i[2], () => runner.exec(i[3]))]))
+        return items.map(i => group(i[0], i[1], () => [task("Yes, " + i[0].toLowerCase(), "check", i[2], () => runner.exec(i[3]), { away: true })]))
     }
 }

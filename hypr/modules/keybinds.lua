@@ -33,11 +33,11 @@ return {
     -- Make the active window fullscreen
     WindowFullscreenBind = "$MM + $TM + F",
     -- Pin the active window
-    WindowPinBind = "$MM + P",
+    WindowPinBind = "$QM + $MM + P",
     -- Center the active window
     WindowCenterBind = "$QM + $MM + Backslash",
     -- Center and resize the active window
-    WindowCenterResizeBind = "$QM + $MM + $QM + Backslash",
+    WindowCenterResizeBind = "$SM + $MM + Backslash",
     -- Drag a window with the mouse
     WindowDragBind = "$MM + mouse:272",
     -- Resize a window with the mouse
@@ -53,7 +53,7 @@ return {
     -- Switch to the previous tab in the group
     GroupPrevBind = "$TM + $QM + Tab",
     -- Switch to the previous tab with the backwards dispatcher
-    GroupBackBind = "$QM + $TM + $QM + Tab",
+    GroupBackBind = "",
     -- Jump to a tab in the group by number
     GroupJumpBind = "$QM + {n}",
 
@@ -75,9 +75,9 @@ return {
     -- Go to the next workspace with Next
     WorkspaceNextNextBind = "$MM + Next",
     -- Go to the previous workspace group with the scroll wheel
-    WorkspaceGroupPrevScrollBind = "$QM + $MM + mouse_down",
+    WorkspaceGroupPrevScrollBind = "$SM + $MM + mouse_down",
     -- Go to the next workspace group with the scroll wheel
-    WorkspaceGroupNextScrollBind = "$QM + $MM + mouse_up",
+    WorkspaceGroupNextScrollBind = "$SM + $MM + mouse_up",
     -- Move the window to the previous workspace with Page Up
     MoveWindowPrevPageBind = "$MM + $QM + Page_Up",
     -- Move the window to the next workspace with Page Down
@@ -103,7 +103,7 @@ return {
     -- Bring the window back from the scratchboard
     ScratchboardReturnBind = "",
     -- Toggle the system info workspace
-    SysInfoBind = "$QM + $TM + Escape",
+    SysInfoBind = "$MM + $TM + Escape",
 
     -- Quickshell
     -- Open the launcher
@@ -152,6 +152,8 @@ return {
     DialLockBind = "$MM + L",
     -- Ask the local AI (the assistant: its bar comes down from the top edge)
     AssistantBind = "$MM + A",
+    -- Open the Settings app at the running shell's page
+    SettingsBind = "$MM + comma",
 
     -- Media
     -- Play or pause with the keyboard
@@ -361,7 +363,7 @@ return {
     -- Switch the workspace between the canvas and tiles (each window keeps its spot)
     InfiniteToggleBind = "$MM + $QM + D",
     -- Hold and drag to pan the whole canvas
-    InfinitePanBind = "$MM + $SM + mouse:272",
+    InfinitePanBind = "$MM + $TM + mouse:272",
     -- See the whole canvas at once (click a window to go to it)
     InfiniteOverviewBind = "$MM + Tab",
 
@@ -369,7 +371,7 @@ return {
     -- Stop the screen AI at once (works in every submap, and while locked)
     ScreenpilotStopBind = "$MM + Escape",
     -- Let the screen AI carry on after a stop
-    ScreenpilotResumeBind = "$MM + $TM + Escape",
+    ScreenpilotResumeBind = "$QM + $TM + Escape",
     -- Ask the screen AI about what's on screen
     ScreenpilotAskBind = "$MM + $TM + A",
     -- Let the screen AI do something

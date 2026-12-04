@@ -4,6 +4,7 @@ import QtQuick.Effects
 import Quickshell
 import "../../theme"
 import "../.."
+import "../../core/primitives" as Primitives
 
 Item {
     id: notificationsRoot
@@ -252,7 +253,13 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Vars.clearNotifications()
+                    // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                    activeFocusOnTab: true
+                    Primitives.FocusRing { target: clearAllHover.parent }
+                    onClicked: activate()
+                    function activate() {
+                        Vars.clearNotifications();
+                    }
                 }
             }
 

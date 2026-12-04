@@ -317,7 +317,7 @@ Item {
                                 opacity: 0.8
                                 font.family: Vars.fontFamily
                                 font.pixelSize: 14
-                                visible: !passwordInput.text && !passwordInput.activeFocus
+                                visible: !passwordInput.text
                             }
 
                             onAccepted: {
@@ -326,6 +326,8 @@ Item {
                                     passwordInput.text = "";
                                 }
                             }
+                            // Escape cancels the request, as the Cancel button does
+                            Keys.onEscapePressed: if (root.flow) root.flow.cancelAuthenticationRequest()
                         }
                     }
                 }
@@ -376,7 +378,11 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                            activeFocusOnTab: true
+                            Primitives.FocusRing { target: authenticateArea.parent }
+                            onClicked: activate()
+                            function activate() {
                                 if (passwordInput.text.length > 0 && root.flow) {
                                     root.flow.submit(passwordInput.text);
                                     passwordInput.text = "";
@@ -412,7 +418,11 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                            activeFocusOnTab: true
+                            Primitives.FocusRing { target: cancelArea.parent }
+                            onClicked: activate()
+                            function activate() {
                                 if (root.flow) {
                                     root.flow.cancelAuthenticationRequest();
                                 }

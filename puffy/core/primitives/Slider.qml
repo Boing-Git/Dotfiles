@@ -13,6 +13,10 @@ import "../../theme"
 Slider {
     id: root
 
+    // the keys: Tab or the arrows reach it (a click doesn't leave a ring), Left / Right move it
+    focusPolicy: Qt.TabFocus
+    FocusRing {}
+
     implicitWidth: orientation === Qt.Vertical ? trackHeight : 320
     implicitHeight: orientation === Qt.Vertical ? 320 : 48 // Strict M3 48dp minimum touch target
     padding: 0

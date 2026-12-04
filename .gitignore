@@ -9,3 +9,6 @@ __pycache__/
 
 # made by Quickshell while a shell runs (a link into its runtime folder)
 .qmlls.ini
+
+# graphify's code graph (graphify update .): rebuilt locally, not kept in git
+graphify-out/

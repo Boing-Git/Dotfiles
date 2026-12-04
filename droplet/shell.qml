@@ -2,31 +2,38 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import "dial-e/screenshot" as DialE
 
 // The circle shell: everything is a circle, and you get things done by dragging one onto
 // the next.
 //
 // At rest there is nothing on screen, and nothing happens when the mouse only passes
-// over the edge. Press on the right edge and pull: a drop is drawn out of the edge, still
-// joined to it by a neck of liquid. Pull far enough and it comes free: that is the seed,
-// and the first circles bud out round where it came free (Control center, Apps, Media,
-// Windows, Workspaces, Tools, Power). The drop is still in your hand: drag it onto one of
-// them and the two join, the drop swings back to its place, and now you hold that circle,
-// with the circles inside it budding out in turn. Go on, each circle onto the next, until
-// you drag one onto a task (the tinted ones): the chain lights up from the seed to the
-// task, and it is done, e.g.
+// over the edge. Press on the edge (the right one, or the one Settings → Edge picks) and
+// pull: a drop is drawn out of the edge, still joined to it by a neck of liquid. Pull far
+// enough and it comes free: that is the seed, and the first circles bud out round where
+// it came free (Control center, Apps, Media, Windows, Workspaces, Tools, Power). The drop
+// is still in your hand: drag it onto one of them and the two join, the drop swings back
+// to its place, and now you hold that circle, with the circles inside it budding out in
+// turn. Go on, each circle onto the next, until you drag one onto a task (the tinted
+// ones): it runs and lights up, and everything stays out, to do it again or do another.
+// A task that takes you somewhere else (an app, a window, a workspace, the power menu, a
+// screenshot) ends it: the chain lights up from the seed to the task and runs back in, e.g.
 //
-//     edge → seed → Control center → Wi-Fi → Home → Connect
+//     edge → seed → Apps → Firefox
 //
 // Or just click: a click on a circle on offer joins it as if the last one had been dragged
-// onto it, a click on a slider's band sets the level there, and a click on the right edge
-// pops the drop out. You don't have to hold the button the whole way: let go and the circle you
-// held swings back to its place; pick it up again to go on. Picking up an earlier circle
-// of the chain goes back to it, and so does dragging a circle back onto the one before
-// it. Some tasks stay out after they ran (next track, a volume level): drag onto them as
-// often as you like. Where a circle can be searched (Apps, a Wi-Fi password) just type;
-// Enter takes the first circle. A click on the empty screen (or Backspace) goes back one;
-// Esc, a click on the seed, or pushing the seed back into the edge lets it all run back in.
+// onto it, a press on a slider's band sets the level there (drag along the band to change
+// it), and a click on the edge pops the drop out. You don't have to hold the button the
+// whole way: let go and the circle you held swings back to its place; pick it up again to
+// go on. Picking up an earlier circle of the chain goes back to it, and so does dragging a
+// circle back onto the one before it. Where a circle can be searched (Apps, a Wi-Fi
+// password) just type. A click on the empty screen (or Backspace) goes back one; Esc, a
+// click on the seed, or pushing the seed back into the edge lets it all run back in.
+//
+// Or the keys: the arrows (and Tab) go from circle to circle, Enter takes the one they are
+// on (the first, if none), Left and Right move a slider, Page Up / Down scroll a long list.
+// The shells' own keys (Super + D, C, …: hypr/modules/dialBinds.lua) open it straight at
+// their circle. More circles than fit: a slider along the fan scrolls them (so does the wheel).
 //
 // Everything moves like liquid: circles are drops (Bubble.qml) joined by necks and threads
 // of the same stuff (Goo.qml). What the circles are and do is in Tree.qml.
@@ -48,23 +55,61 @@ Scope {
         // the keys only while it's open (Esc, Backspace, Enter, and typing to search)
         WlrLayershell.keyboardFocus: web.phase === "open" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // at rest only a strip along the right edge takes the mouse (not the corners: other
-        // shells live there); while a drop is out, the whole screen does
+        // at rest only a strip along the edge takes the mouse: not its ends (other shells live
+        // in the corners), nor the AI's strip in the middle of the top edge (Assistant.qml);
+        // while a drop is out, the whole screen does
+        readonly property bool resting: web.phase === "rest"
+        readonly property real aiStrip: side === "top" && ai.item ? ai.item.stripWidth : 0
         mask: Region {
-            x: web.phase === "rest" ? win.width - win.strip : 0
-            y: web.phase === "rest" ? win.cornerClear : 0
-            width: web.phase === "rest" ? win.strip : win.width
-            height: web.phase === "rest" ? win.height - win.cornerClear * 2 : win.height
+            x: !win.resting ? 0 : win.across ? win.cornerClear : win.side === "left" ? 0 : win.width - win.strip
+            y: !win.resting ? 0 : !win.across ? win.cornerClear : win.side === "top" ? 0 : win.height - win.strip
+            width: !win.resting ? win.width : win.across ? win.width - win.cornerClear * 2 : win.strip
+            height: !win.resting ? win.height : win.across ? win.strip : win.height - win.cornerClear * 2
+            Region {
+                intersection: Intersection.Subtract
+                x: (win.width - win.aiStrip) / 2
+                width: win.resting ? win.aiStrip : 0
+                height: win.strip
+            }
+        }
+
+        // ── the edge it comes out of ── (Settings → Edge) "left", "right", "top" or "bottom"
+        readonly property string side: Settings.edge
+        readonly property bool across: side === "top" || side === "bottom"
+        // how far (x, y) is out from the edge, and where along the edge it is
+        function depth(x, y) { return side === "right" ? width - x : side === "left" ? x : side === "top" ? y : height - y }
+        function along(x, y) { return side === "top" || side === "bottom" ? x : y }
+        // the point `d` px out from the edge at `a` along it (a negative `d`: behind it)
+        function point(a, d) {
+            return side === "right" ? Qt.point(width - d, a) : side === "left" ? Qt.point(d, a)
+                : side === "top" ? Qt.point(a, d) : Qt.point(a, height - d)
+        }
+        // (x, y), kept from going past the edge
+        function inside(x, y) { return depth(x, y) >= 0 ? Qt.point(x, y) : point(along(x, y), 0) }
+        // moved to another edge while nothing is out: the hidden seed waits behind the new one
+        // (once the bindings have caught up with the change)
+        Connections {
+            target: Settings
+            function onEdgeChanged() {
+                Qt.callLater(() => {
+                    if (web.phase !== "rest") return
+                    web.restAt = (win.across ? win.width : win.height) / 2
+                    const p = win.point(web.restAt, -(seed.r + 6))
+                    seed.jumpTo(p.x, p.y)
+                })
+            }
         }
 
         // ── settings ── sizes are px
-        // a circle's radius, the seed's, and how much bigger a `big` circle is
+        // a circle's radius, the seed's, how much bigger a `big` circle is, and a picture to
+        // pick (a wallpaper)
         readonly property real bubbleR: 34
         readonly property real seedR: 24
         readonly property real bigger: 1.2
+        readonly property real picture: 1.7
 
-        // the strip along the right edge that can be pulled, and how much of the edge is left
-        // alone at its top and bottom
+        // the strip along the edge that can be pulled, and how much of the edge is left alone
+        // at each end
         readonly property real strip: 10
         readonly property real cornerClear: 110
 
@@ -95,7 +140,8 @@ Scope {
         // the seed let go this near the edge it came out of goes back in
         readonly property real pushIn: 46
 
-        // at most this many circles come out of one (the rest are left out)
+        // at most this many circles are out at once (a group's `page` can say fewer): more,
+        // and a slider along the fan scrolls through the rest
         readonly property int most: 12
 
         // how many circles' room a slider takes on the fan (Slider.qml)
@@ -112,8 +158,8 @@ Scope {
         readonly property real dim: 0.42
         readonly property int doneHold: 1000
 
-        // ms the words at the top say what a task that stays out just did, and ms between
-        // looks at whether what's on offer has changed (a network found, the track changed)
+        // ms the words at the top say what a task just did, and ms between looks at whether
+        // what's on offer has changed (a network found, the track changed)
         readonly property int saidHold: 1400
         readonly property int lookEvery: 1500
 
@@ -131,11 +177,20 @@ Scope {
             function open(): void { if (web.phase === "rest") web.popOut() }
             function close(): void { web.collapse() }
         }
+        // the shells' shared keys (hypr/modules/dialBinds.lua, through scripts/shell): each one
+        // opens Droplet straight at its circle, and lets it go when pressed again there
+        IpcHandler { target: "center"; function toggle(): void { web.toggleAt(["Control center"]) } }
+        IpcHandler { target: "apps"; function toggle(): void { web.toggleAt(["Apps"]) } }
+        IpcHandler { target: "wallpaper"; function toggle(): void { web.toggleAt(["Tools", "Wallpapers"]) } }
+        IpcHandler { target: "power"; function toggle(): void { web.toggleAt(["Power"]) } }
+        // (the screenshot key's `screenshot open` is the screenshot tool's own: see the bottom)
 
         Item {
             id: web
             anchors.fill: parent
             focus: true
+            // gone at once while the screenshot tool takes its picture of the screen
+            opacity: shooter.phase === "freezing" ? 0 : 1
 
             // "rest"     nothing out: the edge waits
             // "pull"     a drop is being pulled out of the edge (the button is held)
@@ -153,7 +208,8 @@ Scope {
             // the curved slider on offer with the circles (a node with `slider`), or null
             property var slider: null
 
-            // a chain that reached its task: it stays lit for a moment, then it's let go
+            // a chain that reached a task that takes you away: it stays lit for a moment, then
+            // it's let go
             property bool finished: false
 
             // the circle in the hand (the last of the chain, while the button is held on it), or null
@@ -167,15 +223,17 @@ Scope {
             // the press did something by itself (a click that joined a circle or set a level): its
             // release is not also a click on the empty screen
             property bool pressUsed: false
+            // the press began on the slider's band: until it is let go, the band follows the hand
+            property bool sliding: false
 
-            // true after a task that stays out ran, until the hand has left the circles on
-            // offer: holding still on it doesn't do it over and over
+            // true after a task ran, until the hand has left the circles on offer: holding
+            // still on it doesn't do it over and over
             property bool spent: false
 
             // what was typed, for a circle that can be searched (cleared on every other circle)
             property string query: ""
 
-            // what a task that stays out just did, for a moment
+            // what a task just did, for a moment
             property string said: ""
             Timer {
                 id: hush
@@ -187,10 +245,10 @@ Scope {
                 hush.restart()
             }
 
-            // where the seed came free (its place while the shell is open), and the height
-            // it went back into the edge at (it waits there until the edge is touched)
+            // where the seed came free (its place while the shell is open), and where along the
+            // edge it went back in (it waits behind the edge there until the edge is touched)
             property point anchor: Qt.point(0, 0)
-            property real restY: 0
+            property real restAt: 0
 
             // ── holding a circle ── it follows the hand until it is let go, then swings back
             // to its place. (The seed's own bindings do this for it: see below)
@@ -271,6 +329,8 @@ Scope {
                     spacing = need / dist
                     if (spacing * (n - 1) <= Math.min(easy, to - from)) break
                 }
+                // (out of room even at the furthest: there, where it was measured)
+                dist = Math.min(dist, win.step * 6)
                 const room = Math.min(widest, to - from)
                 if (n > 1 && spacing * (n - 1) > room) spacing = room / (n - 1)
 
@@ -292,22 +352,121 @@ Scope {
                 return out
             }
 
+            // a circle's radius: a picture to pick (a wallpaper) is bigger, a `big` one a little
+            function radiusOf(k) { return win.bubbleR * (k.square ? win.picture : k.big ? win.bigger : 1) }
+
             // what the last circle offers right now: its own circles, or (once something is
-            // typed) what it finds for that
+            // typed) what it finds for that. More than a page of them: a page at a time, from
+            // `scrollAt`, and a slider along the fan that scrolls through the rest (the wheel and
+            // the keys move it too); the circles flow along the fan as it moves (look → flow)
+            // (`fit`: fewer than that, where the fan has no room for more without overlapping)
+            property int fit: 0
+            readonly property int page: Math.min(head.node.page || win.most, fit || win.most)
+            property int scrollAt: 0
+            property int scrollTotal: 0
             function kids() {
                 const n = head.node
-                return (n.search && query !== "" ? n.search(query) : n.children()).slice(0, win.most)
+                const all = n.search && query !== "" ? n.search(query) : n.children()
+                const list = all.filter(k => !k.slider), own = all.filter(k => k.slider)
+                scrollTotal = list.length
+                const room = list.length - page
+                if (room <= 0) return all
+                scrollAt = Math.max(0, Math.min(room, scrollAt))
+                const at = scrollAt
+                // (scrolling changes nothing outside the shell: it is no task, and runs in the demo too)
+                return list.slice(at, at + page).concat(own.length ? own : [{
+                    label: "Scroll", icon: "swap_horiz", leaf: true, slider: true, scroll: true, step: 1 / room, value: at / room,
+                    set: v => scrollTo(Math.round(v * room)),
+                    shown: v => { const i = Math.round(v * room); return (i + 1) + "–" + (i + page) + " of " + list.length }
+                }])
+            }
+            function scrollTo(i) {
+                const next = Math.max(0, Math.min(scrollTotal - page, i))
+                if (scrollTotal <= page || next === scrollAt) return
+                scrollAt = next
+                look(true)
+            }
+
+            // the slider on offer moved a step (a key, the wheel): `d` +1 is up, or further along
+            function nudge(d) {
+                const s = slider
+                if (!s || phase !== "open" || finished) return
+                const v = Math.max(0, Math.min(1, s.value + d * (s.node.step || 0.05)))
+                if (v === s.value) return
+                s.value = v
+                s.commit()
+                settled()
+            }
+            // a level was set: say so (a scroll says nothing), and let the circles show it soon
+            function settled() {
+                if (slider && !slider.node.scroll) say(Tree.last)
+                lookSoon.start()
+            }
+
+            // The circles on offer moved along by `k` (what was at i + k is at i now): those
+            // that go out of view run back into the last circle, the rest slide to their new
+            // places along the fan, and the new ones bud out into the free ones
+            function flow(k, list) {
+                const n = cands.length
+                const slots = cands.map(c => Qt.point(c.homeX, c.homeY))
+                const goneOut = k > 0 ? cands.slice(0, k) : cands.slice(n + k)
+                const stay = k > 0 ? cands.slice(k) : cands.slice(0, n + k)
+                for (const c of goneOut) c.leaveInto(head.cx, head.cy)
+                const at = i => k > 0 ? i : i - k              // a staying circle's new index
+                stay.forEach((c, i) => {
+                    const p = slots[at(i)]
+                    c.homeX = p.x; c.homeY = p.y; c.toX = p.x; c.toY = p.y
+                    c.node = list[at(i)]
+                })
+                const fresh = []
+                const from = k > 0 ? n - k : 0, to = k > 0 ? n : -k
+                for (let i = from; i < to; i++)
+                    fresh.push(bubbleC.createObject(bubbles, {
+                        node: list[i], from: head, r: radiusOf(list[i]),
+                        toX: slots[i].x, toY: slots[i].y, homeX: slots[i].x, homeY: slots[i].y,
+                        delay: (i - from) * win.budStagger
+                    }))
+                cands = k > 0 ? stay.concat(fresh) : fresh.concat(stay)
+                pointAtFocus()
+            }
+
+            // what a circle shows: two with the same face are the same thing
+            function faceOf(c) { return (c.art || c.image || "") + "|" + c.label }
+
+            // how far `now` is `old` moved along (now[i] is old[i + k] wherever both have one),
+            // 0 when it isn't a move
+            function shiftOf(old, now) {
+                const a = old.map(faceOf), b = now.map(faceOf), n = a.length
+                if (b.every((x, i) => x === a[i])) return 0
+                for (let k = 1; k < n; k++)
+                    for (const s of [k, -k])
+                        if (b.every((x, i) => i + s < 0 || i + s >= n || x === a[i + s]) && a.some((x, i) => i - s >= 0 && i - s < n)) return s
+                return 0
             }
 
             // the last circle's own circles bud out of it, one after another (it shivers as
             // they leave it). A slider among them takes the end of the fan: a band along it
             function bloom() {
+                scrollAt = 0
+                fit = 0
                 clearCands()
-                const all = kids(), sl = all.find(k => k.slider) || null, list = all.filter(k => !k.slider)
-                const at = fan(list.length + (sl ? win.sliderSlots : 0), win.bubbleR * (list.some(k => k.big) ? win.bigger : 1))
+                // as many as fit here side by side (the rest scroll). A slider's room is counted in
+                // plain circles, however big the ones beside it
+                let all, sl, list, at
+                for (;;) {
+                    all = kids()
+                    sl = all.find(k => k.slider) || null
+                    list = all.filter(k => !k.slider)
+                    const widest = Math.max(win.bubbleR, ...list.map(radiusOf))
+                    at = fan(list.length + (sl ? Math.ceil(win.sliderSlots * win.bubbleR / widest) : 0), widest)
+                    // (squeezed so tight that two side by side would overlap: fewer)
+                    const tight = list.some((k, i) => i > 0 && Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < radiusOf(k) + radiusOf(list[i - 1]) + 4)
+                    if (!tight || list.length <= 2) break
+                    fit = list.length - 1
+                }
                 head.jiggle(0.16)
                 cands = list.map((k, i) => bubbleC.createObject(bubbles, {
-                    node: k, from: head, r: win.bubbleR * (k.big ? win.bigger : 1),
+                    node: k, from: head, r: radiusOf(k),
                     toX: at[i].x, toY: at[i].y, homeX: at[i].x, homeY: at[i].y, delay: i * win.budStagger
                 }))
                 if (sl) {
@@ -321,20 +480,29 @@ Scope {
                         thick: win.bubbleR * 1.1, reach: win.reach
                     })
                 }
+                // the keys start on the first of them
+                focusAt = keyed && cands.length > 0 ? 0 : -1
+                pointAtFocus()
             }
 
             // what's on offer may have changed (a task switched something, a network was
-            // found, a letter was typed). As many circles as before: each just takes its new
-            // face where it is. A different number: they bud out afresh, if that's allowed
-            // right now (see calm())
+            // found, a letter was typed, the list scrolled). As many circles as before: each
+            // just takes its new face where it is, or they flow along. A different number: they
+            // bud out afresh, if that's allowed right now (see calm())
             function look(afresh) {
                 if (phase !== "open" || finished) return
                 // the chain's own circles that can say how they are now (what's playing) do
                 for (const b of chain) if (b.node.live) b.node = b.node.live()
                 const all = kids(), sl = all.find(k => k.slider) || null, list = all.filter(k => !k.slider)
                 if (list.length !== cands.length || !sl !== !slider) { if (afresh) bloom(); return }
-                for (let i = 0; i < list.length; i++) cands[i].node = list[i]
-                if (slider) { slider.node = sl; if (!slider.hot) slider.value = sl.value }
+                const k = list.length > 1 ? shiftOf(cands.map(c => c.node), list) : 0
+                if (k !== 0) flow(k, list)
+                else for (let i = 0; i < list.length; i++) {
+                    // (a new face, e.g. a whole page on: it wobbles as it takes it)
+                    if (faceOf(cands[i].node) !== faceOf(list[i])) cands[i].jiggle(0.12)
+                    cands[i].node = list[i]
+                }
+                if (slider) { slider.node = sl; if (!slider.hot && Date.now() - slider.touched > 1500) slider.value = sl.value }
             }
             Timer {
                 interval: win.lookEvery
@@ -362,6 +530,60 @@ Scope {
                 slider = null
             }
 
+            // ── the keys ── which of what's on offer they are on: a circle (its index in
+            // `cands`) or the slider (just past them); -1 none. `keyed`: a key was used since
+            // the mouse last moved, so a ring shows where they are
+            property int focusAt: -1
+            property bool keyed: false
+            readonly property var focused: focusAt < 0 ? null : focusAt < cands.length ? cands[focusAt]
+                : focusAt === cands.length ? slider : null
+            // (the mouse's last place, to tell it moving from a window appearing under it)
+            property point mouseAt: Qt.point(-1, -1)
+
+            // along what's on offer (`d` +1: on). Past the last circle of a long list, the list
+            // scrolls on by one instead (past the first, back); past the very last, the slider
+            function moveFocus(d) {
+                const n = cands.length + (slider ? 1 : 0)
+                if (n === 0) return
+                if (focusAt < 0) focusAt = d > 0 ? 0 : Math.max(0, cands.length - 1)
+                else if (d > 0 && focusAt === cands.length - 1 && scrollAt + page < scrollTotal) scrollTo(scrollAt + 1)
+                else if (d < 0 && focusAt === 0 && scrollAt > 0) scrollTo(scrollAt - 1)
+                else focusAt = Math.max(0, Math.min(n - 1, focusAt + d))
+                pointAtFocus()
+            }
+            // the circle the keys are on swells as one the mouse is on does
+            function pointAtFocus() {
+                if (!keyed) return
+                for (const c of cands) c.hot = c === focused
+            }
+
+            // opened by a key at one of its circles (`path`: labels down from the seed's
+            // circles); pressed again while that circle is the last one, it lets go
+            function toggleAt(path) {
+                const there = chain.length === path.length + 1 && path.every((l, i) => chain[i + 1].node.label === l)
+                if (phase === "open" && !finished && there) { collapse(); return }
+                if (phase === "rest") popOut()
+                else if (phase === "open" && !finished) backTo(0)
+                else return
+                keyed = true
+                for (const l of path) {
+                    const c = cands.find(c => c.node.label === l)
+                    if (!c) break
+                    connect(c)
+                }
+            }
+
+            // ── a screenshot ── (Tools, or the screenshot key): Dial-E's screenshot tool. As it
+            // takes its picture everything here vanishes (see `opacity` above) and runs back in
+            Connections {
+                target: Tree
+                function onShoot() { shooter.start(NaN, NaN) }
+            }
+            Connections {
+                target: shooter
+                function onPhaseChanged() { if (shooter.phase === "freezing") web.collapse() }
+            }
+
             // the drop came free of the edge at (x, y): it is the seed now, and it opens
             function openAt(x, y) {
                 anchor = Qt.point(Math.max(win.edge, Math.min(width - win.edge, x)), Math.max(win.edge, Math.min(height - win.edge, y)))
@@ -379,22 +601,27 @@ Scope {
 
             // opened from a keybind: the seed comes out of the middle of the edge by itself
             function popOut() {
-                cursorY = height / 2
-                openAt(width - win.pullOut - 40, height / 2)
+                const p = win.point((win.across ? width : height) / 2, win.pullOut + 40)
+                cursorX = p.x
+                cursorY = p.y
+                openAt(p.x, p.y)
             }
 
-            // the circle in the hand was dragged onto `b`, one of the circles on offer.
-            // A task that stays out: it runs, lights up, and everything stays as it is.
-            // Anything else joins the chain: the one that was held swings back to its place,
-            // and `b` is the one in the hand now (its own circles bud out); a task ends it
+            // the circle in the hand was dragged onto `b`, one of the circles on offer (or it
+            // was clicked, or taken with Enter). A task runs and lights up, and everything stays
+            // as it is, to do it again or do another; one that takes you somewhere else (`away`)
+            // joins the chain instead, which lights up and is let go. A group joins the chain:
+            // the one that was held swings back to its place, and `b` is the one in the hand now
+            // (its own circles bud out)
             function connect(b) {
-                if (b.node.leaf && b.node.stay) {
+                if (b.node.leaf && !b.node.away) {
                     b.node.run()
                     b.flash()
                     b.hot = false
                     say(Tree.last)
                     spent = true
-                    lookSoon.restart()
+                    if (b.node.back) backOne()
+                    else { lookSoon.restart(); pointAtFocus() }
                     return
                 }
                 const held = grabbed !== null
@@ -412,14 +639,20 @@ Scope {
             }
 
             // back to the circle at `i` of the chain: everything after it runs back into it
+            // (the keys go back onto the circle they came from)
             function backTo(i) {
                 if (i >= chain.length - 1) return
+                const from = chain[i + 1].node.label
                 drop()
                 clearCands()
                 for (let k = chain.length - 1; k > i; k--) chain[k].leaveInto(chain[i].cx, chain[i].cy)
                 chain = chain.slice(0, i + 1)
                 query = ""
                 bloom()
+                if (keyed && cands.length > 0) {
+                    focusAt = Math.max(0, cands.findIndex(c => c.node.label === from))
+                    pointAtFocus()
+                }
             }
 
             // back one, or (from the seed) all the way in
@@ -436,6 +669,7 @@ Scope {
                 lighter.stop()
                 drop()
                 clearCands()
+                focusAt = -1
                 phase = "closing"
                 Tree.open = false
                 retract.restart()
@@ -457,17 +691,19 @@ Scope {
                     web.finished = false
                     web.query = ""
                     web.said = ""
-                    web.restY = web.anchor.y
+                    web.restAt = win.along(web.anchor.x, web.anchor.y)
                     web.phase = "rest"
                 }
             }
 
-            // the chain ends on a task: it runs, and the chain lights up from the seed to the
-            // task, one circle after another; then it is let go
+            // the chain ends on a task that takes you away: it runs, and the chain lights up
+            // from the seed to the task, one circle after another; then it is let go
             function finish() {
                 if (finished || chain.length < 2 || !head.node.leaf) return
                 finished = true
                 head.node.run()
+                // (it let everything go itself: a screenshot)
+                if (phase !== "open") return
                 lighter.next = 1
                 lighter.restart()
             }
@@ -513,20 +749,33 @@ Scope {
                 return Math.hypot(x - p.homeX, y - p.homeY) <= p.r + win.reach
             }
 
-            // ── the keys ── Esc lets it all go (or first clears what was typed); Backspace
-            // rubs out a letter, or goes back one; Enter takes the first circle on offer;
-            // anything else is typed into a circle that can be searched
+            // Esc lets it all go (or first clears what was typed); Backspace rubs out a letter,
+            // or goes back one; Enter takes the circle the keys are on (or the first); the
+            // arrows and Tab go along what's on offer, Left and Right move the slider they're
+            // on, Page Up / Down scroll a page; anything else is typed into a circle that can
+            // be searched
             Keys.onPressed: event => {
                 if (phase !== "open" || finished) return
                 event.accepted = true
-                if (event.key === Qt.Key_Escape) {
+                keyed = true
+                const k = event.key, onSlider = !!slider && focused === slider
+                if (k === Qt.Key_Escape) {
                     if (query !== "") { query = ""; look(true) }
                     else collapse()
-                } else if (event.key === Qt.Key_Backspace) {
+                } else if (k === Qt.Key_Backspace) {
                     if (query !== "") { query = query.slice(0, -1); look(true) }
                     else backOne()
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    if (cands.length > 0 && cands[0].started) connect(cands[0])
+                } else if (k === Qt.Key_Return || k === Qt.Key_Enter) {
+                    const c = focused && !onSlider ? focused : cands[0]
+                    if (c && c.started) connect(c)
+                } else if (onSlider && (k === Qt.Key_Left || k === Qt.Key_Right)) {
+                    nudge(k === Qt.Key_Right ? 1 : -1)
+                } else if (k === Qt.Key_Down || k === Qt.Key_Right || k === Qt.Key_Tab) {
+                    moveFocus(1)
+                } else if (k === Qt.Key_Up || k === Qt.Key_Left || k === Qt.Key_Backtab) {
+                    moveFocus(-1)
+                } else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) {
+                    scrollTo(scrollAt + (k === Qt.Key_PageDown ? page : -page))
                 } else if (head.node.search && event.text.length === 1 && event.text >= " " && event.text !== "\x7f") {
                     query += event.text
                     look(true)
@@ -552,8 +801,9 @@ Scope {
             Goo {
                 anchors.fill: parent
                 visible: seed.out > 1
-                ax: win.width + win.edgeR
-                ay: seed.cy
+                readonly property point body: win.point(win.along(seed.cx, seed.cy), -win.edgeR)
+                ax: body.x
+                ay: body.y
                 ar: win.edgeR
                 bodyA: true
                 bx: seed.cx
@@ -583,17 +833,38 @@ Scope {
                 role: web.phase === "open" || web.phase === "closing" ? "chain" : "seed"
                 grabbed: web.phase === "pull" || web.grabbed === seed
 
-                // how far out of the edge its middle is
-                readonly property real out: win.width + r - cx
+                // how far out of the edge its middle is; where it waits behind the edge, and
+                // where the hand pulls it to (never past the edge)
+                readonly property real out: win.depth(cx, cy) + r
+                readonly property point hidden: win.point(web.restAt, -(r + 6))
+                readonly property point pulled: win.inside(web.cursorX, web.cursorY)
                 homeX: web.anchor.x
                 homeY: web.anchor.y
-                toX: web.phase === "pull" ? Math.min(win.width, web.cursorX)
-                    : web.phase === "rest" ? win.width + r + 6
+                toX: web.phase === "pull" ? pulled.x
+                    : web.phase === "rest" ? hidden.x
                     : web.grabbed === seed ? web.cursorX
                     : web.anchor.x
-                toY: web.phase === "pull" || web.grabbed === seed ? web.cursorY
-                    : web.phase === "rest" ? web.restY
+                toY: web.phase === "pull" ? pulled.y
+                    : web.phase === "rest" ? hidden.y
+                    : web.grabbed === seed ? web.cursorY
                     : web.anchor.y
+            }
+
+            // where the keys are, once a key was used (the mouse puts it away): a ring round
+            // that circle, or round the slider's knob
+            Rectangle {
+                readonly property var f: web.keyed ? web.focused : null
+                readonly property bool knob: !!f && f === web.slider
+                readonly property real d: !f ? 0 : (knob ? f.knobD : f.r * 2 * f.size) + 12
+                visible: !!f && (knob || f.role !== "gone")
+                x: (!f ? 0 : knob ? f.knobX : f.cx) - d / 2
+                y: (!f ? 0 : knob ? f.knobY : f.cy) - d / 2
+                width: d
+                height: d
+                radius: !f || knob || !f.node.square ? d / 2 : f.corner * f.size + 6
+                color: "transparent"
+                border.width: 3
+                border.color: Colors.primary
             }
 
             // where you are, in words: the chain so far, what is being typed, what a task
@@ -619,7 +890,7 @@ Scope {
                     text: {
                         if (web.finished) return Tree.last
                         if (web.said !== "") return web.said
-                        if (web.chain.length < 2) return "Click a circle, or drag the drop onto it"
+                        if (web.chain.length < 2) return "Click a circle, drag the drop onto it, or use the arrows and Enter"
                         const n = web.head.node
                         let t = web.chain.slice(1).map(b => b.node.label).join("   →   ")
                         if (n.search) t += "   ·   " + (web.query === "" ? (n.ask || "type to search")
@@ -639,6 +910,7 @@ Scope {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
 
                 onPressed: mouse => {
+                    web.keyed = false
                     web.cursorX = mouse.x
                     web.cursorY = mouse.y
                     web.pressAt = Qt.point(mouse.x, mouse.y)
@@ -647,11 +919,12 @@ Scope {
                     if (web.finished || web.phase === "closing") return
 
                     // at rest only the edge can be pressed (the mask): a drop starts to come out,
-                    // from behind the edge at the height of the press
+                    // from behind the edge where it was pressed
                     if (web.phase === "rest") {
                         if (mouse.button !== Qt.LeftButton) return
-                        web.restY = mouse.y
-                        seed.jumpTo(win.width + seed.r + 6, mouse.y)
+                        web.restAt = win.along(mouse.x, mouse.y)
+                        const p = win.point(web.restAt, -(seed.r + 6))
+                        seed.jumpTo(p.x, p.y)
                         web.phase = "pull"
                         return
                     }
@@ -672,36 +945,58 @@ Scope {
                     const c = web.candidateAt(mouse.x, mouse.y)
                     if (c) { web.pressUsed = true; web.connect(c); return }
 
-                    // a click on the slider's band: the level is set there
+                    // a press on the slider's band: the level is set there, and follows the hand
+                    // along the band until it is let go
                     const v = web.slider ? web.slider.valueAt(mouse.x, mouse.y) : NaN
-                    if (!isNaN(v)) { web.pressUsed = true; web.slider.slide(v); web.slider.commit(); web.say(Tree.last); lookSoon.start() }
+                    if (!isNaN(v)) { web.pressUsed = true; web.sliding = true; web.slider.slide(v); web.slider.hot = true }
+                }
+
+                // the wheel moves the slider on offer, a notch a step: a level (up: more), or a
+                // long list (down: further along)
+                property real wheelSum: 0
+                onWheel: wheel => {
+                    wheelSum += wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x
+                    while (Math.abs(wheelSum) >= 120) {
+                        const down = wheelSum < 0
+                        wheelSum += down ? 120 : -120
+                        if (web.slider) web.nudge(web.slider.node.scroll ? (down ? 1 : -1) : (down ? -1 : 1))
+                    }
                 }
 
                 onPositionChanged: mouse => {
+                    // the mouse moved (not a window appearing under it): the keys' ring goes
+                    if (web.mouseAt.x >= 0 && Math.hypot(mouse.x - web.mouseAt.x, mouse.y - web.mouseAt.y) > 3) web.keyed = false
+                    web.mouseAt = Qt.point(mouse.x, mouse.y)
                     web.cursorX = mouse.x
                     web.cursorY = mouse.y
                     if (pressed && Math.hypot(mouse.x - web.pressAt.x, mouse.y - web.pressAt.y) > win.clickSlop) web.moved = true
 
                     // pulled far enough: the drop comes free, still in the hand
                     if (web.phase === "pull") {
-                        if (pressed && win.width - mouse.x >= win.pullOut) {
+                        if (pressed && win.depth(mouse.x, mouse.y) >= win.pullOut) {
                             web.openAt(mouse.x, mouse.y)
                             web.grab(seed)
                         }
                         return
                     }
                     if (web.phase !== "open" || web.finished) return
+
+                    // a press that began on the band: the level follows the hand along it
+                    if (web.sliding) {
+                        const v = web.slider ? web.slider.valueAt(mouse.x, mouse.y, true) : NaN
+                        if (!isNaN(v)) web.slider.slide(v)
+                        return
+                    }
                     web.follow()
 
                     // the held circle on the slider's band: where it sits is the level
                     const s = web.slider
                     const v = s && web.grabbed ? s.valueAt(mouse.x, mouse.y) : NaN
                     if (s) s.hot = !isNaN(v)
-                    // (and the circles show what it now offers soon, e.g. the wallpapers it scrolled to)
-                    if (!isNaN(v)) { s.slide(v); lookSoon.start(); for (const k of web.cands) k.hot = false; return }
+                    if (!isNaN(v)) { s.slide(v); for (const k of web.cands) k.hot = false; return }
 
                     const c = web.candidateAt(mouse.x, mouse.y)
-                    for (const k of web.cands) k.hot = k === c
+                    if (!web.keyed) for (const k of web.cands) k.hot = k === c
                     if (!c) web.spent = false
                     if (!web.grabbed) return
 
@@ -718,16 +1013,23 @@ Scope {
                 onReleased: mouse => {
                     // let go before it came free: it runs back into the edge
                     // (a click, not a pull: it pops out on its own)
-                    if (web.phase === "pull") { web.restY = web.cursorY; web.phase = "rest"; if (!web.moved) web.popOut(); return }
+                    if (web.phase === "pull") { web.restAt = win.along(web.cursorX, web.cursorY); web.phase = "rest"; if (!web.moved) web.popOut(); return }
+
+                    // let go of the band: the level stays where it was put
+                    if (web.sliding) {
+                        web.sliding = false
+                        if (web.slider) { web.slider.commit(); web.settled() }
+                        return
+                    }
                     if (web.phase !== "open" || web.finished || mouse.button !== Qt.LeftButton) return
                     const b = web.grabbed
 
                     // let go on the slider: the level stays where it was put
-                    if (b && web.slider && web.slider.hot) { web.slider.commit(); web.say(Tree.last) }
+                    if (b && web.slider && web.slider.hot) { web.slider.commit(); web.settled() }
                     web.drop()
 
                     // the seed, clicked or pushed back into the edge: it all runs back in
-                    if (b === seed && (!web.moved || win.width - mouse.x <= win.pushIn)) { web.collapse(); return }
+                    if (b === seed && (!web.moved || win.depth(mouse.x, mouse.y) <= win.pushIn)) { web.collapse(); return }
 
                     // a click on the empty screen: back one
                     if (!b && !web.moved && !web.pressUsed && !web.under(web.cands, mouse.x, mouse.y)) web.backOne()
@@ -735,6 +1037,9 @@ Scope {
             }
         }
     }
+
+    // the screenshot tool: Dial-E's (droplet/dial-e links to its folder), its toolbar in drops
+    DialE.ScreenshotTool { id: shooter; drops: true }
 
     // the lock screen (hypridle, the Lock circle): Droplet's own
     Lock { id: lock }
@@ -760,6 +1065,7 @@ Scope {
 
     // the AI, pulled down out of the top edge (Settings: Ask the AI)
     LazyLoader {
+        id: ai
         active: Settings.assistant
         Assistant {}
     }

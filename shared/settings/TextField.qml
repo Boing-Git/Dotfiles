@@ -13,8 +13,14 @@ Item {
     property bool error: false
     property bool readOnly: false
     property bool mono: false
+    // TextInput.Password for a secret
+    property int echoMode: TextInput.Normal
     signal edited(string text)
     signal accepted(string text)
+    // Enter only (accepted also fires when the field loses focus)
+    signal submitted(string text)
+    readonly property alias typed: input.text
+    function clear() { input.text = "" }
 
     readonly property bool floated: input.activeFocus || input.text !== ""
     readonly property color accent: error ? Colors.error : Colors.primary
@@ -57,6 +63,7 @@ Item {
             width: parent.width - 32 - (suffixText.visible ? suffixText.implicitWidth + 8 : 0)
             text: root.text
             readOnly: root.readOnly
+            echoMode: root.echoMode
             color: Colors.on_surface
             font.family: root.mono ? Look.mono : Look.font
             font.pixelSize: Look.type.bodyLarge[0]
@@ -68,6 +75,7 @@ Item {
             clip: true
             onTextEdited: root.edited(text)
             onEditingFinished: root.accepted(text)
+            onAccepted: root.submitted(text)
         }
         Txt {
             id: suffixText

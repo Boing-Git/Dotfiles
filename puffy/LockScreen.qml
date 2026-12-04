@@ -17,17 +17,11 @@ import "mascot" as Mascots
 Item {
     id: root
 
-    property string activeUser: "boing"
+    // (locking after 5 idle minutes is hypridle's: its lock_cmd asks the running shell. An
+    // IdleMonitor in this singleton outlived Wayland at exit and crashed every stop of Puffy)
+    property string activeUser: Quickshell.env("USER") || "boing"
     property string statusMessage: ""
     property bool authError: false
-
-    IdleMonitor {
-        id: idleMonitor
-        timeout: 300000 
-        onIsIdleChanged: {
-            if (isIdle) sessionLock.locked = true;
-        }
-    }
 
     Timer {
         id: errorResetTimer
@@ -312,7 +306,9 @@ Item {
                                 font.family: Vars.fontFamily
                                 font.pixelSize: 16
                                 anchors.centerIn: parent
-                                visible: passwordInput.text.length === 0 && !passwordInput.activeFocus
+                                // until something is typed (the field holds the keys from the start,
+                                // so hiding it on focus left an empty pill with no hint)
+                                visible: passwordInput.text.length === 0
                             }
                             
                             ListModel {
@@ -376,7 +372,6 @@ Item {
                             visible: root.statusMessage !== ""
                             opacity: visible ? 1.0 : 0.0
                             Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration } }
-                            transform: Translate { y: card.entranceOffset * 0.25 }
                         }
                         
                         Item { Layout.fillHeight: true }

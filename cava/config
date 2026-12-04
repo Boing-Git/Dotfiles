@@ -5,6 +5,8 @@
 theme = custom.ini
 
 [general]
+sensitivity = 85
+bar_width = 1
 # Framerate (1-144) - higher = smoother but more CPU intensive
 framerate = 60
 
@@ -46,7 +48,7 @@ waves = 0
 
 # Gravity (0-200) - controls how fast bars fall
 # 100 = normal gravity, 150 = faster fall, 50 = slower fall
-gravity = 120
+gravity = 130
 
 [eq]
 # Equalizer settings for frequency response

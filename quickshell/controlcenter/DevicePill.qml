@@ -3,9 +3,12 @@ import QtQuick.Shapes
 import ".."
 import "../primitive"
 import "../variables.js" as Vars
+import "slice.js" as Slice
 
 // A pill on the control center's inner ring: a device / network / action with its
 // icon and name, and a badge on the selected one (number, spinner, check or link).
+// With Design → Shapes: Pie (after Sensu by Piyush M.) it is a slice of the inner band,
+// as the outer ring's tiles are, and only changes colour when picked.
 Item {
     id: root
 
@@ -23,6 +26,8 @@ Item {
     readonly property var cfg: dial.settings
 
     readonly property var entry: dial.subItems[itemIndex]
+
+    readonly property bool pie: Prefs.shapeStyle === "pie"
 
     // "loading" | "connected" | "paired" | "none"
     readonly property string status: entry && entry.status ? entry.status : "none"
@@ -53,6 +58,28 @@ Item {
         return a > 90 && a < 270 ? 180 : 0
     }
 
+    // the slice: turned back to the slot (the name may be turned half a turn), so the ring's
+    // centre is straight below it and the path never changes as the ring turns
+    Shape {
+        id: slice
+        anchors.fill: parent
+        visible: root.pie
+        rotation: -root.rotation
+        opacity: pill.opacity
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real halfBand: cfg.pillHeight / 2 + cfg.innerBandMarginUsed - cfg.sliceInset
+
+        ShapePath {
+            fillColor: pill.fill
+            strokeColor: "transparent"
+            PathSvg {
+                path: root.pie ? Slice.path(root.width / 2, root.height / 2 + cfg.innerRadius,
+                    cfg.innerRadius - slice.halfBand, cfg.innerRadius + slice.halfBand,
+                    -90, cfg.innerStepDeg, cfg.sliceGap, cfg.sliceCorner) : ""
+            }
+        }
+    }
+
     Rectangle {
         id: pill
 
@@ -67,7 +94,7 @@ Item {
         scale: grow.value
         SpringValue {
             id: grow
-            to: root.selected ? root.cfg.selectedPillScale : Prefs.inactiveScale
+            to: root.selected ? (root.pie ? 1 : root.cfg.selectedPillScale) : Prefs.inactiveScale
             stiffness: Vars.springs.expressive.fast.spatial.stiffness
             dampingRatio: Vars.springs.expressive.fast.spatial.dampingRatio
             epsilon: 0.001
@@ -78,7 +105,7 @@ Item {
         property color fill: selected ? Roles.primary
             : root.status === "loading" ? Roles.tertiary_container
             : entry && entry.on ? Roles.primary_container
-            : Roles.surface_container_high
+            : root.pie ? Roles.surface_container_highest : Roles.surface_container_high
 
         // the text on top of `fill`
         property color ink: selected ? Roles.on_primary
@@ -87,7 +114,7 @@ Item {
             : Roles.on_surface
 
         // the rectangle only draws when the M3 pill shape isn't used
-        color: cfg.m3Pills ? "transparent" : fill
+        color: cfg.m3Pills || root.pie ? "transparent" : fill
 
         // left behind faint while it's dragged
         opacity: root.lifted ? dial.arrange.liftedOpacity : 1
@@ -130,7 +157,7 @@ Item {
             interval: Vars.expressiveFastEffects.duration
 
             // no wiggle with Bounce 0: it is a bounce
-            onTriggered: if (root.selected && !Prefs.calm) wiggle.restart()
+            onTriggered: if (root.selected && !Prefs.calm && !root.pie) wiggle.restart()
         }
 
         // the M3 "Pill" at its own proportions (a square box, never stretched), sized so
@@ -141,7 +168,7 @@ Item {
             width: Math.max(cfg.pillHeight, (content.width + cfg.pillPadding - 2) / 0.95)
             height: width
             rotation: 45
-            visible: cfg.m3Pills
+            visible: cfg.m3Pills && !root.pie
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 fillColor: pill.fill
@@ -159,10 +186,13 @@ Item {
             height: cfg.badgeSize
             visible: selected && dial.badgesEnabled
             preferredRendererType: Shape.CurveRenderer
-            anchors.horizontalCenter: parent.right
-            anchors.verticalCenter: parent.top
-            anchors.horizontalCenterOffset: -cfg.badgeInset
-            anchors.verticalCenterOffset: cfg.badgeInset
+            // (on a slice: in the middle of its outer edge, clear of the name; the pill may be
+            // turned half a turn, which puts outwards down)
+            anchors.horizontalCenter: root.pie ? parent.horizontalCenter : parent.right
+            anchors.verticalCenter: root.pie ? parent.verticalCenter : parent.top
+            anchors.horizontalCenterOffset: root.pie ? 0 : -cfg.badgeInset
+            anchors.verticalCenterOffset: root.pie ? (root.rotation === 180 ? 1 : -1) * (slice.halfBand - cfg.badgeSize / 2 - cfg.sliceInset)
+                : cfg.badgeInset
             z: 2
 
             // twirls in when the pill is selected

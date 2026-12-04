@@ -177,12 +177,12 @@ bind("WindowCloseBind", hl.dsp.window.close())
 bind("MusicWorkspaceBind", hl.dsp.workspace.toggle_special("music"))
 bind("ScratchboardBind", hl.dsp.workspace.toggle_special("scratchboard"))
 
--- Toggle SysInfo workspace and launch the dynamic app via app2unit
+--[[ -- Toggle SysInfo workspace and launch the dynamic app via app2unit
 -- Singleton logic should be handled by the app2unit script.
 bind("SysInfoBind", function()
     hl.dispatch(hl.dsp.workspace.toggle_special("sysinfo"))
     hl.dispatch(hl.dsp.exec_cmd("app2unit -- " .. Term .. " -e " .. SysInfo))
-end)
+end ]]
 
 --------------------------------------------------------------------------------
 -- ## Core Applications (Mapped dynamically to variables.lua options)

@@ -6,6 +6,7 @@ import "../../theme"
 import "../.."
 import "../../theme"
 import Quickshell.Io
+import "../../core/keynav.js" as KeyNav
 
 ListView {
     id: root
@@ -36,22 +37,13 @@ ListView {
     property real lastTypingTime: 0
     property int dynamicAnimationDuration: Vars.animationDuration
 
-    onSearchTextChanged: {
-        // let now = Date.now();
-        // if (lastTypingTime > 0) {
-        //     let diff = now - lastTypingTime;
-        //     let targetDuration = Math.min(Vars.animationDuration, Math.max(25, diff * 1.5));
-        //     if (targetDuration < dynamicAnimationDuration) {
-        //         dynamicAnimationDuration = targetDuration;
-        //     } else {
-        //         dynamicAnimationDuration = (dynamicAnimationDuration * 0.2 + targetDuration * 0.8);
-        //     }
-        // } else {
-        //     dynamicAnimationDuration = Vars.animationDuration;
-        // }
-        // lastTypingTime = now;
-        // typingResetTimer.restart();
-    }
+    // while typing, the top match is the current one: Enter in the search launches it, and it
+    // shows (searchFocused) so it's clear which one that is
+    property bool searchFocused: false
+    onSearchTextChanged: Qt.callLater(() => {
+        root.currentIndex = root.count > 0 ? 0 : -1;
+        root.positionViewAtBeginning();
+    })
 
     Timer {
         id: typingResetTimer
@@ -255,22 +247,7 @@ ListView {
     }
 
     function scrollToCurrentIndex() {
-        if (currentIndex < 0)
-            return;
-        var itemY = currentIndex * 52;
-        var itemBottom = itemY + 48;
-
-        var targetY = contentY;
-        if (itemY < contentY) {
-            targetY = itemY;
-        } else if (itemBottom > contentY + height) {
-            targetY = itemBottom - height;
-        }
-
-        if (targetY !== contentY) {
-            scrollAnim.to = targetY;
-            scrollAnim.restart();
-        }
+        KeyNav.scrollToCurrent(root, scrollAnim);
     }
 
     NumberAnimation {
@@ -355,14 +332,6 @@ ListView {
         event.accepted = true;
     }
 
-    onActiveFocusChanged: console.log("[DEBUG] AppList activeFocus changed to:", activeFocus)
-    onCurrentIndexChanged: console.log("[DEBUG] AppList currentIndex changed to:", currentIndex)
-    onModelChanged: {
-        console.log("[DEBUG] AppList onModelChanged. count:", count)
-        // if (count > 0 && currentIndex === -1) {
-        //     currentIndex = 0;
-        // }
-    }
 
     delegate: Item {
         id: delegateItem
@@ -450,7 +419,7 @@ ListView {
             root.escapePressed();
         }
 
-        property bool isCurrent: delegateItem.ListView.isCurrentItem && root.activeFocus
+        property bool isCurrent: delegateItem.ListView.isCurrentItem && (root.activeFocus || root.searchFocused)
         property bool isEffectivelyLast: index === root.count - 1
         property bool isEffectivelyFirst: index === 0
 

@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Shapes
 
 // A curved slider: a band along the arc where a group's circles fan out round the circle
-// you hold (shell.qml places it). Drag the held circle onto the band: where it sits is the
-// level (live while you move along it, kept when you let go). Its node (Tree.qml: slider())
-// gives `label`, `icon`, `value` (0..1) and `set(v)`.
+// you hold (shell.qml places it). Drag the held circle onto the band, or press on the band
+// and drag along it: where it is, is the level (live as you move, kept when you let go).
+// The keys and the wheel move it a step. Its node (Tree.qml: slider(), or shell.qml's
+// scroll slider for a long list) gives `label`, `icon`, `value` (0..1) and `set(v)`, and may
+// give `step` (one key or wheel notch), `shown(v)` (the level in words) and `scroll`.
 Item {
     id: root
 
@@ -23,9 +25,14 @@ Item {
     property real reach: 12
     property real past: 0.12
 
-    // what it shows; follows the node unless a circle is on it
+    // the level; follows the node unless a circle is on it
     property real value: node.value || 0
     property bool hot: false
+
+    // the level as drawn: a jump that isn't a drag (a click, a key, the wheel, a change from
+    // outside) glides there
+    property real shown: value
+    Behavior on shown { enabled: !root.hot; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     // 0 → 1 as it comes out (the band draws itself from its start), back to 0 as it goes
     property real reveal: 0
@@ -34,24 +41,31 @@ Item {
 
     anchors.fill: parent
 
-    // the level at (x, y), or NaN when that's not on the band
-    function valueAt(x, y) {
-        if (Math.abs(Math.hypot(x - cx, y - cy) - radius) > thick / 2 + reach) return NaN
+    // the level at (x, y), or NaN when that's not on the band. `loose` (a drag that began on
+    // the band): any distance from it counts, and past its ends is its ends
+    function valueAt(x, y, loose) {
+        if (!loose && Math.abs(Math.hypot(x - cx, y - cy) - radius) > thick / 2 + reach) return NaN
         let d = Math.atan2(y - cy, x - cx) - a0
         while (d > Math.PI) d -= 2 * Math.PI
         while (d <= -Math.PI) d += 2 * Math.PI
         const t = d / sweep
-        return t < -past || t > 1 + past ? NaN : Math.max(0, Math.min(1, t))
+        return !loose && (t < -past || t > 1 + past) ? NaN : Math.max(0, Math.min(1, t))
     }
+
+    // when it was last moved by hand (ms): what it set may take a moment to come back from the
+    // system (PipeWire, ddcutil), so until then it keeps showing what was set (shell.qml: look)
+    property real touched: 0
 
     // a circle on it at `v`: shown at once, set at most every 120 ms (ddcutil is slow)
     function slide(v) {
         value = v
+        touched = Date.now()
         if (!throttle.running) { node.set(v); throttle.start() }
         else throttle.pending = true
     }
     // let go on it: set where it is now
     function commit() {
+        touched = Date.now()
         throttle.stop()
         throttle.pending = false
         node.set(value)
@@ -78,7 +92,12 @@ Item {
     }
 
     readonly property real deg: 180 / Math.PI
-    readonly property real at: a0 + sweep * value * reveal
+    readonly property real at: a0 + sweep * shown * reveal
+
+    // the knob: its middle and size (the keys' ring goes round it: shell.qml)
+    readonly property real knobX: cx + radius * Math.cos(at)
+    readonly property real knobY: cy + radius * Math.sin(at)
+    readonly property real knobD: thick + 8
 
     Shape {
         anchors.fill: parent
@@ -109,7 +128,7 @@ Item {
                 centerX: root.cx; centerY: root.cy
                 radiusX: root.radius; radiusY: root.radius
                 startAngle: root.a0 * root.deg
-                sweepAngle: root.sweep * root.value * root.reveal * root.deg
+                sweepAngle: root.sweep * root.shown * root.reveal * root.deg
             }
         }
     }
@@ -117,9 +136,9 @@ Item {
     // the knob at the level, with the node's symbol
     Rectangle {
         id: knob
-        readonly property real d: root.thick + 8
-        x: root.cx + root.radius * Math.cos(root.at) - d / 2
-        y: root.cy + root.radius * Math.sin(root.at) - d / 2
+        readonly property real d: root.knobD
+        x: root.knobX - d / 2
+        y: root.knobY - d / 2
         width: d
         height: d
         radius: d / 2

@@ -65,7 +65,11 @@ Item {
         property real pathOpacity: root.currentTranslucent ? Vars.panelOpacity : 1.0
 
         property string currentPathName: root.currentClockShape
-        property string currentPath: m3.getPath(currentPathName)
+        // the shape on show: it changes at the bottom of the shrink (shapeAnim), so the new shape
+        // grows back in; the colours stay bound, so a theme switch recolours the face too
+        property string shownPathName
+        Component.onCompleted: shownPathName = currentPathName
+        property string currentPath: m3.getPath(shownPathName)
 
         source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + currentPath + "' fill='" + pathColor + "' fill-opacity='" + pathOpacity + "' stroke='" + outlineColor + "' stroke-width='1'/></svg>"
 
@@ -99,7 +103,7 @@ Item {
         }
 
         function updateSource() {
-            clockFace.source = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + clockFace.currentPath + "' fill='" + clockFace.pathColor + "' fill-opacity='" + clockFace.pathOpacity + "' stroke='" + clockFace.outlineColor + "' stroke-width='1'/></svg>";
+            clockFace.shownPathName = clockFace.currentPathName;
         }
 
 

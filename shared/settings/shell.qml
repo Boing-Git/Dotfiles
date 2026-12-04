@@ -17,16 +17,25 @@ import "schema.js" as S
 //   MOTION_DRY=1 …                                 send and write nothing (tests)
 ShellRoot {
     id: app
+    // Puffy's own identity, so its Quick page here shares its QSettings (~/.config/boing/quickshell.conf)
+    Component.onCompleted: { Qt.application.name = "quickshell"; Qt.application.organization = "boing"; Qt.application.domain = "boing.quickshell" }
 
     // ── the places and their tabs ──
     readonly property var places: [
         { header: "Desktop" },
         { id: "hyprland", label: "Hyprland", icon: "desktop_windows", tabs: [{ id: "settings", label: "Settings" }, { id: "animations", label: "Animations" }] },
+        { id: "shortcuts", label: "Shortcuts", icon: "keyboard", tabs: [{ id: "settings", label: "Shortcuts" }] },
         { id: "theme", label: "Theme", icon: "palette", tabs: [{ id: "scheme", label: "Scheme" }] },
         { header: "Shells" },
+        { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }] },
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
-        { id: "puffy", label: "Puffy", icon: "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { id: "puffy", label: "Puffy", icon: "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
         { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { header: "System" },
+        { id: "wifi", label: "Wi-Fi", icon: "wifi", tabs: [{ id: "settings", label: "Networks" }] },
+        { id: "bluetooth", label: "Bluetooth", icon: "bluetooth", tabs: [{ id: "settings", label: "Devices" }] },
+        { id: "tasks", label: "Task manager", icon: "monitor_heart", tabs: [{ id: "settings", label: "Processes" }] },
+        { id: "about", label: "About", icon: "computer", tabs: [{ id: "about", label: "About" }] },
         { header: "Apps" },
         { id: "terminal", label: "Terminal", icon: "terminal", app: "terminal", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "visualizer", label: "Visualizer", icon: "graphic_eq", app: "visualizer", tabs: [{ id: "settings", label: "Settings" }] },
@@ -86,15 +95,9 @@ ShellRoot {
         unavailable: "Couldn't read Puffy's settings (omniformis qs list)"
         onFailed: t => snack.show(t, "error")
     }
-    CommandSettings {
-        id: dialSrc
-        listArgs: ["qs", "ipc", "-p", app.dotfiles + "/quickshell", "call", "prefs", "listJson"]
-        parse: j => S.dialItems(j)
-        setArgs: (id, v) => ["qs", "ipc", "-p", app.dotfiles + "/quickshell", "call", "prefs", "set", id, v]
-        unavailable: "Dial-E isn't running. Its settings live in the shell itself, so switch to it (Settings → Shell in any shell) to change them here."
-        onFailed: t => snack.show(t, "error")
-    }
+    DialSettings { id: dialSrc; onFailed: t => snack.show(t, "error") }
     DropletSettings { id: dropletSrc; onFailed: t => snack.show(t, "error") }
+    CommonSettings { id: commonSrc; onFailed: t => snack.show(t, "error") }
 
     IpcHandler {
         target: "settings"
@@ -170,7 +173,7 @@ ShellRoot {
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(360, parent.width * 0.4)
-                        placeholder: width >= 320 ? "Search " + (app.placeInfo ? app.placeInfo.label : "") + "'s settings" : "Search"
+                        placeholder: width >= 320 ? (app.place === "shortcuts" ? "Search the shortcuts" : "Search " + (app.placeInfo ? app.placeInfo.label : "") + "'s settings") : "Search"
                         onTextChanged: app.query = text
                         Connections { target: app; function onPlaceChanged() { search.text = "" } }
                     }
@@ -236,14 +239,20 @@ ShellRoot {
                         note: "hypr/modules/variables.lua, through omniformis: Hyprland reloads with each change."
                         onChanged: (id, v) => hyprSrc.set(id, v)
                     }
+                    ShortcutsPage {
+                        anchors.fill: parent
+                        visible: app.page === "shortcuts/settings"
+                        omni: app.omni
+                        query: app.query
+                        onFailed: t => snack.show(t, "error")
+                    }
                     ThemePage { anchors.fill: parent; visible: app.page === "theme/scheme"; onFailed: t => snack.show(t, "error") }
                     SettingsList {
                         anchors.fill: parent
                         visible: app.page === "dial-e/settings"
                         items: dialSrc.items; error: dialSrc.error; loading: dialSrc.loading; query: app.query
-                        note: "Dial-E's own settings (its Settings dial has them too): they change at once, while it runs."
+                        note: "Dial-E's settings, its presets and every Advanced one, saved in its own files: they change here whichever shell runs, and at once in a running Dial-E."
                         onChanged: (id, v) => dialSrc.set(id, v)
-                        onVisibleChanged: if (visible) dialSrc.refresh()
                     }
                     SettingsList {
                         anchors.fill: parent
@@ -254,9 +263,16 @@ ShellRoot {
                     }
                     SettingsList {
                         anchors.fill: parent
+                        visible: app.page === "shells/settings"
+                        items: commonSrc.items; error: commonSrc.error; query: app.query
+                        note: "What every shell shares: which one runs, Screen time and the screen AI. Each change takes at once, in whichever shell runs."
+                        onChanged: (id, v) => commonSrc.set(id, v)
+                    }
+                    SettingsList {
+                        anchors.fill: parent
                         visible: app.page === "droplet/settings"
                         items: dropletSrc.items; error: dropletSrc.error; query: app.query
-                        note: "Droplet reads its own three when it starts; Screen time and the screen AI change at once, for every shell."
+                        note: "Droplet's own: they change at once. What every shell shares is on the All shells page."
                         onChanged: (id, v) => dropletSrc.set(id, v)
                     }
                     // the apps: each one's settings in its own config file
@@ -276,6 +292,13 @@ ShellRoot {
                             }
                         }
                     }
+                    // the system pages (they were Puffy's), each made only while it's open: they poll
+                    Loader { anchors.fill: parent; active: app.page === "wifi/settings"; sourceComponent: Component { WifiPage { query: app.query } } }
+                    Loader { anchors.fill: parent; active: app.page === "bluetooth/settings"; sourceComponent: Component { BluetoothPage { query: app.query } } }
+                    Loader { anchors.fill: parent; active: app.page === "tasks/settings"; sourceComponent: Component { TasksPage { query: app.query; onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
+                    Loader { anchors.fill: parent; active: app.page === "puffy/quick"; sourceComponent: Component { PuffyQuickPage { onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
                     ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
                     ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }
                     ShellPage { anchors.fill: parent; visible: app.page === "droplet/motion"; shell: "droplet" }

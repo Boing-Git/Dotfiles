@@ -28,7 +28,6 @@ QtObject {
         notify: "Flick it away to dismiss it",
         notifyCenter: "Scroll the tick ring for an app's other messages  ·  Flick its pill away to clear them",
         reach: "Pull further out while you turn: the further, the finer",
-        settings: "Scroll the tick ring to change it  ·  Click to switch or type  ·  Right-click puts it back",
         shortcut: "Click, then press the new keys  ·  Esc cancels  ·  Backspace turns it off",
         tour: "(the first-run tour: Onboarding.qml)"
     })

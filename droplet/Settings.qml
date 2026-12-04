@@ -15,6 +15,15 @@ Singleton {
     property bool automations: true // the Automations circle (scripts/automate/automate.py)
     property bool screenAiClaude: false // screenpilot's model: Claude, or the local one (shared by every shell)
 
+    // the edge of the screen the drop comes out of (Settings → Edge, or the Settings app)
+    property string edge: "right"
+    readonly property var edges: ["left", "right", "top", "bottom"]
+    function setEdge(e) {
+        if (edges.indexOf(e) < 0 || e === edge) return
+        edge = e
+        _write()
+    }
+
     // what the Settings circle lists
     readonly property var all: [
         { key: "assistant", label: "Ask the AI", icon: "auto_awesome" },
@@ -34,16 +43,20 @@ Singleton {
     readonly property string screenTimeScript: Quickshell.shellDir + "/../scripts/screentime.py"
     readonly property string path: Quickshell.env("HOME") + "/.local/state/droplet/settings.json"
 
+    // (watched: what the Settings app changes takes effect at once)
     FileView {
         path: root.path
         printErrors: false
         blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const o = JSON.parse(text())
                 if (typeof o.assistant === "boolean") root.assistant = o.assistant
                 if (typeof o.mascot === "boolean") root.mascot = o.mascot
                 if (typeof o.automations === "boolean") root.automations = o.automations
+                if (root.edges.indexOf(o.edge) >= 0) root.edge = o.edge
             } catch (e) { /* none yet, or broken: the defaults */ }
         }
     }
@@ -62,6 +75,6 @@ Singleton {
     Process { id: writer }
     function _write() {
         writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
-                     "sh", root.path, JSON.stringify({ assistant: root.assistant, mascot: root.mascot, automations: root.automations }, null, 2)])
+                     "sh", root.path, JSON.stringify({ assistant: root.assistant, mascot: root.mascot, automations: root.automations, edge: root.edge }, null, 2)])
     }
 }

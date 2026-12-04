@@ -21,6 +21,8 @@ ShellRoot {
 
     property string globalOsIconPath: ""
     property var _forceInitLockScreen: LockScreen
+    // made at start, so a setting changed outside Puffy (variables.js) is taken live from then on
+    property var _forceInitSettingsApply: SettingsApply
 
     Process {
         id: osCheckProcess
@@ -89,84 +91,51 @@ ShellRoot {
         }
     }
 
-    // Global shortcuts route to TopPills
+    // What each global shortcut does, by its name (Hyprland's binds call quickshell:<name>); the
+    // same names open things over IPC:  qs ipc call panel toggle <name>
+    function act(name) {
+        switch (name) {
+        case "launcher": callOnAllPills("toggleLauncher"); break;
+        case "control_center": callOnAllPills("toggleControlCenter"); break;
+        case "screenshot": root.screenshotVisible = !root.screenshotVisible; break;
+        case "lens": root.lensVisible = !root.lensVisible; break;
+        case "game_library": root.gameLibraryVisible = !root.gameLibraryVisible; break;
+        case "power_menu": callOnAllPills("togglePowerMenu"); break;
+        case "wallpaper": callOnAllPills("toggleWallpaper"); break;
+        case "color_scheme": callOnAllPills("toggleColorScheme"); break;
+        case "overview": root.overviewVisible = !root.overviewVisible; break;
+        case "emoji_picker": callOnAllPills("toggleEmojiPicker"); break;
+        case "clipboard": callOnAllPills("toggleClipboard"); break;
+        case "cheat_sheet": callOnAllPills("toggleCheatSheet"); break;
+        case "settings": callOnAllPills("toggleSettings"); break;
+        case "assistant": callOnAllPills("toggleAssistant"); break;
+        default: console.warn("act: no shortcut called " + name);
+        }
+    }
+
+    IpcHandler {
+        target: "panel"
+        function toggle(name: string): void { root.act(name) }
+    }
+
     // Super + A (scripts/shell ipc call assistant toggle): the launcher's /ask mode
     IpcHandler {
         target: "assistant"
-        function toggle(): void { root.callOnAllPills("toggleAssistant") }
+        function toggle(): void { root.act("assistant") }
     }
 
-    GlobalShortcut {
-        name: "launcher"
-        description: "Toggle Launcher"
-        onPressed: callOnAllPills("toggleLauncher")
-    }
-
-    GlobalShortcut {
-        name: "control_center"
-        description: "Toggle Control Center"
-        onPressed: callOnAllPills("toggleControlCenter")
-    }
-
-    GlobalShortcut {
-        name: "screenshot"
-        description: "Toggle Screenshot"
-        onPressed: root.screenshotVisible = !root.screenshotVisible
-    }
-
-    GlobalShortcut {
-        name: "lens"
-        description: "Circle to Search"
-        onPressed: root.lensVisible = !root.lensVisible
-    }
-
-    GlobalShortcut {
-        name: "game_library"
-        description: "Toggle Game Library"
-        onPressed: root.gameLibraryVisible = !root.gameLibraryVisible
-    }
-
-    GlobalShortcut {
-        name: "power_menu"
-        description: "Toggle Power Menu"
-        onPressed: callOnAllPills("togglePowerMenu")
-    }
-
-    GlobalShortcut {
-        name: "wallpaper"
-        description: "Toggle Wallpaper Switcher"
-        onPressed: callOnAllPills("toggleWallpaper")
-    }
-
-    GlobalShortcut {
-        name: "color_scheme"
-        description: "Toggle Color Scheme Switcher"
-        onPressed: callOnAllPills("toggleColorScheme")
-    }
-
-    GlobalShortcut {
-        name: "overview"
-        description: "Toggle Overview"
-        onPressed: root.overviewVisible = !root.overviewVisible
-    }
-
-    GlobalShortcut {
-        name: "emoji_picker"
-        description: "Toggle Emoji Picker"
-        onPressed: callOnAllPills("toggleEmojiPicker")
-    }
-
-    GlobalShortcut {
-        name: "clipboard"
-        description: "Toggle Clipboard"
-        onPressed: callOnAllPills("toggleClipboard")
-    }
-
-    GlobalShortcut {
-        name: "cheat_sheet"
-        description: "Toggle Keybind Cheat Sheet"
-        onPressed: callOnAllPills("toggleCheatSheet")
-    }
+    GlobalShortcut { name: "launcher"; description: "Toggle Launcher"; onPressed: root.act(name) }
+    GlobalShortcut { name: "control_center"; description: "Toggle Control Center"; onPressed: root.act(name) }
+    GlobalShortcut { name: "screenshot"; description: "Toggle Screenshot"; onPressed: root.act(name) }
+    GlobalShortcut { name: "lens"; description: "Circle to Search"; onPressed: root.act(name) }
+    GlobalShortcut { name: "game_library"; description: "Toggle Game Library"; onPressed: root.act(name) }
+    GlobalShortcut { name: "power_menu"; description: "Toggle Power Menu"; onPressed: root.act(name) }
+    GlobalShortcut { name: "wallpaper"; description: "Toggle Wallpaper Switcher"; onPressed: root.act(name) }
+    GlobalShortcut { name: "color_scheme"; description: "Toggle Color Scheme Switcher"; onPressed: root.act(name) }
+    GlobalShortcut { name: "overview"; description: "Toggle Overview"; onPressed: root.act(name) }
+    GlobalShortcut { name: "emoji_picker"; description: "Toggle Emoji Picker"; onPressed: root.act(name) }
+    GlobalShortcut { name: "clipboard"; description: "Toggle Clipboard"; onPressed: root.act(name) }
+    GlobalShortcut { name: "cheat_sheet"; description: "Toggle Keybind Cheat Sheet"; onPressed: root.act(name) }
 
     Variants {
         model: root.appInitialized ? Quickshell.screens : []
@@ -277,7 +246,6 @@ ShellRoot {
         delegate: TopPills {
             required property var modelData
             screen: modelData
-            onToggleFloatingSettings: if (floatingSettingsLoader.item) floatingSettingsLoader.item.toggle()
             onPopupOpened: {
                 root.overviewVisible = false;
                 root.screenshotVisible = false;
@@ -291,16 +259,6 @@ ShellRoot {
             onOpenGameLibraryRequested: {
                 console.log("[SHELL] onOpenGameLibraryRequested received. Setting gameLibraryVisible = true. Current:", root.gameLibraryVisible);
                 root.gameLibraryVisible = true;
-            }
-        }
-    }
-
-    Loader {
-        id: floatingSettingsLoader
-        active: root.appInitialized
-        sourceComponent: Component {
-            SettingsWindow {
-                onRequestWidgetToggle: callOnAllPills("toggleSettings")
             }
         }
     }

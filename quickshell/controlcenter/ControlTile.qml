@@ -3,9 +3,12 @@ import QtQuick.Shapes
 import ".."
 import "../primitive"
 import "../variables.js" as Vars
+import "slice.js" as Slice
 
 // A tile on the control center's outer ring: the control's M3 shape with its icon.
 // The selected tile grows, fills in, turns primary, wiggles and slowly spins its shape.
+// With Design → Shapes: Pie (after Sensu by Piyush M.) it is a slice of the band instead,
+// and only turns primary: growing, spinning or tilting would push it into its neighbours.
 Item {
     id: root
 
@@ -62,13 +65,19 @@ Item {
 
     // the unselected tiles take turns through the container colours, or all wear one
     // (Prefs.ringColors): 0 primary, 1 secondary, 2 tertiary
+    readonly property bool pie: Prefs.shapeStyle === "pie"
+
+    // "surface": all one quiet surface, as Sensu's slices, so the picked one stands out
+    readonly property bool plain: Prefs.ringColors === "surface"
     readonly property int tone: Prefs.ringColors === "three" ? itemIndex % 3
         : Math.max(0, ["primary", "secondary", "tertiary"].indexOf(Prefs.ringColors))
     readonly property color fill: selected ? Roles.primary
+        : plain ? Roles.surface_container_highest
         : tone === 1 ? Roles.secondary_container
         : tone === 2 ? Roles.tertiary_container
         : Roles.primary_container
     readonly property color ink: selected ? Roles.on_primary
+        : plain ? Roles.on_surface
         : tone === 1 ? Roles.on_secondary_container
         : tone === 2 ? Roles.on_tertiary_container
         : Roles.on_primary_container
@@ -86,7 +95,7 @@ Item {
         scale: grow.value
         SpringValue {
             id: grow
-            to: root.selected ? root.cfg.selectedTileSize / root.cfg.tileSize : Prefs.inactiveScale
+            to: root.selected ? (root.pie ? 1 : root.cfg.selectedTileSize / root.cfg.tileSize) : Prefs.inactiveScale
             stiffness: Vars.springs.expressive.fast.spatial.stiffness
             dampingRatio: Vars.springs.expressive.fast.spatial.dampingRatio
             epsilon: 0.001
@@ -121,20 +130,21 @@ Item {
             interval: Vars.expressiveFastEffects.duration
 
             // no wiggle with Bounce 0: it is a bounce
-            onTriggered: if (root.selected && !Prefs.calm) wiggle.restart()
+            onTriggered: if (root.selected && !Prefs.calm && !root.pie) wiggle.restart()
         }
 
         // the shape: spins slowly on the selected tile (the icon below stays upright)
         Shape {
             id: tileShape
             anchors.fill: parent
+            visible: !root.pie
             preferredRendererType: Shape.CurveRenderer
 
             RotationAnimation on rotation {
                 from: 0; to: 360
                 duration: Math.max(1, cfg.tileSpin)
                 loops: Animation.Infinite
-                running: selected && cfg.tileSpin > 0
+                running: selected && cfg.tileSpin > 0 && !root.pie
             }
 
             // M3E FAB menu: items are container colours, the selected one primary
@@ -145,6 +155,34 @@ Item {
                 PathSvg { path: entry ? shapes.getPath(selected ? entry.shapeSelected : entry.shape) : "" }
                 // colour on the effects curve: colours never bounce (a spatial curve overshoots
                 // past the new colour and comes back, which shows as a flash)
+                Behavior on fillColor {
+                    ColorAnimation {
+                        duration: Vars.expressiveFastEffects.duration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Vars.expressiveFastEffects.bezier
+                    }
+                }
+            }
+        }
+
+        // the slice: turned back along the ring (the tile itself stands upright), so the ring's
+        // centre is straight below it and the path never changes as the ring turns
+        Shape {
+            id: slice
+            anchors.fill: parent
+            visible: root.pie
+            rotation: root.ringDeg + 90
+            preferredRendererType: Shape.CurveRenderer
+            readonly property real halfBand: (cfg.bandThickness + cfg.bandEdgeMargin) / 2 - cfg.sliceInset
+
+            ShapePath {
+                fillColor: root.fill
+                strokeColor: "transparent"
+                PathSvg {
+                    path: root.pie ? Slice.path(root.width / 2, root.height / 2 + cfg.ringRadius,
+                        cfg.ringRadius - slice.halfBand, cfg.ringRadius + slice.halfBand,
+                        -90, cfg.stepDeg, cfg.sliceGap, cfg.sliceCorner) : ""
+                }
                 Behavior on fillColor {
                     ColorAnimation {
                         duration: Vars.expressiveFastEffects.duration

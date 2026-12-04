@@ -52,6 +52,13 @@ QtObject {
     property int tileWiggleIn: 90
     property int tileWiggleOut: 450
 
+    // ── pie slices (Design → Shapes: Pie, after Sensu by Piyush M.) ── the tiles become
+    // slices that fill the band: px left clear inside each edge of the band, the channel
+    // between two slices, and how round their corners are
+    property real sliceInset: 4
+    property real sliceGap: 4
+    property real sliceCorner: 14
+
     // ── the outer band (the track behind the tiles) ──
     // how thick the band is (across the ring)
     property real bandThickness: 80
@@ -76,6 +83,39 @@ QtObject {
     // turn it; the tick under the gem is the value. A click on the volume ring mutes.
     // They always sit in the middle of the gap between the two bands.
     property bool knobsEnabled: true
+
+    // ── the rim sliders (Design → Levels: Rim, after Sensu by Piyush M.) ── the knobs as two
+    // M3E sliders bent round the outside of the outer ring, sharing its arc: volume on the
+    // first half, brightness on the second, each filling from the middle out to the screen's
+    // edge. M3E's medium slider: the track's thickness, its corners (at its ends, and beside
+    // the handle), the handle bar's length and width (narrower while held), the gap either
+    // side of the handle, the stop dot, and the icon inside the track's start
+    property real rimTrack: 40
+    property real rimCorner: 12
+    property real rimInnerCorner: 2
+    property real rimHandleLength: 52
+    property real rimHandleWidth: 4
+    property real rimHandleHeldWidth: 2
+    property real rimHandleGap: 6
+    property real rimStopSize: 4
+    property real rimStopInset: 6
+    property real rimIconSize: 24
+    property real rimIconInset: 10
+    property real rimNumberSize: 13
+
+    // space between the outer band and the track (and between the handle and the dial's
+    // edge), kept clear at each end of the arc (the screen's edge cuts it there), and between
+    // the two
+    property real rimGap: 4
+    property real rimEndPad: 16
+    property real rimSplit: 12
+
+    // with them on, the gap between the two rings only keeps room for one knob (a control's
+    // own value turns there): the outer ring comes in to leave this much
+    property real rimRingGap: 48
+
+    // how much one wheel notch moves a slider (0..1)
+    property real rimNotch: 0.05
 
     // how much room one knob takes across the ring (its gem fits in it), and the space
     // between the two knobs
@@ -316,7 +356,12 @@ QtObject {
     // ─────────────────────────────────────────────────────────────────────────
     // worked out from the settings above (don't edit, they follow)
     // ─────────────────────────────────────────────────────────────────────────
-    readonly property real ringRadius: dialSize * ringRatio
+    readonly property real ringRadius: dialSize * ringRatio - rimRingShift
+
+    // the rim sliders are on (Design → Levels): the knobs' gap shrinks to rimRingGap, the
+    // outer ring coming in by this much
+    readonly property bool rimOn: knobsEnabled && Prefs.levelStyle === "rim"
+    readonly property real rimRingShift: rimOn ? Math.max(0, dialSize * ringRatio - (bandThickness + bandEdgeMargin) / 2 - innerBandOuter - rimRingGap) : 0
 
     // the tiles' inner edge, and the selected tile's inner edge
     readonly property real tileInner: ringRadius - tileSize / 2
@@ -353,4 +398,11 @@ QtObject {
     readonly property real knobZoneInner: (innerBandOuter + volumeRadius - knobThickness / 2) / 2
     readonly property real knobZoneMid: knobsMid
     readonly property real knobZoneOuter: (brightnessRadius + knobThickness / 2 + outerBandInner) / 2
+
+    // the rim sliders: their middle line, how much bigger (or smaller) the dial gets so its
+    // edge sits just past them, and where the mouse is on them (past the outer band)
+    readonly property real outerBandOuter: ringRadius + (bandThickness + bandEdgeMargin) / 2
+    readonly property real rimRadius: outerBandOuter + rimGap + rimTrack / 2
+    readonly property real rimExtra: rimRadius + rimHandleLength / 2 + rimGap - dialSize
+    readonly property real rimZone: outerBandOuter + rimGap / 2
 }
