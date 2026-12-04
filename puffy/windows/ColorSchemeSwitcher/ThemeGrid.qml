@@ -7,6 +7,7 @@ import "../.."
 import Quickshell
 import Quickshell.Io
 import "../../theme"
+import "../../core/keynav.js" as KeyNav
 
 GridView {
     id: root
@@ -28,23 +29,7 @@ GridView {
     onCurrentIndexChanged: scrollToCurrentIndex()
 
     function scrollToCurrentIndex() {
-        if (currentIndex < 0) return;
-        var cols = Math.floor(width / cellWidth);
-        var row = Math.floor(currentIndex / cols);
-        var itemY = row * cellHeight;
-        var itemBottom = itemY + cellHeight;
-        
-        var targetY = contentY;
-        if (itemY < contentY) {
-            targetY = itemY;
-        } else if (itemBottom > contentY + height) {
-            targetY = itemBottom - height;
-        }
-        
-        if (targetY !== contentY) {
-            scrollAnim.to = targetY;
-            scrollAnim.restart();
-        }
+        KeyNav.scrollToCurrent(root, scrollAnim);
     }
 
     NumberAnimation {
@@ -169,7 +154,7 @@ GridView {
 
         readonly property bool isActive: root.currentTheme === themeName
         readonly property color surfaceCol: Qt.color(themeSurface)
-        readonly property color onSurfaceCol: Qt.color(themeOnSurface)
+        readonly property color inkCol: Qt.color(themeOnSurface)
         readonly property color primaryCol: Qt.color(themePrimary)
 
         Item {
@@ -187,7 +172,7 @@ GridView {
                 antialiasing: true
                 color: delegateItem.surfaceCol
                 border.width: delegateItem.isActive ? 3 : 1
-                border.color: delegateItem.isActive ? delegateItem.primaryCol : Qt.rgba(delegateItem.onSurfaceCol.r, delegateItem.onSurfaceCol.g, delegateItem.onSurfaceCol.b, 0.18)
+                border.color: delegateItem.isActive ? delegateItem.primaryCol : Qt.rgba(delegateItem.inkCol.r, delegateItem.inkCol.g, delegateItem.inkCol.b, 0.18)
                 Behavior on border.width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on border.color { ColorAnimation { duration: Vars.animationDuration } }
 
@@ -196,7 +181,7 @@ GridView {
                     anchors.fill: parent
                     radius: parent.radius
                     antialiasing: true
-                    color: delegateItem.onSurfaceCol
+                    color: delegateItem.inkCol
                     opacity: tileMouseArea.containsMouse ? 0.06 : 0.0
                     Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
                 }
@@ -240,7 +225,7 @@ GridView {
                         Layout.fillWidth: true
                         text: themeName
                         font.family: Vars.fontFamily
-                        color: delegateItem.onSurfaceCol
+                        color: delegateItem.inkCol
                         font.pixelSize: 15
                         setWeight: delegateItem.isActive ? Font.Bold : Font.Medium
                         elide: Text.ElideRight

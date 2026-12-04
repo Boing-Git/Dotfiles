@@ -225,11 +225,15 @@ const liquid = {
 //   tiles   the colours (Roles.qml): "tonal" (the theme's M3 roles) or "glass" (white
 //           glyphs, white washes, picked in white)
 //   tracks  "wavy" (M3E's wavy timeline) or "straight"
+//   levels  the control center's volume and brightness: "knobs" (two tick rings between
+//           the rings) or "rim" (two M3E sliders round the outside of the outer ring, as
+//           Sensu by Piyush M. puts them on its pie's rim)
 const design = {
     shapes: "expressive",
     font: "system",
     tiles: "tonal",
     tracks: "wavy",
+    levels: "knobs",
 
     // the control center's outer ring: "three" (the tiles take turns through primary /
     // secondary / tertiary containers) or all one: "primary", "secondary", "tertiary"
@@ -360,9 +364,9 @@ const clipboard = {
 // the switcher every shell starts through (Settings → Shell runs `<it> switch <name>`)
 const shellSwitcher = "/home/boing/Dotfiles/scripts/shell";
 
-// the Motion editor every shell opens (Settings → Motion): Hyprland's animations and the
-// shells' own springs and curves: the dotfiles' Settings app (shared/settings), a window of its own
-const motionEditor = "/home/boing/Dotfiles/scripts/motion";
+// the dotfiles' Settings app every shell opens (Settings → Settings): Hyprland, the shortcuts,
+// the theme, every shell's settings and motion, the apps (shared/settings), a window of its own
+const settingsApp = "/home/boing/Dotfiles/scripts/settings";
 
 // the presets (Presets.qml): one JSON file each, so they can be copied in and out, or kept in git
 const presetsPath = "/home/boing/.config/dial-quickshell/presets";
@@ -381,16 +385,27 @@ const openSpeed = 6;
 //
 // Design: the whole look at once. M3 Expressive is this file's design with no liquid
 // glass; Apple Liquid: round shapes, Inter, nothing overshoots (Apple's motion settles
-// without bouncing), and Apple's Liquid Glass
+// without bouncing), and Apple's Liquid Glass; Sensu: the look of Sensu: One-Hand Controls
+// by Piyush M. (https://play.google.com/store/apps/details?id=com.piyush.pie), its pie of
+// controls: the tiles and the inner ring's pills are slices of their bands, all one quiet
+// surface with the picked slice in primary, every slice its full size, the volume and
+// brightness as M3E sliders round the rim, straight tracks, the theme's tonal colours
 const presets = {
     Design: [
         { value: "default", label: "M3 Expressive", values: {
             shapeStyle: design.shapes, textFont: design.font, tileStyle: design.tiles, trackStyle: design.tracks,
-            openBounce: openBounce, liquidGlass: liquid.mode
+            openBounce: openBounce, liquidGlass: liquid.mode,
+            ringColors: design.ringColors, inactiveScale: design.inactiveScale, levelStyle: design.levels
         } },
         { value: "apple", label: "Apple Liquid", values: Object.assign({
-            shapeStyle: "round", textFont: "Inter", tileStyle: "glass", trackStyle: "straight", openBounce: 0
-        }, liquidApple) }
+            shapeStyle: "round", textFont: "Inter", tileStyle: "glass", trackStyle: "straight", openBounce: 0,
+            ringColors: design.ringColors, inactiveScale: design.inactiveScale, levelStyle: design.levels
+        }, liquidApple) },
+        { value: "sensu", label: "Sensu", values: {
+            shapeStyle: "pie", textFont: design.font, tileStyle: "tonal", trackStyle: "straight",
+            openBounce: openBounce, liquidGlass: "off", ringColors: "surface", inactiveScale: 1,
+            levelStyle: "rim"
+        } }
     ],
     Liquid: [
         { value: "apple", label: "Apple", values: liquidApple },
@@ -427,9 +442,6 @@ const clockFormat = "12h";
 // runs it: `<script> <scheme> <dark | light>`). It is told not to kill and relaunch the
 // shell (DIAL_SHELL_RELOADS=1): the shell reloads itself and comes back where you were
 const themeScript = "/home/boing/.config/color-schemes/set-theme.sh";
-
-// where the Settings control notes the pill it was on just before that reload, to come back to it
-const settingsResumePath = "/home/boing/.local/state/dial-quickshell/resume.json";
 
 // The order of the apps on the launcher's ring. New apps go to the end instead of in
 // between, so installing one never moves the others (pull a tile off the ring and drop it

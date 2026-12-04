@@ -398,5 +398,8 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 └── starship.toml          # Shell prompt configuration
 ```
 
+## 🙏 Credits
+- **Sensu: One-Hand Controls** by **Piyush M.** ([Google Play](https://play.google.com/store/apps/details?id=com.piyush.pie)): Dial-E's Sensu design (Settings → Dial-E → Design → Preset: Sensu) takes its look from Sensu's pie of controls: the control center's tiles and inner ring become slices of a pie, one quiet surface with the picked slice in colour, and the volume and brightness become sliders round the pie's rim. Sensu's design is Piyush M.'s; no code or artwork of theirs is used.
+
 ## 📜 License
 Distributed under the GNU General Public License v3.0 (GPLv3) (see individual sub-directories for specific licensing details where applicable).

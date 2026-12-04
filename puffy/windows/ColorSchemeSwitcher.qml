@@ -39,7 +39,7 @@ Item {
             MorphState.notifyClosed();
             controlBar.searchText = "";
         } else {
-            MorphState.notifyOpened(900, 550, panel.targetRad, panel);
+            MorphState.notifyOpened(900, panel.fitHeight, panel.targetRad, panel);
             innerUI.visible = true;
             controlBar.forceSearchFocus();
             innerUI.visible = Qt.binding(() => root.expanded || innerUI.opacity > 0);
@@ -89,8 +89,13 @@ Item {
             return 0;
         }
         
+        // as tall as its rows of schemes (up to three, then the grid scrolls), not a fixed 550 that
+        // left most of the panel empty with only a few schemes
+        readonly property real fitHeight: Vars.spacingLarge * 2 + 44 + Vars.spacingMedium
+            + Math.max(1, Math.min(3, Math.ceil(themeGrid.count / 4))) * Math.floor((900 - Vars.spacingLarge * 2) / 4) * 0.66
         width: root.expanded ? 900 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
-        height: root.expanded ? 550 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+        height: root.expanded ? fitHeight : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+        onFitHeightChanged: if (root.expanded) MorphState.updateDimensions(900, fitHeight, targetRad)
         
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
         property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)

@@ -101,7 +101,7 @@ function dialItems(list) {
 }
 
 // ── Puffy (omniformis qs list --json: { key: value }) ── its titles and help are the ones
-// Puffy's own settings page uses (puffy/windows/SettingsApp/UnifiedSettingsPage.qml)
+// Puffy's old settings page used
 const PUFFY_TITLES = {
     "clockShape": "Desktop clock outline shape",
     "clockDateShape": "Clock pill date badge shape",

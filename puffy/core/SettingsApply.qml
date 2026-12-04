@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../theme"
 
 // Applies a setting the cheapest way that still takes effect, instead of restarting the shell
@@ -9,7 +10,7 @@ import "../theme"
 //   Quickshell variable exposed as a property of Vars  -> live: set on Vars right away
 //                                                         (components bind to Vars, so they update)
 //   Quickshell variable Vars does not expose           -> nothing binds to it live, so the shell
-//                                                         must be reloaded to pick it up
+//                                                         reloads in place to pick it up
 //   Hyprland variable                                  -> `hyprctl reload`, the shell keeps running
 //
 // Every change is also persisted through the omniformis CLI. Writes are debounced and sent as a
@@ -30,6 +31,47 @@ QtObject {
 
     // "<source>:<key>" -> { source, key, value, needsShell }; the latest value per key wins
     property var _pending: ({})
+
+    // ── changes made elsewhere ── (the shared Settings app, `omniformis qs set`, the AI): Puffy's
+    // variables.js is read again when it changes, and each value that changed in it is taken
+    // live, as a change from this shell's own Settings is; one Vars can't take live reloads the
+    // shell in place. Only values that differ from the file's last read are taken (Vars works
+    // some out from others, which a blanket re-apply would undo), and none this shell is still
+    // writing (the file is behind those)
+    property var _fileValues: null
+    property FileView _file: FileView {
+        path: Quickshell.shellDir + "/theme/variables.js"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: root._takeOver(text())
+    }
+    function _takeOver(text) {
+        var now = {};
+        var re = /^\s*var\s+(\w+)\s*=\s*(.+?);\s*$/gm;
+        var m;
+        while ((m = re.exec(text)) !== null)
+            now[m[1]] = m[2];
+        var before = root._fileValues;
+        root._fileValues = now;
+        if (before === null)
+            return;
+        var reloadShell = false;
+        for (var key in now) {
+            if (before[key] === now[key] || root._pending["qs:" + key] !== undefined)
+                continue;
+            if (!isLive(key)) {
+                reloadShell = true;
+                continue;
+            }
+            try {
+                Vars.setLive(key, _typed(key, JSON.parse(now[key])));
+            } catch (e) {
+                console.warn("SettingsApply: couldn't take " + key + " = " + now[key] + " from variables.js: " + e);
+            }
+        }
+        if (reloadShell && !writer.running)
+            Quickshell.reload(false);
+    }
 
     function _source(source) {
         var s = String(source || "").toLowerCase();
@@ -101,6 +143,11 @@ QtObject {
     }
 
     function flush() {
+        // one batch at a time: the next waits for this one's writes
+        if (writer.running) {
+            flushTimer.restart();
+            return;
+        }
         var args = [];
         var needsShell = false;
         var needsHypr = false;
@@ -114,16 +161,20 @@ QtObject {
         if (args.length === 0)
             return;
 
-        // reload.sh already reloads Hyprland, so a shell reload covers a Hyprland one
-        var mode = needsShell ? "shell" : (needsHypr ? "hypr" : "none");
-        var script = 'mode="$1"; shift; ' +
+        var script = 'hypr="$1"; shift; ' +
             'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; ' +
             'while [ "$#" -ge 3 ]; do "$bin" "$1" set "$2" "$3" >/dev/null 2>&1; shift 3; done; ' +
-            'case "$mode" in ' +
-            'hypr) hyprctl reload >/dev/null 2>&1 ;; ' +
-            'shell) nohup bash "$HOME/Dotfiles/scripts/reload.sh" >/dev/null 2>&1 & ;; ' +
-            'esac';
-        Quickshell.execDetached({ command: ["bash", "-c", script, "omniformis-apply", mode].concat(args) });
+            '[ "$hypr" = yes ] && hyprctl reload >/dev/null 2>&1; true';
+        writer.reloadShell = needsShell;
+        writer.command = ["bash", "-c", script, "omniformis-apply", (needsHypr || needsShell) ? "yes" : "no"].concat(args);
+        writer.running = true;
+    }
+
+    // A setting the running shell can't take live is read by a reload in place once it's
+    // written: the same process, so nothing is killed and relaunched
+    property Process writer: Process {
+        property bool reloadShell: false
+        onExited: if (reloadShell) Quickshell.reload(false)
     }
 
     property Timer flushTimer: Timer {

@@ -9,6 +9,11 @@ Rectangle {
     property bool checked: false
     signal toggled()
 
+    // the keys (core/keynav.js): Tab and the arrows reach it, Enter / Space work it
+    activeFocusOnTab: true
+    function activate() { root.toggled() }
+    FocusRing {}
+
     width: 56
     height: 32
     radius: 16

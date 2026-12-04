@@ -135,7 +135,8 @@ PanelWindow {
         // every ring is laid out for liveSize; a control on a dial of its own (solo) shows less
         // of it: its disc ends just past what it keeps (below), the outer ring left off
         readonly property real layoutSize: liveSize
-        expandedSize: solo ? soloEdge : liveSize
+        // (bigger by the rim sliders' room while they're on)
+        expandedSize: solo ? soloEdge : liveSize + (rimOn ? settings.rimExtra : 0)
 
         // ── a control on a dial of its own (`only`) ── made for that one control: no outer
         // ring of tiles (there is only it), and of the volume and brightness knobs only what
@@ -253,7 +254,6 @@ PanelWindow {
         }
         readonly property bool inMedia: !!currentControl && currentControl.key === "media"
         readonly property bool inNotify: !!currentControl && currentControl.key === "notify"
-        readonly property bool inSettings: !!currentControl && currentControl.key === "settings"
 
         // the inner ring's pill at the mark (a place in subItems), for the controls
         readonly property int innerIndex: ring2.selectedIndex
@@ -272,7 +272,14 @@ PanelWindow {
         readonly property string tlKey: timeline && timeline.key ? timeline.key() : ""
 
         // ── the knobs (volume inside, brightness outside), between the inner and outer rings ──
-        readonly property bool knobs: settings.knobsEnabled && (!solo || soloVolume)
+        // (Design → Levels: Rim puts them round the outside instead, as two sliders: not on a
+        // dial of one control, which has no outer ring)
+        readonly property bool knobs: settings.knobsEnabled && (solo ? soloVolume : Prefs.levelStyle !== "rim")
+        readonly property bool rimOn: settings.knobsEnabled && !solo && Prefs.levelStyle === "rim"
+        readonly property bool overRim: rimOn && hovered && hoverRadius >= settings.rimZone
+
+        // a press that landed on a rim slider: the drag and the click that follow are its
+        property bool rimDrag: false
         readonly property bool overVolume: knobs && hovered && !overTimeline && hoverRadius >= settings.knobZoneInner && hoverRadius < (solo ? settings.knobZoneOuter : settings.knobZoneMid)
         readonly property bool overBrightness: knobs && !solo && hovered && !overTimeline && hoverRadius >= settings.knobZoneMid && hoverRadius < settings.knobZoneOuter
 
@@ -330,6 +337,7 @@ PanelWindow {
         // inner one
         readonly property var outerSpin: center.only === "" ? spin : spin2
         onScrolled: dir => (outerBusy ? spin
+            : overRim ? rimSliders
             : overTimeline ? spin3
             : overValue ? valuePart
             : overVolume ? volumeKnob
@@ -338,11 +346,16 @@ PanelWindow {
 
         // drag / flick: the ring under the press follows the mouse, and glides on when thrown
         property var dragSpin: spin
-        onPressedChanged: if (pressed) dragSpin = overTimeline ? spin3
+        onPressedChanged: {
+            if (!pressed) { rimSliders.release(); return }
+            rimDrag = overRim
+            if (rimDrag) rimSliders.pressAt(hoverX - pivotX, hoverY - pivotY)
+            dragSpin = overTimeline ? spin3
             : overValue ? valuePart.spin
             : overVolume ? volumeKnob.spin
             : overBrightness ? brightnessKnob.spin
             : overInner ? spin2 : outerSpin
+        }
 
         // the knob being dragged (null: a ring of items, or the timeline)
         readonly property var dragKnob: dragSpin === valueKnob.spin ? valueKnob
@@ -353,6 +366,7 @@ PanelWindow {
         // the knobs and the timeline turn finer the further out the hand is (reachGear);
         // the rings of items always turn with the hand
         onDragged: deg => {
+            if (rimDrag) { rimSliders.dragTo(hoverX - pivotX, hoverY - pivotY); return }
             if (dragKnob === optionRing) {
                 // chips are few: they turn with the hand
                 optionRing.dragBy(deg)
@@ -366,6 +380,7 @@ PanelWindow {
             } else dragSpin.dragBy(deg)
         }
         onFlung: speed => {
+            if (rimDrag) return
             // the knobs don't glide: settle on a tick between 0% and 100%
             if (dragKnob) { dragKnob.settle(); return }
             if (dragSpin !== spin3) { dragSpin.fling(speed); return }
@@ -377,6 +392,8 @@ PanelWindow {
 
         // clicking a control flips it, and the dial stays open so you see it change
         onActivated: {
+            // (the press already set the slider)
+            if (rimDrag && overRim) { dial.open = true; return }
             const side = timelineRing.sideAt(hoverX, hoverY)
             if (hovered && side >= 0) timelineRing.sides[side].act()
             else if (overTimeline) { if (timeline.activate) timeline.activate() }
@@ -649,6 +666,11 @@ PanelWindow {
                         activate: () => { dial.arranging = !dial.arranging }
                     },
                     {
+                        // every setting (Dial-E's own too) is in the dotfiles' Settings app, at Dial-E's page
+                        label: "Settings", icon: "settings", shape: "Circle", on: false, status: "none",
+                        activate: () => { dial.arranging = false; dial.open = false; Quickshell.execDetached([Vars.settingsApp, "dial-e"]) }
+                    },
+                    {
                         // the place to re-learn: replays the tour, and every gesture's hint
                         // shows once more the next time you meet it
                         label: "Help", icon: "help", shape: "Circle", on: false, status: "none",
@@ -663,8 +685,7 @@ PanelWindow {
             },
             media.control,
             notify.control,
-            clipboardControl.control,
-            settingsControl.control
+            clipboardControl.control
         ].concat(Prefs.assistant ? [askControl.control] : [], Prefs.screenTime ? [screenTimeControl.control] : [],
                  Prefs.automations ? [automationsControl.control] : [])
 
@@ -738,7 +759,6 @@ PanelWindow {
         MediaPlayer { id: media; dial: center.dialItem; shapes: shapeLib; seekPos: spin3.pos }
         NotifyControl { id: notify; dial: center.dialItem }
         ClipboardControl { id: clipboardControl; dial: center.dialItem }
-        SettingsControl { id: settingsControl; dial: center.dialItem; bar: valueBar }
         AskControl { id: askControl; dial: center.dialItem; bar: valueBar }
         ScreenTimeControl { id: screenTimeControl; dial: center.dialItem }
         AutomationsControl {
@@ -1066,6 +1086,18 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
         }
 
+        // ── or the two as M3E sliders round the outside of the outer ring (Design → Levels: Rim) ──
+        RimSliders {
+            id: rimSliders
+            anchors.fill: parent
+            dial: center.dialItem
+            levels: [volume, dial.brightness]
+            visible: dial.rimOn
+            hot: dial.overRim ? sliderAt(angleOf(dial.hoverX - dial.pivotX, dial.hoverY - dial.pivotY)) : -1
+            opacity: dial.arranging ? 0.35 : 1
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+        }
+
         // ── a control's own value (`value`): one knob in the middle of the same gap ──
         KnobRing {
             id: valueKnob
@@ -1097,9 +1129,8 @@ PanelWindow {
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
         }
 
-        // ── typing a value ── (Settings: a click on a number or a text setting) the curved
-        // bar the launcher searches with, in the gap between the rings where the value
-        // sits; SettingsControl drives it
+        // ── typing a question ── (Ask) the curved bar the launcher searches with, in the gap
+        // between the rings
         SearchBar {
             id: valueBar
             anchors.fill: parent
@@ -1107,7 +1138,7 @@ PanelWindow {
             radius: dial.settings.knobsMid
             sweep: Math.min(110, dial.sweepDeg - 20)
             fromDeg: dial.midDeg - sweep / 2
-            placeholder: askControl.typing ? "Ask Dial-E anything, then Enter" : settingsControl.searching ? "Search settings" : "Type a value, then Enter"
+            placeholder: "Ask Dial-E anything, then Enter"
             barColor: Roles.surface_container_high
             borderColor: Roles.primary
             letterColor: Roles.on_surface
@@ -1115,19 +1146,17 @@ PanelWindow {
             blobColor: Roles.primary
             blobLetterColor: Roles.on_primary
             counterColor: Roles.on_surface_variant
-            searching: settingsControl.typing || askControl.typing
-            matched: askControl.typing || settingsControl.typedOk
-            opacity: settingsControl.typing || askControl.typing ? 1 : 0
+            searching: askControl.typing
+            matched: askControl.typing
+            opacity: askControl.typing ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
-            onAccepted: askControl.typing ? askControl.typed(true) : settingsControl.typed(true)
-            onCancelled: askControl.typing ? askControl.typed(false) : settingsControl.typed(false)
-            onStep: dir => settingsControl.stepFound(dir)
+            onAccepted: askControl.typed(true)
+            onCancelled: askControl.typed(false)
         }
 
-        // typing while a setting that takes typing is at the mark starts typing its value
-        // (and with Ask at the mark, typing starts the question)
-        onTyped: text => { if (inSettings) settingsControl.startTyping(text); else if (askControl.active && !askControl.typing) askControl.startTyping(text) }
+        // with Ask at the mark, typing starts the question
+        onTyped: text => { if (askControl.active && !askControl.typing) askControl.startTyping(text) }
 
         // ── Dial-E itself, a hamster in the control center's wheel ── (Settings → Extras →
         // Mascots) inside the inner ring, its feet on the band's inner edge (never on a ring).

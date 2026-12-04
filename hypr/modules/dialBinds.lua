@@ -11,3 +11,5 @@ bind("DialCenterBind", hl.dsp.exec_cmd(dial .. "center toggle"), { description =
 bind("DialPowerBind", hl.dsp.exec_cmd(dial .. "power toggle"), { description = "Power Menu Dial" })
 bind("DialScreenshotBind", hl.dsp.exec_cmd(dial .. "screenshot open"), { description = "Screenshot Tool" })
 bind("DialLockBind", hl.dsp.exec_cmd(dial .. "lock lock"), { description = "Lock Screen" })
+-- the Settings app (shared/settings), at the page of whichever shell runs
+bind("SettingsBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/settings \"$(~/Dotfiles/scripts/shell current)\""), { description = "Settings" })

@@ -3,8 +3,8 @@
 # loops run on their own and neither shows a seam. Made by scripts/build-plymouth.sh, which
 # bakes the theme's colours into the @...@ values below.
 
-Window.SetBackgroundTopColor(0.075, 0.075, 0.094);
-Window.SetBackgroundBottomColor(0.075, 0.075, 0.094);
+Window.SetBackgroundTopColor(0.086, 0.075, 0.043);
+Window.SetBackgroundBottomColor(0.086, 0.075, 0.043);
 
 FRAMES = 139;
 for (i = 0; i < FRAMES; i++) {
@@ -32,7 +32,7 @@ Plymouth.SetRefreshFunction(refresh_callback);
 words = Sprite();
 words.SetZ(20);
 fun show_words(text) {
-    image = Image.Text(text, 0.894, 0.882, 0.914);
+    image = Image.Text(text, 0.918, 0.882, 0.831);
     words.SetImage(image);
     words.SetX(Window.GetX() + Window.GetWidth() / 2 - image.GetWidth() / 2);
     words.SetY(Window.GetY() + Window.GetHeight() / 2 + 170);

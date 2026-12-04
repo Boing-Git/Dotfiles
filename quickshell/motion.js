@@ -12,7 +12,7 @@
 const springs = {
     // ── Standard ──
     // Quick moves that shouldn't bounce: the dragged ghost, the corner whispers, the lock's beads.
-    standardFastSpatial:      { stiffness: 1400, dampingRatio: 0.9 },
+    standardFastSpatial:      { stiffness: 2150, dampingRatio: 0.38 },
     // Quick colour and opacity changes with no bounce (the standard set's).
     standardFastEffects:      { stiffness: 3800, dampingRatio: 1 },
     // Standard moves of a medium size.

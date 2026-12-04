@@ -213,17 +213,21 @@ Item {
                         }
                         appList.forceActiveFocus();
                     }
+                    // Enter launches the highlighted match (the top one while typing); Escape
+                    // clears what's typed, then closes
                     onReturnPressed: {
-                        if (appList.count > 0 && appList.currentIndex === -1) {
+                        if (appList.count === 0)
+                            return;
+                        if (appList.currentIndex < 0)
                             appList.currentIndex = 0;
-                        }
-                        appList.forceActiveFocus();
+                        if (appList.currentItem)
+                            appList.currentItem.triggerSelection();
                     }
                     onEscapePressed: {
-                        if (appList.count > 0 && appList.currentIndex === -1) {
-                            appList.currentIndex = 0;
-                        }
-                        appList.forceActiveFocus();
+                        if (searchBar.text !== "")
+                            searchBar.text = "";
+                        else
+                            root.expanded = false;
                     }
                 }
 
@@ -232,6 +236,7 @@ Item {
                     launcherModel: launcherModel
                     searchText: searchBar.text
                     model: launcherModel.filteredModel
+                    searchFocused: searchBar.isActiveFocus
                     outerTopLeftRadius: panel.topLeftRadius
                     outerTopRightRadius: panel.topRightRadius
                     outerBottomLeftRadius: panel.bottomLeftRadius

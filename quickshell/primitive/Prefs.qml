@@ -34,7 +34,8 @@ QtObject {
 
     // how far a dial overshoots as it opens, 0 (none) .. 10, and how quickly it opens, 1 .. 10
     // ── design ── (Vars.design) the shapes: "expressive" (M3E's cookies, gems, suns…) or
-    // "round" (Apple's circles and capsules, app icons rounded squares; M3Shapes.styled);
+    // "round" (Apple's circles and capsules, app icons rounded squares; M3Shapes.styled) or
+    // "pie" (Sensu's, by Piyush M.: the control center's tiles are slices of a pie, the rest round);
     // the text font: "system" (the app font) or a font family
     property string shapeStyle: Vars.design.shapes
     property string textFont: Vars.design.font
@@ -45,8 +46,12 @@ QtObject {
     property string tileStyle: Vars.design.tiles
     property string trackStyle: Vars.design.tracks
 
+    // the control center's volume and brightness: "knobs" (tick rings between the rings) or
+    // "rim" (two M3E sliders round the outside, as Sensu)
+    property string levelStyle: Vars.design.levels
+
     // the control center's outer ring: "three" colours taking turns, or all "primary" /
-    // "secondary" / "tertiary"
+    // "secondary" / "tertiary" / "surface" (a quiet surface, as Sensu's slices)
     property string ringColors: Vars.design.ringColors
 
     // the items not picked on every ring, as a share of their own size (the picked one keeps
@@ -272,7 +277,8 @@ QtObject {
         return rule("quickshell-blur", "quickshell", frostDials) + "; " + rule("quickshell-popup-blur", "quickshell-popup", frostPopups)
     }
     property Process _frost: Process {}
-    function applyFrost() { _frost.exec(["hyprctl", "eval", frostRules()]) }
+    // only Dial-E's own process: Droplet and the Settings app load Prefs too, and must not set its layers' blur
+    function applyFrost() { if (Quickshell.shellDir.endsWith("/quickshell")) _frost.exec(["hyprctl", "eval", frostRules()]) }
     onFrostDialsChanged: applyFrost()
     onFrostPopupsChanged: applyFrost()
     onFrostOverChanged: applyFrost()
@@ -324,18 +330,22 @@ QtObject {
     //   icon     Material Symbols name
     readonly property var _settings: [
         { key: "shapeStyle", group: "Design", label: "Shapes", icon: "category", type: "choice",
-          options: [{ value: "expressive", label: "Expressive" }, { value: "round", label: "Round" }],
-          help: "Expressive: M3's cookies, suns and gems, morphing as things are picked. Round: circles and capsules." },
+          options: [{ value: "expressive", label: "Expressive" }, { value: "round", label: "Round" }, { value: "pie", label: "Pie" }],
+          help: "Expressive: M3's cookies, suns and gems, morphing as things are picked. Round: circles and capsules. Pie: the control center's tiles are slices of a pie, the rest round (after Sensu by Piyush M.)." },
         { key: "tileStyle", group: "Design", label: "Colours", icon: "toggle_on", type: "choice",
           options: [{ value: "tonal", label: "Tonal" }, { value: "glass", label: "Glass" }],
           help: "Tonal: the theme's colours, as M3. Glass: white icons and text on clear glass, the picked thing in white, as Apple." },
         { key: "trackStyle", group: "Design", label: "Tracks", icon: "timeline", type: "choice",
           options: [{ value: "wavy", label: "Wavy" }, { value: "straight", label: "Straight" }],
           help: "The timeline ring while something plays: M3's travelling wave, or a straight line." },
+        { key: "levelStyle", group: "Design", label: "Levels", icon: "tune", type: "choice",
+          options: [{ value: "knobs", label: "Knobs" }, { value: "rim", label: "Rim sliders" }],
+          help: "The control center's volume and brightness. Knobs: two rings of ticks between the rings. Rim sliders: two M3 sliders round the outside of the dial, sharing it (after Sensu by Piyush M.)." },
         { key: "ringColors", group: "Design", label: "Ring colours", icon: "palette", type: "choice",
           options: [{ value: "three", label: "Three" }, { value: "primary", label: "Primary" },
-                    { value: "secondary", label: "Secondary" }, { value: "tertiary", label: "Tertiary" }],
-          help: "The control center's outer ring: its tiles take turns through three colours, or all wear one." },
+                    { value: "secondary", label: "Secondary" }, { value: "tertiary", label: "Tertiary" },
+                    { value: "surface", label: "Surface" }],
+          help: "The control center's outer ring: its tiles take turns through three colours, or all wear one. Surface: a quiet surface colour, so only the picked one is coloured." },
         { key: "inactiveScale", group: "Design", label: "Unpicked size", icon: "photo_size_select_small", type: "number", min: 0.5, max: 1, step: 0.05, percent: true,
           help: "How big the items you haven't picked are on every ring. The picked one keeps its size. 100%: as they used to be." },
         { key: "textFont", group: "Design", label: "Text font", icon: "match_case", type: "choice",

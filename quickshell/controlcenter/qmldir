@@ -18,11 +18,9 @@ CurvedParagraph 1.0 CurvedParagraph.qml
 ReaderSettings 1.0 ReaderSettings.qml
 ReaderCard 1.0 ReaderCard.qml
 NotifyControl 1.0 NotifyControl.qml
-SettingsControl 1.0 SettingsControl.qml
-HyprSettings 1.0 HyprSettings.qml
 OptionRing 1.0 OptionRing.qml
-KeyChips 1.0 KeyChips.qml
 ClipboardControl 1.0 ClipboardControl.qml
 AskControl 1.0 AskControl.qml
 ScreenTimeControl 1.0 ScreenTimeControl.qml
 AutomationsControl 1.0 AutomationsControl.qml
+RimSliders 1.0 RimSliders.qml

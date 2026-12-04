@@ -157,7 +157,9 @@ PanelWindow {
             layer.enabled: true
             layer.samples: Vars.layerSamples
             layer.smooth: true
-            visible: false
+            // drawn at opacity 0 rather than hidden: a hidden layer never passes on a new picture,
+            // so a live change of the mask (its scale, offset or shape) didn't show until a restart
+            opacity: 0
 
             Item {
                 x: maskBounds.x
@@ -267,7 +269,9 @@ PanelWindow {
             layer.enabled: true
             layer.smooth: true
             layer.samples: Vars.layerSamples
-            visible: false
+            // drawn at opacity 0 rather than hidden: a hidden layer never passes on a new picture,
+            // so a live change of the mask (its scale, offset or shape) didn't show until a restart
+            opacity: 0
 
             Item {
                 x: maskBounds.x
@@ -319,7 +323,9 @@ PanelWindow {
             layer.enabled: true
             layer.samples: Vars.layerSamples
             layer.smooth: true
-            visible: false
+            // drawn at opacity 0 rather than hidden: a hidden layer never passes on a new picture,
+            // so a live change of the mask (its scale, offset or shape) didn't show until a restart
+            opacity: 0
 
             Item {
                 x: maskBounds.x

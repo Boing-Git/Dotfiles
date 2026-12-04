@@ -53,6 +53,13 @@ ColumnLayout {
                 model: [1.0, 1.25, 1.5, 2.0]
                 delegate: Rectangle {
                     property bool isScaleActive: Hyprland.focusedMonitor && Math.abs(Hyprland.focusedMonitor.scale - modelData) < 0.01
+                    // the keys (core/keynav.js): Enter / Space applies the scale, as a click does
+                    activeFocusOnTab: true
+                    function activate() {
+                        scaleCmd.targetScale = modelData;
+                        scaleCmd.running = true;
+                    }
+                    Primitives.FocusRing {}
                     Layout.fillWidth: true; Layout.preferredHeight: 64
                     radius: isScaleActive ? 16 : 32
                     antialiasing: true
@@ -97,10 +104,7 @@ ColumnLayout {
                     MouseArea {
                         id: dispMouse
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true
-                        onClicked: {
-                            scaleCmd.targetScale = modelData;
-                            scaleCmd.running = true;
-                        }
+                        onClicked: parent.activate()
                     }
                 }
             }

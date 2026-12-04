@@ -3,7 +3,8 @@ use regex::Regex;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, exit};
+use std::os::unix::process::CommandExt;
+use std::process::{Command, Stdio, exit};
 
 fn parse_qml_theme(filepath: &str) -> (HashMap<String, String>, String, bool) {
     let mut c = HashMap::new();
@@ -355,10 +356,7 @@ pub fn toggle() {
     let set_script = expand_tilde("~/.config/color-schemes/set-theme.sh");
 
     println!("Toggling to {} ({})", current_theme, new_mode);
-    let _ = Command::new(set_script)
-        .arg(current_theme)
-        .arg(new_mode)
-        .spawn();
+    run_set_theme(&set_script, current_theme, new_mode);
 }
 
 pub fn set(name: &str, mode: Option<&str>) {
@@ -386,8 +384,19 @@ pub fn set(name: &str, mode: Option<&str>) {
     let set_script = expand_tilde("~/.config/color-schemes/set-theme.sh");
 
     println!("Setting theme to {} ({})", name, mode_str);
-    let _ = Command::new(set_script)
+    run_set_theme(&set_script, name, &mode_str);
+}
+
+/// Starts set-theme.sh on its own: no pipe of ours (once a caller that reads our output is done,
+/// such as the Settings app, the script's next `echo` would die of SIGPIPE halfway through the
+/// switch) and its own process group (a caller's cleanup can't take it down with us).
+fn run_set_theme(script: &Path, name: &str, mode: &str) {
+    let _ = Command::new(script)
         .arg(name)
-        .arg(&mode_str)
+        .arg(mode)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
         .spawn();
 }

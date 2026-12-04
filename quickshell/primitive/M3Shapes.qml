@@ -18,10 +18,11 @@ QtObject {
     function fitScale(item) { return Qt.size(item.width / box, item.height / box) }
 
     // the shape as the design draws it (Prefs.shapeStyle): Round keeps circles and capsules
-    // and makes every other shape a circle
+    // and makes every other shape a circle; so does Pie (Sensu draws its apps and centre as
+    // circles; its slices are the control center's tiles, ControlTile)
     readonly property var roundKeeps: ["Circle", "Pill"]
     function styled(shapeName) {
-        return Prefs.shapeStyle === "round" && roundKeeps.indexOf(shapeName) < 0 ? "Circle" : shapeName
+        return (Prefs.shapeStyle === "round" || Prefs.shapeStyle === "pie") && roundKeeps.indexOf(shapeName) < 0 ? "Circle" : shapeName
     }
 
     function getPath(shapeName) {

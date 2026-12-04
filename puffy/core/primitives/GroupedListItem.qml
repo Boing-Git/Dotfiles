@@ -3,7 +3,7 @@ import "../../theme"
 
 // A row in a "sidebar style" grouped list (Wi-Fi networks, Bluetooth devices, etc): rows next to
 // another row keep a small edge radius, while a row at the start or end of the group — where
-// there's nothing adjacent — gets the full radius, matching SettingsSidebar.qml's nav list.
+// there's nothing adjacent — gets the full radius.
 Rectangle {
     id: root
 
@@ -14,6 +14,11 @@ Rectangle {
     property real edgeRadius: 4
 
     signal clicked()
+
+    // the keys (core/keynav.js): Tab and the arrows reach it, Enter / Space work it
+    activeFocusOnTab: true
+    function activate() { root.clicked() }
+    FocusRing {}
 
     antialiasing: true
     topLeftRadius: isFirst ? baseRadius : edgeRadius

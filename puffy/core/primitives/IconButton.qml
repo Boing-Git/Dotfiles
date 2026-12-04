@@ -14,6 +14,11 @@ Rectangle {
 
     signal clicked()
 
+    // the keys (core/keynav.js): Tab and the arrows reach it, Enter / Space work it
+    activeFocusOnTab: true
+    function activate() { root.clicked() }
+    FocusRing {}
+
     width: size
     height: size
     radius: size / 2

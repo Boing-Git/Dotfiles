@@ -19,7 +19,9 @@ Item {
         current = name
         mode = m
         if (dry) { console.info("settings (dry): omniformis theme set " + name + " " + m); return }
-        setter.command = ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" theme set "$1" "$2"', "sh", name, m]
+        // no pipe of ours reaches set-theme.sh: once this Process is done (or the app reloads with the
+        // new colours), its next echo would die of SIGPIPE halfway through the switch
+        setter.command = ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec setsid "$bin" theme set "$1" "$2" </dev/null >/dev/null 2>&1', "sh", name, m]
         setter.running = true
     }
 
