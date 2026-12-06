@@ -1,0 +1,3 @@
+task app launcher: the apps the apps launcher will be vertical with app icon without anything about em and every text will be vertical and when a app stayed on long like 1 second or more then flip the app item i mean flip it and increase the height of this and there will the app name and app description with the icon and use the M3E carousel variant="hero-centered" for the apps 
+task media player: there will be no song and artist name  until the user click on the album art and make that obvious and add play controls like the connected group buttons and when a button get pressed the other gets moved that and thats it for the music player
+task color scheme: the color scheme the color scheme is the same just the color scheme item is a little different
