@@ -23,9 +23,9 @@ const springs = {
     // A password drop sliding along the row.
     lockSlide:       { stiffness: 115, dampingRatio: 0.5 },
     // A password drop swelling in as you type.
-    lockGrow:        { stiffness: 420, dampingRatio: 0.55 },
+    lockGrow:        { stiffness: 45, dampingRatio: 0.55 },
     // The mascot riding along at the end of the drops.
-    keeper:          { stiffness: 260, dampingRatio: 0.6 },
+    keeper:          { stiffness: 820, dampingRatio: 0.6 },
 
     // ── Assistant ──
     // The drop following your pull out of the top edge.
