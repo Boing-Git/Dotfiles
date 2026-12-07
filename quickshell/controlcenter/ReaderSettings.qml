@@ -66,12 +66,13 @@ QtObject {
     // Their own copy of ControlCenterSettings, used only while one of them is selected
     // (what each one does: see ControlCenterSettings.qml). The inner ring sits further out
     // to make room for the card, and the volume / brightness knobs make way for the one
-    // knob that turns the selected pill's value
+    // knob that turns the selected pill's value; as rim sliders (Design → Levels) they stay,
+    // round the outside, where nothing else is
     readonly property var controlCenter: ControlCenterSettings {
         dialSize: liveSize
         ringRatio: 0.87
         innerRadiusRatio: 0.52
-        knobsEnabled: false
+        knobsEnabled: Prefs.levelStyle === "rim"
     }
 
     // ─────────────────────────────────────────────────────────────────────────

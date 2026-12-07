@@ -1,25 +1,61 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A curved slider: a band along the arc where a group's circles fan out round the circle
-// you hold (shell.qml places it). Drag the held circle onto the band, or press on the band
-// and drag along it: where it is, is the level (live as you move, kept when you let go).
-// The keys and the wheel move it a step. Its node (Tree.qml: slider(), or shell.qml's
-// scroll slider for a long list) gives `label`, `icon`, `value` (0..1) and `set(v)`, and may
-// give `step` (one key or wheel notch), `shown(v)` (the level in words) and `scroll`.
+// A slider along a curve: a band along the arc where a group's circles fan out round the circle
+// you hold (shell.qml places it), or the OSD's (Osd.qml), which straightens into a slim bar along
+// the screen's edge. Drag the held circle onto the band, or press on the band and drag along
+// it: where it is, is the level (live as you move, kept when you let go). The keys and the
+// wheel move it a step. Its node (Tree.qml: slider(), or shell.qml's scroll slider for a long
+// list) gives `label`, `icon`, `value` (0..1) and `set(v)`, and may give `step` (one key or
+// wheel notch), `shown(v)` (the level in words), `scroll`, and `ticks` (a ticked slider: that
+// many steps, a tick at each, and it snaps to them, as M3E's discrete slider).
+//
+// A level is M3E's large slider: a 56 px track, 16 px round at its ends and 2 px beside the
+// handle, the handle a 4 px bar 12 px longer than the track is thick (2 px while held) with 6 px
+// gaps either side, a stop dot at the 100% end, the node's symbol inset at the start, and while
+// it's held the level in a bubble over the handle. A scroll (a long list) is a seekbar: a thin
+// line, wavy as far as the list has come while it flows (M3E's wavy progress).
 Item {
     id: root
 
     property var node: ({})
+    readonly property bool seek: !!node.scroll
+    readonly property int ticks: node.ticks || 0
 
-    // the arc: round (cx, cy) at `radius`, from angle a0 (radians, value 0) over `sweep`
-    // (signed: the way value grows)
+    // ── where it lies ── round (cx, cy) at `radius`, from angle a0 (radians, value 0) over
+    // `sweep` (signed: the way value grows). With `flat` 1 it lies straight instead, `flatLength`
+    // long, round `flatMid`, value growing towards `flatAngle` (radians), its track `flatTrack`
+    // thick; in between it's on its way, bending straight and thinning as it goes
     property real cx: 0
     property real cy: 0
     property real radius: 170
     property real a0: 0
     property real sweep: 1
-    property real thick: 40
+    property real flat: 0
+    property point flatMid: Qt.point(0, 0)
+    property real flatAngle: 0
+    property real flatLength: 240
+    property real flatTrack: 12
+
+    // ── sizes (px) ── M3E large slider; the seekbar after M3E's wavy progress
+    readonly property real fullTrack: seek ? 4 : 56
+    // `flat` as far as where it lies, its thickness and length go: a spring's overshoot past 1
+    // only wobbles its bend and its angle, it never throws it off its place (or off the screen)
+    readonly property real flatKept: Math.max(0, Math.min(1, flat))
+    readonly property real track: fullTrack + (flatTrack - fullTrack) * flatKept
+    readonly property real corner: Math.min(16, track / 2)
+    readonly property real innerCorner: Math.min(2, track / 2)
+    readonly property real handleLength: seek ? 28 : track + 12
+    readonly property real handleWidth: hot ? 2 : 4
+    readonly property real handleGap: seek ? 4 : 4 + 2 * Math.min(1, track / 40)
+    readonly property real stopSize: 4
+    readonly property real stopInset: seek ? 0 : Math.min(6, track / 4)
+    readonly property real iconSize: 24
+    readonly property real iconInset: 16
+    // the wave of a flowing seekbar: how high, how long one wave is, and ms for one wave to pass
+    readonly property real waveHeight: 3
+    readonly property real waveLength: 40
+    readonly property int waveTravel: 1000
 
     // how far off the band (px) or past its ends (share of it) still counts as on it
     property real reach: 12
@@ -30,9 +66,9 @@ Item {
     property bool hot: false
 
     // the level as drawn: a jump that isn't a drag (a click, a key, the wheel, a change from
-    // outside) glides there
+    // outside) glides there, on a spring that overshoots a touch
     property real shown: value
-    Behavior on shown { enabled: !root.hot; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on shown { enabled: !root.hot; SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
 
     // 0 → 1 as it comes out (the band draws itself from its start), back to 0 as it goes
     property real reveal: 0
@@ -41,15 +77,52 @@ Item {
 
     anchors.fill: parent
 
+    // ── the curve ── its middle, the way value grows there (t), the side it bends to (n), its
+    // length and its bend (1 / radius; 0: straight). Everything is laid along it by `u`, px from
+    // its middle (negative: towards 0)
+    readonly property real am: a0 + sweep / 2
+    readonly property real side: sweep >= 0 ? 1 : -1
+    readonly property real mx: cx + radius * Math.cos(am) + (flatMid.x - cx - radius * Math.cos(am)) * flatKept
+    readonly property real my: cy + radius * Math.sin(am) + (flatMid.y - cy - radius * Math.sin(am)) * flatKept
+    readonly property real arcAngle: am + side * Math.PI / 2
+    readonly property real angle: arcAngle + turnTo(arcAngle, flatAngle) * flat
+    readonly property real tx: Math.cos(angle)
+    readonly property real ty: Math.sin(angle)
+    readonly property real nx: -ty * side
+    readonly property real ny: tx * side
+    readonly property real length: Math.abs(sweep) * radius + (flatLength - Math.abs(sweep) * radius) * flatKept
+    readonly property real bend: (1 - flat) / radius
+    // the short way round from angle a to angle b
+    function turnTo(a, b) {
+        let d = b - a
+        while (d > Math.PI) d -= 2 * Math.PI
+        while (d <= -Math.PI) d += 2 * Math.PI
+        return d
+    }
+    // the point `u` along, `off` px off it (towards the side it bends to)
+    function pointAt(u, off) {
+        const a = bend * u, s = bend > 1e-5 ? Math.sin(a) / bend : u, c = bend > 1e-5 ? (1 - Math.cos(a)) / bend : 0
+        const sx = nx * Math.cos(a) - tx * Math.sin(a), sy = ny * Math.cos(a) - ty * Math.sin(a)
+        return Qt.point(mx + tx * s + nx * c + sx * off, my + ty * s + ny * c + sy * off)
+    }
+    // the way it runs at `u` (radians)
+    function dirAt(u) { return Math.atan2(ty * Math.cos(bend * u) + ny * Math.sin(bend * u), tx * Math.cos(bend * u) + nx * Math.sin(bend * u)) }
+
     // the level at (x, y), or NaN when that's not on the band. `loose` (a drag that began on
     // the band): any distance from it counts, and past its ends is its ends
     function valueAt(x, y, loose) {
-        if (!loose && Math.abs(Math.hypot(x - cx, y - cy) - radius) > thick / 2 + reach) return NaN
-        let d = Math.atan2(y - cy, x - cx) - a0
-        while (d > Math.PI) d -= 2 * Math.PI
-        while (d <= -Math.PI) d += 2 * Math.PI
-        const t = d / sweep
-        return !loose && (t < -past || t > 1 + past) ? NaN : Math.max(0, Math.min(1, t))
+        const lx = (x - mx) * tx + (y - my) * ty, ly = (x - mx) * nx + (y - my) * ny, k = bend
+        let u, off
+        if (k > 1e-5) {
+            u = Math.atan2(lx * k, 1 - ly * k) / k
+            off = 1 / k - Math.hypot(lx, 1 / k - ly)
+        } else {
+            u = lx
+            off = ly
+        }
+        const t = u / length + 0.5
+        if (!loose && (Math.abs(off) > Math.max(track, handleLength) / 2 + reach || t < -past || t > 1 + past)) return NaN
+        return Math.max(0, Math.min(1, t))
     }
 
     // when it was last moved by hand (ms): what it set may take a moment to come back from the
@@ -58,6 +131,7 @@ Item {
 
     // a circle on it at `v`: shown at once, set at most every 120 ms (ddcutil is slow)
     function slide(v) {
+        if (ticks > 0) v = Math.round(v * ticks) / ticks
         value = v
         touched = Date.now()
         if (!throttle.running) { node.set(v); throttle.start() }
@@ -70,7 +144,7 @@ Item {
         throttle.pending = false
         node.set(value)
         hot = false
-        knob.kick()
+        handle.kick()
     }
     Timer {
         id: throttle
@@ -92,96 +166,229 @@ Item {
     }
 
     readonly property real deg: 180 / Math.PI
-    readonly property real at: a0 + sweep * shown * reveal
+    // the start, the far end as drawn so far, and the handle, as `u`
+    readonly property real u0: -length / 2
+    readonly property real uEnd: u0 + length * reveal
+    readonly property real uAt: u0 + length * shown * reveal
+    readonly property real cut: handleGap + handleWidth / 2
 
-    // the knob: its middle and size (the keys' ring goes round it: shell.qml)
-    readonly property real knobX: cx + radius * Math.cos(at)
-    readonly property real knobY: cy + radius * Math.sin(at)
-    readonly property real knobD: thick + 8
+    // the handle: its middle and length (the keys' ring goes round it: shell.qml)
+    readonly property point knob: pointAt(uAt, 0)
+    readonly property real knobX: knob.x
+    readonly property real knobY: knob.y
+    readonly property real knobD: handleLength
 
+    // a stretch of track from a to b (as `u`), `ra` round at a and `rb` at b: its two edges follow
+    // the curve, its corners are rounded ("" when it's too short)
+    function band(a, b, ra, rb) {
+        if (b - a < 0.5) return ""
+        const h = track / 2, f = v => v.toFixed(2)
+        ra = Math.min(ra, h, (b - a) / 2)
+        rb = Math.min(rb, h, (b - a) / 2)
+        const p = (u, off) => { const q = pointAt(u, off); return f(q.x) + " " + f(q.y) }
+        const n = Math.max(2, Math.ceil((b - a - ra - rb) / 6))
+        const edge = (off, from, to) => {
+            let s = ""
+            for (let i = 1; i <= n; i++) s += " L " + p(from + (to - from) * i / n, off)
+            return s
+        }
+        return "M " + p(a + ra, h) + edge(h, a + ra, b - rb)
+            + " Q " + p(b, h) + " " + p(b, h - rb) + " L " + p(b, rb - h)
+            + " Q " + p(b, -h) + " " + p(b - rb, -h) + edge(-h, b - rb, a + ra)
+            + " Q " + p(a, -h) + " " + p(a, ra - h) + " L " + p(a, h - ra)
+            + " Q " + p(a, h) + " " + p(a + ra, h) + " Z"
+    }
+
+    // ── the seekbar's wave ── it rises while the list flows (a drag, a key, the wheel) and
+    // settles flat a moment after; it travels along while it's up
+    Timer { id: flowing; interval: 700 }
+    onValueChanged: flowing.restart()
+    property real wave: seek && (hot || flowing.running) ? waveHeight : 0
+    Behavior on wave { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+    property real phase: 0
+    NumberAnimation on phase {
+        from: 0; to: 2 * Math.PI
+        duration: root.waveTravel
+        loops: Animation.Infinite
+        running: root.wave > 0.05
+    }
+    // points along it from a to b (as `u`), the wave on them (a line, not a band)
+    function line(a, b, wavy) {
+        const n = Math.max(2, Math.ceil(Math.abs(b - a) / 3))
+        const pts = []
+        for (let i = 0; i <= n; i++) {
+            const u = a + (b - a) * i / n
+            pts.push(pointAt(u, wavy ? wave * Math.sin(2 * Math.PI * (u - u0) / waveLength - phase) : 0))
+        }
+        return pts
+    }
+
+    // a level: the active and the inactive track, cut round the handle
     Shape {
         anchors.fill: parent
+        visible: !root.seek
         preferredRendererType: Shape.CurveRenderer
         opacity: Math.min(1, root.reveal * 1.6)
-
-        // the band
         ShapePath {
-            strokeColor: root.hot ? Colors.tertiary_container : Colors.secondary_container
-            strokeWidth: root.thick
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            PathAngleArc {
-                centerX: root.cx; centerY: root.cy
-                radiusX: root.radius; radiusY: root.radius
-                startAngle: root.a0 * root.deg
-                sweepAngle: root.sweep * root.reveal * root.deg
-            }
+            strokeColor: "transparent"
+            fillColor: Colors.primary
+            PathSvg { path: root.seek ? "" : root.band(root.u0, root.uAt - root.cut, root.corner, root.innerCorner) }
         }
-
-        // the level so far
         ShapePath {
-            strokeColor: root.hot ? Colors.tertiary : Colors.primary
-            strokeWidth: root.thick - 10
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            PathAngleArc {
-                centerX: root.cx; centerY: root.cy
-                radiusX: root.radius; radiusY: root.radius
-                startAngle: root.a0 * root.deg
-                sweepAngle: root.sweep * root.shown * root.reveal * root.deg
-            }
+            strokeColor: "transparent"
+            fillColor: Colors.secondary_container
+            PathSvg { path: root.seek ? "" : root.band(root.uAt + root.cut, root.uEnd, root.innerCorner, root.corner) }
         }
     }
 
-    // the knob at the level, with the node's symbol
+    // a scroll: the seekbar's two lines (the curve renderer: smooth edges on a 4 px line)
+    Shape {
+        anchors.fill: parent
+        visible: root.seek
+        preferredRendererType: Shape.CurveRenderer
+        opacity: Math.min(1, root.reveal * 1.6)
+        ShapePath {
+            strokeColor: Colors.primary
+            strokeWidth: root.track
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: root.seek && root.uAt - root.cut > root.u0 ? root.line(root.u0, root.uAt - root.cut, true) : [] }
+        }
+        ShapePath {
+            strokeColor: Colors.secondary_container
+            strokeWidth: root.track
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            PathPolyline { path: root.seek && root.uEnd > root.uAt + root.cut ? root.line(root.uAt + root.cut, root.uEnd, false) : [] }
+        }
+    }
+
+    // a ticked slider's ticks, one a step (not under the handle or its gaps): on the active track
+    // in its ink, on the inactive one in primary
+    Repeater {
+        model: root.ticks > 0 && !root.seek ? root.ticks + 1 : 0
+        Rectangle {
+            required property int index
+            readonly property real u: root.u0 + root.stopInset + root.stopSize / 2 + (root.length - 2 * root.stopInset - root.stopSize) * index / root.ticks
+            readonly property point p: root.pointAt(u, 0)
+            width: root.stopSize
+            height: width
+            radius: width / 2
+            x: p.x - width / 2
+            y: p.y - height / 2
+            color: u < root.uAt ? Colors.on_primary : Colors.primary
+            opacity: root.reveal
+            visible: u <= root.uEnd && Math.abs(u - root.uAt) > root.cut + root.stopSize
+        }
+    }
+
+    // the stop dot at the 100% end, on the inactive track (gone once the handle reaches it)
     Rectangle {
-        id: knob
-        readonly property real d: root.knobD
-        x: root.knobX - d / 2
-        y: root.knobY - d / 2
-        width: d
-        height: d
-        radius: d / 2
-        color: root.hot ? Colors.tertiary : Colors.primary
-        border.width: 3
-        border.color: Colors.surface_container
+        readonly property real u: root.uEnd - root.stopInset - root.stopSize / 2
+        readonly property point p: root.pointAt(u, 0)
+        width: root.stopSize
+        height: width
+        radius: width / 2
+        x: p.x - width / 2
+        y: p.y - height / 2
+        color: Colors.primary
         opacity: root.reveal
+        visible: root.ticks === 0 && u - root.stopSize > root.uAt + root.cut
+    }
+
+    // the node's symbol, inset at the start of the active track, or (while that is too short to
+    // hold it) of the inactive one, just past the handle, as M3E does. Only while the track is
+    // thick enough to hold it
+    Text {
+        readonly property real room: root.iconInset * 2 + root.iconSize
+        readonly property bool onActive: root.uAt - root.cut - root.u0 >= room
+        readonly property real u: (onActive ? root.u0 : root.uAt + root.cut) + root.iconInset + root.iconSize / 2
+        readonly property point p: root.pointAt(u, 0)
+        visible: !root.seek && (onActive || root.uEnd - root.uAt - root.cut >= room)
+        x: p.x - width / 2
+        y: p.y - height / 2
+        rotation: 0
+        text: root.node.icon || ""
+        font.family: "Material Symbols Rounded"
+        font.pixelSize: root.iconSize
+        color: onActive ? Colors.on_primary : Colors.on_secondary_container
+        opacity: root.reveal * Math.max(0, Math.min(1, (root.track - 30) / 20))
+    }
+
+    // the handle: a bar across the track at the level (thinner while held), with a little pop
+    // when a level is let go
+    Rectangle {
+        id: handle
+        width: root.handleWidth
+        height: root.handleLength
+        radius: width / 2
+        x: root.knobX - width / 2
+        y: root.knobY - height / 2
+        rotation: root.dirAt(root.uAt) * root.deg
+        antialiasing: true
+        color: Colors.primary
+        opacity: root.reveal
+        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         scale: 1 + bump
         property real bump: 0
         function kick() { pop.restart() }
         SequentialAnimation on bump {
             id: pop
             running: false
-            NumberAnimation { to: 0.25; duration: 90; easing.type: Easing.OutCubic }
+            NumberAnimation { to: 0.18; duration: 90; easing.type: Easing.OutCubic }
             NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBack }
-        }
-        Text {
-            anchors.centerIn: parent
-            text: root.node.icon || ""
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: parent.d * 0.5
-            color: root.hot ? Colors.on_tertiary : Colors.on_primary
         }
     }
 
-    // its name and level, outside the middle of the band
+    // while it's held: the level in a bubble just past the handle, outside the band (M3E's value
+    // indicator: inverse surface)
     Rectangle {
-        readonly property real mid: root.a0 + root.sweep / 2
-        readonly property real out: root.radius + root.thick / 2 + 22
-        x: root.cx + out * Math.cos(mid) - width / 2
-        y: root.cy + out * Math.sin(mid) - height / 2
+        readonly property real out: Math.max(root.track, root.handleLength) / 2 + 10 + height / 2
+        readonly property point p: root.pointAt(root.uAt, -out)
+        readonly property bool up: root.hot && !root.seek
+        width: Math.max(height, number.implicitWidth + 16)
+        height: 30
+        radius: height / 2
+        x: p.x - width / 2
+        y: p.y - height / 2
+        color: Colors.inverse_surface
+        scale: up ? 1 : 0.4
+        opacity: up ? 1 : 0
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Text {
+            id: number
+            anchors.centerIn: parent
+            text: root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100)
+            font.pixelSize: 13
+            font.weight: 700
+            color: Colors.inverse_on_surface
+        }
+    }
+
+    // its name and level, just outside the middle of the band (however the pill lies to it);
+    // gone as it straightens into a slim bar
+    Rectangle {
+        readonly property real gapOut: Math.max(root.track, root.handleLength) / 2 + 8
+            + Math.abs(root.nx) * width / 2 + Math.abs(root.ny) * height / 2
+        readonly property point p: root.pointAt(0, -gapOut)
+        x: p.x - width / 2
+        y: p.y - height / 2
         width: words.implicitWidth + 18
         height: words.implicitHeight + 7
         radius: height / 2
-        color: Colors.surface_container
-        opacity: root.reveal
+        color: root.hot ? Colors.tertiary_container : Colors.surface_container
+        Behavior on color { ColorAnimation { duration: 150 } }
+        opacity: root.reveal * (1 - root.flatKept)
+        visible: opacity > 0.01
         Text {
             id: words
             anchors.centerIn: parent
             text: (root.node.label || "") + "  ·  " + (root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100) + "%")
             font.pixelSize: 12
             font.weight: 600
-            color: Colors.on_surface
+            color: root.hot ? Colors.on_tertiary_container : Colors.on_surface
         }
     }
 }

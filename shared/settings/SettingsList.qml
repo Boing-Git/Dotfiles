@@ -17,15 +17,25 @@ Item {
     property bool loading: false
     signal changed(string id, var value)
 
+    // the search only shows and hides rows that are made once (making hundreds of rows again on
+    // every key was what made it slow): what matches, by id, and the groups with something in them
+    // (every page is made at once: only the one on screen searches)
     readonly property var shown: {
-        const q = query.trim().toLowerCase()
+        const q = visible ? query.trim().toLowerCase() : ""
         return q ? items.filter(i => (i.label + " " + (i.help || "") + " " + i.id + " " + i.group).toLowerCase().indexOf(q) >= 0) : items
     }
-    readonly property var groups: {
-        const out = []
-        for (const i of shown) if (out.indexOf(i.group) < 0) out.push(i.group)
+    readonly property var shownIds: {
+        const out = {}
+        for (const i of shown) out[i.id] = true
         return out
     }
+    function groupsOf(list) {
+        const out = []
+        for (const i of list) if (out.indexOf(i.group) < 0) out.push(i.group)
+        return out
+    }
+    readonly property var groups: groupsOf(shown)
+    readonly property var allGroups: groupsOf(items)
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
     function optionLabel(item, v) {
         const i = (item.options || []).indexOf(v)
@@ -73,10 +83,11 @@ Item {
             }
 
             Repeater {
-                model: page.groups
+                model: page.allGroups
                 ColumnLayout {
                     id: group
                     required property string modelData
+                    visible: page.groups.indexOf(modelData) >= 0
                     Layout.fillWidth: true
                     spacing: 0
                     Txt {
@@ -89,12 +100,13 @@ Item {
                         color: Colors.primary
                     }
                     Repeater {
-                        model: page.shown.filter(i => i.group === group.modelData)
+                        model: page.items.filter(i => i.group === group.modelData)
                         // one setting: an M3 list item, 56 / 72 / 88 px by how much it says
                         Item {
                             id: row
                             required property var modelData
                             readonly property var it: modelData
+                            visible: !!page.shownIds[it.id]
                             readonly property bool many: it.type === "choice" && (it.options || []).length > 4
                             readonly property bool grouped: it.type === "choice" && !many
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined

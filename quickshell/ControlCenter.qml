@@ -136,7 +136,9 @@ PanelWindow {
         // of it: its disc ends just past what it keeps (below), the outer ring left off
         readonly property real layoutSize: liveSize
         // (bigger by the rim sliders' room while they're on)
-        expandedSize: solo ? soloEdge : liveSize + (rimOn ? settings.rimExtra : 0)
+        // (the border too, so the rim sliders' gap to the edge shows as wide as the one inside)
+        expandedSize: solo ? soloEdge + (rimOn ? rimR - soloEdge + settings.rimTrack / 2 + settings.rimGap + borderWidth : 0)
+            : liveSize + (rimOn ? settings.rimExtra + borderWidth : 0)
 
         // ── a control on a dial of its own (`only`) ── made for that one control: no outer
         // ring of tiles (there is only it), and of the volume and brightness knobs only what
@@ -272,11 +274,14 @@ PanelWindow {
         readonly property string tlKey: timeline && timeline.key ? timeline.key() : ""
 
         // ── the knobs (volume inside, brightness outside), between the inner and outer rings ──
-        // (Design → Levels: Rim puts them round the outside instead, as two sliders: not on a
-        // dial of one control, which has no outer ring)
-        readonly property bool knobs: settings.knobsEnabled && (solo ? soloVolume : Prefs.levelStyle !== "rim")
-        readonly property bool rimOn: settings.knobsEnabled && !solo && Prefs.levelStyle === "rim"
-        readonly property bool overRim: rimOn && hovered && hoverRadius >= settings.rimZone
+        // (Design → Levels: Rim puts them round the outside instead, as two sliders; on Media's
+        // dial of its own too, just past what it keeps, as it has no outer ring)
+        readonly property bool knobs: settings.knobsEnabled && Prefs.levelStyle !== "rim" && (!solo || soloVolume)
+        readonly property bool rimOn: settings.knobsEnabled && Prefs.levelStyle === "rim" && (!solo || soloVolume)
+        // (on a dial of one control, from the band's own edge: soloEdge's margin past it would double the gap)
+        readonly property real rimR: solo ? soloEdge - settings.bandEdgeMargin + settings.rimGap + settings.rimTrack / 2 : settings.rimRadius
+        readonly property real rimZone: solo ? rimR - settings.rimTrack / 2 - settings.rimGap / 2 : settings.rimZone
+        readonly property bool overRim: rimOn && hovered && hoverRadius >= rimZone
 
         // a press that landed on a rim slider: the drag and the click that follow are its
         property bool rimDrag: false
@@ -1092,6 +1097,7 @@ PanelWindow {
             anchors.fill: parent
             dial: center.dialItem
             levels: [volume, dial.brightness]
+            r: dial.rimR
             visible: dial.rimOn
             hot: dial.overRim ? sliderAt(angleOf(dial.hoverX - dial.pivotX, dial.hoverY - dial.pivotY)) : -1
             opacity: dial.arranging ? 0.35 : 1

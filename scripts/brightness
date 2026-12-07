@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# brightness up | down: through the running shell when it has a brightness OSD (it sets the
+# level and shows it), else straight to the laptop's backlight or the monitor over DDC/CI.
+# (`qs ipc call` says "Target not found." and still exits 0, so the target is looked for first.)
+d=$(dirname "$(readlink -f "$0")")
+case "$1" in up) sign=+ ;; down) sign=- ;; *) echo "usage: brightness up|down" >&2; exit 2 ;; esac
+if "$d/shell" ipc show 2>/dev/null | grep -qx "target brightness"; then
+    exec "$d/shell" ipc call brightness "$1"
+fi
+brightnessctl -q -c backlight set "5%$sign" 2>/dev/null || ddcutil setvcp 10 "$sign" 5

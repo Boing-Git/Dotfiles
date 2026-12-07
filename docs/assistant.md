@@ -52,6 +52,10 @@ desktop (where everything is, which tool to use first, how to write an automatio
   anything is saved (`scripts/automate/`, see its README). Each shell's automation list ends
   with Make one, which opens the AI with "make an automation that " begun.
 - **Media, volume, workspaces, status.**
+- **The screen** (screenpilot, `screenpilot/README.md`): a question about what is on
+  the screen goes to the screen AI and its answer comes back here; something only clicks and keys
+  can do inside an app is handed to it too, after a Yes / No. So the shell's prompt holds every
+  AI: Super + Shift + A and Super + Shift + D open it as well.
 - **Power**: lock and suspend at once; log out, restart and shut down ask you first (Yes / No
   on the card).
 
@@ -85,7 +89,7 @@ server). Without Ollama the bar opens and says it can't reach the AI.
 `scripts/screentime.py` (started at login) counts how long each app has the focus, per day,
 not while you're away (2 minutes without input) or asleep; `screen_time` is one of the AI's
 commands. Each shell shows it: Dial-E's Screen time control, Puffy's Settings → Extras,
-Droplet's Screen time circle (and its Apps are ordered by it). One switch for every shell
+Droplet's Screen time circle (and its Apps' places fill from it). One switch for every shell
 (`screentime.py on | off`, or any shell's Screen time setting). Kept in
 `~/.local/state/screentime/<date>.json`; nothing leaves the machine.
 

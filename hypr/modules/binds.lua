@@ -219,10 +219,11 @@ bind("VolumeDownBind", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; w
 -- ## Display Brightness Inputs (laptop backlight, then DDC/CI)
 --------------------------------------------------------------------------------
 
--- A laptop panel has a kernel backlight, which brightnessctl drives through logind without
--- root. Without one (a desktop), or without brightnessctl, it falls back to DDC/CI.
+-- Through the running shell when it has a brightness OSD (it shows the level), else a laptop
+-- panel's kernel backlight (brightnessctl, through logind without root), else DDC/CI
+-- (scripts/brightness).
 local function brightness(sign)
-    return hl.dsp.exec_cmd("brightnessctl -q -c backlight set 5%" .. sign .. " || ddcutil setvcp 10 " .. sign .. " 5")
+    return hl.dsp.exec_cmd("~/Dotfiles/scripts/brightness " .. (sign == "+" and "up" or "down"))
 end
 
 bind("BrightnessUpBind", brightness("+"))

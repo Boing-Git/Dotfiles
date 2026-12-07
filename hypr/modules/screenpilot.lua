@@ -14,8 +14,11 @@ bind("ScreenpilotStopBind", hl.dsp.exec_cmd(sp .. "stop"),
     { description = "Stop the screen AI", submap_universal = true, locked = true })
 bind("ScreenpilotResumeBind", hl.dsp.exec_cmd(sp .. "resume"),
     { description = "Resume the screen AI", submap_universal = true, locked = true })
-bind("ScreenpilotAskBind", hl.dsp.exec_cmd(sp .. "prompt ask"), { description = "Ask the screen AI" })
-bind("ScreenpilotActBind", hl.dsp.exec_cmd(sp .. "prompt act"), { description = "Let the screen AI act" })
+-- Asking and acting go through the running shell's own AI prompt (the assistant, Super + A),
+-- which hands the screen AI anything about the screen: one prompt holds every AI
+local prompt = "~/Dotfiles/scripts/shell ipc call assistant toggle"
+bind("ScreenpilotAskBind", hl.dsp.exec_cmd(prompt), { description = "Ask the AI (it sees the screen too)" })
+bind("ScreenpilotActBind", hl.dsp.exec_cmd(prompt), { description = "Let the AI act on the screen" })
 bind("ScreenpilotSayBind", hl.dsp.exec_cmd(sp .. "say --selection"), { description = "Read the selection aloud" })
 bind("ScreenpilotSandboxBind", hl.dsp.workspace.toggle_special("screenpilot"), { description = "Show the screen AI's desktop" })
 

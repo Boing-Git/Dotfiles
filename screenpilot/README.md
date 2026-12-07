@@ -3,8 +3,9 @@
 An AI that can **see** your screen (ASK: "what do I do here?"), **act** on it (ACT: clicks, keys,
 typing), **speak** its answers, acts with **its own cursor**, and stops the instant you say so.
 
-It is separate from the mascots' assistant (`scripts/assistant/`, Super + A), which runs desktop
-commands and can't see the screen.
+You reach it through the running shell's own AI prompt (the assistant, Super + A: Dial-E's Ask,
+Droplet's bar from the top edge): the assistant hands it anything about the screen (its `screen`
+tool), so one prompt holds every AI. Acting asks you first.
 
 ## Keys
 
@@ -12,8 +13,8 @@ commands and can't see the screen.
 |---|---|
 | **Super + Escape** | **STOP**: works whatever has the focus, in every submap, and while locked |
 | Ctrl + Shift + Escape | resume after a stop (or click Resume, top-right). With keyd here, Ctrl is the Alt key |
-| Super + Shift + A | ask about the screen (a text box opens; the answer shows top-right and is spoken) |
-| Super + Shift + D | let the AI do something |
+| Super + Shift + A | open the shell's AI prompt (as Super + A); ask about the screen there |
+| Super + Shift + D | the same: say what to do there, and it asks before acting |
 | Super + Shift + R | read the selected text aloud |
 | Super + Shift + W | show / hide the AI's own desktop (the sandbox) |
 

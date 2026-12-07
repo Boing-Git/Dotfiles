@@ -18,12 +18,14 @@ Item {
 
     readonly property var items: [
         { id: "shell", group: "Shell", label: "Shell", help: "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
-          value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet"], optionLabels: ["Dial-E", "Puffy", "Droplet"] },
+          value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet"],
+          optionLabels: ["Dial-E", "Puffy", "Droplet"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet"][i]) >= 0 ? l + " (rework)" : l) },
         { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used, for every shell's Screen time. Off stops the counting.", type: "bool", value: screenTime },
         { id: "claude", group: "Every shell", label: "Screen AI uses Claude", help: "screenpilot (Super + Shift + A) sends its screenshots to Anthropic. Off: the local model, nothing leaves this computer.", type: "bool", value: claude }
     ]
 
     function set(id, value) {
+        if (id === "shell" && Shells.rework.indexOf(value) >= 0) { failed("That shell is being reworked: it can't be switched to for now"); return }
         if (id === "shell") { if (value !== Shells.running) run([dotfiles + "/scripts/shell", "switch", value], () => Shells.running = value); return }
         if (id === "screenTime") { screenTime = value; run([dotfiles + "/scripts/screentime.py", value ? "on" : "off"]) }
         if (id === "claude") { claude = value; run(["screenpilot", "backend", value ? "claude" : "local"]) }

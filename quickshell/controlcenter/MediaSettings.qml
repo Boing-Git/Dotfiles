@@ -67,14 +67,14 @@ QtObject {
     // ms for the wave to travel one wavelength (smaller: faster; M3: 1000)
     property int waveSpeed: 1000
 
-    // ticks over which the wave flattens out before the gem
+    // ticks over which the wave flattens out before the play button
     property real waveEase: 1
 
     // ms for the wave to calm down / rise on pause / play (only with Vars.useSprings off:
     // with springs on it follows the slow effects spring)
     property int waveFade: 500
 
-    // ── the play / pause gem ──
+    // ── the play / pause button (the gem on the timeline) ──
     property real gemSize: 63
     property string gemShape: "12SidedCookie"
     property real gemIconSize: gemSize - 30
@@ -82,7 +82,7 @@ QtObject {
     // ms for one turn while playing (0: no spin)
     property int gemSpin: 8000
 
-    // true: the gem turns tertiary while paused
+    // true: the play button turns tertiary while paused
     property bool gemPausedTertiary: true
 
     // the bounce on play ⇄ pause: how big it gets, ms to grow and to settle
@@ -102,10 +102,10 @@ QtObject {
     property real scrubThicken: 3
     property bool scrubTertiary: true
 
-    // how much bigger the gem gets
+    // how much bigger the play button gets
     property real scrubGemScale: 1.15
 
-    // how many times the gem turns per turn of the ring, so it rolls like a wheel (0: no roll)
+    // how many times the play button turns per turn of the ring, so it rolls like a wheel (0: no roll)
     property real gemRoll: 4
 
     // the not-yet-played track in M3's secondary-container (false: outline-variant)
@@ -114,7 +114,7 @@ QtObject {
     // ── previous / next buttons (on the timeline either side of the gem) ──
     property real sideSize: 32
 
-    // space between the gem and a button
+    // space between the play button and a button
     property real sideGap: 6
     property real sideIconSize: 20
 
@@ -140,6 +140,10 @@ QtObject {
     // what spins: "whole" (the cover turns with the shape, like a record) or
     // "edge" (only the shape's outline turns; the cover stays upright)
     property string artSpinMode: "edge"
+
+    // while it plays, how far the loudest music stretches the art (a share of its size; the
+    // highest pitch at 12 o'clock, the lowest at 6); 0: it doesn't
+    property real artStretch: 0.12
 
     // space kept between the art and the screen edges / the text
     property real artEdgeMargin: 6
@@ -172,7 +176,7 @@ QtObject {
 
     // gap between the art and the first line, and between the two lines
     property real textGap: 30
-    property real lineGap: 30
+    property real lineGap: 22
 
     // the longest a line may run along the arc before it's cut with "…" (degrees)
     property real textMaxDeg: 70

@@ -87,6 +87,20 @@ PanelWindow {
         Process { id: runner }
 
 
+        // ── what this dial is for, at its centre ── its symbol, quiet, tucked into the corner
+        // (the edge) the dial grows from, as the control center's date badge is: 14 px clear
+        // of the screen's edges (on a corner its box's corner points at them: √2 further out)
+        SymbolIcon {
+            readonly property real out: (size / 2 + 14) * (dial.isEdge ? 1 : Math.SQRT2)
+            readonly property real mid: dial.midDeg * Math.PI / 180
+            x: dial.centerX + out * Math.cos(mid) - width / 2
+            y: dial.centerY + out * Math.sin(mid) - height / 2
+            text: "settings_power"
+            size: 40
+            filled: true
+            color: Roles.on_surface_variant
+        }
+
         DialBand {
             anchors.fill: parent
             cx: dial.centerX; cy: dial.centerY

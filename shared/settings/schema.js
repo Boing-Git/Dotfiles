@@ -89,7 +89,7 @@ function dialItems(list) {
     return list.map(x => {
         const it = { id: x.key, label: x.label || pretty(x.key), group: x.group || "General", value: x.value, default: x.default, help: x.help || "" }
         if (x.type === "bool") it.type = "bool"
-        else if (x.type === "choice") { it.type = "choice"; it.options = x.options || []; it.optionLabels = it.options.map(pretty) }
+        else if (x.type === "choice") { it.type = "choice"; it.options = x.options || []; it.optionLabels = x.optionLabels || it.options.map(pretty) }
         else if (x.type === "number") {
             it.type = "number"
             const lo = x.min !== undefined ? x.min : 0, hi = x.max !== undefined ? x.max : Math.max(1, x.value * 2)

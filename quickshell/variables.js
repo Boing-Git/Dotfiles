@@ -498,7 +498,7 @@ const workspaceOsdPosition = "topLeft";
 const workspaceOsdSize = 240;
 
 // how long it stays after the last workspace change, ms (the mouse on it keeps it open)
-const workspaceOsdHoldTime = 1200;
+const workspaceOsdHoldTime = 1000;
 
 // how many workspaces its ring goes up to (further if a workspace past it is open)
 const workspaceOsdCount = 10;

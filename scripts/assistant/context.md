@@ -18,7 +18,10 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
    Something not in the file yet (e.g. Hyprland's `repeat_rate` in `input.lua`'s `input`
    block): read the block, then edit one of its lines into that line plus the new one.
    Search with the setting's own name too (repeat_rate, not "keyboard repeat rate").
-3. Never guess a key, path or value: read first.
+3. Anything about what is on the screen ("what does this say", "where is the button"): screen
+   with action ask. Something only clicks and keys inside an app can do: screen with action
+   act, and only when no tool above does it (it asks the user first).
+4. Never guess a key, path or value: read first.
 
 ## Where things are
 

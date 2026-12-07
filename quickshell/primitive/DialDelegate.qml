@@ -406,7 +406,7 @@ Item {
     }
 
     // the dial's radius right now: grows from collapsedSize to expandedSize as it opens
-    property real currentSize: useSpring ? Math.max(0, growSpring.value) : (expanded ? expandedSize : peeking ? peekSize : collapsedSize)
+    property real currentSize: useSpring ? Math.max(0, growSpring.value) : (expanded ? (small ? smallSize : expandedSize) : peeking ? peekSize : collapsedSize)
 
     // a quarter circle is as wide as it is deep; a half circle twice as long along its edge
     width: currentSize * (alongX ? 2 : 1)
@@ -417,13 +417,25 @@ Item {
     x: parent ? (isLeft ? 0 : isRight ? parent.width - width : (parent.width - width) / 2) : 0
     y: parent ? (isTop ? 0 : isBottom ? parent.height - height : (parent.height - height) / 2) : 0
 
+    // ── small ── shrunk into its corner as it is, look and all (an OSD the keys keep changing,
+    // as iOS slims its own: AudioOsd), on a spring that overshoots a touch (not with Bounce 0).
+    // The mouse on it brings it back to its full size. `smallSize`: the disc cut down to that
+    // (before the scaling) too, so a host that pulls its ring in leaves no empty middle
+    property bool small: false
+    property real smallScale: 0.85
+    property real smallSize: expandedSize
+    property real shrink: small ? smallScale : 1
+    Behavior on shrink { SpringAnimation { spring: 5; damping: Prefs.calm ? 1 : 0.24; epsilon: 0.002 } }
+    transform: Scale { origin.x: root.pivotX; origin.y: root.pivotY; xScale: root.shrink; yScale: root.shrink }
+    onHoveredChanged: if (hovered) small = false
+
     // ── grow / shrink motion ── a spring (Prefs.openSpring: the Bounce and Speed settings)
     // or a curve (Prefs.defaultSpatial)
     property bool useSpring: Vars.useSprings
     property var spring: Prefs.openSpring
     SpringValue {
         id: growSpring
-        to: root.expanded ? root.expandedSize : root.peeking ? root.peekSize : root.collapsedSize
+        to: root.expanded ? (root.small ? root.smallSize : root.expandedSize) : root.peeking ? root.peekSize : root.collapsedSize
         stiffness: root.spring.stiffness
         dampingRatio: root.spring.dampingRatio
         epsilon: 0.2

@@ -9,3 +9,9 @@ Lock 1.0 Lock.qml
 Assistant 1.0 Assistant.qml
 Mascot 1.0 Mascot.qml
 CanvasOverview 1.0 CanvasOverview.qml
+Osd 1.0 Osd.qml
+Clock 1.0 Clock.qml
+singleton Music 1.0 Music.qml
+ShotDrops 1.0 ShotDrops.qml
+Cava 1.0 Cava.qml
+NotifyDrop 1.0 NotifyDrop.qml
