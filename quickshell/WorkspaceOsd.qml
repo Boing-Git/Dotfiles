@@ -10,7 +10,8 @@ import "primitive"
 // mark, and closes itself again a moment later.
 //
 // While it's open you can scroll on it to step through your workspaces one by one, drag
-// the ring round and let go on one, or click a workspace to go there.
+// the ring round and let go on one, or click a workspace to go there. Keep moving with the
+// keys and it shrinks into its corner, as it is (DialDelegate: small).
 //
 // open it from a keybind:  qs -p <this folder> ipc call workspaces open
 //
@@ -91,9 +92,18 @@ PanelWindow {
         // there hands over to this one (it's put away, and this one carries on from its size)
         const from = Dials.popUpAt("workspaces")
         if (from < 0) return
+        if (!dial.open) dial.small = false
         if (!dial.open) { if (from > 0) dial.openFrom(from); else dial.open = true }
         hideTimer.interval = Vars.workspaceOsdHoldTime
         hideTimer.restart()
+    }
+
+    // a move from the keys (or anywhere but this OSD): the first opens the dial; the ones after
+    // it, while it's out, shrink it into its corner (not while the mouse is on the dial)
+    function press() {
+        if (!armed) return
+        if (dial.open && !dial.hovered && !dial.pressed) dial.small = true
+        show()
     }
 
     // opened on purpose (the Dials control, a keybind): stays a while longer
@@ -125,7 +135,7 @@ PanelWindow {
     onFocusedIdChanged: {
         if (!armed) { spin.scroll = scrollFor(focusedId); return }
         if (!stepping.running) spin.snapTo(focusedId - 1)
-        show()
+        if (stepping.running) show(); else press()
     }
     Component.onCompleted: {
         spin.scroll = scrollFor(focusedId)
@@ -290,6 +300,11 @@ PanelWindow {
 
         Column {
             id: group
+
+            // shrunk (the keys keep changing it): only the gem and its symbol, the rest fades out
+            opacity: dial.small ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             spacing: 6
             width: dial.expandedSize * 0.26
             x: dial.centerX + dial.groupRadius * Math.cos(dial.midRad) - width / 2

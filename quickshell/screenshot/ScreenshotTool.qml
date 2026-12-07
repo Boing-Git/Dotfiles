@@ -25,13 +25,13 @@ PanelWindow {
     // back (a DisplayPort monitor does as it sleeps) the window follows it back
     screen: Dials.screen
 
-    // Droplet's look (Droplet uses this tool too, through its droplet/dial-e link): the
-    // toolbar's buttons are round drops of their own and Copy a bigger primary one, instead
-    // of the M3E toolbar and its FAB
-    property bool drops: false
-    readonly property color barFill: drops ? Roles.secondary_container : "transparent"
-    readonly property color barInk: drops ? Roles.on_secondary_container : Roles.on_surface
-    readonly property real barPressedRadius: drops ? cfg.buttonSize / 2 : cfg.buttonPressedRadius
+    // a toolbar of the shell's own instead of the M3E one (Droplet's: droplet/ShotDrops.qml, its
+    // buttons Droplet's drops): made while the rectangle is up, with `tool` set to this tool. It
+    // reads `selection`, `selecting` (being dragged), `shown`, `whole`, `screenW` / `screenH`
+    // and calls close(), toggleWhole() and shoot("copy" | "save" | "edit")
+    property Component dropBar: null
+    readonly property rect selection: box.sel
+    readonly property bool selecting: box.busy
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -410,7 +410,7 @@ PanelWindow {
         Behavior on scale { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
         opacity: tool.shown * (box.busy ? 0.4 : 1)
         Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
-        visible: opacity > 0.01
+        visible: opacity > 0.01 && !tool.dropBar
 
         // the toolbar starts where the rectangle is, so its first glide is short
         Connections {
@@ -424,22 +424,22 @@ PanelWindow {
             height: tool.cfg.toolbarHeight
             width: buttons.width + tool.cfg.toolbarPadding * 2
             radius: height / 2
-            color: tool.drops ? "transparent" : Roles.surface_container
+            color: Roles.surface_container
             antialiasing: true
 
             Row {
                 id: buttons
                 anchors.centerIn: parent
-                spacing: tool.drops ? tool.cfg.toolbarGap * 3 : tool.cfg.toolbarGap
+                spacing: tool.cfg.toolbarGap
 
                 IconButton {
                     icon: "close"
                     label: "Close  ·  Esc"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.barPressedRadius
-                    containerColor: tool.barFill
-                    contentColor: tool.barInk
+                    pressedRadius: tool.cfg.buttonPressedRadius
+                    containerColor: "transparent"
+                    contentColor: Roles.on_surface
                     onClicked: tool.close()
                 }
                 IconButton {
@@ -449,10 +449,10 @@ PanelWindow {
                     // M3E toggle: tonal while it's on
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.barPressedRadius
-                    radius: tool.whole ? tool.barPressedRadius : size / 2
-                    containerColor: tool.whole ? (tool.drops ? Roles.tertiary_container : Roles.secondary_container) : tool.barFill
-                    contentColor: tool.whole ? (tool.drops ? Roles.on_tertiary_container : Roles.on_secondary_container) : tool.barInk
+                    pressedRadius: tool.cfg.buttonPressedRadius
+                    radius: tool.whole ? tool.cfg.buttonPressedRadius : size / 2
+                    containerColor: tool.whole ? Roles.secondary_container : "transparent"
+                    contentColor: tool.whole ? Roles.on_secondary_container : Roles.on_surface
                     onClicked: tool.toggleWhole()
                 }
                 IconButton {
@@ -460,9 +460,9 @@ PanelWindow {
                     label: "Annotate  ·  E"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.barPressedRadius
-                    containerColor: tool.barFill
-                    contentColor: tool.barInk
+                    pressedRadius: tool.cfg.buttonPressedRadius
+                    containerColor: "transparent"
+                    contentColor: Roles.on_surface
                     onClicked: tool.shoot("edit")
                 }
                 IconButton {
@@ -470,9 +470,9 @@ PanelWindow {
                     label: "Save  ·  Ctrl+S"
                     size: tool.cfg.buttonSize
                     iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.barPressedRadius
-                    containerColor: tool.barFill
-                    contentColor: tool.barInk
+                    pressedRadius: tool.cfg.buttonPressedRadius
+                    containerColor: "transparent"
+                    contentColor: Roles.on_surface
                     onClicked: tool.shoot("save")
                 }
             }
@@ -488,12 +488,20 @@ PanelWindow {
             label: "Copy  ·  Enter"
             size: tool.cfg.fabSize
             iconSize: tool.cfg.fabIconSize
-            radius: tool.drops ? size / 2 : tool.cfg.fabRadius
-            pressedRadius: tool.drops ? size / 2 : tool.cfg.fabPressedRadius
-            containerColor: tool.drops ? Roles.primary : Roles.primary_container
-            contentColor: tool.drops ? Roles.on_primary : Roles.on_primary_container
+            radius: tool.cfg.fabRadius
+            pressedRadius: tool.cfg.fabPressedRadius
+            containerColor: Roles.primary_container
+            contentColor: Roles.on_primary_container
             onClicked: tool.shoot("copy")
         }
+    }
+
+    // the shell's own toolbar, when it has one (see dropBar)
+    Loader {
+        anchors.fill: parent
+        active: !!tool.dropBar && (tool.phase === "select" || tool.phase === "done")
+        sourceComponent: tool.dropBar
+        onLoaded: item.tool = tool
     }
 
     // ── the tooltip over the toolbar button under the mouse (M3 plain tooltip) ──

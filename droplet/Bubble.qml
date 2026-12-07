@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "motion.js" as Motion
+import "music.js" as MusicPath
 
 // One circle of the circle shell: an icon in a disc with its name under it.
 //
@@ -180,6 +181,23 @@ Item {
     // button; everything else is round
     readonly property real corner: node && node.square ? r * 0.42 : r
 
+    // ── the music ── the Media circle while something plays (Tree.qml: `music`): it stretches
+    // with it, each way round by its own pitch, the highest at 12 o'clock (music.js, Music.qml:
+    // how far the loudest stretches it; 24 points round, so it swells rather than spikes), and
+    // its cover turns, a turn in `spinTime` ms
+    readonly property bool music: !!node.music
+    readonly property real stretchBy: 0.2
+    readonly property int spinTime: 16000
+    readonly property string blob: music && Music.levels.length > 0 ? MusicPath.blob(r, r, r, Music.levels, stretchBy, 24) : ""
+    property real spin: 0
+    NumberAnimation on spin {
+        from: 0; to: 360
+        duration: root.spinTime
+        loops: Animation.Infinite
+        running: true
+        paused: !root.music
+    }
+
     x: cx - r
     y: cy - r
     width: r * 2
@@ -270,8 +288,20 @@ Item {
             Rotation { origin.x: root.r; origin.y: root.r; angle: root.heading }
         ]
 
+        // (stretched by the music: the outline below instead)
+        Shape {
+            anchors.fill: parent
+            visible: root.blob !== ""
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: root.fill
+                PathSvg { path: root.blob }
+            }
+        }
         Rectangle {
             anchors.fill: parent
+            visible: root.blob === ""
             radius: root.corner
             antialiasing: true
             color: root.fill
@@ -308,17 +338,23 @@ Item {
                 fillItem: body.covered ? cover : null
 
                 // the picture is laid out at its own size from the top-left: fit it to the
-                // circle (covering it, centred)
+                // circle (covering it, centred; as far as the music may stretch it), turned
                 readonly property real tw: Math.max(1, cover.implicitWidth)
                 readonly property real th: Math.max(1, cover.implicitHeight)
-                readonly property real fit: Math.max(root.r * 2 / tw, root.r * 2 / th)
-                fillTransform: PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, root.r - tw * fit / 2, root.r - th * fit / 2)
+                readonly property real fit: Math.max(root.r * 2 / tw, root.r * 2 / th) * (root.music ? 1 + root.stretchBy : 1)
+                readonly property real c: fit * Math.cos(root.spin * Math.PI / 180)
+                readonly property real s: fit * Math.sin(root.spin * Math.PI / 180)
+                fillTransform: PlanarTransform.fromAffineMatrix(c, s, -s, c, root.r - (c * tw - s * th) / 2, root.r - (s * tw + c * th) / 2)
                 PathRectangle {
                     x: 3.5
                     y: 3.5
-                    width: root.r * 2 - 7
+                    width: root.blob === "" ? root.r * 2 - 7 : 0
                     height: width
                     radius: Math.max(0, root.corner - 3.5)
+                }
+                // (stretched by the music: the same outline, the rim's width inside it)
+                PathSvg {
+                    path: root.blob === "" ? "" : MusicPath.blob(root.r, root.r, root.r - 3.5, Music.levels, root.stretchBy * root.r / (root.r - 3.5), 24)
                 }
             }
         }

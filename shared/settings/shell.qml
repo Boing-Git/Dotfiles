@@ -29,7 +29,7 @@ ShellRoot {
         { header: "Shells" },
         { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }] },
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
-        { id: "puffy", label: "Puffy", icon: "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
+        { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
         { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { header: "System" },
         { id: "wifi", label: "Wi-Fi", icon: "wifi", tabs: [{ id: "settings", label: "Networks" }] },
@@ -258,7 +258,8 @@ ShellRoot {
                         anchors.fill: parent
                         visible: app.page === "puffy/settings"
                         items: puffySrc.items; error: puffySrc.error; loading: puffySrc.loading; query: app.query
-                        note: "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written."
+                        note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: its settings stay here, but it can't be switched to for now. " : "")
+                            + "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written."
                         onChanged: (id, v) => puffySrc.set(id, v)
                     }
                     SettingsList {

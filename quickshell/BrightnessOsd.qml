@@ -4,11 +4,13 @@ import QtQuick
 import Quickshell.Io
 import QtQuick.Shapes
 import "primitive"
+import "controlcenter"
 import "variables.js" as Vars
 
 // The brightness OSD: a corner dial that springs open whenever the brightness changes,
 // shows the level as an arc, and closes itself again a moment later. While it's open
-// you can scroll on it to change the brightness.
+// you can scroll on it to change the brightness. Keep changing it with the keys and it
+// shrinks into its corner, as it is (DialDelegate: small).
 //
 // It turns the same level as the control center's brightness knob (Brightness.qml), so
 // the two never disagree. On a laptop the backlight file is watched, so the brightness
@@ -21,6 +23,10 @@ import "variables.js" as Vars
 // it never adds a hot corner on top of the dial that already lives in that corner.
 PanelWindow {
     id: win
+
+    // the dial, for parts inside it that have a `dial` of their own (RimSliders)
+    readonly property Item dialItem: dial
+
     // the screen the shell lives on (Dials.screen): when the monitor goes away and comes
     // back (a DisplayPort monitor does as it sleeps) the window follows it back
     screen: Dials.screen
@@ -52,7 +58,7 @@ PanelWindow {
 
     // ── showing and hiding ──
     // how long the OSD stays after the last change, ms
-    readonly property int holdTime: 1500
+    readonly property int holdTime: 1000
 
     // the level found at startup isn't the user changing it: ignore those first moments
     property bool armed: false
@@ -68,10 +74,25 @@ PanelWindow {
         // one (it's put away, and this one carries on from its size)
         const from = Dials.popUpAt("brightness")
         if (from < 0) return
+        if (!dial.open) dial.small = false
         if (!dial.open) { if (from > 0) dial.openFrom(from); else dial.open = true }
         hideTimer.interval = win.holdTime
         hideTimer.restart()
     }
+
+    // a change from the keys: the first opens the dial; the ones after it, while it's out,
+    // shrink it into its corner (not while the mouse is on the dial)
+    function press() {
+        if (!armed) return
+        if (dial.open && !dial.hovered && !dial.pressed) dial.small = true
+        show()
+    }
+
+    // a change the backlight reports, unless it's the echo of this OSD's own (its knob, a call)
+    function changed() { if (!own.running && !userHold.running) press() }
+
+    // running for a moment after the OSD itself changed the level
+    Timer { id: own; interval: 400 }
 
     // closes the OSD once the hold time passes, unless the mouse is on it
     Timer {
@@ -79,17 +100,17 @@ PanelWindow {
         interval: win.holdTime
         onTriggered: if (dial.hovered) restart(); else dial.open = false
     }
+    onBrightnessChanged: changed()
 
-    onBrightnessChanged: show()
 
     // keybinds:  qs -p <this folder> ipc call brightness up
     IpcHandler {
         target: "brightness"
-        function up(): void { win.setBrightness(win.brightness + win.step); win.show() }
-        function down(): void { win.setBrightness(win.brightness - win.step); win.show() }
+        function up(): void { own.restart(); win.setBrightness(win.brightness + win.step); win.press() }
+        function down(): void { own.restart(); win.setBrightness(win.brightness - win.step); win.press() }
 
         // a percentage, 0..100
-        function set(percent: int): void { win.setBrightness(percent / 100); win.show() }
+        function set(percent: int): void { own.restart(); win.setBrightness(percent / 100); win.press() }
         function toggle(): void { if (dial.open) dial.open = false; else { win.armed = true; win.show() } }
         function open(): void { win.armed = true; win.show() }
         function close(): void { dial.open = false }
@@ -111,6 +132,13 @@ PanelWindow {
         }
         expandedSize: 220
 
+        // small (the keys keep changing it): the ring pulls in and the disc ends just past it,
+        // so no empty middle is left where the icon and the percentage were
+        smallScale: 0.85
+        smallSize: expandedSize * 0.55 + 30
+        property real ringR: expandedSize * (small ? 0.55 : 0.8)
+        Behavior on ringR { SpringAnimation { spring: 5; damping: Prefs.calm ? 1 : 0.24; epsilon: 0.2 } }
+
         // an OSD shouldn't close the moment the mouse passes over it: the hold timer
         // closes it instead; and a click has nothing to switch, so it doesn't close either
         closeOnExit: false
@@ -122,13 +150,35 @@ PanelWindow {
 
         // scrolling turns the knob one tick (1%) per notch, from where it's heading (quick
         // notches add up); the knob sets the brightness
-        onScrolled: dir => { spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.heading - dir))); win.show() }
-        onDragged: deg => { spin.following = -1; spin.dragBy(deg); win.show() }
+        onScrolled: dir => { if (dial.rim) { rimSlider.scrollBy(dir); win.show(); return } spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.heading - dir))); win.show() }
+        onDragged: deg => { if (dial.rimDrag) { rimSlider.dragTo(dial.hoverX - dial.pivotX, dial.hoverY - dial.pivotY); win.show(); return } if (dial.rim) return; spin.following = -1; spin.dragBy(deg); win.show() }
 
         // the knob doesn't glide: settle on a tick between 0% and 100%
-        onFlung: { spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.pos))) }
+        onFlung: { if (dial.rim) return; spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.pos))) }
 
         M3Shapes { id: shapes }
+
+        // ── Design → Levels: Rim sliders ── the level as one M3E slider round the dial's edge
+        // (the control center's RimSliders, its sizes from its own copy of the settings)
+        // instead of the ring of ticks; a press on it jumps it there, the wheel moves it
+        readonly property bool rim: Prefs.levelStyle === "rim"
+        property bool rimDrag: false
+        ControlCenterSettings { id: rimCfg; dialSize: dial.expandedSize }
+        RimSliders {
+            id: rimSlider
+            anchors.fill: parent
+            dial: win.dialItem
+            cfg: rimCfg
+            levels: [win.level]
+            visible: dial.rim
+            r: Math.max(rimCfg.rimTrack, dial.currentSize - rimCfg.rimTrack / 2 - rimCfg.rimGap - dial.borderWidth)
+            hot: dial.rim && dial.hovered ? 0 : -1
+        }
+        onPressedChanged: {
+            if (!pressed) { rimSlider.release(); return }
+            rimDrag = rim && hoverRadius >= rimSlider.r - rimCfg.rimTrack / 2 - rimCfg.rimGap
+            if (rimDrag) { rimSlider.pressAt(hoverX - pivotX, hoverY - pivotY); win.show() }
+        }
 
         readonly property int percent: Math.max(0, Math.min(100, Math.round(win.brightness * 100)))
 
@@ -186,6 +236,7 @@ PanelWindow {
         Component.onCompleted: spin.scroll = -percent * spin.stepDeg
 
         DialRing {
+            visible: !dial.rim
             id: ring
             count: 101          // 0% to 100%; listIndex (not itemIndex) is used, so it never loops
             anchors.fill: parent
@@ -193,7 +244,7 @@ PanelWindow {
             cy: dial.centerY
             startDeg: dial.startDeg
             sweepDeg: dial.sweepDeg
-            radius: dial.expandedSize * 0.8
+            radius: dial.ringR
             stepDeg: spin.stepDeg
             scroll: spin.scroll
             preload: 2
@@ -235,6 +286,7 @@ PanelWindow {
         // the gem on the middle mark, drawn above every tick
         Shape {
             id: gem
+            visible: !dial.rim
             width: 50
             height: 50
             x: dial.centerX + ring.radius * Math.cos(dial.midRad) - width / 2
@@ -250,6 +302,19 @@ PanelWindow {
             }
         }
 
+        // shrunk: the symbol in the gem, upright (the tile and the percentage are gone)
+        SymbolIcon {
+            x: gem.x + gem.width / 2 - width / 2
+            y: gem.y + gem.height / 2 - height / 2
+            text: win.level.icon
+            size: 26
+            filled: true
+            color: dial.lit ? Roles.on_tertiary : Roles.on_surface_variant
+            opacity: dial.small && !dial.rim ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+        }
+
         // ── the icon and the percentage, centred in the empty space ── (the same
         // placing as the volume OSD: see AudioOsd.qml)
         readonly property real emptyRadius: expandedSize * 0.8 - 14
@@ -259,6 +324,11 @@ PanelWindow {
 
         Column {
             id: group
+
+            // shrunk (the keys keep changing it): only the gem and its symbol, the rest fades out
+            opacity: dial.small ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             spacing: 4
             width: 64
             x: dial.centerX + dial.groupRadius * Math.cos(dial.midRad) - width / 2

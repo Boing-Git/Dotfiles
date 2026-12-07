@@ -1,7 +1,7 @@
 .pragma library
 
 // Droplet's motion: its springs, in the format every shell's motion.js shares
-// (shared/settings/README.md). The Motion editor (Droplet: Tools → Motion) reads it and rewrites
+// (shared/settings/README.md). The Settings app (Droplet → Motion) reads it and rewrites
 // the numbers; Droplet reloads to use them. Bubble, Lock and Assistant read them as
 // Motion.springs.<name>.
 //   a spring: { stiffness, dampingRatio }   higher stiffness = faster; damping ratio 1 = no bounce

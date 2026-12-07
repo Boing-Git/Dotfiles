@@ -10,7 +10,8 @@ import "slice.js" as Slice
 // whose levels sit on the pie's rim). They share the arc: the volume on its first half, the
 // brightness on the second, each filling from the middle of the dial out to the screen's
 // edge. The control center hands it the pointer: pressAt / dragTo / release, scrollBy; a
-// press jumps the slider to where it is, as an M3E slider does.
+// press jumps the slider to where it is, as an M3E slider does. Given one level (the volume
+// and brightness pop-ups) it is one slider over the whole arc.
 Item {
     id: root
 
@@ -26,8 +27,11 @@ Item {
     // the slider being held (-1: none)
     property int held: -1
 
-    readonly property var cfg: dial.settings
-    readonly property real r: cfg.rimRadius
+    // the sizes (rim*): the control center's settings, or a pop-up's own copy of them
+    property var cfg: dial.settings
+    readonly property bool single: levels.length === 1
+    // the middle of the track (the control center moves it in on a dial of one control)
+    property real r: cfg.rimRadius
 
     // a colour at M3's disabled opacity
     function fade(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
@@ -36,13 +40,13 @@ Item {
     function px(p) { return p / r * 180 / Math.PI }
 
     // each slider's 0% end (by the middle of the dial) and its 100% end (by the screen's edge)
-    function zeroDeg(i) { return dial.midDeg + (i === 0 ? -1 : 1) * px(cfg.rimSplit / 2) }
+    function zeroDeg(i) { return single ? dial.startDeg + dial.sweepDeg - px(cfg.rimEndPad) : dial.midDeg + (i === 0 ? -1 : 1) * px(cfg.rimSplit / 2) }
     function fullDeg(i) { return i === 0 ? dial.startDeg + px(cfg.rimEndPad) : dial.startDeg + dial.sweepDeg - px(cfg.rimEndPad) }
 
     // an angle (0° right, 90° down) on the dial's own turn, which slider it's on, and the
     // value there
     function onTurn(a) { return dial.startDeg + ((a - dial.startDeg) % 360 + 360) % 360 }
-    function sliderAt(a) { return onTurn(a) < dial.midDeg ? 0 : 1 }
+    function sliderAt(a) { return single || onTurn(a) < dial.midDeg ? 0 : 1 }
     function valueAt(i, a) {
         const z = zeroDeg(i), f = fullDeg(i)
         return Math.max(0, Math.min(1, (onTurn(a) - z) / (f - z)))
@@ -55,7 +59,7 @@ Item {
     property real v1: 0
     readonly property bool userActive: held >= 0 || userHold.running
     Binding { target: root; property: "v0"; value: root.levels[0].value; when: !root.userActive; restoreMode: Binding.RestoreNone }
-    Binding { target: root; property: "v1"; value: root.levels[1].value; when: !root.userActive; restoreMode: Binding.RestoreNone }
+    Binding { target: root; property: "v1"; value: root.levels[root.levels.length - 1].value; when: !root.userActive; restoreMode: Binding.RestoreNone }
     function value(i) { return i === 0 ? v0 : v1 }
     Timer { id: userHold; interval: 350 }
 
@@ -88,7 +92,7 @@ Item {
     }
 
     Repeater {
-        model: 2
+        model: root.levels.length
 
         Item {
             id: slider

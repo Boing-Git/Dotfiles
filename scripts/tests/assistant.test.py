@@ -206,4 +206,15 @@ tools.run = lambda cmd, **kw: json.dumps({"binds": [{"key": "WorkspaceMoveBind",
 kind, why = tools.call("shortcut_run", {"name": "ctrl+super+0"})
 assert kind == "error" and "window_move" in why, why
 
+# the screen AI: asking waits for its answer; acting asks first, then starts it and returns
+tools.run = lambda cmd, **kw: ran.append(cmd) or "The Save button is top-left."
+assert tools.call("screen", {"action": "ask", "text": "where is save"}) == ("ok", "The Save button is top-left."), ran
+assert ran[-1] == ["screenpilot", "ask", "where is save"], ran
+started = []
+tools.detach = lambda cmd: started.append(cmd)
+assert tools.call("screen", {"action": "act", "text": "click Save"}) == ("confirm", "Let the screen AI do this: click Save?")
+assert started == []
+assert tools.call("screen", {"action": "act", "text": "click Save"}, confirmed=True)[0] == "ok"
+assert started == [["screenpilot", "act", "click Save"]], started
+
 print("assistant: all passed")

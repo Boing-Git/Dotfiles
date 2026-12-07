@@ -5,11 +5,13 @@ import Quickshell.Io
 import QtQuick.Shapes
 import Quickshell.Services.Pipewire
 import "primitive"
+import "controlcenter"
 import "variables.js" as Vars
 
 // The volume OSD: a corner dial that springs open whenever the volume or mute
 // changes, shows the level as an arc, and closes itself again a moment later.
 // While it's open you can scroll on it to change the volume, or click to mute.
+// Keep changing it with the keys and it shrinks into its corner, as it is (DialDelegate: small).
 //
 // It only exists on screen while it's open (the window hides when it's
 // collapsed), so it never adds a hot corner on top of the dial that already
@@ -18,6 +20,10 @@ import "variables.js" as Vars
 // keybinds:  qs -p <this folder> ipc call volume up | down | mute | toggle
 PanelWindow {
     id: win
+
+    // the dial, for parts inside it that have a `dial` of their own (RimSliders)
+    readonly property Item dialItem: dial
+
     // the screen the shell lives on (Dials.screen): when the monitor goes away and comes
     // back (a DisplayPort monitor does as it sleeps) the window follows it back
     screen: Dials.screen
@@ -38,6 +44,9 @@ PanelWindow {
 
     // Pipewire only reports a node's volume while something tracks it
     PwObjectTracker { objects: [win.sink] }
+
+    // the same volume as a level (value, muted, icon, set): what the rim slider turns
+    AudioLevel { id: volumeLevel }
 
     readonly property real volume: sink && sink.audio ? sink.audio.volume : 0
     readonly property bool muted: !!(sink && sink.audio && sink.audio.muted)
@@ -61,7 +70,7 @@ PanelWindow {
 
     // ── showing and hiding ──
     // how long the OSD stays after the last change, ms
-    readonly property int holdTime: 1500
+    readonly property int holdTime: 1000
 
     // changes in the first moments after startup are Pipewire reporting the
     // current level, not the user changing it: ignore those
@@ -78,10 +87,25 @@ PanelWindow {
         // one (it's put away, and this one carries on from its size)
         const from = Dials.popUpAt("volume")
         if (from < 0) return
+        if (!dial.open) dial.small = false
         if (!dial.open) { if (from > 0) dial.openFrom(from); else dial.open = true }
         hideTimer.interval = win.holdTime
         hideTimer.restart()
     }
+
+    // a change from the keys: the first opens the dial; the ones after it, while it's out,
+    // shrink it into its corner (not while the mouse is on the dial)
+    function press() {
+        if (!armed) return
+        if (dial.open && !dial.hovered && !dial.pressed) dial.small = true
+        show()
+    }
+
+    // a change PipeWire reports, unless it's the echo of this OSD's own (its knob, a call)
+    function changed() { if (!own.running && !userHold.running) press() }
+
+    // running for a moment after the OSD itself changed the level
+    Timer { id: own; interval: 400 }
 
     // closes the OSD once the hold time passes, unless the mouse is on it
     Timer {
@@ -89,16 +113,16 @@ PanelWindow {
         interval: win.holdTime
         onTriggered: if (dial.hovered) restart(); else dial.open = false
     }
+    onVolumeChanged: changed()
+    onMutedChanged: changed()
 
-    onVolumeChanged: show()
-    onMutedChanged: show()
 
     // keybinds:  qs -p <this folder> ipc call volume up
     IpcHandler {
         target: "volume"
-        function up(): void { win.setVolume(win.volume + win.step); win.show() }
-        function down(): void { win.setVolume(win.volume - win.step); win.show() }
-        function mute(): void { win.toggleMute(); win.show() }
+        function up(): void { own.restart(); win.setVolume(win.volume + win.step); win.press() }
+        function down(): void { own.restart(); win.setVolume(win.volume - win.step); win.press() }
+        function mute(): void { own.restart(); win.toggleMute(); win.press() }
         function toggle(): void { if (dial.open) dial.open = false; else { win.armed = true; win.show() } }
         function open(): void { win.armed = true; win.show() }
         function close(): void { dial.open = false }
@@ -120,6 +144,13 @@ PanelWindow {
         }
         expandedSize: 220
 
+        // small (the keys keep changing it): the ring pulls in and the disc ends just past it,
+        // so no empty middle is left where the icon and the percentage were
+        smallScale: 0.85
+        smallSize: expandedSize * 0.55 + 30
+        property real ringR: expandedSize * (small ? 0.55 : 0.8)
+        Behavior on ringR { SpringAnimation { spring: 5; damping: Prefs.calm ? 1 : 0.24; epsilon: 0.2 } }
+
         // an OSD shouldn't close the moment the mouse passes over it: the hold
         // timer closes it instead
         closeOnExit: false
@@ -131,16 +162,39 @@ PanelWindow {
 
         // scrolling turns the knob one tick (1%) per notch, from where it's heading (quick
         // notches add up); the knob sets the volume
-        onScrolled: dir => { spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.heading - dir))); win.show() }
-        onDragged: deg => { spin.following = -1; spin.dragBy(deg); win.show() }
+        onScrolled: dir => { if (dial.rim) { rimSlider.scrollBy(dir); win.show(); return } spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.heading - dir))); win.show() }
+        onDragged: deg => { if (dial.rimDrag) { rimSlider.dragTo(dial.hoverX - dial.pivotX, dial.hoverY - dial.pivotY); win.show(); return } if (dial.rim) return; spin.following = -1; spin.dragBy(deg); win.show() }
 
         // the knob doesn't glide: settle on a tick between 0% and 100%
-        onFlung: { spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.pos))) }
+        onFlung: { if (dial.rim) return; spin.following = -1; spin.snapTo(Math.max(0, Math.min(100, spin.pos))) }
 
-        // a click mutes / unmutes (DialDelegate closes on click; the mute change reopens it)
-        onActivated: win.toggleMute()
+        // a click mutes / unmutes, not one on the rim slider (DialDelegate closes on click; the
+        // mute change reopens it)
+        onActivated: if (!dial.rimDrag) win.toggleMute()
 
         M3Shapes { id: shapes }
+
+        // ── Design → Levels: Rim sliders ── the level as one M3E slider round the dial's edge
+        // (the control center's RimSliders, its sizes from its own copy of the settings)
+        // instead of the ring of ticks; a press on it jumps it there, the wheel moves it
+        readonly property bool rim: Prefs.levelStyle === "rim"
+        property bool rimDrag: false
+        ControlCenterSettings { id: rimCfg; dialSize: dial.expandedSize }
+        RimSliders {
+            id: rimSlider
+            anchors.fill: parent
+            dial: win.dialItem
+            cfg: rimCfg
+            levels: [volumeLevel]
+            visible: dial.rim
+            r: Math.max(rimCfg.rimTrack, dial.currentSize - rimCfg.rimTrack / 2 - rimCfg.rimGap - dial.borderWidth)
+            hot: dial.rim && dial.hovered ? 0 : -1
+        }
+        onPressedChanged: {
+            if (!pressed) { rimSlider.release(); return }
+            rimDrag = rim && hoverRadius >= rimSlider.r - rimCfg.rimTrack / 2 - rimCfg.rimGap
+            if (rimDrag) { rimSlider.pressAt(hoverX - pivotX, hoverY - pivotY); win.show() }
+        }
 
         // ── the level arc ──
         // the track runs along the quarter, a little in from both edges, and the
@@ -215,6 +269,7 @@ PanelWindow {
         }
 
         DialRing {
+            visible: !dial.rim
             id: ring
             count: 101          // 0% to 100%; listIndex (not itemIndex) is used, so it never loops
             anchors.fill: parent
@@ -222,7 +277,7 @@ PanelWindow {
             cy: dial.centerY
             startDeg: dial.startDeg
             sweepDeg: dial.sweepDeg
-            radius: dial.expandedSize * 0.8
+            radius: dial.ringR
             stepDeg: spin.stepDeg
             scroll: spin.scroll
             preload: 2
@@ -271,6 +326,7 @@ PanelWindow {
         // slots when scrolling fast.
         Shape {
             id: gem
+            visible: !dial.rim
             width: 50
             height: 50
             x: dial.centerX + ring.radius * Math.cos(dial.midRad) - width / 2
@@ -287,6 +343,19 @@ PanelWindow {
             }
         }
 
+        // shrunk: the symbol in the gem, upright (the tile and the percentage are gone)
+        SymbolIcon {
+            x: gem.x + gem.width / 2 - width / 2
+            y: gem.y + gem.height / 2 - height / 2
+            text: win.muted || win.volume <= 0 ? "volume_off" : win.volume < 0.34 ? "volume_mute" : win.volume < 0.67 ? "volume_down" : "volume_up"
+            size: 26
+            filled: true
+            color: Roles.on_primary
+            opacity: dial.small && !dial.rim ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+        }
+
         // ── the icon and the percentage, as one group centred in the empty space ──
         // The ticks sit at 0.8 of the dial and are about 28 px long, so the empty
         // space is a quarter disc (a half disc on an edge) of this radius. Its middle is
@@ -299,6 +368,11 @@ PanelWindow {
 
         Column {
             id: group
+
+            // shrunk (the keys keep changing it): only the gem and its symbol, the rest fades out
+            opacity: dial.small ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             spacing: 4
 
             // as wide as the icon tile, so the percentage centres under it

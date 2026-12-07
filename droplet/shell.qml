@@ -11,7 +11,8 @@ import "dial-e/screenshot" as DialE
 // over the edge. Press on the edge (the right one, or the one Settings → Edge picks) and
 // pull: a drop is drawn out of the edge, still joined to it by a neck of liquid. Pull far
 // enough and it comes free: that is the seed, and the first circles bud out round where
-// it came free (Control center, Apps, Media, Windows, Workspaces, Tools, Power). The drop
+// it came free (Control center, Apps, Media, Windows, Workspaces, Wallpapers, Screenshot, …,
+// Power). The drop
 // is still in your hand: drag it onto one of them and the two join, the drop swings back
 // to its place, and now you hold that circle, with the circles inside it budding out in
 // turn. Go on, each circle onto the next, until you drag one onto a task (the tinted
@@ -52,8 +53,9 @@ Scope {
         WlrLayershell.namespace: "droplet"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        // the keys only while it's open (Esc, Backspace, Enter, and typing to search)
-        WlrLayershell.keyboardFocus: web.phase === "open" ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // the keys only while it's open (Esc, Backspace, Enter, and typing to search), and not in
+        // the middle of a drag: Hyprland moving the focus re-focuses the window and the press is lost
+        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pressed && !web.floating ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // at rest only a strip along the edge takes the mouse: not its ends (other shells live
         // in the corners), nor the AI's strip in the middle of the top edge (Assistant.qml);
@@ -128,6 +130,13 @@ Scope {
         // the fan would rather go further out than open wider than this (degrees): a fan
         // that wraps round the circle it came from is hard to read and to drag through
         readonly property real fanEasy: 130
+        // the seed's own fan may open to a half circle: the edge is behind it, so it can't wrap
+        // round, and its circles stay near the edge, a short drag away
+        readonly property real fanEdge: 170
+        // a fan that would sit further out than this (px) takes two rows: its first half on the
+        // inner one, the rest a row further out, so a long list (the seed's circles, Apps) comes
+        // in closer
+        readonly property real twoRows: 500
 
         // circles never come closer than this to the screen's edges
         readonly property real edge: 70
@@ -144,8 +153,10 @@ Scope {
         // and a slider along the fan scrolls through the rest
         readonly property int most: 12
 
-        // how many circles' room a slider takes on the fan (Slider.qml)
+        // how many circles' room a slider takes on the fan (Slider.qml): a level, and the thin
+        // seekbar that scrolls a long list
         readonly property int sliderSlots: 4
+        readonly property int seekSlots: 2
 
         // ms between one circle budding out and the next, between one circle of a finished
         // chain lighting up and the next, and between one running back in and the next
@@ -181,7 +192,7 @@ Scope {
         // opens Droplet straight at its circle, and lets it go when pressed again there
         IpcHandler { target: "center"; function toggle(): void { web.toggleAt(["Control center"]) } }
         IpcHandler { target: "apps"; function toggle(): void { web.toggleAt(["Apps"]) } }
-        IpcHandler { target: "wallpaper"; function toggle(): void { web.toggleAt(["Tools", "Wallpapers"]) } }
+        IpcHandler { target: "wallpaper"; function toggle(): void { web.toggleAt(["Wallpapers"]) } }
         IpcHandler { target: "power"; function toggle(): void { web.toggleAt(["Power"]) } }
         // (the screenshot key's `screenshot open` is the screenshot tool's own: see the bottom)
 
@@ -225,6 +236,15 @@ Scope {
             property bool pressUsed: false
             // the press began on the slider's band: until it is let go, the band follows the hand
             property bool sliding: false
+            // the mouse left the window with the button down: Hyprland can take the pointer away
+            // mid-drag (as the window grows from the edge's strip to the whole screen), and the
+            // release Qt makes up for it then isn't the user's. The drag carries on with the mouse,
+            // button or not (`floating`), until the next click lets go
+            property bool pressLeft: false
+            property bool floating: false
+            // when the drop came free (ms): a release right then is the compositor's, not the hand's
+            property real freedAt: 0
+            readonly property bool holding: phase === "pull" || grabbed !== null || sliding
 
             // true after a task ran, until the hand has left the circles on offer: holding
             // still on it doesn't do it over and over
@@ -277,7 +297,7 @@ Scope {
             // ── where the next circles go ── fanned out from the last circle's place, away
             // from the one before it; the nearer the screen's edge, the more the fan turns
             // back in towards the middle of the screen
-            function fan(n, widestR) {
+            function fan(n, widestR, oneRow) {
                 const h = head, prev = chain.length > 1 ? chain[chain.length - 2] : null
                 const hx = h.homeX, hy = h.homeY
                 let ox = width / 2 - hx, oy = height / 2 - hy
@@ -295,8 +315,12 @@ Scope {
 
                 // each needs `need` px along the arc. Find the stretch of the arc round the last
                 // circle that is on the screen (nearest the way we're heading), and if the
-                // circles don't fit on it, go further out, where the arc is longer
-                const need = (widestR || win.bubbleR) * 2 + win.gap, widest = win.fanMax * Math.PI / 180, easy = win.fanEasy * Math.PI / 180
+                // circles don't fit on it, go further out, where the arc is longer. A fan that
+                // would end up further out than `twoRows` takes two rows instead (not with a
+                // slider: its band takes the row's end): its first half on the inner row, the
+                // rest a row further out, each between two inner ones, so there is a way through
+                const need = (widestR || win.bubbleR) * 2 + win.gap, widest = win.fanMax * Math.PI / 180
+                const easy = (prev ? win.fanEasy : win.fanEdge) * Math.PI / 180
                 // on the screen, and clear of the chain so far: its circles and the threads
                 // between them (a new fan never lands on the way it came)
                 const clear = win.bubbleR * 2 + win.reach
@@ -313,41 +337,71 @@ Scope {
                     return true
                 }
                 const one = Math.PI / 90
-                let dist = win.step, from = base, to = base, spacing = need / dist
-                for (; dist <= win.step * 6; dist += 30) {
-                    // the nearest angle to `base` that is on the screen, then as far each way as it stays on
-                    let mid = NaN
-                    for (let k = 0; k <= 90 && isNaN(mid); k++) {
-                        if (ok(base + k * one, dist)) mid = base + k * one
-                        else if (ok(base - k * one, dist)) mid = base - k * one
+                // in `rows` rows: how many on the inner one, how many steps wide the fan is, how
+                // far out it is, the on-screen stretch there and the angle of one step
+                const lay = rows => {
+                    // px along the inner row from one circle to the next (two rows: room for an
+                    // outer one between them, and a way through), and how much further out the
+                    // outer row is (each outer circle `need` from the two inner ones beside it)
+                    const inner = rows < 2 ? n : Math.ceil(n / 2)
+                    const steps = rows < 2 ? n - 1 : inner - (n % 2 ? 1 : 0.5)
+                    const each = rows < 2 ? need : need + win.gap
+                    const lift = rows < 2 ? 0 : Math.sqrt(Math.max(0, need * need - each * each / 4))
+                    const on = (a, d) => ok(a, d) && (rows < 2 || ok(a, d + lift))
+                    // from the nearest out: the stretch that holds the fan within `limit` radians
+                    const search = limit => {
+                        let dist = win.step, pick = null
+                        for (; dist <= win.step * 6; dist += 30) {
+                            // the stretches of the arc round the last circle that are on the screen
+                            // (and clear of the chain), from half way round one way to the other
+                            const runs = []
+                            let run = null
+                            for (let k = -90; k <= 90; k++) {
+                                const a = base + k * one
+                                if (!on(a, dist)) { run = null; continue }
+                                if (run) run.to = a
+                                else runs.push(run = { from: a, to: a })
+                            }
+                            // the one nearest the way we're heading that holds it (the fan bends
+                            // round to where there is room before it goes further out)
+                            const span = each / dist * steps
+                            const away = r => Math.max(0, r.from - base, base - r.to)
+                            const fits = runs.filter(r => span <= Math.min(limit, r.to - r.from)).sort((p, q) => away(p) - away(q))
+                            if (fits.length > 0) return { dist: dist, pick: fits[0], fit: true }
+                            // (out of room even at the furthest: the longest stretch there, squeezed)
+                            if (runs.length > 0) pick = runs.reduce((p, q) => q.to - q.from > p.to - p.from ? q : p)
+                        }
+                        return { dist: win.step * 6, pick: pick, fit: false }
                     }
-                    if (isNaN(mid)) continue
-                    from = mid
-                    to = mid
-                    while (to - mid < Math.PI && ok(to + one, dist)) to += one
-                    while (mid - from < Math.PI && ok(from - one, dist)) from -= one
-                    spacing = need / dist
-                    if (spacing * (n - 1) <= Math.min(easy, to - from)) break
+                    // nowhere far enough out holds it (big pictures in the middle of the screen):
+                    // it opens wider instead, as wide as `fanMax`
+                    let f = search(easy)
+                    if (!f.fit) f = search(widest)
+                    const pick = f.pick
+                    return { inner: inner, steps: steps, dist: f.dist, lift: lift, from: pick ? pick.from : base, to: pick ? pick.to : base, step: each / f.dist }
                 }
-                // (out of room even at the furthest: there, where it was measured)
-                dist = Math.min(dist, win.step * 6)
-                const room = Math.min(widest, to - from)
-                if (n > 1 && spacing * (n - 1) > room) spacing = room / (n - 1)
+                let l = lay(1)
+                if (!oneRow && n > 2 && l.dist > win.twoRows) {
+                    const two = lay(2)
+                    if (two.dist + two.lift < l.dist) l = two
+                }
+                const room = Math.min(widest, l.to - l.from)
+                const spacing = l.steps > 0 && l.step * l.steps > room ? room / l.steps : l.step
 
-                // centred on the way we're heading, slid along to stay on the on-screen stretch
-                const span = spacing * (n - 1)
-                const start = Math.max(from, Math.min(to - span, base - span / 2))
+                // centred on the way we're heading, slid along to stay on the on-screen stretch.
+                // The first circle where you'd start reading: the top of a fan that runs up and
+                // down, the left of one that runs across (then the outer row, the same way)
+                const span = spacing * l.steps
+                const start = Math.max(l.from, Math.min(l.to - span, base - span / 2))
+                const ex = Math.cos(start + span) - Math.cos(start), ey = Math.sin(start + span) - Math.sin(start)
+                const flip = n > 1 && (Math.abs(ey) > Math.abs(ex) ? ey < 0 : ex < 0)
                 const out = []
                 for (let i = 0; i < n; i++) {
-                    const a = start + i * spacing
-                    out.push(Qt.point(hx + dist * Math.cos(a), hy + dist * Math.sin(a)))
-                }
-
-                // the first circle where you'd start reading: the top of a fan that runs up and
-                // down, the left of one that runs across
-                if (n > 1) {
-                    const dx = out[n - 1].x - out[0].x, dy = out[n - 1].y - out[0].y
-                    if (Math.abs(dy) > Math.abs(dx) ? dy < 0 : dx < 0) out.reverse()
+                    const outer = i >= l.inner
+                    const t = (outer ? i - l.inner + 0.5 : i) * spacing
+                    const a = flip ? start + span - t : start + t
+                    const d = l.dist + (outer ? l.lift : 0)
+                    out.push(Qt.point(hx + d * Math.cos(a), hy + d * Math.sin(a)))
                 }
                 return out
             }
@@ -458,7 +512,7 @@ Scope {
                     sl = all.find(k => k.slider) || null
                     list = all.filter(k => !k.slider)
                     const widest = Math.max(win.bubbleR, ...list.map(radiusOf))
-                    at = fan(list.length + (sl ? Math.ceil(win.sliderSlots * win.bubbleR / widest) : 0), widest)
+                    at = fan(list.length + (sl ? Math.ceil((sl.scroll ? win.seekSlots : win.sliderSlots) * win.bubbleR / widest) : 0), widest, !!sl)
                     // (squeezed so tight that two side by side would overlap: fewer)
                     const tight = list.some((k, i) => i > 0 && Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < radiusOf(k) + radiusOf(list[i - 1]) + 4)
                     if (!tight || list.length <= 2) break
@@ -477,7 +531,7 @@ Scope {
                     while (sweep <= -Math.PI) sweep += 2 * Math.PI
                     slider = sliderC.createObject(bubbles, {
                         node: sl, cx: hx, cy: hy, radius: Math.hypot(a.x - hx, a.y - hy), a0: a0, sweep: sweep,
-                        thick: win.bubbleR * 1.1, reach: win.reach
+                        reach: win.reach
                     })
                 }
                 // the keys start on the first of them
@@ -573,7 +627,7 @@ Scope {
                 }
             }
 
-            // ── a screenshot ── (Tools, or the screenshot key): Dial-E's screenshot tool. As it
+            // ── a screenshot ── (its circle, or the screenshot key): Dial-E's screenshot tool. As it
             // takes its picture everything here vanishes (see `opacity` above) and runs back in
             Connections {
                 target: Tree
@@ -909,7 +963,17 @@ Scope {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
 
+                // the mouse left with the button down (see pressLeft); or the press was taken away
+                onExited: if (pressed) web.pressLeft = true
+                onCanceled: { if (web.holding) web.floating = true; console.info("droplet: press cancelled", web.phase) }
+
                 onPressed: mouse => {
+                    // a drag carried on without the button: this click lets go of it
+                    web.pressLeft = false
+                    if (web.floating) {
+                        web.floating = false
+                        if (web.holding) { letGo(mouse.x, mouse.y, Qt.LeftButton); return }
+                    }
                     web.keyed = false
                     web.cursorX = mouse.x
                     web.cursorY = mouse.y
@@ -973,9 +1037,10 @@ Scope {
 
                     // pulled far enough: the drop comes free, still in the hand
                     if (web.phase === "pull") {
-                        if (pressed && win.depth(mouse.x, mouse.y) >= win.pullOut) {
+                        if ((pressed || web.floating) && win.depth(mouse.x, mouse.y) >= win.pullOut) {
                             web.openAt(mouse.x, mouse.y)
                             web.grab(seed)
+                            web.freedAt = Date.now()
                         }
                         return
                     }
@@ -1011,6 +1076,17 @@ Scope {
                 }
 
                 onReleased: mouse => {
+                    // (says what a release in the middle of a drag was: the way to see what Hyprland does)
+                    if (web.holding) console.info("droplet: release while holding", web.phase, "left " + web.pressLeft, "ms since free " + (Date.now() - web.freedAt))
+                    // made up by Qt after the mouse left mid-drag, or as the drop came free: the
+                    // drag carries on
+                    if (web.pressLeft || (web.grabbed === seed && Date.now() - web.freedAt < 400)) {
+                        web.pressLeft = false
+                        if (web.holding) { web.floating = true; return }
+                    }
+                    letGo(mouse.x, mouse.y, mouse.button)
+                }
+                function letGo(x, y, button) {
                     // let go before it came free: it runs back into the edge
                     // (a click, not a pull: it pops out on its own)
                     if (web.phase === "pull") { web.restAt = win.along(web.cursorX, web.cursorY); web.phase = "rest"; if (!web.moved) web.popOut(); return }
@@ -1021,7 +1097,7 @@ Scope {
                         if (web.slider) { web.slider.commit(); web.settled() }
                         return
                     }
-                    if (web.phase !== "open" || web.finished || mouse.button !== Qt.LeftButton) return
+                    if (web.phase !== "open" || web.finished || button !== Qt.LeftButton) return
                     const b = web.grabbed
 
                     // let go on the slider: the level stays where it was put
@@ -1029,20 +1105,33 @@ Scope {
                     web.drop()
 
                     // the seed, clicked or pushed back into the edge: it all runs back in
-                    if (b === seed && (!web.moved || win.depth(mouse.x, mouse.y) <= win.pushIn)) { web.collapse(); return }
+                    if (b === seed && (!web.moved || win.depth(x, y) <= win.pushIn)) { web.collapse(); return }
 
                     // a click on the empty screen: back one
-                    if (!b && !web.moved && !web.pressUsed && !web.under(web.cands, mouse.x, mouse.y)) web.backOne()
+                    if (!b && !web.moved && !web.pressUsed && !web.under(web.cands, x, y)) web.backOne()
                 }
             }
         }
     }
 
-    // the screenshot tool: Dial-E's (droplet/dial-e links to its folder), its toolbar in drops
-    DialE.ScreenshotTool { id: shooter; drops: true }
+    // the screenshot tool: Dial-E's (droplet/dial-e links to its folder), its toolbar Droplet's
+    // own drops (ShotDrops.qml)
+    DialE.ScreenshotTool { id: shooter; dropBar: Component { ShotDrops {} } }
 
     // the lock screen (hypridle, the Lock circle): Droplet's own
     Lock { id: lock }
+
+    // the volume and brightness OSDs (none while the circles are out: they have their own sliders)
+    Osd { busy: web.phase !== "rest" }
+    // a notification arriving: a drop with a card, out of the edge (Control center → Notifications lists them)
+    NotifyDrop {}
+
+    // the clock (Settings app → Droplet → Clock: there while any of it is on): on the desktop, or
+    // with the circles (made as they come out, over everything with them)
+    LazyLoader {
+        active: Settings.clockShown && (Settings.clockPlace === "desktop" || Tree.open)
+        Clock {}
+    }
 
     // A monitor that is turned off disconnects (DisplayPort does as it sleeps): Qt moves the
     // windows onto a placeholder and they don't come back by themselves. So once the screens

@@ -103,12 +103,12 @@ QtObject {
     property real rimIconInset: 10
     property real rimNumberSize: 13
 
-    // space between the outer band and the track (and between the handle and the dial's
-    // edge), kept clear at each end of the arc (the screen's edge cuts it there), and between
-    // the two
-    property real rimGap: 4
-    property real rimEndPad: 16
-    property real rimSplit: 12
+    // space between the outer band and the track (and between the track and the dial's edge,
+    // so the two gaps match), kept clear at each end of the arc (the screen's edge cuts it
+    // there), and between the two
+    property real rimGap: 10
+    property real rimEndPad: 32
+    property real rimSplit: 24
 
     // with them on, the gap between the two rings only keeps room for one knob (a control's
     // own value turns there): the outer ring comes in to leave this much
@@ -403,6 +403,6 @@ QtObject {
     // edge sits just past them, and where the mouse is on them (past the outer band)
     readonly property real outerBandOuter: ringRadius + (bandThickness + bandEdgeMargin) / 2
     readonly property real rimRadius: outerBandOuter + rimGap + rimTrack / 2
-    readonly property real rimExtra: rimRadius + rimHandleLength / 2 + rimGap - dialSize
+    readonly property real rimExtra: rimRadius + rimTrack / 2 + rimGap - dialSize
     readonly property real rimZone: outerBandOuter + rimGap / 2
 }

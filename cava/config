@@ -5,6 +5,7 @@
 theme = custom.ini
 
 [general]
+bars = 4
 sensitivity = 85
 bar_width = 1
 # Framerate (1-144) - higher = smoother but more CPU intensive

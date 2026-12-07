@@ -941,6 +941,16 @@ def screen_time(days=1):
             "minutes_in_all": round(sum(totals.values()) / 60)}
 
 
+# the screen AI (screenpilot), so the shells' own AI prompt holds it too: asking waits for its
+# answer (it looks at the screen); acting starts it and comes back at once (it shows its steps
+# top-right, Super + Escape stops it)
+def screen(action, text):
+    if action == "ask":
+        return run(["screenpilot", "ask", text], timeout=180).strip() or "no answer"
+    detach(["screenpilot", "act", text])
+    return "the screen AI is doing it: its steps show top-right, Super + Escape stops it"
+
+
 # ── the list ── name: (function, description, parameters, required, asks first)
 def p(type_, desc, enum=None):
     d = {"type": type_, "description": desc}
@@ -1005,6 +1015,8 @@ TOOLS = {
     "screen_time": (screen_time, "How long each app (by window class) was used: today, or the last few days.",
                     {"days": p("integer", "1 is today, 7 the last week")}, [], False),
     "status": (status, "What the desktop is doing now: shell, volume, media, workspace.", {}, [], False),
+    "screen": (screen, "The screen AI, which SEES the screen. ask: a question about what is on the screen ('what does this error say', 'which button saves this'). act: something only the mouse and keys can do inside an app ('fill in this form', 'click Export in GIMP'), when no other tool does it; it asks the user first.",
+               {"action": p("string", "ask about the screen, or act on it", ["ask", "act"]), "text": p("string", "the question or the task, in full")}, ["action", "text"], True),
 }
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
 
@@ -1015,6 +1027,8 @@ RISKY_SHORTCUT = re.compile(r"kill|exit|log ?out|suspend|shut ?down|reboot|power
 
 # the question for a step the user must confirm (ASKS_FIRST, a risky shortcut), or None
 def asks_first(name, args):
+    if name == "screen" and args.get("action") == "act":
+        return "Let the screen AI do this: " + str(args.get("text", "")) + "?"
     if any(name == n and args.get("action") == a for n, a in ASKS_FIRST):
         return {"logout": "Log out?", "reboot": "Restart the computer?", "shutdown": "Shut down the computer?"}[args["action"]]
     if name == "shortcut_run":

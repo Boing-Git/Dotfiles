@@ -340,7 +340,7 @@ QtObject {
           help: "The timeline ring while something plays: M3's travelling wave, or a straight line." },
         { key: "levelStyle", group: "Design", label: "Levels", icon: "tune", type: "choice",
           options: [{ value: "knobs", label: "Knobs" }, { value: "rim", label: "Rim sliders" }],
-          help: "The control center's volume and brightness. Knobs: two rings of ticks between the rings. Rim sliders: two M3 sliders round the outside of the dial, sharing it (after Sensu by Piyush M.)." },
+          help: "The control center's volume and brightness, and their pop-ups. Knobs: two rings of ticks between the rings (a ring of ticks on the pop-ups). Rim sliders: two M3 sliders round the outside of the dial, sharing it (after Sensu by Piyush M.); one round the pop-up's edge." },
         { key: "ringColors", group: "Design", label: "Ring colours", icon: "palette", type: "choice",
           options: [{ value: "three", label: "Three" }, { value: "primary", label: "Primary" },
                     { value: "secondary", label: "Secondary" }, { value: "tertiary", label: "Tertiary" },
@@ -491,15 +491,16 @@ QtObject {
 
     // every setting, with a Preset choice first in each group that has presets
     readonly property var schema: {
+        revision
         const out = []
         for (const e of _settings) {
-            const list = Vars.presets[e.group]
-            if (list && !out.some(o => o.key === "preset" + e.group))
+            const list = presetsOf(e.group)
+            if (list.length > 0 && !out.some(o => o.key === "preset" + e.group))
                 out.push({ key: "preset" + e.group, group: e.group, label: "Preset", icon: "auto_awesome", type: "choice", preset: true,
                     options: (list.some(p => p.value === "default") ? [] : [{ value: "default", label: "Default" }])
                         .concat(list.map(p => ({ value: p.value, label: p.label })))
                         .concat([{ value: "custom", label: "Custom" }]),
-                    help: "A ready-made look for this group. Custom: your own values from before you picked one." })
+                    help: "A ready-made look for this group, or one you saved (Save as a preset). Custom: your own values from before you picked one." })
             out.push(e)
         }
         return out
@@ -508,10 +509,31 @@ QtObject {
     // the group's own settings (not its preset)
     function _groupKeys(group) { return _settings.filter(e => e.group === group).map(e => e.key) }
 
+    // a group's presets: the ready-made ones (Vars.presets), then the ones you saved
+    property var _saved: ({})
+    function presetsOf(group) { return (Vars.presets[group] || []).concat(_saved[group] || []) }
+
+    // saves the group as it is now as a preset of your own (the same name replaces it); "" or why not
+    function savePreset(group, name) {
+        name = String(name || "").trim()
+        if (!Vars.presets[group]) return "no presets in " + group
+        if (!name) return "give it a name"
+        const value = "own-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+        if (["default", "custom"].indexOf(value) >= 0 || Vars.presets[group].some(p => p.value === value || p.label === name)) return "'" + name + "' is a ready-made one"
+        const values = {}
+        for (const k of _groupKeys(group)) values[k] = root[k]
+        const s = Object.assign({}, _saved)
+        s[group] = (s[group] || []).filter(p => p.value !== value).concat([{ value: value, label: name, values: values }])
+        _saved = s
+        revision++
+        _save()
+        return ""
+    }
+
     // which preset is on (see presetLiquid)
     function _matching(group) {
         if (!_ready) return "default"
-        for (const p of Vars.presets[group] || []) {
+        for (const p of presetsOf(group)) {
             const hit = Object.keys(p.values).every(k => { const r = check(k, p.values[k]); return r.ok && root[k] === r.value })
             if (hit) return p.value
         }
@@ -531,7 +553,7 @@ QtObject {
     // "" when it worked, or the reason it didn't
     function applyPreset(group, name) {
         let values = null
-        const own = (Vars.presets[group] || []).find(p => p.value === name)
+        const own = presetsOf(group).find(p => p.value === name)
         if (own) values = own.values
         else if (name === "default") { values = {}; for (const k of _groupKeys(group)) values[k] = _defaults[k] }
         else if (name === "custom") values = _custom[group] || null
@@ -757,6 +779,7 @@ QtObject {
                     root._stored = m.settings
                     root._apply(m.settings)
                     if (o._custom && typeof o._custom === "object") root._custom = o._custom
+                    if (o._presets && typeof o._presets === "object") root._saved = o._presets
 
                     // written back in the new shape
                     if (m.changed) root._save()
@@ -779,6 +802,7 @@ QtObject {
         for (const e of _settings) if (root[e.key] !== _defaults[e.key]) o[e.key] = root[e.key]
         _stored = o
         if (Object.keys(_custom).length > 0) o._custom = _custom
+        if (Object.keys(_saved).length > 0) o._presets = _saved
         _writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
                       "sh", Vars.settingsPath, JSON.stringify(o, null, 2)])
     }
@@ -800,7 +824,8 @@ QtObject {
             return JSON.stringify(root.schema.map(e => ({
                 key: e.key, group: e.group, label: e.label, type: e.type, value: root[e.key],
                 "default": root._defaults[e.key], help: e.help,
-                options: e.options ? e.options.map(o => o.value) : undefined, min: e.min, max: e.max
+                options: e.options ? e.options.map(o => o.value) : undefined,
+                optionLabels: e.options ? e.options.map(o => o.label || String(o.value)) : undefined, min: e.min, max: e.max
             })), null, 2)
         }
         function get(key: string): string { return root.entry(key) ? String(root[key]) : "unknown setting '" + key + "'" }

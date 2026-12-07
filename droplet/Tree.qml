@@ -8,6 +8,8 @@ import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
+import "places.js" as Places
+import "dial-e" as DialE
 
 // What the circles are: every thing the circle shell can do, as a tree. A circle is either
 // a group (dragging onto it brings out the circles inside it) or a task (the end of a
@@ -82,7 +84,10 @@ Singleton {
             mediaCircle(),
             group("Windows", "select_window", windows),
             group("Workspaces", "space_dashboard", workspaces),
-            group("Tools", "construction", tools),
+            // (shell.qml opens Dial-E's screenshot tool: an area, the whole screen, annotate,
+            // save or copy; the wallpapers' colours follow, through theme-apply.sh)
+            group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name", page: 6 }),
+            task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
             Settings.screenTime ? group("Screen time", "hourglass_top", screenTime, { note: pretty(total(0)) + " today" }) : null,
             Settings.automations ? group("Automations", "bolt", automations, { note: automationList.length + (automationList.length === 1 ? " automation" : " automations") }) : null,
             // every setting is in the dotfiles' Settings app (shared/settings, a window of its own):
@@ -101,7 +106,7 @@ Singleton {
     Process {
         id: usageReader
         command: [root.script("screentime.py"), "json", "7"]
-        stdout: StdioCollector { onStreamFinished: { try { root.usage = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.usage = JSON.parse(text); root.place() } catch (e) {} } }
     }
     // ══════════════════════════════ automations ═══════════════════════════════
     // Runs of steps kept in ~/.config/automations (scripts/automate/automate.py, a tool of its
@@ -129,6 +134,7 @@ Singleton {
     // and the wallpapers the first time
     onOpenChanged: {
         if (!open) return
+        place()
         if (Settings.automations) automationLister.running = true
         if (Settings.screenTime) usageReader.running = true
         if (wallpaperFiles.length === 0) wallLister.running = true
@@ -178,11 +184,37 @@ Singleton {
             group("Volume", muted ? "volume_off" : "volume_up", volume, { note: muted ? "Muted" : Math.round(level * 100) + "%" }),
             group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
             group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: source ? nameOf(source) : "" }),
-            group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" })
+            group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" }),
+            notifyCircle()
         ]
     }
 
-    // ── Wi-Fi ── on / off, then the networks around: connected first, then the strongest.
+    // ── notifications ── what apps sent. The server is Dial-E's (Notifs.qml, through the dial-e
+    // link: one server, whichever shell runs); a new one comes out of the edge (NotifyDrop.qml).
+    // Each waiting one, newest first (open it, or let it go), then Clear all and Do not disturb
+    readonly property var notifs: DialE.Notifs
+    function notifyCircle() {
+        const n = notifs.count
+        return group("Notifications", notifs.unseen > 0 ? "notifications_unread" : Settings.dnd ? "notifications_paused" : "notifications",
+            notifications, { on: notifs.unseen > 0, note: n === 0 ? "None" : n + " waiting", live: notifyCircle })
+    }
+    function notifications() {
+        notifs.markSeen()
+        const out = notifs.list.slice(0, 10).map(n => {
+            const i = notifs.info(n)
+            return group(i.summary || i.app, i.symbol || "notifications", () => [
+                task("Open", "open_in_new", "Opened " + (i.summary || i.app), () => notifs.open(n), { away: true }),
+                task("Dismiss", "close", "Dismissed", () => notifs.dismiss(n), { back: true })
+            ], { image: i.image, note: i.app + (i.age ? " · " + i.age : "") })
+        })
+        if (out.length > 0) out.push(task("Clear all", "clear_all", "Cleared", () => notifs.dismissAll(), { back: true }))
+        out.push(task("Do not disturb", Settings.dnd ? "do_not_disturb_on" : "do_not_disturb_off",
+            Settings.dnd ? "Do not disturb is off" : "Do not disturb is on", () => Settings.toggle("dnd"), { on: Settings.dnd }))
+        return out
+    }
+
+    // ── Wi-Fi ── on / off, then the networks around: your saved ones by name (each keeps its
+    // place, connected or not: the dot says which), then the others, the strongest first.
     // A network: connect or disconnect, and forget it if it's a saved one. A secured one
     // that isn't saved asks for its password: type it while its circle is the last one
     Instantiator {
@@ -203,7 +235,7 @@ Singleton {
             if (d.type !== DeviceType.Wifi) continue
             for (const n of d.networks.values) if (n.name !== "") nets.push(n)
         }
-        return nets.sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
+        return nets.sort((a, b) => (b.known - a.known) || (a.known ? a.name.localeCompare(b.name) : b.signalStrength - a.signalStrength))
     }
     function wifiNote() {
         if (!Networking.wifiEnabled) return "Off"
@@ -259,8 +291,9 @@ Singleton {
             () => { if (ready && n) n.connectWithPsk(text) }, { note: "•".repeat(Math.min(text.length, 16)) })]
     }
 
-    // ── Bluetooth ── on / off and scan, then the devices: a known one connects,
-    // disconnects or is unpaired; one found by the scan is paired
+    // ── Bluetooth ── on / off and scan, then the devices: your paired ones by name (each keeps
+    // its place, connected or not), then those the scan found. A paired one connects,
+    // disconnects or is unpaired; a found one is paired
     function btNote() {
         const a = Bluetooth.defaultAdapter
         if (!a || !a.enabled) return "Off"
@@ -276,11 +309,12 @@ Singleton {
         out.push(task(a.discovering ? "Stop scan" : "Scan", a.discovering ? "bluetooth_searching" : "search",
             a.discovering ? "Stopped scanning" : "Scanning for devices", () => { a.discovering = !a.discovering },
             { on: a.discovering }))
+        const title = d => d.name !== "" ? d.name : d.deviceName
         const devs = Bluetooth.devices.values
             .filter(d => d.paired || d.connected || a.discovering)
-            .sort((x, y) => (y.connected - x.connected) || (y.paired - x.paired))
+            .sort((x, y) => (y.paired - x.paired) || title(x).localeCompare(title(y)))
         for (const d of devs.slice(0, 8)) {
-            const name = d.name !== "" ? d.name : d.deviceName
+            const name = title(d)
             out.push(group(name, d.connected ? "bluetooth_connected" : d.paired ? "bluetooth" : "add_link", () => {
                 if (!d.paired) return [task("Pair", "add_link", "Pairing " + name, () => {
                     if (!a.pairable) a.pairable = true
@@ -307,11 +341,12 @@ Singleton {
     readonly property real level: sink && sink.audio ? Math.min(1, sink.audio.volume) : 0
     readonly property bool micMuted: !!(source && source.audio && source.audio.muted)
     function nameOf(n) { return n ? (n.nickname || n.description || n.name) : "" }
+    // (the OSD sets them too: Osd.qml)
+    function toggleMute() { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted }
+    function setVolume(v) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = v } }
     function volume() {
-        const out = [task(muted ? "Unmute" : "Mute", muted ? "volume_up" : "volume_off", muted ? "Sound is on" : "Muted",
-            () => { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted })]
-        out.push(slider("Volume", "volume_up", muted ? 0 : level,
-            v => { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = v } }))
+        const out = [task(muted ? "Unmute" : "Mute", muted ? "volume_up" : "volume_off", muted ? "Sound is on" : "Muted", toggleMute)]
+        out.push(slider("Volume", "volume_up", muted ? 0 : level, setVolume))
         return out
     }
     function outputs() {
@@ -338,27 +373,61 @@ Singleton {
             + "[ -n \"$p\" ] && echo \"$p\" || ddcutil --terse getvcp 10 2>/dev/null | awk '{ if ($5 > 0) print int($4 * 100 / $5) }'"]
         stdout: StdioCollector { onStreamFinished: { const p = parseInt(text); if (p >= 0 && p <= 100) root.bright = p / 100 } }
     }
-    function brightness() {
-        return [slider("Brightness", "brightness_6", bright, v => {
-            const p = Math.max(1, Math.round(v * 100))
-            root.bright = p / 100
-            brightProc.exec(["sh", "-c", "brightnessctl -q -c backlight set " + p + "% 2>/dev/null || ddcutil --noverify setvcp 10 " + p])
-        })]
+    function setBrightness(v) {
+        const p = Math.max(1, Math.round(v * 100))
+        root.bright = p / 100
+        brightProc.exec(["sh", "-c", "brightnessctl -q -c backlight set " + p + "% 2>/dev/null || ddcutil --noverify setvcp 10 " + p])
     }
+    function readBrightness() { brightReader.running = true }
+    function brightness() { return [slider("Brightness", "brightness_6", bright, setBrightness)] }
 
     // ══════════════════════════════════ apps ══════════════════════════════════
-    // With nothing typed: the first nine of your own order (the dial shell's launcher
-    // keeps it; the alphabet otherwise), then All apps, the alphabet in groups. Typing
-    // narrows it to the names that start with what you typed, then the ones that contain it
-    // the apps you use most this week first (screen time), then by name
-    function allApps() {
+    // With nothing typed: your nine, each in its own place, so the way to one is the same every
+    // day (places.js: an app keeps its place while you use it at least once a week; a free place
+    // goes to the one you used most), then All apps, the alphabet in groups. Typing narrows it
+    // to the names that start with what you typed, then the ones that contain it: your nine
+    // first (in their order), then the most used this week (screen time), then by name
+    readonly property int placeCount: 9
+    // the ids in their places, kept in ~/.local/state/droplet/apps.json
+    property var placed: []
+    readonly property string placesPath: Quickshell.env("HOME") + "/.local/state/droplet/apps.json"
+    FileView {
+        path: root.placesPath
+        printErrors: false
+        blockLoading: true
+        onLoaded: { try { const o = JSON.parse(text()); if (Array.isArray(o)) root.placed = o } catch (e) {} }
+    }
+    Process { id: placesWriter }
+
+    // each app's seconds this week, or null without a week of screen time to go by (then no
+    // app loses its place for going unused)
+    function weekUse() {
+        const days = usage.days
+        if (!Settings.screenTime || !usage.on || days.length < 7 || Object.keys(days[6].apps).length === 0) return null
         const used = {}
-        for (const d of usage.days) for (const c in d.apps) {
+        for (const d of days) for (const c in d.apps) {
             const e = entryOf(c)
             if (e) used[e.id] = (used[e.id] || 0) + d.apps[c]
         }
+        return used
+    }
+    // (as the shell opens, and once the screen time is read)
+    function place() {
+        const ids = DesktopEntries.applications.values.filter(e => !e.noDisplay)
+            .sort((a, b) => a.name.localeCompare(b.name)).map(e => e.id)
+        if (ids.length === 0) return
+        const next = Places.places(placed, ids, weekUse(), placeCount)
+        if (JSON.stringify(next) === JSON.stringify(placed)) return
+        placed = next
+        placesWriter.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
+                           "sh", placesPath, JSON.stringify(next)])
+    }
+
+    function allApps() {
+        const used = weekUse() || {}
+        const at = id => { const i = placed.indexOf(id); return i < 0 ? placeCount : i }
         return DesktopEntries.applications.values.filter(e => !e.noDisplay)
-            .sort((a, b) => ((used[b.id] || 0) - (used[a.id] || 0)) || a.name.localeCompare(b.name))
+            .sort((a, b) => (at(a.id) - at(b.id)) || ((used[b.id] || 0) - (used[a.id] || 0)) || a.name.localeCompare(b.name))
     }
     function appCircle(e) {
         return task(e.name, "apps", "Opening " + e.name, () => e.execute(), { image: Quickshell.iconPath(e.icon, true), away: true })
@@ -366,7 +435,7 @@ Singleton {
     function appsFor(text) {
         const q = text.trim().toLowerCase()
         const all = allApps()
-        if (q === "") return all.slice(0, 9).map(appCircle).concat([group("All apps", "grid_view", alphabet)])
+        if (q === "") return all.slice(0, placeCount).map(appCircle).concat([group("All apps", "grid_view", alphabet)])
         const starts = all.filter(e => e.name.toLowerCase().startsWith(q))
         const has = all.filter(e => !e.name.toLowerCase().startsWith(q)
             && (e.name + " " + (e.genericName || "") + " " + (e.keywords || []).join(" ")).toLowerCase().includes(q))
@@ -402,6 +471,8 @@ Singleton {
         const p = player
         return group(p && p.trackTitle ? p.trackTitle : "Media", "music_note", () => media(p), {
             art: p && p.trackArtUrl ? p.trackArtUrl : "", big: true, on: !!p && p.isPlaying, live: mediaCircle,
+            // (it stretches with what's playing: Bubble.qml, Music.qml)
+            music: !!p && p.isPlaying,
             note: p ? (p.trackArtist || p.identity || "") : "Nothing playing"
         })
     }
@@ -448,20 +519,14 @@ Singleton {
         const out = []
         const here = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
         for (let i = 1; i <= 8; i++) out.push(task(String(i), "counter_" + i, "On workspace " + i,
-            () => Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${i} })` : `workspace ${i}`), { on: i === here, away: true }))
+            () => toWorkspace(i), { on: i === here, away: true }))
         return out
     }
+    // (the workspace OSD too: Osd.qml)
+    function toWorkspace(i) { Hyprland.dispatch(Hyprland.usingLua ? `hl.dsp.focus({ workspace = ${i} })` : `workspace ${i}`) }
 
-    // ── tools ── a screenshot (shell.qml opens Dial-E's screenshot tool: an area, the whole
-    // screen, annotate, save or copy), and the wallpapers (the colours follow, through
-    // theme-apply.sh)
+    // ── a screenshot ── the Screenshot circle asks shell.qml for Dial-E's screenshot tool
     signal shoot()
-    function tools() {
-        return [
-            task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
-            group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name", page: 6 })
-        ]
-    }
 
     // the pictures in ~/Pictures/Wallpapers (and the folders in it), read when the shell opens
     property var wallpaperFiles: []

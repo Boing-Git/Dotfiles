@@ -5,6 +5,8 @@ import Quickshell.Services.Mpris
 import ".."
 import "../primitive"
 import "../variables.js" as Vars
+import "../primitive/m3shapes.js" as M3
+import "music.js" as MusicPath
 
 // The media player of the control center: what's playing (MPRIS), the album-art card
 // in the dial's corner, the control on the outer ring (with its wavy timeline) and the
@@ -33,6 +35,11 @@ Item {
         return ps.length > 0 ? ps[0] : null
     }
     readonly property bool playing: !!player && player.isPlaying
+
+    // what's playing, as cava hears it (Cava.qml), while the dial is open on it and it plays:
+    // the art stretches with it
+    readonly property var levels: cava.levels
+    Cava { id: cava; running: media.active && media.playing && media.cfg.artStretch > 0 }
     readonly property string title: player && player.trackTitle ? player.trackTitle : "Nothing playing"
     readonly property string artist: player && player.trackArtist ? player.trackArtist : ""
     readonly property string art: player && player.trackArtUrl ? player.trackArtUrl : ""
@@ -152,12 +159,20 @@ Item {
                         paused: running && !media.playing
                     }
 
+                    // ── the music ── while it plays the shape stretches with it, each way round
+                    // by its own pitch: the highest at the screen's 12 o'clock, the lowest at 6,
+                    // however far it has spun (music.js; 48 points keep the shape's own outline)
+                    readonly property string basePath: media.shapes.getPath(media.cfg.artShape)
+                    readonly property var baseRadii: M3.radii(basePath, 48)
+                    readonly property string path: media.levels.length > 0
+                        ? MusicPath.blob(50, 50, 1, media.levels, media.cfg.artStretch, 48, baseRadii, rotation) : basePath
+
                     // the background, shown while there's no art
                     ShapePath {
                         strokeColor: "transparent"
                         fillColor: Roles.primary_container
                         scale: media.shapes.fitScale(artShape)
-                        PathSvg { path: media.shapes.getPath(media.cfg.artShape) }
+                        PathSvg { path: artShape.path }
                     }
 
                     // the cover
@@ -174,12 +189,13 @@ Item {
                         readonly property real ch: artShape.height / 2
                         readonly property real tw: Math.max(1, artImage.implicitWidth)
                         readonly property real th: Math.max(1, artImage.implicitHeight)
-                        readonly property real fit: Math.max(artShape.width / tw, artShape.height / th)
+                        // (as far as the music may stretch it, so it stays covered)
+                        readonly property real fit: Math.max(artShape.width / tw, artShape.height / th) * (1 + media.cfg.artStretch)
                         fillTransform: PlanarTransform.fromRotate(media.cfg.artSpinMode === "edge" ? -artShape.rotation : 0, cw, ch)
                             .times(PlanarTransform.fromScale(media.cfg.artCoverScale, media.cfg.artCoverScale, cw, ch))
                             .times(PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, cw - tw * fit / 2, ch - th * fit / 2))
                         scale: media.shapes.fitScale(artShape)
-                        PathSvg { path: media.shapes.getPath(media.cfg.artShape) }
+                        PathSvg { path: artShape.path }
                     }
 
                     // while the mouse is on the timeline: darkens the art
@@ -187,7 +203,7 @@ Item {
                         strokeColor: "transparent"
                         fillColor: Qt.rgba(Roles.scrim.r, Roles.scrim.g, Roles.scrim.b, media.cfg.seekShade * artShape.shade)   // M3 scrim
                         scale: media.shapes.fitScale(artShape)
-                        PathSvg { path: media.shapes.getPath(media.cfg.artShape) }
+                        PathSvg { path: artShape.path }
                     }
 
                     property real shade: media.seekShown ? 1 : 0
