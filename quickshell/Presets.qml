@@ -92,7 +92,7 @@ Singleton {
         }
         if (s.positions) { Dials.moved = s.positions; Dials.save() }
         if (s.wallpaper && s.wallpaper !== Backdrop.wallpaper) {
-            Quickshell.execDetached(["awww", "img", s.wallpaper, "--transition-type", "grow"])
+            Quickshell.execDetached([Vars.wallpaperScript, s.wallpaper, "--transition-type", "grow"])
             if (Dials.dials.wallpaper) Dials.dials.wallpaper.currentPath = s.wallpaper
             Prefs.applyTheme(s.wallpaper)
         }

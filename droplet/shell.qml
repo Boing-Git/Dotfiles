@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import "dial-e/screenshot" as DialE
+import "puffy/desktop" as Puffy
 
 // The circle shell: everything is a circle, and you get things done by dragging one onto
 // the next.
@@ -25,11 +26,14 @@ import "dial-e/screenshot" as DialE
 // Or just click: a click on a circle on offer joins it as if the last one had been dragged
 // onto it, a press on a slider's band sets the level there (drag along the band to change
 // it), and a click on the edge pops the drop out. You don't have to hold the button the
-// whole way: let go and the circle you held swings back to its place; pick it up again to
-// go on. Picking up an earlier circle of the chain goes back to it, and so does dragging a
-// circle back onto the one before it. Where a circle can be searched (Apps, a Wi-Fi
-// password) just type. A click on the empty screen (or Backspace) goes back one; Esc, a
-// click on the seed, or pushing the seed back into the edge lets it all run back in.
+// whole way: let go after a drag and the circle you held swings back to its place; a click
+// on a circle of the chain (the seed too) picks it up, and it follows the mouse without the
+// button until the next click puts it down. Picking up an earlier circle of the chain goes
+// back to it, and so does dragging the circle you hold back onto any circle before it (the
+// seed too: everything after it runs back in). Where a circle can
+// be searched (Apps, a Wi-Fi password) just type. A click on the empty screen (or
+// Backspace) goes back one; Esc, or pushing the seed back into the edge lets it all run
+// back in.
 //
 // Or the keys: the arrows (and Tab) go from circle to circle, Enter takes the one they are
 // on (the first, if none), Left and Right move a slider, Page Up / Down scroll a long list.
@@ -55,7 +59,7 @@ Scope {
 
         // the keys only while it's open (Esc, Backspace, Enter, and typing to search), and not in
         // the middle of a drag: Hyprland moving the focus re-focuses the window and the press is lost
-        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pressed && !web.floating ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pressed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // at rest only a strip along the edge takes the mouse: not its ends (other shells live
         // in the corners), nor the AI's strip in the middle of the top edge (Assistant.qml);
@@ -105,10 +109,14 @@ Scope {
         // ── settings ── sizes are px
         // a circle's radius, the seed's, how much bigger a `big` circle is, and a picture to
         // pick (a wallpaper)
-        readonly property real bubbleR: 34
-        readonly property real seedR: 24
+        readonly property real bubbleR: 42
+        readonly property real seedR: 28
         readonly property real bigger: 1.2
-        readonly property real picture: 1.7
+        // the search bar round the circles on offer: how far past the farthest circle's edge its
+        // middle lies (clear of the names under them), and its least length
+        readonly property real searchOut: 70
+        readonly property real searchLength: 300
+        readonly property real picture: 1.4
 
         // the strip along the edge that can be pulled, and how much of the edge is left alone
         // at each end
@@ -123,7 +131,7 @@ Scope {
 
         // how far the next circles come out from the one they belong to, the room each needs
         // along their arc (two radii plus this gap), and the widest that arc may fan (degrees)
-        readonly property real step: 120
+        readonly property real step: 144
         readonly property real gap: 44
         readonly property real fanMax: 230
 
@@ -153,10 +161,10 @@ Scope {
         // and a slider along the fan scrolls through the rest
         readonly property int most: 12
 
-        // how many circles' room a slider takes on the fan (Slider.qml): a level, and the thin
-        // seekbar that scrolls a long list
+        // how many circles' room a slider takes on the fan (Slider.qml): a level, and the
+        // seekbar (the media timeline, the Scroll of a long list): as long as a level's
         readonly property int sliderSlots: 4
-        readonly property int seekSlots: 2
+        readonly property int seekSlots: 4
 
         // ms between one circle budding out and the next, between one circle of a finished
         // chain lighting up and the next, and between one running back in and the next
@@ -420,7 +428,7 @@ Scope {
             property int scrollTotal: 0
             function kids() {
                 const n = head.node
-                const all = n.search && query !== "" ? n.search(query) : n.children()
+                const all = query === "" ? n.children() : n.search ? n.search(query) : named(n.children(), query)
                 const list = all.filter(k => !k.slider), own = all.filter(k => k.slider)
                 scrollTotal = list.length
                 const room = list.length - page
@@ -433,6 +441,16 @@ Scope {
                     set: v => scrollTo(Math.round(v * room)),
                     shown: v => { const i = Math.round(v * room); return (i + 1) + "–" + (i + page) + " of " + list.length }
                 }])
+            }
+            // the circles called `q`: those whose name starts with it first, then those that
+            // contain it (a slider stays); none: a circle that says so
+            function named(all, q) {
+                q = q.toLowerCase()
+                const name = k => String(k.label || "").toLowerCase()
+                const found = all.filter(k => !k.slider && name(k).startsWith(q))
+                    .concat(all.filter(k => !k.slider && !name(k).startsWith(q) && name(k).includes(q)))
+                if (found.length === 0) return [Tree.task("Nothing called that", "search_off", "Nothing to open", () => {})]
+                return found.concat(all.filter(k => k.slider))
             }
             function scrollTo(i) {
                 const next = Math.max(0, Math.min(scrollTotal - page, i))
@@ -534,9 +552,27 @@ Scope {
                         reach: win.reach
                     })
                 }
+                placeSearch(list, at)
                 // the keys start on the first of them
                 focusAt = keyed && cands.length > 0 ? 0 : -1
                 pointAtFocus()
+            }
+
+            // the search bar: an arc round the last circle just past the fan's farthest circle
+            // and its name, from its first circle to its last (at least `searchLength` px long)
+            function placeSearch(list, at) {
+                if (at.length === 0) return
+                const hx = head.homeX, hy = head.homeY
+                let far = 0
+                for (let i = 0; i < list.length; i++) far = Math.max(far, Math.hypot(at[i].x - hx, at[i].y - hy) + radiusOf(list[i]))
+                const R = far + win.searchOut
+                let a0 = Math.atan2(at[0].y - hy, at[0].x - hx)
+                let sweep = Math.atan2(at[at.length - 1].y - hy, at[at.length - 1].x - hx) - a0
+                while (sweep > Math.PI) sweep -= 2 * Math.PI
+                while (sweep <= -Math.PI) sweep += 2 * Math.PI
+                const s = sweep >= 0 ? 1 : -1, need = win.searchLength / R
+                if (Math.abs(sweep) < need) { a0 -= s * (need - Math.abs(sweep)) / 2; sweep = s * need }
+                searchBar.cx = hx; searchBar.cy = hy; searchBar.radius = R; searchBar.a0 = a0; searchBar.sweep = sweep
             }
 
             // what's on offer may have changed (a task switched something, a network was
@@ -721,6 +757,7 @@ Scope {
                 if (phase !== "open") return
                 closer.stop()
                 lighter.stop()
+                floating = false
                 drop()
                 clearCands()
                 focusAt = -1
@@ -794,13 +831,16 @@ Scope {
             // hand is not one you dragged onto)
             function candidateAt(x, y) { return under(cands.filter(c => c.arrived), x, y) }
 
-            // true when (x, y) is on the place of the circle before the last one: the one in
-            // the hand was dragged back onto it. (Its place, not where it is: just after a
-            // join it is still under the hand, on its way back there)
-            function onPrevious(x, y) {
-                if (chain.length < 2) return false
-                const p = chain[chain.length - 2]
-                return Math.hypot(x - p.homeX, y - p.homeY) <= p.r + win.reach
+            // which circle of the chain before the last one (x, y) is on the place of, nearest
+            // the hand's first; -1 none: the one in the hand was dragged back onto it. (Its
+            // place, not where it is: just after a join it is still under the hand, on its way
+            // back there)
+            function earlierAt(x, y) {
+                for (let i = chain.length - 2; i >= 0; i--) {
+                    const p = chain[i]
+                    if (Math.hypot(x - p.homeX, y - p.homeY) <= p.r + win.reach) return i
+                }
+                return -1
             }
 
             // Esc lets it all go (or first clears what was typed); Backspace rubs out a letter,
@@ -830,7 +870,7 @@ Scope {
                     moveFocus(-1)
                 } else if (k === Qt.Key_PageDown || k === Qt.Key_PageUp) {
                     scrollTo(scrollAt + (k === Qt.Key_PageDown ? page : -page))
-                } else if (head.node.search && event.text.length === 1 && event.text >= " " && event.text !== "\x7f") {
+                } else if (event.text.length === 1 && event.text >= " " && event.text !== "\x7f") {
                     query += event.text
                     look(true)
                 } else {
@@ -862,14 +902,30 @@ Scope {
                 bodyA: true
                 bx: seed.cx
                 by: seed.cy
-                br: seed.r * seed.size
+                br: seed.reach(ax, ay) * seed.size
                 color: seed.fill
                 spread: 0.7
-                // the neck lets go as the drop comes free, not after
+                // the neck lets go as the drop comes free, not after, and while it's still thick
                 snapAt: (win.pullOut + win.edgeR + 4) / (win.edgeR + win.seedR)
+                endWidth: 6
             }
 
             // ── the circles ──
+            // the search bar, bent round the outside of the circles on offer (laid out at every
+            // bloom; under every circle), only where it's needed: a list longer than the fan
+            // holds, a circle that searches further than it shows or asks for words, or once
+            // something is typed (typing anywhere fills it, so a short list still finds by name)
+            SearchArc {
+                id: searchBar
+                readonly property bool needed: web.query !== "" || !!web.head.node.ask || !!web.head.node.secret
+                    || !!web.head.node.search || web.scrollTotal > web.page
+                shown: needed && web.phase === "open" && !web.finished && web.cands.length > 0
+                query: web.query
+                hint: web.head.node.ask ? web.head.node.ask.charAt(0).toUpperCase() + web.head.node.ask.slice(1)
+                    : "Search " + (web.chain.length < 2 ? "everything here" : web.head.node.label)
+                secret: !!web.head.node.secret
+            }
+
             // the necks and threads between them first, so every one lies under every circle
             Item { id: links; anchors.fill: parent }
             Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links }
@@ -938,7 +994,7 @@ Scope {
                 Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                 Behavior on opacity { NumberAnimation { duration: 160 } }
                 Behavior on color { ColorAnimation { duration: 180 } }
-                Text {
+                SmoothText {
                     id: path
                     anchors.centerIn: parent
                     text: {
@@ -946,10 +1002,7 @@ Scope {
                         if (web.said !== "") return web.said
                         if (web.chain.length < 2) return "Click a circle, drag the drop onto it, or use the arrows and Enter"
                         const n = web.head.node
-                        let t = web.chain.slice(1).map(b => b.node.label).join("   →   ")
-                        if (n.search) t += "   ·   " + (web.query === "" ? (n.ask || "type to search")
-                            : n.secret ? "•".repeat(web.query.length) : web.query)
-                        return t
+                        return web.chain.slice(1).map(b => b.node.label).join("   →   ")
                     }
                     font.pixelSize: 14
                     font.weight: 600
@@ -968,11 +1021,13 @@ Scope {
                 onCanceled: { if (web.holding) web.floating = true; console.info("droplet: press cancelled", web.phase) }
 
                 onPressed: mouse => {
-                    // a drag carried on without the button: this click lets go of it
+                    // a circle carried without the button (picked up with a click, or a drag
+                    // Hyprland took the pointer from): this click puts it down, and its release
+                    // is nothing more (not a click on the empty screen, not a click on the seed)
                     web.pressLeft = false
                     if (web.floating) {
                         web.floating = false
-                        if (web.holding) { letGo(mouse.x, mouse.y, Qt.LeftButton); return }
+                        if (web.holding) { web.moved = true; web.pressUsed = true; letGo(mouse.x, mouse.y, Qt.LeftButton); return }
                     }
                     web.keyed = false
                     web.cursorX = mouse.x
@@ -1066,10 +1121,11 @@ Scope {
                     if (!web.grabbed) return
 
                     // the held circle was dragged onto one on offer: joined; back onto the
-                    // place of the one before it: undone, and that one is in the hand again
+                    // place of any circle before it (the seed too): everything after that one
+                    // is undone, and it is in the hand again
                     if (c) { if (!web.spent) web.connect(c); return }
-                    if (web.onPrevious(mouse.x, mouse.y)) {
-                        const i = web.chain.length - 2
+                    const i = web.earlierAt(mouse.x, mouse.y)
+                    if (i >= 0) {
                         web.backTo(i)
                         web.grab(web.chain[i])
                     }
@@ -1100,6 +1156,10 @@ Scope {
                     if (web.phase !== "open" || web.finished || button !== Qt.LeftButton) return
                     const b = web.grabbed
 
+                    // a click on a circle of the chain (no drag): it stays in the hand, following
+                    // the mouse without the button, until the next click puts it down
+                    if (b && !web.moved && !(web.slider && web.slider.hot)) { web.floating = true; return }
+
                     // let go on the slider: the level stays where it was put
                     if (b && web.slider && web.slider.hot) { web.slider.commit(); web.settled() }
                     web.drop()
@@ -1126,12 +1186,8 @@ Scope {
     // a notification arriving: a drop with a card, out of the edge (Control center → Notifications lists them)
     NotifyDrop {}
 
-    // the clock (Settings app → Droplet → Clock: there while any of it is on): on the desktop, or
-    // with the circles (made as they come out, over everything with them)
-    LazyLoader {
-        active: Settings.clockShown && (Settings.clockPlace === "desktop" || Tree.open)
-        Clock {}
-    }
+    // the desktop widgets every shell shows (Puffy's: puffy/desktop/DesktopWidgets.qml)
+    Puffy.DesktopWidgets {}
 
     // A monitor that is turned off disconnects (DisplayPort does as it sleeps): Qt moves the
     // windows onto a placeholder and they don't come back by themselves. So once the screens

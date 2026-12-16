@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Sets up the dotfiles for the current user, as nix/module.nix does on NixOS: a git checkout in
+# ~/Dotfiles (the Settings app and `omniformis` edit it in place), each config folder linked
+# into ~/.config. Whatever was in the way is kept as <name>.bak-<time>; running it again is safe.
+set -euo pipefail
+
+repo=${OMNIFORMIS_DOTFILES:-$HOME/Dotfiles}
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+stamp=$(date +%Y%m%d-%H%M%S)
+
+if [ ! -d "$repo/.git" ]; then
+    git clone https://github.com/Boing-Git/Dotfiles "$repo"
+    cp "$repo/fastfetch/Arch.jsonc" "$repo/fastfetch/config.jsonc"
+fi
+mkdir -p "$cfg"
+
+link() { # link SRC DST
+    [ "$(readlink -f "$2")" = "$(readlink -f "$1")" ] && return
+    if [ -e "$2" ] || [ -L "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
+    ln -s "$1" "$2"
+}
+
+for name in hypr quickshell matugen wezterm fish btop cava nvim spicetify nvtop fastfetch qt5ct qt6ct nwg-look qtengine; do
+    if [ -e "$repo/$name" ]; then link "$repo/$name" "$cfg/$name"; fi
+done
+
+# matugen writes the generated themes in here, so it is a copy of its own, never a link
+[ -e "$cfg/color-schemes" ] || cp -r "$repo/color-schemes" "$cfg/color-schemes"
+link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
+echo "Done. Log in to Hyprland; switch shells with: $repo/scripts/shell switch <dial-e|puffy|droplet>"

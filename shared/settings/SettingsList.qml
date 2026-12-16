@@ -35,7 +35,17 @@ Item {
         return out
     }
     readonly property var groups: groupsOf(shown)
-    readonly property var allGroups: groupsOf(items)
+    // rows are made again only when the settings themselves change (which, in which group), never
+    // for a new value: that destroyed a slider while it was dragged. A row reads its item by id.
+    readonly property string layout: JSON.stringify(items.map(i => [i.group, i.id]))
+    readonly property var allGroups: groupsOf(JSON.parse(layout).map(p => ({ group: p[0] })))
+    readonly property var byId: {
+        const out = {}
+        for (const i of items) out[i.id] = i
+        return out
+    }
+    // a setting whose switch (`needs`), or that switch's own, is off
+    function isOff(it) { const n = it.needs && byId[it.needs]; return !!n && (!n.value || isOff(n)) }
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
     function optionLabel(item, v) {
         const i = (item.options || []).indexOf(v)
@@ -48,15 +58,17 @@ Item {
     }
 
     Txt {
-        visible: page.error !== "" || (page.loading && !page.items.length) || (!page.shown.length && page.items.length > 0)
+        visible: page.error !== "" || (!page.shown.length && page.items.length > 0)
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 520)
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         role: "bodyLarge"
-        text: page.error || (page.loading && !page.items.length ? "Reading…" : "Nothing here matches “" + page.query + "”")
+        text: page.error || "Nothing here matches “" + page.query + "”"
         color: page.error ? Colors.error : Colors.on_surface_variant
     }
+
+    Skeleton { anchors.fill: parent; visible: page.error === "" && page.loading && !page.items.length }
 
     Flickable {
         id: scroll
@@ -100,20 +112,28 @@ Item {
                         color: Colors.primary
                     }
                     Repeater {
-                        model: page.items.filter(i => i.group === group.modelData)
+                        model: JSON.parse(page.layout).filter(p => p[0] === group.modelData).map(p => p[1])
                         // one setting: an M3 list item, 56 / 72 / 88 px by how much it says
                         Item {
                             id: row
-                            required property var modelData
-                            readonly property var it: modelData
+                            required property string modelData
+                            readonly property var it: page.byId[modelData] || ({ id: modelData, label: "", type: "", group: "" })
                             visible: !!page.shownIds[it.id]
                             readonly property bool many: it.type === "choice" && (it.options || []).length > 4
                             readonly property bool grouped: it.type === "choice" && !many
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined
                             readonly property bool typed: it.type === "text" || (it.type === "number" && !sliding)
                             readonly property bool atDefault: it.default === undefined || page.same(it.value, it.default)
+                            readonly property bool listRow: true   // the line above the next row (Divider.qml)
+                            // `needs`: the switch this setting belongs to; while that's off the row
+                            // is greyed out and takes nothing, so nothing seems to do nothing
+                            readonly property bool off: page.isOff(it)
+                            enabled: !off
+                            // M3E's list item: 56 px for one line, 72 for two, its words centred
+                            // with what's at its end; a control under the words sits 8 px under them
+                            readonly property real head: Math.max(it.help ? 72 : 56, words.implicitHeight + 16)
                             Layout.fillWidth: true
-                            implicitHeight: Math.max(text.implicitHeight > 24 ? 72 : 56, text.implicitHeight + 16) + (below.visible ? below.implicitHeight + 12 : 0)
+                            implicitHeight: below.visible ? below.y + below.implicitHeight + 16 : head
 
                             // the whole row flips an on / off
                             Rectangle {
@@ -132,9 +152,11 @@ Item {
                             }
 
                             Column {
-                                id: text
+                                id: words
                                 x: 16
-                                y: 8
+                                y: below.visible ? 12 : (row.head - implicitHeight) / 2
+                                opacity: row.off ? Look.disabled : 1
+                                Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                 width: parent.width - x - trailing.width - 16 - (trailing.width ? 16 : 0)
                                 Txt { width: parent.width; role: "bodyLarge"; text: row.it.label; elide: Text.ElideRight }
                                 Txt {
@@ -154,7 +176,8 @@ Item {
                                 id: trailing
                                 anchors.right: parent.right
                                 anchors.rightMargin: 16
-                                y: Math.max(8, (Math.max(text.implicitHeight + 16, 56) - height) / 2)
+                                y: words.y + (words.implicitHeight - height) / 2
+                                opacity: words.opacity
                                 spacing: 4
                                 IconButton {
                                     visible: !row.atDefault
@@ -167,6 +190,7 @@ Item {
                                     visible: row.it.type === "bool"
                                     anchors.verticalCenter: parent.verticalCenter
                                     checked: !!row.it.value
+                                    opacity: 1   // the row dims it (not twice)
                                     onToggled: v => page.changed(row.it.id, v)
                                 }
                                 // many choices: the value, opening the menu
@@ -188,6 +212,7 @@ Item {
                                         id: ddRow
                                         anchors.centerIn: parent
                                         spacing: 4
+                                        Swatch { anchors.verticalCenter: parent.verticalCenter; visible: !!row.it.swatches; roles: row.it.swatches ? row.it.swatches[row.it.options.indexOf(row.it.value)] || [] : [] }
                                         Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: page.optionLabel(row.it, row.it.value); color: Colors.primary }
                                         Icon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_drop_down"; size: 20; color: Colors.primary }
                                     }
@@ -196,7 +221,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v))
+                                        onClicked: menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v), row.it.swatches)
                                     }
                                 }
                             }
@@ -207,7 +232,8 @@ Item {
                                 visible: row.grouped || row.sliding || row.typed
                                 x: 16
                                 width: parent.width - 32
-                                y: Math.max(text.implicitHeight + 16, 48)
+                                y: words.y + words.implicitHeight + 8
+                                opacity: words.opacity
                                 implicitHeight: row.grouped ? 40 : row.sliding ? 44 : 56
                                 ButtonGroup {
                                     visible: row.grouped
@@ -218,6 +244,7 @@ Item {
                                 Slide {
                                     visible: row.sliding
                                     width: parent.width
+                                    opacity: 1   // the row dims it (not twice)
                                     label: ""
                                     value: row.sliding ? +row.it.value : 0
                                     from: row.sliding ? row.it.min : 0
@@ -250,6 +277,7 @@ Item {
                                     }
                                 }
                             }
+                            Divider {}
                         }
                     }
                 }

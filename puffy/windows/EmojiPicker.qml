@@ -117,7 +117,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
         // x/y are computed as one atomic expression per axis instead of six independently
@@ -135,22 +135,22 @@ Item {
             return 0;
         }
         
-        width: root.expanded ? 500 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
-        height: root.expanded ? 450 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+        width: root.expanded ? 500 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
+        height: root.expanded ? 450 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
         
         opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
         // visible: opacity > 0 // Removed to preserve Behavior when hidden
         
         color: Vars.tColorActive(isBackgroundActive, Theme.surface_container_high, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         // clip removed for shadow
 
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
         Item {
             id: innerUI
@@ -168,26 +168,16 @@ Item {
                 anchors.fill: parent
                 spacing: Vars.spacingMedium
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: Vars.spacingMedium
-                    
-                    Rectangle {
-                        antialiasing: true
-                        width: 40; height: 40; radius: Vars.radiusMedium
-                        color: backHover.pressed ? Qt.rgba(Theme.on_primary.r, Theme.on_primary.g, Theme.on_primary.b, 0.12) : (backHover.containsMouse ? Qt.rgba(Theme.on_primary.r, Theme.on_primary.g, Theme.on_primary.b, 0.08) : "transparent")
-                        QsText { anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 20; color: Theme.on_primary; text: "\ue5cd" }
-                        MouseArea { id: backHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.expanded = false }
-                        Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                    }
-                    QsText { text: "Emoji Picker"; font.family: Vars.fontFamily; font.pixelSize: 20; setWeight: 600; color: Theme.on_primary }
+                Primitives.PageHeader {
+                    title: "Emoji Picker"
+                    backIcon: "close"
+                    onBack: root.expanded = false
                 }
 
                 SearchBar {
                     id: searchBar
                     expanded: root.expanded
                     placeholderText: "Search emojis..."
-                    defaultHeight: 44
                     containerPadding: Vars.spacingLarge
                     outerTopLeftRadius: panel.topLeftRadius
                     outerTopRightRadius: panel.topRightRadius
@@ -284,10 +274,10 @@ Item {
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: 4
-                            color: itemMouseArea.containsMouse || isCurrent ? Qt.rgba(Theme.on_primary.r, Theme.on_primary.g, Theme.on_primary.b, 0.08) : "transparent"
+                            color: itemMouseArea.containsMouse || isCurrent ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent"
                             radius: Vars.radiusMedium
                             antialiasing: true
-                            border.color: isCurrent ? Theme.on_primary : "transparent"
+                            border.color: isCurrent ? Theme.primary : "transparent"
                             border.width: isCurrent ? 2 : 0
 
                             Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }

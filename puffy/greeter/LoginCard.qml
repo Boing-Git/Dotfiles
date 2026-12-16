@@ -211,7 +211,7 @@ Rectangle {
                 QsText {
                     id: fallbackIcon
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 56
                     color: root.textDim
                     text: "\ue853"
@@ -271,7 +271,7 @@ Rectangle {
                 spacing: 12
 
                 QsText {
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 20
                     color: root.textDim
                     text: "\ue897"
@@ -285,7 +285,7 @@ Rectangle {
                     leftPadding: 4
                     rightPadding: 4
                     font.family: Vars.fontFamily
-                    font.pixelSize: 15
+                    font.pixelSize: 16
                     color: root.textPrimary
                     echoMode: TextInput.Password
                     clip: true
@@ -298,7 +298,7 @@ Rectangle {
                         text: "Enter your password"
                         color: root.textDim
                         font.family: Vars.fontFamily
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         visible: !passwordInput.text && !passwordInput.activeFocus
                     }
 
@@ -318,7 +318,7 @@ Rectangle {
 
                     QsText {
                         anchors.centerIn: parent
-                        font.family: "Material Symbols Outlined"
+                        font.family: "Material Symbols Rounded"
                         font.pixelSize: 18
                         color: passwordInput.text.length > 0 ? root.accentDark : root.textDim
                         text: "\ue5c8"
@@ -364,7 +364,7 @@ Rectangle {
                 
                 QsText {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 24
                     color: root.textPrimary
                     text: "\ue798"
@@ -387,7 +387,7 @@ Rectangle {
                 
                 QsText {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 24
                     color: root.textPrimary
                     text: "\ue8b8"
@@ -410,7 +410,7 @@ Rectangle {
                 
                 QsText {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 24
                     color: root.textPrimary
                     text: "\ue8ac"
@@ -439,7 +439,7 @@ Rectangle {
                 spacing: 6
 
                 QsText {
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 14
                     color: root.textDim
                     text: "\ue5d2"
@@ -477,7 +477,7 @@ Rectangle {
 
                 QsText {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
+                    font.family: "Material Symbols Rounded"
                     font.pixelSize: 20
                     color: root.textPrimary
                     text: "\ue5c4"
@@ -535,7 +535,7 @@ Rectangle {
                         spacing: 12
 
                         QsText {
-                            font.family: "Material Symbols Outlined"
+                            font.family: "Material Symbols Rounded"
                             font.pixelSize: 20
                             color: currentUserIndex === index ? root.accentDark : root.textDim
                             text: "\ue7fd"
@@ -549,7 +549,7 @@ Rectangle {
                             Layout.fillWidth: true
                         }
                         QsText {
-                            font.family: "Material Symbols Outlined"
+                            font.family: "Material Symbols Rounded"
                             font.pixelSize: 18
                             color: currentUserIndex === index ? root.accentDark : "transparent"
                             text: "\ue876"
@@ -610,7 +610,7 @@ Rectangle {
                             spacing: 12
 
                             QsText {
-                                font.family: "Material Symbols Outlined"
+                                font.family: "Material Symbols Rounded"
                                 font.pixelSize: 20
                                 color: currentSessionIndex === index ? root.accentDark : root.textDim
                                 text: "\ue30b"
@@ -624,7 +624,7 @@ Rectangle {
                                 Layout.fillWidth: true
                             }
                             QsText {
-                                font.family: "Material Symbols Outlined"
+                                font.family: "Material Symbols Rounded"
                                 font.pixelSize: 18
                                 color: currentSessionIndex === index ? root.accentDark : "transparent"
                                 text: "\ue876"
@@ -655,7 +655,7 @@ Rectangle {
                 anchors.centerIn: parent
                 text: "Confirm"
                 font.family: Vars.fontFamily
-                font.pixelSize: 15
+                font.pixelSize: 14
                 setWeight: 600
                 color: root.accentDark
             }

@@ -75,7 +75,7 @@ Item {
     // The visual panel that morphs from clock pill
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
         // x/y are computed as one atomic expression per axis instead of six independently
@@ -93,8 +93,8 @@ Item {
             return 0;
         }
 
-        property real targetHeight: root.expanded ? contentColumn.implicitHeight + 24 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
-        width: root.expanded ? 380 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
+        property real targetHeight: root.expanded ? contentColumn.implicitHeight + 24 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
+        width: root.expanded ? 380 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
         height: targetHeight
 
         onTargetHeightChanged: {
@@ -102,7 +102,7 @@ Item {
         }
 
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)

@@ -10,12 +10,13 @@ import json
 import re
 from dataclasses import dataclass
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from . import proc
-from .geometry import Frame, fit, logical_size
+from .geometry import Frame, fit, fit_pixels, logical_size
 
 PAINT = (24, 24, 24)  # what covers the overlay's rects in a screenshot
+GRIM = ["grim", "-t", "ppm"]  # uncompressed: 25 ms a frame, where grim's PNG takes 390 ms
 
 
 class Blocked(Exception):
@@ -27,6 +28,8 @@ class Shot:
     png: bytes
     frame: Frame
     path: str | None = None
+    img: Image.Image | None = None      # what png holds: the next frame is compared with it
+    native: Image.Image | None = None   # the same area at the screen's own resolution: closer looks
 
     @property
     def size(self):
@@ -100,12 +103,19 @@ def censor(img, frame, windows, blocklist, action, protected):
     return img
 
 
-async def grab(cfg, mode="monitor", *, sandbox_env=None, protected=()) -> Shot:
-    """One screenshot as the model will see it. sandbox_env (Sandbox.env(): its WAYLAND_DISPLAY
-    and SWAYSOCK) captures the sandbox instead of the user's desktop."""
+def _shot(img, frame, native=None):
+    buf = io.BytesIO()
+    img.save(buf, "PNG", compress_level=1)  # fast: the model reads it at once
+    return Shot(buf.getvalue(), frame, img=img, native=native)
+
+
+async def grab(cfg, mode="monitor", *, sandbox_env=None, protected=(), pixels=None) -> Shot:
+    """One screenshot as the model will see it: its long edge at most maxEdge or, given pixels
+    (ACT), at most that many pixels. sandbox_env (Sandbox.env(): its WAYLAND_DISPLAY and SWAYSOCK)
+    captures the sandbox instead of the user's desktop."""
     if sandbox_env:  # the sandbox: its one output, at scale 1
         env = sandbox_env
-        raw = await proc.run(["grim", "-"], env=env, timeout=10)
+        raw = await proc.run([*GRIM, "-"], env=env, timeout=10)
         img = Image.open(io.BytesIO(raw)).convert("RGB")
         ox, oy, lw, lh = 0, 0, img.width, img.height
         tree = json.loads(await proc.run(["swaymsg", "-t", "get_tree", "-r"], env=env, timeout=5))
@@ -128,25 +138,55 @@ async def grab(cfg, mode="monitor", *, sandbox_env=None, protected=()) -> Shot:
                 if x1 <= x0 or y1 <= y0:
                     raise RuntimeError("the active window is off screen: bring it into view first")
                 ox, oy, lw, lh = round(x0), round(y0), round(x1 - x0), round(y1 - y0)
-            raw = await proc.run(["grim", "-g", f"{ox},{oy} {lw}x{lh}", "-"], timeout=10)
+            raw = await proc.run([*GRIM, "-g", f"{ox},{oy} {lw}x{lh}", "-"], timeout=10)
         elif mode == "region":
             sel = (await proc.run(["slurp"], timeout=120)).decode().strip()    # "x,y wxh"
             m = re.fullmatch(r"(-?\d+),(-?\d+) (\d+)x(\d+)", sel)
             if not m:
                 raise RuntimeError("no region chosen")
             ox, oy, lw, lh = map(int, m.groups())
-            raw = await proc.run(["grim", "-g", sel, "-"], timeout=10)
+            raw = await proc.run([*GRIM, "-g", sel, "-"], timeout=10)
         else:
             mon = next((m for m in monitors if m["focused"]), monitors[0])
             ox, oy = mon["x"], mon["y"]
             lw, lh = logical_size(mon)
-            raw = await proc.run(["grim", "-o", mon["name"], "-"], timeout=10)
+            raw = await proc.run([*GRIM, "-o", mon["name"], "-"], timeout=10)
         img = Image.open(io.BytesIO(raw)).convert("RGB")
-    w, h = fit(img.width, img.height, cfg["maxEdge"])
-    if (w, h) != img.size:
-        img = img.resize((w, h), Image.LANCZOS)
-    frame = Frame(ox, oy, lw, lh, w, h)
-    img = censor(img, frame, windows, cfg["blocklist"], cfg["blockAction"], protected)
-    buf = io.BytesIO()
-    img.save(buf, "PNG")
-    return Shot(buf.getvalue(), frame)
+    img = censor(img, Frame(ox, oy, lw, lh, img.width, img.height), windows, cfg["blocklist"], cfg["blockAction"],
+                 protected)
+    w, h = fit_pixels(*img.size, pixels) if pixels else fit(*img.size, cfg["maxEdge"])
+    small = img.resize((w, h), Image.LANCZOS) if (w, h) != img.size else img
+    return _shot(small, Frame(ox, oy, lw, lh, w, h), native=img)
+
+
+async def glance(frame, *, sandbox_env=None, protected=()):
+    """A small grey picture of a frame's area, only to tell whether the screen still moves
+    (~30 ms; grim's own -s scaling takes 120)."""
+    geometry = f"{round(frame.ox)},{round(frame.oy)} {round(frame.lw)}x{round(frame.lh)}"
+    img = Image.open(io.BytesIO(await proc.run([*GRIM, "-g", geometry, "-"], env=sandbox_env, timeout=5)))
+    img = img.convert("RGB").reduce(4)
+    return censor(img, Frame(frame.ox, frame.oy, frame.lw, frame.lh, *img.size), [], [], "refuse", protected).convert("L")
+
+
+def moved(a, b):
+    """Whether two glances differ by more than a blinking caret."""
+    return a.size != b.size or sum(ImageChops.difference(a, b).histogram()[24:]) > 6
+
+
+def changed(before, after):
+    """Where after differs from before (two frames of one area): the box in after's pixels (None
+    when nothing did), and how many pixels changed."""
+    diff = ImageChops.difference(before, after).convert("L").point(lambda v: 255 if v > 24 else 0)
+    return diff.getbbox(), diff.histogram()[255]
+
+
+def closer(shot, rect, pixels):
+    """A layout rect of the frame, cut from the screen's own resolution and enlarged (up to 3x) to
+    `pixels` pixels: small text readable, small targets hit."""
+    f = shot.frame
+    full = Frame(f.ox, f.oy, f.lw, f.lh, *shot.native.size)
+    box = _image_box(full, rect)
+    crop = shot.native.crop(box)
+    w, h = fit_pixels(*crop.size, pixels, most=3)
+    (x0, y0), (x1, y1) = full.to_layout(*box[:2]), full.to_layout(*box[2:])
+    return _shot(crop.resize((w, h), Image.LANCZOS), Frame(x0, y0, x1 - x0, y1 - y0, w, h))

@@ -440,7 +440,7 @@ WlSessionLockSurface {
             radius: surface.cfg.textRadius
             centerDeg: 90
             maxDeg: surface.cfg.textMaxDeg
-            text: Qt.formatDate(clock.date, "dddd d MMMM")
+            text: Shared.lockDateText(clock.date)   // (Settings app → All shells → Lock screen)
             font.pixelSize: surface.cfg.dateFontSize
             font.weight: 600
             color: Roles.on_surface

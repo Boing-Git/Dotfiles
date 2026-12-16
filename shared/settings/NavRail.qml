@@ -15,7 +15,10 @@ Item {
     signal menuClicked()
 
     implicitWidth: expanded ? 280 : 96
-    Behavior on implicitWidth { NumberAnimation { duration: Look.defaultSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.defaultSpatial.bezier } }
+    // only the menu button animates it: the width the window opens at is taken as it is (sliding
+    // from wide to narrow as the app opened pushed every page sideways)
+    property bool moved: false
+    Behavior on implicitWidth { enabled: rail.moved; NumberAnimation { duration: Look.defaultSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.defaultSpatial.bezier } }
     clip: true
 
     // the menu button: open or close the labels
@@ -25,7 +28,7 @@ Item {
         y: 20
         icon: rail.expanded ? "menu_open" : "menu"
         tip: rail.expanded ? "Narrow the menu" : "Widen the menu"
-        onClicked: rail.menuClicked()
+        onClicked: { rail.moved = true; rail.menuClicked() }
     }
 
     Flickable {

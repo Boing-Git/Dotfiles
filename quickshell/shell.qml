@@ -7,6 +7,7 @@ import "primitive"
 import "screenshot"
 import "lock"
 import "variables.js" as Vars
+import "puffy/desktop" as Puffy
 
 PanelWindow{
     id: root
@@ -68,6 +69,9 @@ PanelWindow{
 
     // pops up in a corner while you move between workspaces
     Loader { active: Prefs.osdWorkspaces; sourceComponent: WorkspaceOsd {} }
+
+    // the desktop widgets every shell shows (Puffy's: puffy/desktop/DesktopWidgets.qml)
+    Puffy.DesktopWidgets {}
 
     // a notification arriving: comes out of the control center's spot as a pill (the
     // shell is the notification server: Notifs.qml)

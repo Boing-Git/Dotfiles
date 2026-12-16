@@ -23,12 +23,15 @@ Slider {
 
     property string icon: ""
     property int trackHeight: 40
-    property int gap: 4
+    // M3E slider (m3e-ui skill): a 4 px bar handle (2 px while held), 12 px taller than the track,
+    // a 6 px gap either side, outer corners by the track's size (16/24 → 8, 40 → 12, 56 → 16,
+    // 96 → 28) and 2 px beside the handle, the rest in secondary container with a 4 px primary stop dot
+    property int gap: 6
     property int handleWidth: 4
-    property int handleWidthPressed: 8
-    property real leftRadiusLarge: 6
+    property int handleWidthPressed: 2
+    property real leftRadiusLarge: trackHeight <= 24 ? 8 : trackHeight <= 40 ? 12 : trackHeight <= 56 ? 16 : 28
     property real leftRadiusSmall: 2
-    property real dotSize: 6
+    property real dotSize: 4
 
     // Settings-only extras, off by default so Control Center / OSD sliders render unchanged.
     property bool enableTicks: false
@@ -44,7 +47,7 @@ Slider {
     snapMode: showTicks ? Slider.SnapAlways : Slider.NoSnap
 
     property real currentHandleWidth: root.pressed ? handleWidthPressed : handleWidth
-    Behavior on currentHandleWidth { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on currentHandleWidth { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     Loader {
         active: root.enableContextMenu
@@ -86,7 +89,7 @@ Slider {
                             text: "Value"
                             color: Theme.on_surface_variant
                             font.family: Vars.fontFamily
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                         }
                         QsText {
                             anchors.right: parent.right
@@ -122,10 +125,9 @@ Slider {
                         anchors.leftMargin: 16
                         anchors.rightMargin: 16
                         spacing: 12
-                        QsText {
+                        SymbolIcon {
                             text: ""
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 18
+                            size: 18
                             color: parent.parent.highlighted ? Theme.primary : Theme.on_surface_variant
                         }
                         QsText {
@@ -139,7 +141,7 @@ Slider {
                         }
                     }
                     background: Rectangle {
-                        color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12) : "transparent"
+                        color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
                         anchors.fill: parent
@@ -158,10 +160,9 @@ Slider {
                         anchors.leftMargin: 16
                         anchors.rightMargin: 16
                         spacing: 12
-                        QsText {
+                        SymbolIcon {
                             text: ""
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 18
+                            size: 18
                             color: parent.enabled ? (parent.parent.highlighted ? Theme.primary : Theme.on_surface_variant) : Theme.outline
                         }
                         QsText {
@@ -181,7 +182,7 @@ Slider {
                         }
                     }
                     background: Rectangle {
-                        color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12) : "transparent"
+                        color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
                         anchors.fill: parent
@@ -205,10 +206,9 @@ Slider {
                         anchors.leftMargin: 16
                         anchors.rightMargin: 16
                         spacing: 12
-                        QsText {
+                        SymbolIcon {
                             text: ""
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 18
+                            size: 18
                             color: parent.parent.highlighted ? Theme.error : Theme.on_surface_variant
                         }
                         QsText {
@@ -222,7 +222,7 @@ Slider {
                         }
                     }
                     background: Rectangle {
-                        color: parent.highlighted ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.12) : "transparent"
+                        color: parent.highlighted ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
                         anchors.fill: parent
@@ -256,18 +256,14 @@ Slider {
 
             property real handlePos: root.visualPosition * (width - root.currentHandleWidth)
 
-            QsText {
+            SymbolIcon {
                 anchors.left: parent.left
                 anchors.leftMargin: 16
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.icon
-                font.family: "Material Symbols Outlined"
-                font.pixelSize: 20
-                color: Theme.on_surface_variant
-                opacity: 0.8
-                renderType: Text.QtRendering
-                font.hintingPreference: Font.PreferNoHinting
-            }
+                size: 20
+                color: Theme.on_secondary_container
+                }
 
             Rectangle {
                 antialiasing: true
@@ -284,16 +280,13 @@ Slider {
                 topRightRadius: Math.min(root.leftRadiusSmall, width / 2)
                 bottomRightRadius: Math.min(root.leftRadiusSmall, width / 2)
 
-                QsText {
+                SymbolIcon {
                     x: 16
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.icon
-                    font.family: "Material Symbols Outlined"
-                    font.pixelSize: 20
+                    size: 20
                     color: Theme.on_primary
-                    renderType: Text.QtRendering
-                    font.hintingPreference: Font.PreferNoHinting
-                }
+                    }
             }
 
             Rectangle {
@@ -303,7 +296,7 @@ Slider {
                 y: 0
                 width: Math.max(0, parent.width - x)
                 height: parent.height
-                color: Vars.tColor(Theme.surface_variant, Vars.componentOpacity)
+                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
 
                 topLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
                 bottomLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
@@ -316,10 +309,10 @@ Slider {
                     height: root.dotSize
                     radius: root.dotSize / 2
                     antialiasing: true
-                    color: Theme.on_surface_variant
+                    color: Theme.primary
                     anchors.verticalCenter: parent.verticalCenter
                     x: parent.width - root.leftRadiusLarge - root.dotSize / 2
-                    opacity: !root.showTicks && rightTrackUni.width > root.leftRadiusLarge * 2.5 ? 0.6 : 0.0
+                    opacity: !root.showTicks && rightTrackUni.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
             }
@@ -336,7 +329,7 @@ Slider {
                     antialiasing: true
 
                     property bool inColoredArea: tickPos <= parent.handlePos + root.currentHandleWidth / 2
-                    color: inColoredArea ? (Vars.tColor(Theme.surface_variant, Vars.componentOpacity)) : (Vars.tColor(Theme.primary, Vars.componentOpacity))
+                    color: inColoredArea ? Theme.on_primary : Theme.on_secondary_container
                 }
             }
         }
@@ -362,7 +355,7 @@ Slider {
                     return Math.max(root.leftRadiusLarge * 2, endAt);
                 }
                 height: parent.height
-                color: Vars.tColor(Theme.surface_variant, Vars.componentOpacity)
+                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
 
                 topLeftRadius: root.leftRadiusLarge
                 bottomLeftRadius: root.leftRadiusLarge
@@ -375,10 +368,10 @@ Slider {
                     height: root.dotSize
                     radius: root.dotSize / 2
                     antialiasing: true
-                    color: Theme.on_surface_variant
+                    color: Theme.primary
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.leftRadiusLarge - root.dotSize / 2
-                    opacity: !root.showTicks && leftTrackCentered.width > root.leftRadiusLarge * 2.5 ? 0.6 : 0.0
+                    opacity: !root.showTicks && leftTrackCentered.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
             }
@@ -405,7 +398,7 @@ Slider {
                 y: 0
                 width: Math.max(0, parent.width - x)
                 height: parent.height
-                color: Vars.tColor(Theme.surface_variant, Vars.componentOpacity)
+                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
 
                 topLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
                 bottomLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
@@ -418,10 +411,10 @@ Slider {
                     height: root.dotSize
                     radius: root.dotSize / 2
                     antialiasing: true
-                    color: Theme.on_surface_variant
+                    color: Theme.primary
                     anchors.verticalCenter: parent.verticalCenter
                     x: parent.width - root.leftRadiusLarge - root.dotSize / 2
-                    opacity: !root.showTicks && rightTrackCentered.width > root.leftRadiusLarge * 2.5 ? 0.6 : 0.0
+                    opacity: !root.showTicks && rightTrackCentered.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
             }
@@ -438,7 +431,7 @@ Slider {
                     antialiasing: true
 
                     property bool inColoredArea: parent.isLeftOfCenter ? (tickPos >= parent.handlePos + root.currentHandleWidth / 2 && tickPos <= parent.centerX) : (tickPos >= parent.centerX && tickPos <= parent.handlePos + root.currentHandleWidth / 2)
-                    color: inColoredArea ? (Vars.tColor(Theme.surface_variant, Vars.componentOpacity)) : (Vars.tColor(Theme.primary, Vars.componentOpacity))
+                    color: inColoredArea ? Theme.on_primary : Theme.on_secondary_container
                 }
             }
         }
@@ -452,18 +445,14 @@ Slider {
 
             property real handlePos: root.visualPosition * (height - root.currentHandleWidth)
 
-            QsText {
+            SymbolIcon {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 12
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.icon
-                font.family: "Material Symbols Outlined"
-                font.pixelSize: 20
-                color: Theme.on_surface_variant
-                opacity: 0.8
-                renderType: Text.QtRendering
-                font.hintingPreference: Font.PreferNoHinting
-            }
+                size: 20
+                color: Theme.on_secondary_container
+                }
 
             Rectangle {
                 antialiasing: true
@@ -471,7 +460,7 @@ Slider {
                 y: 0
                 width: parent.width
                 height: Math.max(0, parent.handlePos - root.gap)
-                color: Vars.tColor(Theme.surface_variant, Vars.componentOpacity)
+                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
 
                 topLeftRadius: Math.min(root.leftRadiusLarge, height / 2)
                 topRightRadius: Math.min(root.leftRadiusLarge, height / 2)
@@ -493,17 +482,14 @@ Slider {
                 bottomLeftRadius: Math.min(root.leftRadiusLarge, height / 2)
                 bottomRightRadius: Math.min(root.leftRadiusLarge, height / 2)
 
-                QsText {
+                SymbolIcon {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 12
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.icon
-                    font.family: "Material Symbols Outlined"
-                    font.pixelSize: 20
+                    size: 20
                     color: Theme.on_primary
-                    renderType: Text.QtRendering
-                    font.hintingPreference: Font.PreferNoHinting
-                }
+                    }
             }
         }
     }
@@ -512,8 +498,8 @@ Slider {
         x: root.leftPadding + (root.orientation === Qt.Vertical ? (root.availableWidth - width) / 2 : root.visualPosition * (root.availableWidth - width))
         y: root.topPadding + (root.orientation === Qt.Vertical ? root.visualPosition * (root.availableHeight - height) : (root.availableHeight - height) / 2)
 
-        width: root.orientation === Qt.Vertical ? (root.trackHeight + 8) : root.currentHandleWidth
-        height: root.orientation === Qt.Vertical ? root.currentHandleWidth : (root.trackHeight + 8)
+        width: root.orientation === Qt.Vertical ? (root.trackHeight + 12) : root.currentHandleWidth
+        height: root.orientation === Qt.Vertical ? root.currentHandleWidth : (root.trackHeight + 12)
         radius: Math.min(width, height) / 2
         antialiasing: true
         color: Theme.primary

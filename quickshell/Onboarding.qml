@@ -45,13 +45,14 @@ PanelWindow {
 
     // ── the steps ── a welcome, one per dial (in the spots they live on now), hands-on
     readonly property var dialWords: ({
-        wallpaper: ["Wallpapers", "Scroll to browse, click the big one to apply; the colours of the whole shell follow it. Type to search by name, colour or number."],
-        apps: ["Apps", "Type to search, Enter to launch. Scroll, or use the arrow keys, to browse."],
-        center: ["Control center", "The outer ring picks a control, the inner ring shows what's inside it, and the two tick rings between them are volume and brightness. Dials → Edit lets you move every dial to another corner or edge."],
-        power: ["Power", "Lock, log out, suspend, reboot or shut down: scroll to it, click."],
-        volume: ["Volume", "Pops up here when the volume changes. Scroll it to adjust, click to mute."],
+        wallpaper: ["Wallpapers", "Scroll to browse, click the big one to apply: the colours of the whole desktop follow it. Type to search by name, colour or number. Settings → Theme adds an effect (sketch, lines, dots…)."],
+        apps: ["Apps", "Type to search, Enter to launch. Scroll, or use the arrow keys, to browse. Pull an app off the ring onto a workspace to open it there."],
+        center: ["Control center", "The outer ring picks a control: media, Wi-Fi, Bluetooth, sound, alerts, clipboard, Ask the AI, screen time, automations. The inner ring shows what's inside it, and the tick rings between them are volume and brightness. Tap the album art to make it your wallpaper until the song ends."],
+        power: ["Power", "Lock, log out, suspend, reboot or shut down: scroll to it, click. The lock grows out of this corner (Super + L)."],
+        volume: ["Volume", "Pops up here when the volume changes, then shrinks out of the way while you keep pressing. Scroll it to adjust, click to mute."],
         brightness: ["Brightness", "Pops up here when the brightness changes. Scroll it to adjust."],
-        workspaces: ["Workspaces", "Pops up here as you switch workspaces. Scroll to step through them, or click one to jump there."]
+        workspaces: ["Workspaces", "Pops up here as you switch workspaces. Scroll to step through them, or click one to jump there."],
+        notify: ["Alerts", "New notifications pop out here. Flick one away, or click it to open what sent it; the rest wait in the control center."]
     })
     property var steps: []
     function buildSteps() {
@@ -66,8 +67,13 @@ PanelWindow {
             if (w && Dials.dials[names[i]]) list.push({ title: w[0], body: w[1], dial: names[i] })
         }
         list.push({
+            title: "Keys worth knowing",
+            body: "Super + A  ask the AI (\u201cbigger gaps\u201d, \u201chow long was I in the browser today?\u201d)\nSuper + Shift + S  screenshot: pick an area, then drag the thumbnail into any app\nSuper + X  a ring of actions for the file you copied or selected\nSuper + Shift + V  dictate: speak, and it's typed where the cursor is\nSuper + ,  the Settings app, where every setting lives",
+            dial: ""
+        })
+        list.push({
             title: "Hands on",
-            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help",
+            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help. Everything else these dotfiles do is in the Welcome app (Settings → About → Welcome).",
             dial: ""
         })
         steps = list

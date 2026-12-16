@@ -10,7 +10,7 @@ Singleton {
     id: root
 
     property list<var> notifications: []
-    property bool doNotDisturb: false
+    readonly property bool doNotDisturb: Shared.dnd   // every shell's (Shared.qml)
     property bool peaceMode: false
     readonly property int count: notifications.length
     property int _seqCounter: 0

@@ -20,7 +20,10 @@ DEFAULTS = {
     "confirm": "risky",                 # always | risky | never
     "maxSteps": 20,
     "timeoutS": 300,
-    "maxEdge": 1568,                    # long edge of what the model sees, in pixels
+    "maxEdge": 1568,                    # long edge of what the model sees (ASK), in pixels
+    "actPixels": 1050000,               # ACT: pixels the model sees (1366x768: Ollama's qwen3-vl makes any image
+                                        # at least ~1034 tokens, so smaller costs the same, measured)
+    "settleMs": 1500,                   # ACT: the longest wait for the screen to settle after actions
     "idleMs": 1500,                     # shared mode: quiet time before the AI carries on
     "delayMs": 60,                      # between input events
     "blockAction": "refuse",            # refuse | blur

@@ -92,7 +92,7 @@ Page {
         const wp = String(p.wallpaper || "").replace(/^file:\/\//, "")
         if (wp) {
             wallpaper.currentWallpaper = wp
-            Quickshell.execDetached(["awww", "img", wp, "--transition-type", wallpaper.awwwTransitionType || "wipe",
+            Quickshell.execDetached([Quickshell.shellDir + "/../../scripts/wallpaper", wp, "--transition-type", wallpaper.awwwTransitionType || "wipe",
                 "--transition-angle", wallpaper.awwwTransitionAngle || "30", "--transition-step", wallpaper.awwwTransitionStep || "90"])
             PuffyTheme.Theme.fromWallpaper(wp, wallpaper.matugenScheme, p.colorMode || PuffyTheme.Theme.mode)
         } else if (p.colorMode && p.colorMode !== PuffyTheme.Theme.mode) PuffyTheme.Theme.setMode(p.colorMode)

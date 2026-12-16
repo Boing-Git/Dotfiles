@@ -234,7 +234,7 @@ Item {
                 topRightRadius: winItem.topRightRadius
                 bottomLeftRadius: winItem.bottomLeftRadius
                 bottomRightRadius: winItem.bottomRightRadius
-                color: dragArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : "transparent"
+                color: dragArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent"
             }
 
             MouseArea {

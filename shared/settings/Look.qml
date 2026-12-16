@@ -6,7 +6,7 @@ import "curves.js" as C
 // defaults, AndroidX Material 3's own values). Colours always come from Colors (the matugen roles
 // every shell uses); type, shapes, state layers and motion come from here.
 QtObject {
-    readonly property string font: "Google Sans Flex"
+    readonly property string font: Shared.textFont   // every shell's (Shared.qml)
     readonly property string mono: "Google Sans Code"
     readonly property string icons: "Material Symbols Rounded"
 
@@ -46,11 +46,15 @@ QtObject {
     // Spatial (position, size, shape) on fast spatial; colour and opacity on fast effects ──
     readonly property var springs: ({
         fastSpatial: { stiffness: 1400, dampingRatio: 0.9 }, fastEffects: { stiffness: 3800, dampingRatio: 1 },
-        defaultSpatial: { stiffness: 700, dampingRatio: 0.9 }, defaultEffects: { stiffness: 1600, dampingRatio: 1 }
+        defaultSpatial: { stiffness: 700, dampingRatio: 0.9 }, defaultEffects: { stiffness: 1600, dampingRatio: 1 },
+        expressiveFastSpatial: { stiffness: 800, dampingRatio: 0.6 }
     })
     readonly property var spatial: C.springCurve(springs.fastSpatial)
     readonly property var effects: C.springCurve(springs.fastEffects)
     readonly property var defaultSpatial: C.springCurve(springs.defaultSpatial)
+    // what springs out of the button that opened it (a menu): M3E's expressive fast spatial, the
+    // one bounce in this calm tool
+    readonly property var pop: C.springCurve(springs.expressiveFastSpatial)
     readonly property int fast: effects.duration
     readonly property int medium: spatial.duration
 

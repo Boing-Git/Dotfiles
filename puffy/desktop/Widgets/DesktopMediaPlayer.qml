@@ -25,7 +25,7 @@ PanelWindow {
 
     visible: window.active
 
-    WlrLayershell.namespace: "quickshell"
+    WlrLayershell.namespace: "quickshell-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
 
@@ -91,10 +91,10 @@ PanelWindow {
         x: computedX
         y: computedY
 
-        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
-        Behavior on x { enabled: window.anchorEnabled; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: window.anchorEnabled; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on height { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on x { enabled: window.anchorEnabled; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on y { enabled: window.anchorEnabled; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         Loader {
             id: playerLoader

@@ -1,0 +1,1 @@
+../SymbolIcon.qml

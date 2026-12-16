@@ -7,7 +7,7 @@ import "../variables.js" as Vars
 
 // The Ask control of the control center: the local AI, on the dial's own parts. With Ask at
 // the mark, just type: the words go on the curved bar between the rings (the one Settings
-// types values on), Enter asks. ../scripts/assistant/assistant.py does it with the desktop's
+// types values on), Enter asks. `dotfiles ask` (scripts/parts/ask.py) does it with the desktop's
 // own commands; the card in the middle says what it did, step by step, then its answer.
 // The inner ring has a pill per question asked before (ask it again) and a few to try; a
 // step that asks first (log out, restart, shut down) puts Yes and No there instead.
@@ -31,11 +31,11 @@ Item {
     property var confirmStep: null
     property bool busy: false
 
-    readonly property string script: Quickshell.shellDir + "/../scripts/assistant/assistant.py"
+    readonly property string script: Quickshell.shellDir + "/../scripts/dotfiles"
 
     function run(args) {
         busy = true
-        _asker.command = ["python3", script].concat(args)
+        _asker.command = ["python3", script, "ask"].concat(args)
         _asker.running = true
     }
     function askNow(text) {
@@ -105,7 +105,7 @@ Item {
         _waker.running = true
     }
     property Process _waker: Process {
-        command: ["python3", ask.script, "--warm"]
+        command: ["python3", ask.script, "ask", "--warm"]
         stdout: SplitParser {
             onRead: line => {
                 try {

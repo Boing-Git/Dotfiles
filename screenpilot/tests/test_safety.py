@@ -48,13 +48,16 @@ class RunLogTest(unittest.TestCase):
     def test_steps_are_logged_with_their_screenshot(self):
         with tempfile.TemporaryDirectory() as d:
             log = safety.RunLog(Path(d), "the goal", keep=20)
-            log.step(Action("click", 1, 2), SHOT, "click done")
-            log.step(Action("type", text="hi"), SHOT, "type done")
+            log.step([Action("click", 1, 2), Action("type", text="hi")], SHOT, ["click done", "type done"],
+                     raw='{"actions": []}', ms={"model": 900})
+            log.step([Action("key", keys="Return")], SHOT, [])
             lines = [json.loads(line) for line in (log.dir / "actions.jsonl").read_text().splitlines()]
-            self.assertEqual([entry["action"]["kind"] for entry in lines], ["click", "type"])
+            self.assertEqual([[a["kind"] for a in entry["actions"]] for entry in lines], [["click", "type"], ["key"]])
             self.assertTrue(Path(lines[0]["screenshot"]).exists())
             self.assertIn("t", lines[0])
-            self.assertEqual(lines[1]["result"], "type done")
+            self.assertEqual((lines[0]["results"], lines[0]["raw"], lines[0]["ms"]),
+                             (["click done", "type done"], '{"actions": []}', {"model": 900}))
+            self.assertEqual(lines[1]["results"], [])   # not done (the loop turned it down)
 
     def test_only_the_last_runs_are_kept(self):
         with tempfile.TemporaryDirectory() as d:

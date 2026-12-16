@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../.."
+import "../../theme"
 
 Item {
     id: root
@@ -11,11 +12,11 @@ Item {
 
     opacity: root.running ? 1.0 : 0.0
     Behavior on opacity {
-        NumberAnimation { duration: 300; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
     }
 
-    readonly property int globalRotationDuration: 2400
-    readonly property int cycleDuration: 4620
+    readonly property int globalRotationDuration: 4666   // M3E loading-indicator.ts
+    readonly property int cycleDuration: 4550
     readonly property real segmentFraction: 1.0 / 7.0
     readonly property real morphFraction: 0.065495
 

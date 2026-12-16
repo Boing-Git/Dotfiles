@@ -147,15 +147,10 @@ const lockBackground = "blur";
 // a wrong password sends them back, the right one sends them off to the dials)
 const lockFace = "dial";
 
-// the extras, each on its own switch (Settings → Extras): the Ask control (the local AI,
-// ../scripts/assistant), the Screen time control (../scripts/screentime.py: this switch is the
-// one every shell shares, so it also starts and stops the counting), and the shells' mascots
-// hiding in plain sight (the control center, the lock), and the Automations control (runs of
-// steps kept in ~/.config/automations: ../scripts/automate/automate.py)
-const assistant = true;
+// the Screen time control (../scripts/parts/screentime.py: this switch is the one every shell shares,
+// so it also starts and stops the counting). Ask the AI, the mascots and Automations are every
+// shell's too: Shared.qml (Settings app → All shells)
 const screenTime = true;
-const mascots = true;
-const automations = true;
 
 // Liquid glass: the liquid glass library (Dotfiles/liquidglass-main) on every glass
 // container of the shell: the dials and pop-ups, the bands and search bars on them, the
@@ -218,10 +213,9 @@ const liquid = {
     shadowOffsetY: 1
 };
 
-// The design language (Settings → Design; Prefs.shapeStyle / textFont):
+// The design language (Settings → Design; Prefs.shapeStyle; the font is every shell's, Shared.qml):
 //   shapes  "expressive" (M3E's shapes) or "round" (circles and capsules, as Apple draws
 //           them)
-//   font    "system" (the app font) or a font family, e.g. "Inter"
 //   tiles   the colours (Roles.qml): "tonal" (the theme's M3 roles) or "glass" (white
 //           glyphs, white washes, picked in white)
 //   tracks  "wavy" (M3E's wavy timeline) or "straight"
@@ -230,7 +224,6 @@ const liquid = {
 //           Sensu by Piyush M. puts them on its pie's rim)
 const design = {
     shapes: "expressive",
-    font: "system",
     tiles: "tonal",
     tracks: "wavy",
     levels: "knobs",
@@ -298,6 +291,8 @@ const themeSource = "0";
 
 // the one script every shell themes through (matugen, never prompting, one run at a time)
 const themeApplyScript = "/home/boing/Dotfiles/scripts/theme-apply.sh";
+// and the one every shell shows a wallpaper through (awww, in the effect chosen in Settings → Theme)
+const wallpaperScript = "/home/boing/Dotfiles/scripts/wallpaper";
 
 // ── shuffle ──
 
@@ -393,16 +388,16 @@ const openSpeed = 6;
 const presets = {
     Design: [
         { value: "default", label: "M3 Expressive", values: {
-            shapeStyle: design.shapes, textFont: design.font, tileStyle: design.tiles, trackStyle: design.tracks,
+            shapeStyle: design.shapes, tileStyle: design.tiles, trackStyle: design.tracks,
             openBounce: openBounce, liquidGlass: liquid.mode,
             ringColors: design.ringColors, inactiveScale: design.inactiveScale, levelStyle: design.levels
         } },
         { value: "apple", label: "Apple Liquid", values: Object.assign({
-            shapeStyle: "round", textFont: "Inter", tileStyle: "glass", trackStyle: "straight", openBounce: 0,
+            shapeStyle: "round", tileStyle: "glass", trackStyle: "straight", openBounce: 0,
             ringColors: design.ringColors, inactiveScale: design.inactiveScale, levelStyle: design.levels
         }, liquidApple) },
         { value: "sensu", label: "Sensu", values: {
-            shapeStyle: "pie", textFont: design.font, tileStyle: "tonal", trackStyle: "straight",
+            shapeStyle: "pie", tileStyle: "tonal", trackStyle: "straight",
             openBounce: openBounce, liquidGlass: "off", ringColors: "surface", inactiveScale: 1,
             levelStyle: "rim"
         } }

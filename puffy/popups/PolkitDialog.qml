@@ -80,14 +80,7 @@ Item {
         }
     }
 
-    SequentialAnimation {
-        id: shakeAnim
-        NumberAnimation { target: passwordBox; property: "x"; to: passwordBox.restX - 12; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "x"; to: passwordBox.restX + 12; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "x"; to: passwordBox.restX - 8; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "x"; to: passwordBox.restX + 8; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "x"; to: passwordBox.restX; duration: Vars.animationDuration }
-    }
+    Primitives.Shake { id: shakeAnim; target: passwordBox; property: "x"; rest: passwordBox.restX; amplitude: 12 }
 
     onFlowChanged: {
         if (flow) {
@@ -122,7 +115,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
         // x/y are computed as one atomic expression per axis instead of six independently
@@ -140,8 +133,8 @@ Item {
             return 0;
         }
 
-        property real targetHeight: root.expanded ? contentColumn.implicitHeight + 32 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
-        width: root.expanded ? 420 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
+        property real targetHeight: root.expanded ? contentColumn.implicitHeight + 32 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
+        width: root.expanded ? 420 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
         height: targetHeight
 
         onTargetHeightChanged: {
@@ -152,14 +145,14 @@ Item {
         // visible: opacity > 0 // Removed to preserve Behavior when hidden
 
         color: Vars.tColorActive(isBackgroundActive, Theme.surface_container, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
 
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
         MouseArea {
             anchors.fill: parent
@@ -202,10 +195,9 @@ Item {
                         antialiasing: true
                         color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.15)
                         
-                        QsText {
+                        SymbolIcon {
                             anchors.centerIn: parent
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 24
+                            size: 24
                             color: Theme.primary
                             text: "lock"
                         }
@@ -289,9 +281,8 @@ Item {
                         anchors.rightMargin: 16
                         spacing: 12
 
-                        QsText {
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 20
+                        SymbolIcon {
+                            size: 20
                             color: passwordInput.activeFocus ? Theme.primary : Theme.on_surface_variant
                             text: "key"
                             Layout.alignment: Qt.AlignVCenter

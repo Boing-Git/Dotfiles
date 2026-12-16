@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import "motion.js" as Motion
 import "music.js" as MusicPath
+import "m3shapes.js" as M3
 
 // One circle of the circle shell: an icon in a disc with its name under it.
 //
@@ -181,14 +182,50 @@ Item {
     // button; everything else is round
     readonly property real corner: node && node.square ? r * 0.42 : r
 
+    // Settings → Circle shape, M3E shapes: each circle wears a shape of its own from M3E's
+    // library (the soft ones: no points), picked by its name, so it always looks the same; a
+    // picture stays a rounded square. "" round
+    readonly property var softShapes: ["4SidedCookie", "6SidedCookie", "7SidedCookie", "9SidedCookie", "12SidedCookie",
+        "Sunny", "VerySunny", "4LeafClover", "8LeafClover", "Flower", "Puffy", "SoftBurst", "Pill", "Oval", "Gem",
+        "Pentagon", "Clamshell", "Bun", "Square", "Slanted", "PuffyDiamond"]
+    readonly property string shapeName: {
+        if (Settings.circleShape !== "m3e" || (node && node.square)) return ""
+        const s = node ? node.key || node.label || "" : ""
+        let h = 7
+        for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003
+        return softShapes[h % softShapes.length]
+    }
+    // the shape's outline in this circle's px, `inset` px inside its edge (M3's shapes sit in a
+    // 0-100 box, the circle among them 42.11 round its middle)
+    function shapeAt(inset) {
+        if (shapeName === "") return ""
+        const k = (r - inset) / 42.11
+        return M3.paths[shapeName].replace(/-?\d+(\.\d+)?/g, n => ((+n - 50) * k + r).toFixed(2))
+    }
+    readonly property string shapePath: shapeAt(0)
+    // its distance from the middle at 48 angles round it, clockwise from 12 o'clock (a share of
+    // r): for the music to stretch it by, and for the liquid to meet its edge (reach)
+    readonly property var shapeRadii: shapeName === "" ? null : M3.radii(shapeName, 48).map(v => v / 42.11)
+    // how far its edge is from its middle (px, at full size) the way of (x, y): r when round; for
+    // an M3E shape the nearest its edge comes within 60° either side, so the liquid to it starts
+    // inside the shape (a dip and a lobe alike) and not on a circle the shape doesn't fill
+    function reach(x, y) {
+        if (!shapeRadii) return r
+        const n = shapeRadii.length
+        const at = Math.round(((Math.atan2(y - cy, x - cx) * 180 / Math.PI + 90 - turn) / 360) * n)
+        let least = Infinity
+        for (let i = at - n / 6; i <= at + n / 6; i++) least = Math.min(least, shapeRadii[((i % n) + n) % n])
+        return r * least
+    }
+
     // ── the music ── the Media circle while something plays (Tree.qml: `music`): it stretches
     // with it, each way round by its own pitch, the highest at 12 o'clock (music.js, Music.qml:
-    // how far the loudest stretches it; 24 points round, so it swells rather than spikes), and
-    // its cover turns, a turn in `spinTime` ms
+    // how far the loudest stretches it: Settings; 24 points round, so it swells rather than spikes), and
+    // it turns, shape and cover as one, a turn in `spinTime` ms (the pitches stay put on the screen)
     readonly property bool music: !!node.music
-    readonly property real stretchBy: 0.2
+    readonly property real stretchBy: Settings.musicStretch
     readonly property int spinTime: 16000
-    readonly property string blob: music && Music.levels.length > 0 ? MusicPath.blob(r, r, r, Music.levels, stretchBy, 24) : ""
+    readonly property string blob: music && Music.levels.length > 0 ? MusicPath.blob(r, r, r, Music.levels, stretchBy, shapeRadii ? 48 : 24, shapeRadii, turn) : ""
     property real spin: 0
     NumberAnimation on spin {
         from: 0; to: 360
@@ -197,6 +234,7 @@ Item {
         running: true
         paused: !root.music
     }
+    readonly property real turn: music ? spin : 0
 
     x: cx - r
     y: cy - r
@@ -206,16 +244,17 @@ Item {
 
     // M3E roles: connected is primary, a finished chain tertiary; a task waiting to be
     // reached is tertiary-container, anything else to pass through secondary-container
+    // a circle on offer: Settings → Circle colours (by kind: a task tertiary, a group secondary)
+    readonly property string tone: Settings.circleColors === "kind" ? (node.leaf ? "tertiary" : "secondary") : Settings.circleColors
     readonly property color fill: role === "done" || lit ? Colors.tertiary
         : role === "chain" ? Colors.primary
         : role === "seed" ? Colors.primary
-        : node.leaf ? Colors.tertiary_container
-        : Colors.secondary_container
+        : Settings.frosted(tone === "surface" ? Colors.surface_container_highest : Colors[tone + "_container"])
     readonly property color ink: role === "done" || lit ? Colors.on_tertiary
         : role === "chain" ? Colors.on_primary
         : role === "seed" ? Colors.on_primary
-        : node.leaf ? Colors.on_tertiary_container
-        : Colors.on_secondary_container
+        : tone === "surface" ? Colors.on_surface
+        : Colors["on_" + tone + "_container"]
 
     // ── the liquid to the circle it came out of ── under the discs. A candidate's
     // pinches off as it arrives; a connected one keeps a thread
@@ -234,10 +273,10 @@ Item {
 
         // (a little inside the parent's rim, so the neck's root never pokes out past a
         // parent that is squashed by its wobble)
-        ar: root.from ? root.from.r * root.from.size * 0.94 : 0
+        ar: root.from ? root.from.reach(root.cx, root.cy) * root.from.size * 0.94 : 0
         bx: root.cx
         by: root.cy
-        br: root.r * root.size
+        br: root.reach(ax, ay) * root.size
         color: root.fill
 
         // a fatter neck than two plain circles would make, and it holds on longer: thick liquid
@@ -246,7 +285,7 @@ Item {
 
         // connected, a thread stays (px thick; a finished chain's swells)
         thread: root.role === "done" ? 13 : root.role === "chain" ? 9 : 0
-        Behavior on thread { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
+        Behavior on thread { SpringAnimation { spring: 4.5; damping: 0.3; epsilon: 0.05 } }
     }
 
     // the ring
@@ -258,8 +297,19 @@ Item {
         radius: root.corner
         color: "transparent"
         border.width: 3
-        border.color: root.fill
+        border.color: root.shapeName === "" ? root.fill : "transparent"
         opacity: 0
+        Shape {
+            anchors.fill: parent
+            visible: root.shapeName !== ""
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: root.fill
+                strokeWidth: 3
+                fillColor: "transparent"
+                PathSvg { path: root.shapePath }
+            }
+        }
         ParallelAnimation {
             id: ring
             NumberAnimation { target: ringItem; property: "scale"; from: 1; to: 2.1; duration: 460; easing.type: Easing.OutCubic }
@@ -291,6 +341,7 @@ Item {
         // (stretched by the music: the outline below instead)
         Shape {
             anchors.fill: parent
+            rotation: root.turn
             visible: root.blob !== ""
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -299,9 +350,28 @@ Item {
                 PathSvg { path: root.blob }
             }
         }
+        // (an M3E shape: its state layer is a second fill over it)
+        Shape {
+            anchors.fill: parent
+            rotation: root.turn
+            visible: root.blob === "" && root.shapeName !== ""
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: root.fill
+                Behavior on fillColor { ColorAnimation { duration: 180 } }
+                PathSvg { path: root.shapePath }
+            }
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, root.hot && root.role === "candidate" ? 0.1 : 0)
+                Behavior on fillColor { ColorAnimation { duration: 150 } }
+                PathSvg { path: root.shapePath }
+            }
+        }
         Rectangle {
             anchors.fill: parent
-            visible: root.blob === ""
+            visible: root.blob === "" && root.shapeName === ""
             radius: root.corner
             antialiasing: true
             color: root.fill
@@ -330,6 +400,7 @@ Item {
         readonly property bool covered: cover.status === Image.Ready && root.role !== "done" && !root.lit
         Shape {
             anchors.fill: parent
+            rotation: root.turn
             visible: body.covered
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -338,23 +409,23 @@ Item {
                 fillItem: body.covered ? cover : null
 
                 // the picture is laid out at its own size from the top-left: fit it to the
-                // circle (covering it, centred; as far as the music may stretch it), turned
+                // circle (covering it, centred; as far as the music may stretch it). It turns
+                // with the Shape (root.turn)
                 readonly property real tw: Math.max(1, cover.implicitWidth)
                 readonly property real th: Math.max(1, cover.implicitHeight)
                 readonly property real fit: Math.max(root.r * 2 / tw, root.r * 2 / th) * (root.music ? 1 + root.stretchBy : 1)
-                readonly property real c: fit * Math.cos(root.spin * Math.PI / 180)
-                readonly property real s: fit * Math.sin(root.spin * Math.PI / 180)
-                fillTransform: PlanarTransform.fromAffineMatrix(c, s, -s, c, root.r - (c * tw - s * th) / 2, root.r - (s * tw + c * th) / 2)
+                fillTransform: PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, root.r - fit * tw / 2, root.r - fit * th / 2)
                 PathRectangle {
                     x: 3.5
                     y: 3.5
-                    width: root.blob === "" ? root.r * 2 - 7 : 0
+                    width: root.blob === "" && root.shapeName === "" ? root.r * 2 - 7 : 0
                     height: width
                     radius: Math.max(0, root.corner - 3.5)
                 }
                 // (stretched by the music: the same outline, the rim's width inside it)
                 PathSvg {
-                    path: root.blob === "" ? "" : MusicPath.blob(root.r, root.r, root.r - 3.5, Music.levels, root.stretchBy * root.r / (root.r - 3.5), 24)
+                    path: root.blob !== "" ? MusicPath.blob(root.r, root.r, root.r - 3.5, Music.levels, root.stretchBy * root.r / (root.r - 3.5), root.shapeRadii ? 48 : 24, root.shapeRadii, root.turn)
+                        : root.shapeAt(3.5)
                 }
             }
         }
@@ -369,12 +440,11 @@ Item {
             sourceSize: Qt.size(96, 96)
             smooth: true
         }
-        Text {
+        SymbolIcon {
             anchors.centerIn: parent
             visible: !body.covered && (!root.node.image || root.role === "done" || root.lit)
             text: (root.role === "done" || root.lit) && root.node.leaf ? "check" : (root.node.icon || "circle")
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: root.r * 0.82
+            size: root.r * 0.82
             color: root.ink
             Behavior on color { ColorAnimation { duration: 180 } }
         }
@@ -408,13 +478,13 @@ Item {
         width: Math.max(label.width, sub.visible ? sub.width : 0) + 18
         height: words.implicitHeight + 7
         radius: Math.min(height / 2, 13)
-        color: Colors.surface_container
+        color: Settings.frosted(Colors.surface_container)
         opacity: root.arrived && root.role !== "gone" ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         Column {
             id: words
             anchors.centerIn: parent
-            Text {
+            SmoothText {
                 id: label
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.role === "done" && root.node.done ? root.node.done : (root.node.label || "")
@@ -424,7 +494,7 @@ Item {
                 font.weight: 600
                 color: Colors.on_surface
             }
-            Text {
+            SmoothText {
                 id: sub
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: text !== ""

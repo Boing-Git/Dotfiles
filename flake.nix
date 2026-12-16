@@ -27,5 +27,8 @@
           pkgs.grim pkgs.slurp pkgs.sway pkgs.piper-tts pkgs.wl-clipboard
         ];
       };
+
+      # automate (automate/README.md): small desktop automations kept as JSON files, for any shell
+      packages.x86_64-linux.automate = pkgs.callPackage ./automate/package.nix { };
     };
 }

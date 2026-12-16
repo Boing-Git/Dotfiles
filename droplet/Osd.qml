@@ -62,7 +62,7 @@ PanelWindow {
     }
     // the band opens into the screen; its 0% end is on the left (top, bottom) or at the bottom
     // (left, right)
-    readonly property real inward: side === "right" ? Math.PI : side === "left" ? 0 : side === "top" ? Math.PI / 2 : -Math.PI / 2
+    readonly property real inward: side === "right" ? Math.PI : side === "left" ? 1 : side === "top" ? Math.PI / 2 : -Math.PI / 2
     readonly property real turn: side === "top" || side === "left" ? 1 : -1
     readonly property real a0: inward + turn * bandSweep / 2 * Math.PI / 180
     readonly property real sweep: -turn * bandSweep * Math.PI / 180
@@ -84,7 +84,7 @@ PanelWindow {
         if (k !== "workspace") return Tree.slider("Volume", osd.icon, Tree.muted ? 0 : Tree.level, Tree.setVolume)
         // a step a workspace: dragging along it goes from one to the next
         const n = workspaces - 1, at = v => Math.round(v * n) + 1
-        return { label: "Workspace", icon: "space_dashboard", leaf: true, slider: true, value: (workspace - 1) / n, step: 1 / n, ticks: n,
+        return { label: "Workspace", icon: "", leaf: true, slider: true, value: (workspace - 1) / n, step: 1 / n, ticks: n,
             shown: v => String(at(v)), set: v => {
                 own.restart()
                 if (at(v) === osd.workspace) return
@@ -248,7 +248,7 @@ PanelWindow {
         bodyA: true
         bx: osd.drop ? osd.drop.cx : body.x
         by: osd.drop ? osd.drop.cy : body.y
-        br: osd.drop ? osd.drop.r * osd.drop.size : 0
+        br: osd.drop ? osd.drop.reach(ax, ay) * osd.drop.size : 0
         color: osd.drop ? osd.drop.fill : "transparent"
         spread: 0.7
         thread: 8

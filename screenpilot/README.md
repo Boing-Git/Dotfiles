@@ -72,8 +72,37 @@ halted). Tested: a running loop halts within 200 ms with nothing held.
 
 The AI can't get around it. It never sees the STOP button (that area is painted over in every
 screenshot) and any click on or near it is refused. Its keys don't trigger Hyprland binds. Before
-every step the STOP button and the STOP shortcut must both still exist, or the run stops. The
+every action the STOP button and the STOP shortcut must both still exist, or the run stops. The
 overlay going away during a run is a STOP too.
+
+## How ACT works: one loop
+
+The same loop for every task and both models; a typing test is just a hard case of it.
+
+- **Look**: one frame of the focused monitor (`actPixels`, 1366x768), with the focused window and
+  where it is, and what changed since the last look ("only x 40–60%, y 40–50% of the screen
+  changed; the rest is as it was", or "nothing changed"). Errors and refusals come back as
+  ordinary notes.
+- **Plan**: the model answers with up to 6 actions, done in order without a look in between, and
+  one line on what it expects to see next. `type` takes any length.
+- **Act**: before each action, STOP and the lock screen are checked, the point must be on the
+  screenshot and off the STOP button, and risky actions wait for your yes. A failure ends the
+  batch. A long text typed last keeps going while the next frame is taken and the model plans, so
+  there's no dead time.
+- **Settle**: quick small grey glances every 80 ms until the screen has changed and held still
+  for 0.2 s, or stayed the same for 0.6 s; never more than `settleMs`. Never a fixed sleep.
+- **Zoom** (local model): `zoom` makes the next look only that area, at the screen's own
+  resolution enlarged up to 3x; its x and y map back.
+- **Memory**: no old images. The local model reads its last 6 steps as text, plus what it has
+  typed so far; Claude's conversation keeps its last 3 screens.
+- **Ends**: `done` counts only on its own, after a look. Right after a failed step it is sent back
+  once. Four failed steps in a row, the same plan three times with nothing changing, `maxSteps` or
+  `timeoutS` end the run with a summary of what it did, spoken if a voice is set.
+
+Measured with `qwen3-vl:8b` on an RTX 3080 Ti: a step takes 1.7–1.8 s (0.9 s to read the
+frame, 0.6–0.7 s to write the plan); after a failed step it may think first (5 s). A frame takes
+25 ms to capture (grim's PPM; its PNG took 390). Ollama makes any image at least ~1034 tokens, so
+a smaller frame, or a small one plus a crop, saves nothing: one frame of 1366x768 is the cheapest.
 
 ## Sandbox mode: the AI's own desktop
 
@@ -129,7 +158,8 @@ Limits:
 - Nothing is done while the screen is locked (the running shell's `lock.isLocked`, checked at every
   action): the run stops there. A model shown the lock screen tries to type a password.
 - Every run is logged in `~/.local/state/screenpilot/runs/<time>/`: the goal, one JSON line per
-  action (time, action, result, screenshot path), the screenshots. The last 20 runs are kept.
+  step (the model's reply as it came, its actions, what each did, how long each part took, the
+  screenshot path), the screenshots. The last 20 runs are kept.
 - Screenshots go only to the backend in use: Ollama on this machine, or Anthropic with Claude.
 - A blocklisted window on screen (password managers by default) means nothing is captured
   (`blockAction`: refuse, or blur).
@@ -139,7 +169,7 @@ Limits:
 ## The desktop's commands
 
 Besides the mouse and keyboard, ACT has the desktop's own commands, the ones the mascots'
-assistant uses (`scripts/assistant/tools.py`): apps, media, volume, every setting and the Settings
+assistant uses (`scripts/parts/tools.py`): apps, media, volume, every setting and the Settings
 app, the running shell's own actions (its IPC), **every keyboard shortcut** (`shortcut_run`: its
 action runs without its keys, because Hyprland ignores the AI's key presses), workspaces
 (special ones by name), windows and window rules, files, automations, the dotfiles (with undo),
@@ -157,14 +187,17 @@ to hunting for an icon.
 
 - **Claude** (`claude-opus-5-5`) uses the computer toolset. Of its 17 actions, the ones
   screenpilot can't carry out are switched off: zoom, triple click, mouse down/up, hold key and
-  cursor position.
-- **Local**: any OpenAI-compatible vision model. It answers each step with one JSON action whose
-  x and y are per mille of the screenshot (0–1000), which is how Qwen-VL points. A model that
-  points in pixels would need the prompt in `backends.py` changed.
-  With Ollama it uses Ollama's own API: room for the prompt and the screenshot (`num_ctx`), one
-  JSON object per action, and a cap on the reply. `qwen3-vl:8b` is the thinking build and thinks
-  even when told not to, so its thinking stops at the cap (600 tokens, about 8 s) and it answers
-  from what it thought. A step takes 3 to 15 s.
+  cursor position. Its actions up to a screenshot are one batch; the results go back with the
+  screen after them. Effort is low, medium after a failed step; its rules and tools are cached.
+- **Local**: any OpenAI-compatible vision model. It answers each step with a JSON plan
+  (`{"reason", "actions": [...], "expect"}`) whose x and y are per mille of the image it sees
+  (0–1000), which is how Qwen-VL points. A model that points in pixels would need the prompt in
+  `backends.py` changed.
+  With Ollama it uses Ollama's own API: room for the prompt and the screenshot (`num_ctx`), the
+  plan's JSON schema, and a cap on the reply. The prompt starts the same each step (the rules, then
+  the task and windows, the frame last), so Ollama reuses what it computed for it. `qwen3-vl:8b`
+  is the thinking build and thinks even when told not to: its thinking is closed before it starts,
+  except after a failed step (then up to 300 tokens, and it answers from what it thought).
 
 ## Development
 

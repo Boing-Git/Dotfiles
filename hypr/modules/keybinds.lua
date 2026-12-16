@@ -16,12 +16,12 @@ return {
     TermBind = "$MM + T",
     -- Open the browser
     BrowserBind = "$MM + W",
-    -- Open the code editor
-    EditorBind = "$MM + X",
     -- Open the file manager
     FilesBind = "$MM + P",
     -- Open the file context menu for the copied file
-    OmniActionBind = "$MM + O",
+    OmniActionBind = "$MM + X",
+    -- Dictate: listen, then type what was said (press again to stop)
+    DictateBind = "$MM + $TM + V",
 
     -- Window
     -- Close the active window
@@ -106,36 +106,36 @@ return {
     SysInfoBind = "$MM + $TM + Escape",
 
     -- Quickshell
-    -- Open the launcher
-    -- QsLauncherBind = "$MM + D",
-    -- Open the Quickshell screenshot tool
-    -- QsScreenshotBind = "$MM + $TM + S",
-    -- -- Open circle to search
-    -- QsLensBind = "$MM + $TM + X",
-    -- -- Open the wallpaper switcher
-    -- QsWallpaperBind = "$MM + $QM + W",
-    -- -- Open the color scheme switcher
-    -- QsColorSchemeBind = "$MM + $QM + T",
-    -- -- Open the control center
-    -- QsControlCenterBind = "$MM + C",
-    -- -- Open the power menu
-    -- QsPowerMenuBind = "$MM + $TM + P",
-    -- -- Open the overview
-    -- QsOverviewBind = "$MM + TAB",
-    -- -- Open the game library
-    -- QsGameLibraryBind = "$MM + $TM + G",
-    -- -- Open the emoji picker
-    -- QsEmojiPickerBind = "$MM + comma",
-    -- -- Open the clipboard history
-    -- QsClipboardBind = "$MM + V",
-    -- -- Open the keybind cheat sheet
-    -- QsCheatSheetBind = "$MM + $QM + K",
-    -- -- Kill the shell
-    -- ShellKillBind = "$QM + $MM + $TM + R",
-    -- -- Launch the shell in the background
-    -- ShellLaunchBind = "$QM + $MM + $QM + R",
-    -- -- Reload the shell
-    -- ShellReloadBind = "$MM + $TM + R",
+    --  Open the launcher
+     QsLauncherBind = "$SM + Q",
+     -- Open the Quickshell screenshot tool (off: the shared DialScreenshotBind reaches every shell)
+     QsScreenshotBind = "",
+     -- Open circle to search
+     QsLensBind = "$MM + $TM + X",
+     -- Open the wallpaper switcher (off: the shared DialWallpaperBind reaches every shell)
+     QsWallpaperBind = "",
+     -- Open the color scheme switcher
+     QsColorSchemeBind = "$MM + $QM + T",
+     -- Open the control center
+     QsControlCenterBind = "$SM + W",
+     -- Open the power menu
+     QsPowerMenuBind = "$SM + F",
+     -- Open the overview
+     QsOverviewBind = "$MM + TAB",
+     -- Open the game library
+     QsGameLibraryBind = "$MM + $QM + G",
+     -- Open the emoji picker
+     QsEmojiPickerBind = "$MM + period",
+     -- Open the clipboard history
+     QsClipboardBind = "$MM + V",
+     -- Open the keybind cheat sheet
+     QsCheatSheetBind = "$MM + $QM + K",
+     -- Kill the shell
+     ShellKillBind = "$QM + $MM + $TM + R",
+     -- Launch the shell in the background
+     ShellLaunchBind = "$QM + $MM + $QM + R",
+     -- Reload the shell
+     ShellReloadBind = "$MM + $SM + R",
 
     -- Dial-Quickshell (empty = disabled until you pick a key)
     -- Toggle the wallpaper dial

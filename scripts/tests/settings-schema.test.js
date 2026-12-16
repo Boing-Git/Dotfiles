@@ -78,9 +78,19 @@ test("Puffy's settings: its own titles, choices and ranges; state and internals 
     assert.ok(ids.indexOf("_translucent") < 0 && ids.indexOf("currentBrightness") < 0 && ids.indexOf("m3Standard") < 0)
     const shape = items.find(i => i.id === "clockShape")
     assert.strictEqual(shape.type, "choice")
-    assert.strictEqual(shape.label, "Desktop clock outline shape")
+    assert.strictEqual(shape.label, "Outline shape")   // under the Clock heading
     assert.strictEqual(items.find(i => i.id === "panelOpacity").max, 1)
     assert.strictEqual(items.find(i => i.id === "fontFamily").type, "text")
+})
+
+test("the desktop widgets: a group each, its switch first, its name not repeated; nothing lost", () => {
+    const vars = { mediaPlayerShape: "Puffy", desktopClockAnchorPoint: "Center", desktopClockEnabled: true, mediaPlayerExpandOverlaps: false,
+                   gameMode: false, panelOpacity: 0.6, desktopCalenderEnabled: false }
+    const items = S.puffyItems(vars)
+    assert.strictEqual(JSON.stringify(items.map(i => i.id).sort()), JSON.stringify(Object.keys(vars).filter(k => k !== "gameMode").sort()))   // Hyprland's Game mode sets it
+    assert.strictEqual(JSON.stringify(items.filter(i => i.widget).map(i => i.group + ": " + i.label)),
+        JSON.stringify(["Clock: Show the clock", "Clock: Anchor point", "Calendar: Show the calendar", "Media player: Shape"]))
+    assert.strictEqual(items.find(i => i.id === "mediaPlayerExpandOverlaps").widget, false)   // the control center's own
 })
 
 test("Dial-E's settings keep its own types, ranges and defaults", () => {

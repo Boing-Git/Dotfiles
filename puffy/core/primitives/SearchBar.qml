@@ -3,6 +3,9 @@ import QtQuick.Layouts
 import Quickshell
 import "../../theme"
 
+// M3E's search bar (m3e-ui skill): 56 px, fully round, surface_container_high, the search symbol
+// leading, the hint in on_surface_variant; focus shows only as the cursor (no colour change, no
+// border). Inside a panel's corner it takes that corner, inset (concentric: outer − padding).
 Item {
     id: root
 
@@ -14,20 +17,20 @@ Item {
     property string placeholderText: "Search..."
     property string iconText: "search"
     property bool showIcon: false
-    property int defaultHeight: 48
-    property color defaultColor: Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
-    property color activeColor: Vars.tColor(Theme.primary_container, Vars.componentOpacity)
+    property int defaultHeight: 56
+    property color defaultColor: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+    property color activeColor: defaultColor
     property color defaultTextColor: Theme.on_surface
-    property color activeTextColor: Theme.on_primary_container
+    property color activeTextColor: Theme.on_surface
     property color defaultPlaceholderColor: Theme.on_surface_variant
-    property color activePlaceholderColor: Qt.rgba(activeTextColor.r, activeTextColor.g, activeTextColor.b, 0.7)
-    property int borderWidth: searchInput.activeFocus ? 2 : 0
+    property color activePlaceholderColor: Theme.on_surface_variant
+    property int borderWidth: 0
     property color borderColor: Theme.primary
     property int fontWeight: -1
-    property real outerTopLeftRadius: Vars.radiusExtraLarge
-    property real outerTopRightRadius: Vars.radiusExtraLarge
-    property real outerBottomLeftRadius: Vars.radiusExtraLarge
-    property real outerBottomRightRadius: Vars.radiusExtraLarge
+    property real outerTopLeftRadius: height / 2 + containerPadding
+    property real outerTopRightRadius: height / 2 + containerPadding
+    property real outerBottomLeftRadius: height / 2 + containerPadding
+    property real outerBottomRightRadius: height / 2 + containerPadding
     property real containerPadding: Vars.spacingLarge
 
     property real topLeftRadius: Math.max(0, outerTopLeftRadius - containerPadding)
@@ -80,10 +83,9 @@ Item {
         anchors.rightMargin: Vars.spacingMedium
         spacing: Vars.spacingMedium
 
-        QsText {
+        SymbolIcon {
             text: root.iconText
-            font.family: "Material Symbols Outlined"
-            font.pixelSize: 24
+            size: 24
             color: searchInput.activeFocus ? root.activeTextColor : root.defaultTextColor
             visible: root.showIcon
             Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -117,8 +119,7 @@ Item {
                 font.pixelSize: searchInput.font.pixelSize
                 setWeight: root.fontWeight >= 0 ? root.fontWeight : Font.Normal
                 color: searchInput.activeFocus ? root.activePlaceholderColor : root.defaultPlaceholderColor
-                opacity: 0.8
-                visible: !searchInput.text && !searchInput.activeFocus
+                visible: !searchInput.text
                 anchors.verticalCenter: parent.verticalCenter
                 Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
             }
@@ -141,22 +142,16 @@ Item {
             }
         }
 
-        QsText {
+        // clear: a trailing icon button, as M3E's search bar
+        IconButton {
             id: clearIcon
-            text: "✕"
-            font.pixelSize: 14
-            color: searchInput.activeFocus ? root.activeTextColor : root.defaultTextColor
             visible: searchInput.text.length > 0
             Layout.alignment: Qt.AlignVCenter
-            Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    searchInput.text = ""
-                    searchInput.forceActiveFocus()
-                }
-            }
+            Layout.rightMargin: -8
+            icon: "close"
+            iconSize: 24
+            iconColor: Theme.on_surface_variant
+            onClicked: { searchInput.text = ""; searchInput.forceActiveFocus() }
         }
     }
 }

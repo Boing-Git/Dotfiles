@@ -2,20 +2,22 @@ import Quickshell
 import QtQuick
 import Quickshell.Io
 import Quickshell.Wayland
+import QtQuick.Shapes
 import ".."
 import "../primitive"
 import "../variables.js" as Vars
 
 // The screenshot tool. It freezes the screen, then puts a rectangle on it (springing out
 // of where you dropped the Screenshot pill) with M3 handles to move and resize it, and an
-// M3 Expressive floating toolbar beside it: Close, Whole screen, Annotate (Satty), Save,
-// and Copy as the toolbar's FAB.
+// M3 Expressive floating toolbar beside it: Close, Whole screen, and Take as the toolbar's FAB.
+// The shot is copied, and its thumbnail waits in the bottom corner (peekTime): tap it to annotate
+// it (Satty), drag it into an app to use it there, or leave it and it's saved to saveDir.
 //
 // Start it from the control center's Dials control (click Screenshot, or drag the pill
 // off the ring and drop it where you want the rectangle), or from a keybind:
 //   qs -p <this folder> ipc call screenshot open   (round the mouse; `middle`: the screen's middle)
 //
-// keys: Enter / Ctrl+C copy · Ctrl+S save · E annotate · F whole screen · arrows move it
+// keys: Enter / Ctrl+C take · F whole screen · arrows move it
 // (Shift: 10 px) · Esc closes
 //
 // ★ settings: screenshot/ScreenshotSettings.qml ★
@@ -28,7 +30,7 @@ PanelWindow {
     // a toolbar of the shell's own instead of the M3E one (Droplet's: droplet/ShotDrops.qml, its
     // buttons Droplet's drops): made while the rectangle is up, with `tool` set to this tool. It
     // reads `selection`, `selecting` (being dragged), `shown`, `whole`, `screenW` / `screenH`
-    // and calls close(), toggleWhole() and shoot("copy" | "save" | "edit")
+    // and calls close(), toggleWhole() and shoot()
     property Component dropBar: null
     readonly property rect selection: box.sel
     readonly property bool selecting: box.busy
@@ -52,15 +54,16 @@ PanelWindow {
     readonly property real screenH: screen ? screen.height : contentItem.height
 
     // "idle": nothing on screen;  "freezing": taking the picture of the screen;
-    // "select": the rectangle is up;  "done": only the snackbar is left
+    // "select": the rectangle is up;  "done": only the thumbnail or the snackbar is left
     property string phase: "idle"
     visible: phase === "select" || phase === "done"
 
-    // the whole screen takes the mouse while selecting; after a shot nothing does (the
-    // snackbar is only a message)
+    // the whole screen takes the mouse while selecting; after a shot only the thumbnail does
     mask: Region {
-        width: tool.phase === "select" ? tool.screenW : 0
-        height: tool.phase === "select" ? tool.screenH : 0
+        x: tool.phase === "select" ? 0 : peek.x
+        y: tool.phase === "select" ? 0 : peek.y
+        width: tool.phase === "select" ? tool.screenW : peek.up ? peek.width : 0
+        height: tool.phase === "select" ? tool.screenH : peek.up ? peek.height : 0
     }
 
     Component.onCompleted: Dials.screenshot = tool
@@ -70,7 +73,7 @@ PanelWindow {
 
         // the rectangle on the window under the mouse, or round the mouse if there's none
         // (the keybind: you aim with the mouse, then press it)
-        function open(): void { cursorPos.running = true }
+        function open(): void { tool.open() }
 
         // the rectangle in the middle of the screen
         function middle(): void { tool.start(NaN, NaN) }
@@ -85,6 +88,9 @@ PanelWindow {
         }
         function close(): void { tool.close() }
     }
+
+    // the keybind's start, also for a shell that holds this tool (Puffy's shortcut)
+    function open() { cursorPos.running = true }
 
     // asks Hyprland where the mouse is (in this screen's px), then starts on the window
     // under it, or round it if there's no window. The middle of the screen if that fails
@@ -111,7 +117,8 @@ PanelWindow {
 
     // ── files ──
     readonly property string frozenPath: cfg.tempDir + "/frozen.png"
-    readonly property string copyPath: cfg.tempDir + "/shot.png"
+    // this shot, cropped (what's copied, dragged out, annotated or saved)
+    property string shotPath: ""
     function savePath() {
         return cfg.saveDir + "/" + cfg.namePrefix + Qt.formatDateTime(new Date(), cfg.dateFormat) + ".png"
     }
@@ -130,6 +137,7 @@ PanelWindow {
 
     function start(x, y, r) {
         if (phase === "freezing" || phase === "select") return
+        if (peek.up) peek.done()   // the last shot's thumbnail is still up: keep that shot (unless dragged out)
         endTimer.stop()
         snackTimer.stop()
         fromX = x
@@ -217,42 +225,46 @@ PanelWindow {
         }
     }
 
-    // ── taking the shot ── "copy": to the clipboard;  "save": to saveDir, and copied;
-    // "edit": opened in Satty (it saves to saveDir and copies when you're done)
-    function shoot(action) {
+    // ── taking the shot ── cropped and copied; then its thumbnail comes up (peek)
+    function shoot() {
         if (phase !== "select" || box.sel.width < 1 || box.sel.height < 1) return
         const r = box.sel, f = pixelRatio
         const crop = Math.max(1, Math.round(r.width * f)) + "x" + Math.max(1, Math.round(r.height * f))
             + "+" + Math.round(r.x * f) + "+" + Math.round(r.y * f)
-        const out = savePath()
-        if (action === "edit") {
-            Quickshell.execDetached(["sh", "-c",
-                'mkdir -p "$(dirname "$4")" && magick "$1" -crop "$2" +repage "$3" && exec satty --filename "$3" --output-filename "$4" --copy-command wl-copy --early-exit',
-                "sh", frozenPath, crop, copyPath, out])
-            snackText = "Opening in Satty"
-        } else if (action === "save") {
-            worker.exec(["sh", "-c",
-                'mkdir -p "$(dirname "$3")" && magick "$1" -crop "$2" +repage "$3" && wl-copy --type image/png < "$3" >/dev/null 2>&1',
-                "sh", frozenPath, crop, out])
-            snackText = "Saved to " + cfg.saveDir.replace(/^.*\//, "") + " and copied"
-        } else {
-            worker.exec(["sh", "-c",
-                'magick "$1" -crop "$2" +repage "$3" && wl-copy --type image/png < "$3" >/dev/null 2>&1',
-                "sh", frozenPath, crop, copyPath])
-            snackText = "Copied to clipboard"
-        }
+        // a new name each time: an app a shot was dropped on may read it later
+        shotPath = cfg.tempDir + "/shot-" + Date.now() + ".png"
+        peek.shotW = r.width
+        peek.shotH = r.height
+        worker.exec(["sh", "-c",
+            'magick "$1" -crop "$2" +repage "$3" && wl-copy --type image/png < "$3" >/dev/null 2>&1',
+            "sh", frozenPath, crop, shotPath])
+        snackText = ""
 
-        // the camera flash over the shot, then everything fades away but the snackbar
+        // the camera flash over the shot, then everything fades away but the thumbnail
         flash.restart()
         shown = 0
         phase = "done"
-        snackTimer.restart()
     }
 
-    // crops the frozen picture (and copies / saves it); a failure changes the snackbar
+    // crops the frozen picture and copies it; then the thumbnail, or the snackbar if it failed
     Process {
         id: worker
-        onExited: code => { if (code !== 0) tool.snackText = "Couldn't save the screenshot" }
+        onExited: code => {
+            if (code === 0) { peek.show(); return }
+            tool.snackText = "Couldn't take the screenshot"
+            snackTimer.restart()
+        }
+    }
+
+    // keeps the shot in saveDir; says so only if it fails
+    Process {
+        id: saver
+        onExited: code => {
+            if (code === 0) return
+            tool.snackText = "Couldn't save the screenshot"
+            if (tool.phase === "idle") tool.phase = "done"
+            snackTimer.restart()
+        }
     }
 
     // ── whole screen ── and back to the rectangle you had
@@ -302,10 +314,8 @@ PanelWindow {
             }
             switch (e.key) {
             case Qt.Key_Escape: tool.close(); break
-            case Qt.Key_Return: case Qt.Key_Enter: tool.shoot("copy"); break
-            case Qt.Key_C: if (ctrl) tool.shoot("copy"); else return; break
-            case Qt.Key_S: if (ctrl) tool.shoot("save"); else return; break
-            case Qt.Key_E: tool.shoot("edit"); break
+            case Qt.Key_Return: case Qt.Key_Enter: tool.shoot(); break
+            case Qt.Key_C: if (ctrl) tool.shoot(); else return; break
             case Qt.Key_F: tool.toggleWhole(); break
             case Qt.Key_Left: nudge(-step, 0); break
             case Qt.Key_Right: nudge(step, 0); break
@@ -324,7 +334,7 @@ PanelWindow {
         cfg: tool.cfg
         shown: tool.shown
         enabled: tool.phase === "select"
-        onAccepted: tool.shoot("copy")
+        onAccepted: tool.shoot()
     }
 
     // ── the camera flash ── over the shot, right after it's taken
@@ -455,26 +465,6 @@ PanelWindow {
                     contentColor: tool.whole ? Roles.on_secondary_container : Roles.on_surface
                     onClicked: tool.toggleWhole()
                 }
-                IconButton {
-                    icon: "draw"
-                    label: "Annotate  ·  E"
-                    size: tool.cfg.buttonSize
-                    iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    containerColor: "transparent"
-                    contentColor: Roles.on_surface
-                    onClicked: tool.shoot("edit")
-                }
-                IconButton {
-                    icon: "download"
-                    label: "Save  ·  Ctrl+S"
-                    size: tool.cfg.buttonSize
-                    iconSize: tool.cfg.buttonIconSize
-                    pressedRadius: tool.cfg.buttonPressedRadius
-                    containerColor: "transparent"
-                    contentColor: Roles.on_surface
-                    onClicked: tool.shoot("save")
-                }
             }
         }
 
@@ -483,16 +473,16 @@ PanelWindow {
             id: fab
             x: toolbar.width + tool.cfg.toolbarOffset / 2
             anchors.verticalCenter: toolbar.verticalCenter
-            icon: "content_copy"
+            icon: "photo_camera"
             filled: true
-            label: "Copy  ·  Enter"
+            label: "Take  ·  Enter"
             size: tool.cfg.fabSize
             iconSize: tool.cfg.fabIconSize
             radius: tool.cfg.fabRadius
             pressedRadius: tool.cfg.fabPressedRadius
             containerColor: Roles.primary_container
             contentColor: Roles.on_primary_container
-            onClicked: tool.shoot("copy")
+            onClicked: tool.shoot()
         }
     }
 
@@ -548,6 +538,122 @@ PanelWindow {
             font.pixelSize: tool.cfg.tooltipFontSize
             color: Roles.inverse_on_surface
         }
+    }
+
+    // ── the thumbnail ── (M3E: surface container, large corners, the shot inset 4 px with
+    // concentric corners) slides in from the right edge into the bottom corner and back out.
+    // Tap: annotate (Satty saves it); drag it into an app: that app has it, nothing is saved;
+    // leave it peekTime (the pointer over it holds the time): it's saved to saveDir, unless it
+    // was dragged out (many apps take a drop without saying so, so a drop that comes back may
+    // still have been used: it isn't saved either; it's still on the clipboard)
+    Item {
+        id: peek
+        property bool up: false
+        property real shotW: 1
+        property real shotH: 1
+        readonly property real k: Math.min(tool.cfg.peekSize / shotW, tool.cfg.peekSize / shotH)
+        width: Math.max(48, shotW * k) + 8
+        height: Math.max(48, shotH * k) + 8
+        x: up ? tool.screenW - width - tool.cfg.peekMargin : tool.screenW + 16
+        y: tool.screenH - height - tool.cfg.peekMargin
+        Behavior on x { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
+        visible: tool.phase === "done" && tool.shotPath !== ""
+
+        // dragged out it is one thing: its picture leaves under the pointer from exactly where
+        // it was (the hot spot is where it was grabbed) and the corner is empty at that moment;
+        // dropped nowhere, it drops back into the corner (M3E fast spatial: a little past, back)
+        readonly property bool lifted: grab.drag.active
+        // given to an app: it went with the pointer, so it doesn't come back to slide away
+        property bool given: false
+        // it was dragged out at least once: not saved on its own any more
+        property bool dragged: false
+        onLiftedChanged: if (lifted) dragged = true
+        opacity: lifted || given ? 0 : 1
+        Behavior on opacity { enabled: !peek.lifted; NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+        scale: lifted ? 0.85 : 1
+        Behavior on scale { enabled: !peek.lifted; NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
+
+        function show() {
+            thumb.source = "file://" + tool.shotPath
+            given = false
+            dragged = false
+            up = true
+        }
+        function leave() {
+            up = false
+            endTimer.interval = Prefs.fastSpatial.duration + 20
+            endTimer.restart()
+        }
+        function save() {
+            saver.exec(["sh", "-c", 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', "sh", tool.shotPath, tool.savePath()])
+            leave()
+        }
+        // its time is up: kept, unless it was dragged out
+        function done() {
+            if (dragged) leave()
+            else save()
+        }
+        function annotate() {
+            Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$2")" && exec satty --filename "$1" --output-filename "$2" --copy-command wl-copy --early-exit',
+                "sh", tool.shotPath, tool.savePath()])
+            leave()
+        }
+
+        Timer {
+            interval: tool.cfg.peekTime
+            running: peek.up && !grab.containsMouse && !grab.drag.active
+            onTriggered: peek.done()
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 16
+            color: Roles.surface_container
+        }
+        // drawn only as the fill of the rounded shape below (no layers: Qt 6.12)
+        Image {
+            id: thumb
+            visible: false
+            cache: false
+            asynchronous: true
+            sourceSize.width: tool.cfg.peekSize * 2
+        }
+        Shape {
+            id: shot
+            x: 4
+            y: 4
+            width: parent.width - 8
+            height: parent.height - 8
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: "transparent"
+                fillColor: "transparent"
+                fillItem: thumb.status === Image.Ready ? thumb : null
+                fillTransform: PlanarTransform.fromScale(shot.width / Math.max(1, thumb.implicitWidth), shot.height / Math.max(1, thumb.implicitHeight))
+                PathRectangle { width: shot.width; height: shot.height; radius: 12 }
+            }
+        }
+        // its picture for the drag, once it's drawn
+        Connections {
+            target: thumb
+            function onStatusChanged() { if (thumb.status === Image.Ready) Qt.callLater(() => peek.grabToImage(r => peek.Drag.imageSource = r.url, Qt.size(peek.width, peek.height))) }
+        }
+        // the drag's own handle: the thumbnail stays in its corner while the shot is dragged out
+        Item { id: dragProxy }
+        MouseArea {
+            id: grab
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            drag.target: dragProxy
+            onPressed: mouse => peek.Drag.hotSpot = Qt.point(mouse.x, mouse.y)
+            onClicked: peek.annotate()
+        }
+        Drag.active: grab.drag.active
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.mimeData: ({ "text/uri-list": "file://" + tool.shotPath + "\r\n" })
+        Drag.onDragFinished: dropAction => { if (dropAction !== Qt.IgnoreAction) { peek.given = true; peek.leave() } }
     }
 
     // ── the snackbar ── says what happened, then the window goes away (M3: inverse

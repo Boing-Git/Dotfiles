@@ -40,7 +40,8 @@ QtObject {
     // writing (the file is behind those)
     property var _fileValues: null
     property FileView _file: FileView {
-        path: Quickshell.shellDir + "/theme/variables.js"
+        // beside this file, not the shell's: Droplet and Dial-E run it too, for the desktop widgets
+        path: Qt.resolvedUrl("../theme/variables.js").toString().replace(/^file:\/\//, "")
         watchChanges: true
         onFileChanged: reload()
         onLoaded: root._takeOver(text())

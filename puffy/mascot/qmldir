@@ -1,2 +1,5 @@
 Mascot 1.0 Mascot.qml
 SpringValue 1.0 SpringValue.qml
+SmoothText 1.0 SmoothText.qml
+SymbolIcon 1.0 SymbolIcon.qml
+singleton Shared 1.0 Shared.qml

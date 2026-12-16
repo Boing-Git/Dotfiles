@@ -16,10 +16,12 @@ QtObject {
 
     property real radiusAmount: RawVars.radiusAmount !== undefined ? RawVars.radiusAmount : 0
     property real baseRadiusSmall: RawVars.radiusSmall !== undefined ? RawVars.radiusSmall : 0
+    // M3E's shape scale (small 8, medium 12, large 16, extra large 28), in step with the small
+    // radius setting and scaled by radiusAmount (0.5 = M3E exactly)
     property real radiusSmall: baseRadiusSmall * (radiusAmount * 2)
-    property real radiusMedium: (baseRadiusSmall + paddingSmall) * (radiusAmount * 2)
-    property real radiusLarge: (baseRadiusSmall + paddingSmall + paddingMedium) * (radiusAmount * 2)
-    property real radiusExtraLarge: (baseRadiusSmall + paddingSmall + paddingMedium + paddingLarge) * (radiusAmount * 2)
+    property real radiusMedium: baseRadiusSmall * 1.5 * (radiusAmount * 2)
+    property real radiusLarge: baseRadiusSmall * 2 * (radiusAmount * 2)
+    property real radiusExtraLarge: baseRadiusSmall * 3.5 * (radiusAmount * 2)
     property real cornerPower: RawVars.cornerPower !== undefined ? RawVars.cornerPower : 0
     property real spacingSmall: RawVars.spacingSmall !== undefined ? RawVars.spacingSmall : 0
     property real spacingMedium: RawVars.spacingMedium !== undefined ? RawVars.spacingMedium : 0
@@ -27,14 +29,15 @@ QtObject {
     property real paddingSmall: RawVars.paddingSmall !== undefined ? RawVars.paddingSmall : 0
     property real paddingMedium: RawVars.paddingMedium !== undefined ? RawVars.paddingMedium : 0
     property real paddingLarge: RawVars.paddingLarge !== undefined ? RawVars.paddingLarge : 0
-    property string fontFamily: RawVars.fontFamily !== undefined ? RawVars.fontFamily : ""
+    readonly property string fontFamily: Shared.textFont   // every shell's (Shared.qml, Settings app → All shells)
     property real fontWeight: RawVars.fontWeight !== undefined ? RawVars.fontWeight : 0
     property bool fontItalic: RawVars.fontItalic !== undefined ? RawVars.fontItalic : false
     property real fontRounding: RawVars.fontRounding !== undefined ? RawVars.fontRounding : 0
     property real fontGrading: RawVars.fontGrading !== undefined ? RawVars.fontGrading : 0
     property bool fontBaselineEnabled: RawVars.fontBaselineEnabled !== undefined ? RawVars.fontBaselineEnabled : false
     // the length Puffy's moves take (motion.js, which the Motion editor writes)
-    property real animationDuration: Motion.durations.base.duration
+    // reduced motion: every Behavior on this duration jumps straight to its end
+    property real animationDuration: reduceMotion ? 0 : Motion.durations.base.duration
     property real flickDeceleration: RawVars.flickDeceleration !== undefined ? RawVars.flickDeceleration : 0
     property real maximumFlickVelocity: RawVars.maximumFlickVelocity !== undefined ? RawVars.maximumFlickVelocity : 0
     property bool _translucent: RawVars._translucent !== undefined ? RawVars._translucent : false
@@ -42,12 +45,18 @@ QtObject {
     property real blurAmount: RawVars.blurAmount !== undefined ? RawVars.blurAmount : 0
     property real panelOpacity: RawVars.panelOpacity !== undefined ? RawVars.panelOpacity : 0
     property real componentOpacity: RawVars.componentOpacity !== undefined ? RawVars.componentOpacity : 0
+    // how opaque the back of something turned over is (a launcher card, the media island's cover):
+    // the front shows through it, mirrored, so it reads as one card with two sides
+    readonly property real backOpacity: 0.82
     // the extras (Settings → Extras): the launcher's /ask mode, Puffy's mascot, and the
     // launcher's /run mode (automations)
-    property bool assistant: RawVars.assistant !== undefined ? RawVars.assistant : true
-    property bool mascots: RawVars.mascots !== undefined ? RawVars.mascots : true
-    property bool automations: RawVars.automations !== undefined ? RawVars.automations : true
+    // every shell's (Shared.qml, Settings app → All shells)
+    readonly property bool assistant: Shared.assistant
+    readonly property bool mascots: Shared.mascot
+    readonly property bool automations: Shared.automations
     property real currentBrightness: RawVars.currentBrightness !== undefined ? RawVars.currentBrightness : 0
+    // the control centre's tile grid, columns x rows ("4x3")
+    property string controlCenterGrid: RawVars.controlCenterGrid !== undefined ? RawVars.controlCenterGrid : "4x4"
     property real overviewGridRows: RawVars.overviewGridRows !== undefined ? RawVars.overviewGridRows : 0
     property real overviewGridColumns: RawVars.overviewGridColumns !== undefined ? RawVars.overviewGridColumns : 0
     property real overviewScale: RawVars.overviewScale !== undefined ? RawVars.overviewScale : 0
@@ -68,6 +77,8 @@ QtObject {
     property bool clockShowDate: RawVars.clockShowDate !== undefined ? RawVars.clockShowDate : true
     property string clockSecondHandStyle: RawVars.clockSecondHandStyle !== undefined ? RawVars.clockSecondHandStyle : "Orbiting Dot"
     property real clockHandThickness: RawVars.clockHandThickness !== undefined ? RawVars.clockHandThickness : 15
+    // how far the music stretches the cover in the media island (a share of its radius)
+    readonly property real mediaArtStretch: Shared.musicStretch   // every shell's
     property string mediaPlayerShape: RawVars.mediaPlayerShape !== undefined ? RawVars.mediaPlayerShape : ""
     property real mediaPlayerArtScale: RawVars.mediaPlayerArtScale !== undefined ? RawVars.mediaPlayerArtScale : 0
     property real mediaPlayerArtOffsetX: RawVars.mediaPlayerArtOffsetX !== undefined ? RawVars.mediaPlayerArtOffsetX : 0
@@ -169,7 +180,6 @@ QtObject {
         if (root.paddingSmall !== RawVars.paddingSmall) root.paddingSmall = RawVars.paddingSmall;
         if (root.paddingMedium !== RawVars.paddingMedium) root.paddingMedium = RawVars.paddingMedium;
         if (root.paddingLarge !== RawVars.paddingLarge) root.paddingLarge = RawVars.paddingLarge;
-        if (root.fontFamily !== RawVars.fontFamily) root.fontFamily = RawVars.fontFamily;
         if (root.fontWeight !== RawVars.fontWeight) root.fontWeight = RawVars.fontWeight;
         if (root.fontItalic !== RawVars.fontItalic) root.fontItalic = RawVars.fontItalic;
         if (root.fontRounding !== RawVars.fontRounding) root.fontRounding = RawVars.fontRounding;
@@ -182,10 +192,8 @@ QtObject {
         if (root.blurAmount !== RawVars.blurAmount) root.blurAmount = RawVars.blurAmount;
         if (root.panelOpacity !== RawVars.panelOpacity) root.panelOpacity = RawVars.panelOpacity;
         if (root.componentOpacity !== RawVars.componentOpacity) root.componentOpacity = RawVars.componentOpacity;
-        if (root.assistant !== RawVars.assistant) root.assistant = RawVars.assistant;
-        if (root.mascots !== RawVars.mascots) root.mascots = RawVars.mascots;
-        if (root.automations !== RawVars.automations) root.automations = RawVars.automations;
         if (root.currentBrightness !== RawVars.currentBrightness) root.currentBrightness = RawVars.currentBrightness;
+        if (root.controlCenterGrid !== RawVars.controlCenterGrid) root.controlCenterGrid = RawVars.controlCenterGrid;
         if (root.overviewGridRows !== RawVars.overviewGridRows) root.overviewGridRows = RawVars.overviewGridRows;
         if (root.overviewGridColumns !== RawVars.overviewGridColumns) root.overviewGridColumns = RawVars.overviewGridColumns;
         if (root.overviewScale !== RawVars.overviewScale) root.overviewScale = RawVars.overviewScale;
@@ -297,6 +305,8 @@ QtObject {
         var targetAlpha = (alpha !== undefined && alpha !== null) ? alpha : 0.90;
         return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, targetAlpha);
     }
+    // a Wi-Fi network's signal as 0..3 bars (Quickshell gives 0..1; a 0..100 reading is a percentage)
+    function wifiTier(strength) { const v = (strength || 0) > 1 ? strength / 100 : (strength || 0); return Math.min(3, Math.floor(v * 4)); }
     function getFadeCurve(isOpen) { return isOpen ? root.customEmphasizedDecelerate : root.customEmphasizedAccelerate; }
     
     function setLive(key, val) {

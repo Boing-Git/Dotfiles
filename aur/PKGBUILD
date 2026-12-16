@@ -1,0 +1,50 @@
+# Maintainer: Boing
+# The dotfiles live in each user's ~/Dotfiles (they are edited in place), so this package installs
+# what they need plus the omniformis CLI; each user then runs `omniformis-dotfiles-setup` once.
+# Upload to the AUR: makepkg --printsrcinfo > .SRCINFO, then push PKGBUILD + .SRCINFO + the setup script.
+pkgname=omniformis-dotfiles-git
+pkgver=r0
+pkgrel=1
+pkgdesc="OmniFormis: Hyprland + Quickshell desktop (Dial-E, Puffy and Droplet shells) and its Settings app"
+arch=('x86_64')
+url="https://github.com/Boing-Git/Dotfiles"
+license=('GPL-3.0-only')
+depends=(
+    git hyprland hypridle quickshell-git qt6-base qt6-declarative
+    grim slurp satty imagemagick wl-clipboard cliphist hyprpicker
+    pipewire wireplumber playerctl brightnessctl ddcutil networkmanager bluez-utils lm_sensors
+    matugen-bin awww-git cava jq libqalculate python
+    fish starship wezterm btop fastfetch
+    ttf-space-mono-nerd ttf-material-symbols-variable papirus-icon-theme googledot-cursor-theme
+)
+optdepends=(
+    'neovim: the nvim config'
+    'spicetify-cli: Spotify theming'
+    'nvtop: the nvtop config'
+    'nwg-look: GTK theme settings'
+    'whisper.cpp: voice dictation (scripts/dictate)'
+    'wtype: voice dictation types the words'
+    'ffmpeg: OmniAction converts sound and video'
+)
+makedepends=(cargo)
+provides=(omniformis)
+conflicts=(omniformis)
+source=("Dotfiles::git+$url.git" omniformis-dotfiles-setup)
+sha256sums=('SKIP' 'SKIP')
+
+pkgver() {
+    cd Dotfiles
+    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cd Dotfiles/scripts/omniformis
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --release --locked
+}
+
+package() {
+    install -Dm755 Dotfiles/scripts/omniformis/target/release/omniformis "$pkgdir/usr/bin/omniformis"
+    install -Dm755 omniformis-dotfiles-setup "$pkgdir/usr/bin/omniformis-dotfiles-setup"
+    install -Dm644 Dotfiles/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -5,6 +5,8 @@ import os
 import tempfile
 
 from screenpilot import config, daemon
+from screenpilot.capture import Shot
+from screenpilot.geometry import Frame
 
 
 def private_runtime(test):
@@ -47,7 +49,7 @@ class SlowBackend:
     def session(self, goal):
         return self
 
-    async def step(self, shot, context, note):
+    async def step(self, obs):
         await self.d.input.press("left")
         await asyncio.sleep(30)
 
@@ -56,8 +58,14 @@ class SlowBackend:
 
 
 class FakeDaemon(daemon.Daemon):
-    async def capture(self, mode="monitor"):
+    async def capture(self, mode="monitor", pixels=None):
+        return Shot(b"", Frame(0, 0, 100, 100, 100, 100))
+
+    async def glance(self, frame):
         return None
+
+    async def settle(self, before, frame):
+        pass
 
     async def context(self):
         return ""

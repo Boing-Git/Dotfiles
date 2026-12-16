@@ -7,14 +7,12 @@ import "../../core/primitives" as Primitives
 import "../.."
 import QtQuick.Effects
 import QtQuick.Shapes
+import "../../core/primitives/m3shapes.js" as M3
+import "../../popups/music.js" as MusicPath
 
 Rectangle {
     id: mediaPlayerRoot
 
-    FontLoader {
-        id: filledIconFont
-        source: "../../theme/assets/MaterialSymbolsRounded-Filled.ttf"
-    }
 
     property var preferredMprisPlayer: null
     property var mprisPlayer: {
@@ -24,9 +22,11 @@ Rectangle {
         if (preferredMprisPlayer && vals.indexOf(preferredMprisPlayer) !== -1) {
             return preferredMprisPlayer;
         }
-        return vals[0];
+        return NowPlaying.player;
     }
     property bool isPlaying: mprisPlayer ? mprisPlayer.isPlaying : false
+    // the control center is open (the cover listens to the music and turns only then)
+    property bool shown: true
     // A card inside the Control Center, which is itself a surface_container panel. The desktop
     // widget sets this to the surface every desktop widget shares.
     property color cardColor: Theme.surface_container_highest
@@ -184,10 +184,10 @@ Rectangle {
     Layout.preferredWidth: isExpanded && isHorizontalExpansion ? 900 : -1
     Layout.preferredHeight: isExpanded && !isHorizontalExpansion ? 650 : (isVertical ? 300 : 180)
     Behavior on Layout.preferredHeight {
-        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
     }
     Behavior on Layout.preferredWidth {
-        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
     }
     color: "transparent"
 
@@ -378,128 +378,83 @@ Rectangle {
                         }
                     }
 
-                M3Shapes {
-                    id: m3
-                }
+                // what's playing, as cava hears it (only while the control center is open and it plays)
+                Cava { id: cava; running: mediaPlayerRoot.shown && mediaPlayerRoot.isPlaying && !Vars.reduceMotion }
 
-                Item {
-                    id: maskContainer
-                    anchors.fill: parent
+                Image {
+                    id: albumImage
+                    source: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
                     visible: false
-                    layer.enabled: true
-                    layer.samples: Vars.layerSamples
-                    layer.smooth: true
-                    layer.textureSize: Qt.size(width * Math.max(1, mediaPlayerRoot.currentMediaPlayerArtScale) * 2, height * Math.max(1, mediaPlayerRoot.currentMediaPlayerArtScale) * 2)
-
-                    Item {
-                        id: rotationWrapper
-                        anchors.centerIn: parent
-                        property real scaleFactor: Math.min(4, 4096 / Math.max(parent.width, parent.height, 1))
-                        width: parent.width * scaleFactor
-                        height: parent.height * scaleFactor
-                        scale: 1.0 / scaleFactor
-
-                        RotationAnimation {
-                            target: rotationWrapper
-                            property: "rotation"
-                            from: 0
-                            to: 360
-                            duration: 10000
-                            loops: Animation.Infinite
-                            running: mprisPlayer && mprisPlayer.isPlaying
-                        }
-
-                        Image {
-                            id: maskImage
-                            anchors.fill: parent
-                            sourceSize.width: width
-                            sourceSize.height: height
-                            
-                            property string currentPathName: mediaPlayerRoot.currentMediaPlayerShape
-                            property string currentPath: m3.getPath(currentPathName)
-
-                            source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + currentPath + "' fill='white'/></svg>"
-                            smooth: true
-                            antialiasing: true
-                            mipmap: true
-
-                            onCurrentPathNameChanged: {
-                                if (maskImage.status === Image.Ready) {
-                                    shapeAnim.restart();
-                                }
-                            }
-
-                            SequentialAnimation {
-                                id: shapeAnim
-                                NumberAnimation {
-                                    target: maskImage
-                                    property: "scale"
-                                    to: 0.01
-                                    duration: 250
-                                    easing.type: Easing.InBack
-                                }
-                                NumberAnimation {
-                                    target: maskImage
-                                    property: "scale"
-                                    to: 1.0
-                                    duration: 550
-                                    easing.type: Easing.OutElastic
-                                }
-                            }
-                        }
-                    }
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 384
+                    sourceSize.height: 384
+                    mipmap: true
                 }
 
-                Item {
-                    id: albumContent
+                // the cover in the media shape, stretching with the music (treble at 12 o'clock,
+                // bass at 6) and turning while it plays: a Shape filled with the cover, as the
+                // media island's (no layers or masks: Qt 6.12)
+                Shape {
+                    id: artShape
                     anchors.fill: parent
-                    visible: false
-                    layer.enabled: true
-                    layer.samples: Vars.layerSamples
-                    layer.smooth: true
-                    layer.textureSize: Qt.size(width * Math.max(1, mediaPlayerRoot.currentMediaPlayerArtScale) * 2, height * Math.max(1, mediaPlayerRoot.currentMediaPlayerArtScale) * 2)
+                    preferredRendererType: Shape.CurveRenderer
+                    readonly property string basePath: M3.paths[mediaPlayerRoot.currentMediaPlayerShape] || M3.paths["12SidedCookie"]
+                    readonly property var baseRadii: M3.radii(basePath, 48)
+                    readonly property string path: cava.levels.length > 0
+                        ? MusicPath.blob(50, 50, 1, cava.levels, Vars.mediaArtStretch, 48, baseRadii, rotation) : basePath
 
-                    // Fallback icon
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Vars.tColor(Theme.surface_container, Vars.componentOpacity)
-                        visible: !mprisPlayer || !mprisPlayer.trackArtUrl
-
-                        QsText {
-                            anchors.centerIn: parent
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 48
-                            antialiasing: true
-                            renderType: Text.QtRendering
-                            font.hintingPreference: Font.PreferNoHinting
-                            color: Theme.on_surface_variant
-                            text: "\ue405"
-                        }
+                    RotationAnimation on rotation {
+                        from: 0
+                        to: 360
+                        duration: 10000
+                        loops: Animation.Infinite
+                        running: mediaPlayerRoot.shown && !Vars.reduceMotion
+                        paused: running && !mediaPlayerRoot.isPlaying
                     }
 
-                    Image {
-                        id: albumImage
-                        anchors.fill: parent
-                        source: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
-                        fillMode: Image.PreserveAspectCrop
-                        visible: albumImage.source !== ""
-                        antialiasing: true
-                        smooth: true
-                        mipmap: true
+                    // a new shape pops in: shrinks away and grows back as the new one
+                    onBasePathChanged: shapeAnim.restart()
+                    SequentialAnimation {
+                        id: shapeAnim
+                        NumberAnimation { target: artShape; property: "scale"; to: 0.01; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
+                        NumberAnimation { target: artShape; property: "scale"; to: 1.0; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
+                    }
+
+                    // shown while there's no cover
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: Vars.tColor(Theme.surface_container, Vars.componentOpacity)
+                        scale: Qt.size(artShape.width / 100, artShape.height / 100)
+                        PathSvg { path: artShape.path }
+                    }
+                    ShapePath {
+                        strokeColor: "transparent"
+                        fillColor: "transparent"
+                        fillItem: albumImage.status === Image.Ready ? albumImage : null
+                        // the cover at its own pixel size: fit it (covering, centred, as far as the
+                        // music stretches the shape)
+                        readonly property real tw: Math.max(1, albumImage.implicitWidth)
+                        readonly property real th: Math.max(1, albumImage.implicitHeight)
+                        readonly property real fit: Math.max(artShape.width / tw, artShape.height / th) * (1 + Vars.mediaArtStretch)
+                        fillTransform: PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, artShape.width / 2 - tw * fit / 2, artShape.height / 2 - th * fit / 2)
+                        scale: Qt.size(artShape.width / 100, artShape.height / 100)
+                        PathSvg { path: artShape.path }
                     }
                 }
-
-                MultiEffect {
-                    source: albumContent
+                // a tap: the cover becomes the wallpaper (again, or the song changing: the picture back)
+                MouseArea {
                     anchors.fill: parent
-                    maskEnabled: true
-                    maskSource: maskContainer
-                    antialiasing: true
-                    smooth: true
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
-                    maskSpreadAtMax: 0.0
-                    maskThresholdMax: 1.0
+                    enabled: albumImage.source != ""
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/Dotfiles/scripts/wallpaper", "art", String(albumImage.source)])
+                }
+                SymbolIcon {
+                    anchors.centerIn: parent
+                    visible: albumImage.status !== Image.Ready
+                    size: 48
+                    color: Theme.on_surface_variant
+                    text: "\ue405"
                 }
                 }
             }
@@ -546,7 +501,7 @@ Rectangle {
                     QsText {
                         text: formatTime(mprisPlayer ? mprisPlayer.position : 0) + " / " + formatTime(mprisPlayer ? mprisPlayer.length : 0)
                         font.family: Vars.fontFamily
-                        font.pixelSize: 13
+                        font.pixelSize: 12
                         color: Theme.on_surface_variant
                     }
                 }
@@ -580,14 +535,10 @@ Rectangle {
                                 color: Theme.on_secondary_container
                                 setWeight: 600
                             }
-                            QsText {
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 20
-                                antialiasing: true
-                                renderType: Text.QtRendering
-                                font.hintingPreference: Font.PreferNoHinting
+                            SymbolIcon {
+                                size: 20
                                 color: Theme.on_secondary_container
-                                setWeight: 700
+                                weight: 700
                                 text: "\ue5cf" // expand_more
                             }
                         }
@@ -615,13 +566,10 @@ Rectangle {
                         antialiasing: true
                         color: Theme.primary
 
-                        QsText {
+                        SymbolIcon {
+                            filled: true
                             anchors.centerIn: parent
-                            font.family: filledIconFont.name
-                            font.pixelSize: 28
-                            antialiasing: true
-                            renderType: Text.QtRendering
-                            font.hintingPreference: Font.PreferNoHinting
+                            size: 28
                             color: Theme.on_primary
                             text: mprisPlayer && mprisPlayer.isPlaying ? "\ue034" : "\ue037" // pause : play_arrow
                         }
@@ -656,12 +604,9 @@ Rectangle {
                 Layout.alignment: Qt.AlignBottom
 
                 // Previous
-                QsText {
-                    font.family: filledIconFont.name
-                    font.pixelSize: 26
-                    antialiasing: true
-                    renderType: Text.QtRendering
-                    font.hintingPreference: Font.PreferNoHinting
+                SymbolIcon {
+                    filled: true
+                    size: 26
                     color: Theme.on_surface_variant
                     text: "\ue045" // skip_previous
                     MouseArea {
@@ -687,6 +632,9 @@ Rectangle {
 
                     property bool isDragging: false
                     property real dragRatio: 0
+                    // one thickness for the wave and the straight rest, as the media island's
+                    // timeline (Settings: Media player wave thickness)
+                    readonly property real thick: Vars.mediaPlayerWaveThickness > 0 ? Vars.mediaPlayerWaveThickness : 4
                     property real playRatio: {
                         if (isDragging)
                             return dragRatio;
@@ -698,11 +646,11 @@ Rectangle {
                         id: handle
                         anchors.verticalCenter: parent.verticalCenter
                         x: progressContainer.playRatio * (parent.width - width)
-                        width: 2
-                        height: 30
-                        radius: 1
+                        width: progressContainer.isDragging ? 2 : 4
+                        height: progressContainer.thick + 14
+                        radius: width / 2
                         antialiasing: true
-                        color: Theme.on_surface
+                        color: Theme.primary
                     }
 
                     // Squiggly played track
@@ -737,7 +685,7 @@ Rectangle {
                             if (width <= 0)
                                 return;
 
-                            var lw = Vars.mediaPlayerWaveThickness !== undefined ? Vars.mediaPlayerWaveThickness : 2.5;
+                            var lw = progressContainer.thick;
                             var amplitude = 3;
                             var frequency = 0.25;
 
@@ -775,20 +723,21 @@ Rectangle {
                         anchors.left: handle.right
                         anchors.leftMargin: 6
                         anchors.right: parent.right
-                        height: 2
-                        radius: 1
+                        height: progressContainer.thick
+                        radius: height / 2
                         antialiasing: true
-                        color: Theme.on_surface_variant
+                        color: Theme.secondary_container
 
                         // Unplayed part dot (from the image)
                         Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.right: parent.right
+                            anchors.rightMargin: (parent.height - height) / 2
                             width: 4
                             height: 4
                             radius: 2
                             antialiasing: true
-                            color: Theme.on_surface_variant
+                            color: Theme.primary
                         }
                     }
 
@@ -820,12 +769,9 @@ Rectangle {
                 }
 
                 // Next
-                QsText {
-                    font.family: filledIconFont.name
-                    font.pixelSize: 26
-                    antialiasing: true
-                    renderType: Text.QtRendering
-                    font.hintingPreference: Font.PreferNoHinting
+                SymbolIcon {
+                    filled: true
+                    size: 26
                     color: Theme.on_surface_variant
                     text: "\ue044" // skip_next
                     MouseArea {
@@ -843,12 +789,8 @@ Rectangle {
                     }
                 }
                 // Expand Lyrics Button
-                QsText {
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 26
-                    antialiasing: true
-                    renderType: Text.QtRendering
-                    font.hintingPreference: Font.PreferNoHinting
+                SymbolIcon {
+                    size: 26
                     color: Theme.on_surface_variant
                     text: mediaPlayerRoot.isExpanded ? "\ue5ce" : "\ue5cf" // expand_less : expand_more
                     MouseArea {
@@ -929,7 +871,7 @@ Rectangle {
                 enabled: mediaPlayerRoot.autoScrollLyrics && !mediaPlayerRoot.lyricsManualScroll && !lyricsListView.dragging && !lyricsListView.flicking
                 NumberAnimation {
                     duration: 400
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
             }
             
@@ -944,7 +886,7 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 
-                Behavior on font.pixelSize { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+                Behavior on font.pixelSize { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
             }
         }
@@ -1100,17 +1042,12 @@ Rectangle {
                                 verticalAlignment: Text.AlignVCenter
                             }
 
-                            QsText {
-                                font.family: "Material Symbols Outlined"
-                                font.pixelSize: 18
-                                antialiasing: true
-                                renderType: Text.QtRendering
-                                font.hintingPreference: Font.PreferNoHinting
+                            SymbolIcon {
+                                size: 18
                                 color: Theme.on_secondary_container
                                 text: "\ue876" // check
                                 visible: mprisPlayer === modelData
-                                verticalAlignment: Text.AlignVCenter
-                            }
+                                }
                         }
 
                         MouseArea {

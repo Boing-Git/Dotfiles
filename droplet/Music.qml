@@ -7,5 +7,5 @@ import Quickshell
 // installed, no sound server) the circle stays round.
 Singleton {
     readonly property var levels: cava.levels
-    Cava { id: cava; running: Tree.open && !!Tree.player && Tree.player.isPlaying }
+    Cava { id: cava; running: Tree.open && !!Tree.player && Tree.player.isPlaying && Settings.musicStretch > 0 && !GameMode.on }
 }

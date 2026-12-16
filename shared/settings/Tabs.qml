@@ -13,6 +13,9 @@ Item {
 
     implicitHeight: 48
     readonly property int index: Math.max(0, model.findIndex(t => t.id === current))
+    // the indicator slides only to a tab you pick: a new window width (the app opening) just puts it there
+    property bool snap: false
+    onTabWChanged: { snap = true; Qt.callLater(() => snap = false) }
     readonly property real tabW: model.length ? width / model.length : width
 
     Row {
@@ -57,8 +60,8 @@ Item {
         topLeftRadius: 3
         topRightRadius: 3
         color: Colors.primary
-        Behavior on x { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
-        Behavior on width { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
+        Behavior on x { enabled: !tabs.snap; NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
+        Behavior on width { enabled: !tabs.snap; NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
     }
     // the labels' widths, for the indicator
     Repeater {

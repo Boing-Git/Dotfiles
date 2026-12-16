@@ -141,10 +141,6 @@ QtObject {
     // "edge" (only the shape's outline turns; the cover stays upright)
     property string artSpinMode: "edge"
 
-    // while it plays, how far the loudest music stretches the art (a share of its size; the
-    // highest pitch at 12 o'clock, the lowest at 6); 0: it doesn't
-    property real artStretch: 0.12
-
     // space kept between the art and the screen edges / the text
     property real artEdgeMargin: 6
 

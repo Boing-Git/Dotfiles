@@ -39,7 +39,7 @@ Item {
     // what's playing, as cava hears it (Cava.qml), while the dial is open on it and it plays:
     // the art stretches with it
     readonly property var levels: cava.levels
-    Cava { id: cava; running: media.active && media.playing && media.cfg.artStretch > 0 }
+    Cava { id: cava; running: media.active && media.playing && Shared.musicStretch > 0 && !GameMode.on }
     readonly property string title: player && player.trackTitle ? player.trackTitle : "Nothing playing"
     readonly property string artist: player && player.trackArtist ? player.trackArtist : ""
     readonly property string art: player && player.trackArtUrl ? player.trackArtUrl : ""
@@ -165,7 +165,7 @@ Item {
                     readonly property string basePath: media.shapes.getPath(media.cfg.artShape)
                     readonly property var baseRadii: M3.radii(basePath, 48)
                     readonly property string path: media.levels.length > 0
-                        ? MusicPath.blob(50, 50, 1, media.levels, media.cfg.artStretch, 48, baseRadii, rotation) : basePath
+                        ? MusicPath.blob(50, 50, 1, media.levels, Shared.musicStretch, 48, baseRadii, rotation) : basePath
 
                     // the background, shown while there's no art
                     ShapePath {
@@ -190,7 +190,7 @@ Item {
                         readonly property real tw: Math.max(1, artImage.implicitWidth)
                         readonly property real th: Math.max(1, artImage.implicitHeight)
                         // (as far as the music may stretch it, so it stays covered)
-                        readonly property real fit: Math.max(artShape.width / tw, artShape.height / th) * (1 + media.cfg.artStretch)
+                        readonly property real fit: Math.max(artShape.width / tw, artShape.height / th) * (1 + Shared.musicStretch)
                         fillTransform: PlanarTransform.fromRotate(media.cfg.artSpinMode === "edge" ? -artShape.rotation : 0, cw, ch)
                             .times(PlanarTransform.fromScale(media.cfg.artCoverScale, media.cfg.artCoverScale, cw, ch))
                             .times(PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, cw - tw * fit / 2, ch - th * fit / 2))
@@ -208,6 +208,14 @@ Item {
 
                     property real shade: media.seekShown ? 1 : 0
                     Behavior on shade { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+                }
+
+                // a tap: the cover becomes the wallpaper (again, or the song changing: the picture back)
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: media.art !== ""
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached([Vars.wallpaperScript, "art", media.art])
                 }
 
                 // shown while there is no art (or it is still loading)

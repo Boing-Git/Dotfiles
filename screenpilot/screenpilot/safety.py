@@ -71,7 +71,7 @@ def question(action, context, policy, first) -> str | None:
 
 
 class RunLog:
-    """~/.local/state/screenpilot/runs/<time>/: goal.txt, actions.jsonl, one PNG per step."""
+    """~/.local/state/screenpilot/runs/<time>/: goal.txt, actions.jsonl (a line per step), one PNG per step."""
 
     def __init__(self, root, goal, keep=20):
         root.mkdir(parents=True, exist_ok=True)
@@ -83,12 +83,14 @@ class RunLog:
         for old in runs[:-keep]:
             shutil.rmtree(old, ignore_errors=True)
 
-    def step(self, action, shot, result):
+    def step(self, actions, shot, results, raw="", ms=None):
+        """One step: the screen the model saw, its reply as it came, its actions, what each did
+        (a missing one wasn't done) and how long each part of the step took."""
         self.n += 1
         png = self.dir / f"{self.n:02d}.png"
         if shot is not None:
             png.write_bytes(shot.png)
         with open(self.dir / "actions.jsonl", "a") as f:
             f.write(json.dumps({"t": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "step": self.n,
-                                "action": dataclasses.asdict(action), "screenshot": str(png),
-                                "result": result}) + "\n")
+                                "actions": [dataclasses.asdict(a) for a in actions], "screenshot": str(png),
+                                "results": results, "raw": raw, "ms": ms or {}}) + "\n")

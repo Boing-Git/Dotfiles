@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# NixOS: the app for your NixOS flake (shared/nixos): build and update it, packages, options,
+# generations, unused apps. Opens it, or brings the open one to the page asked for.
+#
+#   nixos [page]      system | packages | options | generations | unused
+#
+# Its own Quickshell instance, beside whichever shell runs, like the Settings app.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/nixos"
+page=${1:-}
+
+if qs ipc -p "$app" call nixos open "$page" >/dev/null 2>&1; then
+    hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\.nixos)$" }))' >/dev/null 2>&1 || true
+    exit 0
+fi
+
+# QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+NIXOS_PAGE="$page" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

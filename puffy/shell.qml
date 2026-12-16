@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
 import "theme/variables.js" as Vars
+import "dial-e/screenshot" as DialE
 
 ShellRoot {
     id: root
@@ -41,7 +42,6 @@ ShellRoot {
     }
 
     property bool launcherVisible: false
-    property bool screenshotVisible: false
     property bool powerMenuVisible: false
     property bool overviewVisible: false
     property bool lensVisible: false
@@ -59,16 +59,6 @@ ShellRoot {
     onOverviewVisibleChanged: {
         if (overviewVisible) {
             callOnAllPills("closeAll");
-            screenshotVisible = false;
-            gameLibraryVisible = false;
-        }
-    }
-
-    onScreenshotVisibleChanged: {
-        if (screenshotVisible) {
-            callOnAllPills("closeAll");
-            overviewVisible = false;
-            lensVisible = false;
             gameLibraryVisible = false;
         }
     }
@@ -77,7 +67,6 @@ ShellRoot {
         if (lensVisible) {
             callOnAllPills("closeAll");
             overviewVisible = false;
-            screenshotVisible = false;
             gameLibraryVisible = false;
         }
     }
@@ -86,7 +75,6 @@ ShellRoot {
         if (gameLibraryVisible) {
             callOnAllPills("closeAll");
             overviewVisible = false;
-            screenshotVisible = false;
             lensVisible = false;
         }
     }
@@ -97,7 +85,8 @@ ShellRoot {
         switch (name) {
         case "launcher": callOnAllPills("toggleLauncher"); break;
         case "control_center": callOnAllPills("toggleControlCenter"); break;
-        case "screenshot": root.screenshotVisible = !root.screenshotVisible; break;
+        // the screenshot tool: Dial-E's, as every shell's (puffy/dial-e links to its folder)
+        case "screenshot": if (shooter.phase === "idle") shooter.open(); else shooter.close(); break;  // panels stay open, so the shot can include them
         case "lens": root.lensVisible = !root.lensVisible; break;
         case "game_library": root.gameLibraryVisible = !root.gameLibraryVisible; break;
         case "power_menu": callOnAllPills("togglePowerMenu"); break;
@@ -117,6 +106,12 @@ ShellRoot {
         target: "panel"
         function toggle(name: string): void { root.act(name) }
     }
+
+    // the shared binds every shell answers (hypr/modules/dialBinds.lua, through scripts/shell)
+    IpcHandler { target: "apps"; function toggle(): void { root.act("launcher") } }
+    IpcHandler { target: "center"; function toggle(): void { root.act("control_center") } }
+    IpcHandler { target: "power"; function toggle(): void { root.act("power_menu") } }
+    IpcHandler { target: "wallpaper"; function toggle(): void { root.act("wallpaper") } }
 
     // Super + A (scripts/shell ipc call assistant toggle): the launcher's /ask mode
     IpcHandler {
@@ -143,16 +138,15 @@ ShellRoot {
             ScreenShot {
                 required property var modelData
                 screen: modelData
-                visibleState: root.screenshotVisible || root.lensVisible
+                visibleState: root.lensVisible
                 isLensMode: root.lensVisible
 
-                onScreenshotClosed: {
-                    root.screenshotVisible = false;
-                    root.lensVisible = false;
-                }
+                onScreenshotClosed: root.lensVisible = false
             }
         }
     }
+
+    DialE.ScreenshotTool { id: shooter }
 
     Variants {
         model: root.appInitialized ? Quickshell.screens : []
@@ -174,55 +168,8 @@ ShellRoot {
         }
     }
 
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            DesktopClock {
-                required property var modelData
-                screen: modelData
-            }
-        }
-    }
-
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            DesktopCalender {
-                required property var modelData
-                screen: modelData
-            }
-        }
-    }
-
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            DesktopMediaPlayer {
-                required property var modelData
-                screen: modelData
-            }
-        }
-    }
-
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            DesktopSystemVitals {
-                required property var modelData
-                screen: modelData
-            }
-        }
-    }
-
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            DesktopAudioVisualizer {
-                required property var modelData
-                screen: modelData
-            }
-        }
-    }
+    // the desktop widgets, the same in every shell (desktop/DesktopWidgets.qml)
+    DesktopWidgets { ready: root.appInitialized }
 
     // Launcher is now inside TopPills.qml
     NotificationDaemon {
@@ -248,7 +195,6 @@ ShellRoot {
             screen: modelData
             onPopupOpened: {
                 root.overviewVisible = false;
-                root.screenshotVisible = false;
                 root.lensVisible = false;
                 root.gameLibraryVisible = false;
             }

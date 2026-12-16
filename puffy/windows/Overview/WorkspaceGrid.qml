@@ -74,7 +74,7 @@ GridLayout {
                     ColorAnimation {
                         duration: Vars.animationDuration
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Vars.customExpressiveSpatialSlow
+                        easing.bezierCurve: Vars.customStandard
                     }
                 }
 

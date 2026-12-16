@@ -12,41 +12,17 @@ Page {
     property string query: ""
     note: "NetworkManager's networks. Click one to connect (or to disconnect the connected one)."
 
-    readonly property var device: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
-    // look for networks while this page is open
-    Binding { target: page.device; property: "scannerEnabled"; value: true; when: !!page.device && Networking.wifiEnabled }
-
-    readonly property var networks: {
-        if (!device || !Networking.wifiEnabled) return []
-        const q = query.trim().toLowerCase()
-        return device.networks.values.filter(n => !q || (n.name || "").toLowerCase().indexOf(q) >= 0)
-            .sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength))
-    }
-    property string asking: ""      // the network a password is being typed for
-    property string failedNet: ""   // the last one that didn't connect
+    // the networks, their order and what a click does (shared/WifiNets.qml, as Puffy's control centre)
+    WifiNets { id: wifi; query: page.query }
     property string revealing: ""   // the saved network whose password sudo is asked for
     property string shownNet: ""
     property string shownSecret: ""
 
-    function signalIcon(n) { return "network_wifi_" + Math.max(1, Math.min(3, Math.floor((n.signalStrength || 0) / 34) + 1)) + "_bar" }
-    function status(n) {
-        if (page.failedNet === n.name) return "Couldn't connect"
-        if (n.state === ConnectionState.Connecting) return "Connecting…"
-        if (n.state === ConnectionState.Disconnecting) return "Disconnecting…"
-        if (n.connected) return "Connected"
-        return (n.known ? "Saved" : n.security === WifiSecurityType.Open ? "Open" : "Secured")
-    }
-    function pick(n) {
-        failedNet = ""
-        if (n.connected) n.disconnect()
-        else if (n.known || n.security === WifiSecurityType.Open) n.connect()
-        else asking = asking === n.name ? "" : n.name
-    }
 
     ListRow {
         icon: Networking.wifiEnabled ? "wifi" : "wifi_off"
         label: "Wi-Fi"
-        help: !page.device ? "No Wi-Fi adapter" : Networking.wifiEnabled ? (page.device.scannerEnabled ? "Looking for networks…" : "") : "Off"
+        help: !wifi.device ? "No Wi-Fi adapter" : Networking.wifiEnabled ? (wifi.device.scannerEnabled ? "Looking for networks…" : "") : "Off"
         clickable: true
         onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
         Toggle { checked: Networking.wifiEnabled; onToggled: v => Networking.wifiEnabled = v }
@@ -54,14 +30,14 @@ Page {
 
     Heading { visible: Networking.wifiEnabled; text: "Networks" }
     Txt {
-        visible: Networking.wifiEnabled && page.networks.length === 0
+        visible: Networking.wifiEnabled && wifi.networks.length === 0
         Layout.leftMargin: 16
         role: "bodyMedium"
         text: page.query ? "No network matches “" + page.query + "”" : "None found yet"
         color: Colors.on_surface_variant
     }
     Repeater {
-        model: page.networks
+        model: wifi.networks
         ColumnLayout {
             id: net
             required property var modelData
@@ -70,22 +46,17 @@ Page {
             spacing: 0
             Connections {
                 target: net.n
-                function onConnectionFailed(reason) {
-                    page.failedNet = net.n.name
-                    // a wrong or missing password: ask for it again
-                    if (reason === ConnectionFailReason.NoSecrets || reason === ConnectionFailReason.WifiAuthTimeout || reason === ConnectionFailReason.WifiClientFailed)
-                        page.asking = net.n.name
-                }
+                function onConnectionFailed(reason) { wifi.failed(net.n, reason) }
             }
             ListRow {
-                icon: page.signalIcon(net.n)
+                icon: wifi.signalIcon(net.n)
                 iconFilled: net.n.connected
                 label: net.n.name || "Hidden network"
-                help: page.status(net.n) + (page.shownNet === net.n.name ? "   ·   Password: " + page.shownSecret : "")
-                helpColor: page.failedNet === net.n.name ? Colors.error : Colors.on_surface_variant
+                help: wifi.status(net.n) + (page.shownNet === net.n.name ? "   ·   Password: " + page.shownSecret : "")
+                helpColor: wifi.failedNet === net.n.name ? Colors.error : Colors.on_surface_variant
                 picked: net.n.connected
                 clickable: true
-                onClicked: page.pick(net.n)
+                onClicked: wifi.pick(net.n)
                 IconButton {
                     visible: net.n.known
                     icon: page.shownNet === net.n.name ? "visibility_off" : "key"
@@ -99,7 +70,7 @@ Page {
             }
             // its password, typed: Enter connects
             RowLayout {
-                visible: page.asking === net.n.name
+                visible: wifi.asking === net.n.name
                 Layout.fillWidth: true
                 Layout.leftMargin: 56
                 Layout.rightMargin: 16
@@ -110,7 +81,7 @@ Page {
                     Layout.fillWidth: true
                     label: "Password"
                     echoMode: TextInput.Password
-                    onSubmitted: t => { if (t) { page.failedNet = ""; page.asking = ""; net.n.connectWithPsk(t); psk.clear() } }
+                    onSubmitted: t => { if (t) { wifi.join(net.n, t); psk.clear() } }
                 }
                 Button { text: "Connect"; onClicked: psk.submitted(psk.typed) }
             }

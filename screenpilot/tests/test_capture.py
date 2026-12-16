@@ -1,9 +1,12 @@
+import asyncio
 import json
+import time
 import unittest
+from unittest import mock
 
 from PIL import Image
 
-from screenpilot import capture, context
+from screenpilot import capture, config, context, daemon
 from screenpilot.geometry import Frame
 
 MONITORS = [{"name": "DP-1", "x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1, "transform": 0,
@@ -90,6 +93,45 @@ class ContextTest(unittest.TestCase):
                  "off screen, below": client("e", 1, at=(100, 1500)), "another workspace": client("f", 2)}
         for want, c in cases.items():
             self.assertEqual(context.view(c, MONITORS), want, c["class"])
+
+
+class ChangeTest(unittest.TestCase):
+    def test_what_changed_and_a_blinking_caret_is_no_change(self):
+        a = Image.new("RGB", (100, 100))
+        b = a.copy()
+        b.paste((255, 255, 255), (10, 20, 30, 25))
+        self.assertEqual(capture.changed(a, b), ((10, 20, 30, 25), 100))
+        self.assertEqual(capture.changed(a, a.copy()), (None, 0))
+        grey = a.convert("L")
+        caret = grey.copy()
+        caret.paste(255, (50, 50, 51, 54))   # a caret blinking: 4 pixels
+        self.assertFalse(capture.moved(grey, caret))
+        self.assertTrue(capture.moved(grey, b.convert("L")))
+
+
+class SettleTest(unittest.IsolatedAsyncioTestCase):
+    async def settle(self, glances, settle_ms=300):
+        d = daemon.Daemon(dict(config.DEFAULTS, settleMs=settle_ms))
+        frames = iter(glances)
+        d.glance = lambda frame: asyncio.sleep(0, next(frames))
+        t0 = time.monotonic()
+        with mock.patch.multiple(daemon, SETTLE_POLL_S=0.01, STILL_S=0.05, UNCHANGED_S=0.1):
+            await d.settle(DARK, None)
+        return time.monotonic() - t0
+
+    async def test_a_change_then_still_is_settled(self):
+        self.assertLess(await self.settle([LIGHT] * 100), 0.15)            # changed at once, then held still
+
+    async def test_no_change_for_a_while_means_none_is_coming(self):
+        self.assertGreaterEqual(await self.settle([DARK] * 100), 0.1)
+        self.assertLess(await self.settle([DARK] * 100), 0.2)
+
+    async def test_never_longer_than_settle_ms(self):
+        took = await self.settle([LIGHT, DARK] * 100, settle_ms=150)      # an animation that never ends
+        self.assertTrue(0.15 <= took < 0.25, took)
+
+
+DARK, LIGHT = Image.new("L", (40, 30), 0), Image.new("L", (40, 30), 255)
 
 
 if __name__ == "__main__":

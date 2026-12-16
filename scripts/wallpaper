@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# The wallpaper, drawn in the effect and colours chosen in Settings → Theme: the one way every
+# shell shows one.
+#
+#   wallpaper IMAGE [awww img options]   show IMAGE in them (each drawing made once, then kept)
+#   wallpaper effect [NAME]              the effect in use, or use NAME: none sketch lines hatch dots
+#   wallpaper colours [NAME]             the colours in use, or use NAME: picture (its own) bw
+#   wallpaper query                      awww query, with each drawing named by its own picture
+#   wallpaper readable IMAGE...          each IMAGE as a file every tool reads: a HEIC / HEIF
+#                                        (which awww, matugen and Qt can't) as a PNG made once
+#   wallpaper art [URL]                  the song's cover (file:// or https) as the wallpaper, big
+#                                        on itself blurred; the next song shows its own cover;
+#                                        again (or the music stopping) puts the picture back
+#
+# A new effect or colours shows on the wallpaper on screen at once. A drawing is kept at
+# $XDG_STATE_HOME/wallpaper/<effect>-<colours>/<the picture's path> (not the cache: `awww restore`
+# shows it again at login), the newest 30. The theme's colours come from the picture itself
+# (the callers run theme-apply.sh with IMAGE, and read it back through `query`), in greys while
+# the colours are bw: changing them runs the last theme again.
+set -u
+dir=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
+effects="none sketch lines hatch dots"
+colours="picture bw"
+paper="#ece8e1" ink="#26252a"
+heic=${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic
+
+# readable IMAGE: IMAGE, or for a HEIC / HEIF a PNG of its first picture at $heic<IMAGE>.png
+readable() {
+    case ${1,,} in
+        *.heic | *.heif)
+            local out=$heic$1.png
+            if ! [ "$out" -nt "$1" ]; then
+                mkdir -p "${out%/*}" && magick "$1[0]" -auto-orient -resize "3840x3840>" -define png:compression-level=1 "PNG:$out.tmp" && mv -f "$out.tmp" "$out" || { rm -f "$out.tmp"; return 1; }
+            fi
+            printf '%s\n' "$out" ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
+# chosen effect|colours: the one in use (the first of its list when none is)
+chosen() {
+    local list v
+    if [ "$1" = effect ]; then list=$effects; else list=$colours; fi
+    v=$(cat "$dir/$1" 2>/dev/null)
+    case " $list " in *" $v "*) echo "$v" ;; *) echo "${list%% *}" ;; esac
+}
+query() { awww query 2>/dev/null | sed -e "s|image: $dir/[a-z-]*/|image: /|" -e "s|image: $heic/|image: /|" -e 's/\.\(heic\|heif\)\.png$/.\1/I'; }
+
+# draw IMAGE EFFECT COLOURS OUT: IMAGE covering the biggest screen, drawn in EFFECT (black ink on
+# white, in greys), then in COLOURS: the picture's own on the ink with paper between, or ink on paper
+draw() {
+    local size w h p fx gray look
+    size=$(awww query 2>/dev/null | grep -o '[0-9]\+x[0-9]\+' | sort -t x -k1,1n | tail -n1)
+    w=${size%x*} h=${size#*x}
+    [ -n "$size" ] || { w=1920 h=1080; }
+    p=$((h / 68))   # the pattern's period at twice the size: 8 px on a 1080 px screen
+    case $2 in
+        none) gray=(-sigmoidal-contrast 3x50%) ;;
+        sketch) gray=(\( +clone -negate -blur 0x$((h / 270)) \) -compose ColorDodge -composite -level 30%,100%) ;;
+        # ink where the picture is darker than the tile says: a line thicker the darker it is
+        lines) fx="1 - abs(j + 0.5 - h/2) / (h/2)" ;;
+        # a dot at each corner and the middle, growing with the dark (its area, not its radius)
+        dots) fx="1 - (min(hypot(i + 0.5 - w/2, j + 0.5 - h/2), hypot(min(i + 0.5, w - i - 0.5), min(j + 0.5, h - j - 0.5))) / (w/2))^2" ;;
+        # hatching: a set of lines for each shade, more of them the darker it gets
+        hatch) fx="max(max((i + j) % $p < 2 ? 0.88 : 0, (i - j + $p) % $p < 2 ? 0.62 : 0), max((i + j + $p/2) % $p < 2 ? 0.4 : 0, (i - j + $p + $p/2) % $p < 2 ? 0.2 : 0))" ;;
+        *) return 1 ;;
+    esac
+    # (a pattern is drawn at twice the size and shrunk, which smooths its edges)
+    [ -n "${fx:-}" ] && gray=(-resize 200% -auto-level -blur 0x2
+        \( -size "${p}x${p}" xc: -fx "$fx" -write mpr:tile +delete -size "$((w * 2))x$((h * 2))" tile:mpr:tile \)
+        -compose Minus_Dst -composite -threshold 0 -negate -resize 50%)
+    if [ "$3" = bw ]; then
+        look=(+level-colors "$ink,$paper")
+    else
+        look=(\( mpr:pic -modulate 95,140 \) -compose Screen -composite \( mpr:pic -fill "$paper" -colorize 80% \) -compose Multiply -composite)
+    fi
+    magick "$1" -auto-orient -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" -write mpr:pic \
+        -colorspace Gray "${gray[@]}" -colorspace sRGB "${look[@]}" "$4"
+}
+
+show() {
+    local img e c out
+    img=$(readlink -f -- "$1") && [ -f "$img" ] || { echo "wallpaper: no picture at $1" >&2; exit 1; }
+    # one of our own drawings (read back from `awww query`) means the picture it was drawn from:
+    # drawing it again would draw the old drawing (grey stays grey)
+    # (a HEIC's PNG, or a drawing of one, means the HEIC)
+    o=
+    case $img in "$heic"/*) o=${img#"$heic"} ;; "$dir"/*/*) o=/${img#"$dir"/*/} ;; esac
+    case ${o,,} in *.heic.png | *.heif.png) o=${o%.png} ;; esac
+    [ -n "$o" ] && [ -f "$o" ] && img=$o
+    shift
+    src=$(readable "$img") || { echo "wallpaper: can't read $img" >&2; exit 1; }
+    e=$(chosen effect) c=$(chosen colours)
+    [ "$e-$c" = none-picture ] && exec awww img "$src" "$@"
+    out=$dir/$e-$c$img
+    [ "$src" = "$img" ] || out=$out.png
+    mkdir -p "${out%/*}"
+    printf '%s\n' "$img" >"$dir/request"
+    # (a newer drawing or an edit of this script redraws it)
+    if ! [ "$out" -nt "$img" ] || ! [ "$out" -nt "$0" ]; then
+        draw "$src" "$e" "$c" "$out.tmp.${out##*.}" && mv -f "$out.tmp.${out##*.}" "$out" || { rm -f "$out.tmp."*; exec awww img "$src" "$@"; }
+    fi
+    # a newer request came while this one drew: it shows its own
+    [ "$(cat "$dir/request")" = "$img" ] || exit 0
+    touch "$out"
+    find "$dir" -mindepth 2 -type f -printf '%T@ %p\n' | sort -rn | tail -n +31 | cut -d' ' -f2- | xargs -r -d '\n' rm -f --
+    exec awww img "$out" "$@"
+}
+
+case ${1:-} in
+    effect | colours)
+        [ $# -lt 2 ] && { chosen "$1"; exit 0; }
+        if [ "$1" = effect ]; then list=$effects; else list=$colours; fi
+        case " $list " in *" $2 "*) ;; *) echo "wallpaper: no $1 called $2 ($list)" >&2; exit 1 ;; esac
+        mkdir -p "$dir" && printf '%s\n' "$2" >"$dir/$1"
+        # the colours make the theme too (black and white: a grey one): the last theme again
+        t=${XDG_STATE_HOME:-$HOME/.local/state}/theme-apply/request
+        if [ "$1" = colours ] && [ -f "$t" ]; then
+            mapfile -t t <"$t"
+            setsid "$(dirname "$(readlink -f "$0")")/theme-apply.sh" "${t[0]}" "${t[1]}" "${t[2]}" >/dev/null 2>&1 </dev/null &
+        fi
+        img=$(query | sed -n 's/.*image: //p' | head -n1)
+        [ -n "$img" ] && show "$img" --transition-type fade
+        exit 0 ;;
+    query) query ;;
+    readable) shift; for f in "$@"; do readable "$f" || exit 1; done ;;
+    art)
+        a=$dir/art
+        mkdir -p "$a"
+        # --next: the next song's cover over the last one (its watcher asks), the picture kept
+        next=; [ "${2:-}" = --next ] && { next=1; shift; }
+        # showing a cover: the picture back (its watcher goes with it)
+        if [ -z "$next" ] && [ -f "$a/from" ]; then
+            from=$(cat "$a/from"); rm -f "$a/from"
+            rm -f "$a/pid"   # (its watcher sees that and stops at the player's next change)
+            show "$from" --transition-type fade
+        fi
+        url=${2:?usage: wallpaper art URL}
+        case $url in
+            file://*) cover=${url#file://}; cover=$(printf '%b' "${cover//%/\\x}") ;;
+            http*) cover=$a/cover; curl -fsSL --max-time 10 -o "$cover" "$url" || { echo "wallpaper: couldn't fetch the cover" >&2; exit 1; } ;;
+            *) cover=$url ;;
+        esac
+        [ -f "$cover" ] || { echo "wallpaper: no cover at $url" >&2; exit 1; }
+        size=$(awww query 2>/dev/null | grep -o '[0-9]\+x[0-9]\+' | sort -t x -k1,1n | tail -n1)
+        w=${size%x*} h=${size#*x}; [ -n "$size" ] || { w=1920 h=1080; }
+        s=$((h * 55 / 100)) r=$((h * 4 / 100)) out=$a/shown-$(date +%s%N).png
+        # the cover covering the screen, blurred and dimmed, and itself in the middle with round corners
+        magick "$cover" -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" -blur 0x40 -modulate 70 \
+            \( "$cover" -resize "${s}x${s}^" -gravity center -extent "${s}x${s}" \
+               \( -size "${s}x${s}" xc:black -fill white -draw "roundrectangle 0,0,$((s - 1)),$((s - 1)),$r,$r" \) \
+               -alpha off -compose CopyOpacity -composite \) \
+            -gravity center -compose Over -composite "$out" || exit 1
+        [ -n "$next" ] && [ -f "$a/from" ] || query | sed -n 's/.*image: //p' | head -n1 >"$a/from"
+        find "$a" -name 'shown-*' ! -path "$out" -delete
+        awww img "$out" --transition-type grow --transition-pos center
+        # the next song's cover when the song changes, the picture back when the music stops
+        # (shortcut: playerctl's own pick of player, which may differ from the shell's when two
+        # play at once)
+        (
+            me=$BASHPID
+            echo "$me" >"$a/pid"
+            playerctl --follow -f '{{status}} {{mpris:artUrl}}' metadata 2>/dev/null | while read -r line; do
+                [ "$(cat "$a/pid" 2>/dev/null)" = "$me" ] || exit 0
+                st=${line%% *} art=
+                case $line in *" "*) art=${line#* } ;; esac
+                case $st in
+                    # (between two songs a player may briefly have no cover: wait for the next)
+                    Playing | Paused) [ -z "$art" ] || [ "$art" = "$url" ] && continue
+                        rm -f "$a/pid"; exec "$0" art --next "$art" ;;
+                    *) rm -f "$a/pid"; exec "$0" art ;;
+                esac
+            done
+        ) </dev/null >/dev/null 2>&1 &
+        disown
+        exit 0 ;;
+    "" | -h | --help) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    *) show "$@" ;;
+esac

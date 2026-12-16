@@ -1,7 +1,9 @@
 import QtQuick
 import Qt.labs.folderlistmodel
+import Quickshell
 import Quickshell.Io
 import "variables.js" as Vars
+import "primitive" as P
 
 // The list of wallpaper files: scans the folder, applies the sort settings and
 // (optionally) the shuffle. Everything else just asks urlAt(i).
@@ -51,7 +53,7 @@ Item {
     }
 
     // ── colours ── each wallpaper's main colour, found by
-    // scripts/wallpaper-colors.py and remembered in Vars.colorCachePath.
+    // `dotfiles wallpaper-colors` and remembered in Vars.colorCachePath.
     // { "/full/path.png": "#rrggbb" }; fills in a few seconds after startup
     // the first time, instantly after that.
     property var colors: ({})
@@ -82,7 +84,7 @@ Item {
     Process {
         id: colorScan
         command: ["python3",
-                  Qt.resolvedUrl("scripts/wallpaper-colors.py").toString().replace(/^file:\/\//, ""),
+                  Qt.resolvedUrl("../scripts/dotfiles").toString().replace(/^file:\/\//, ""), "wallpaper-colors",
                   root.folder, root.colorCachePath]
         onExited: colorCache.reload()
     }
@@ -110,7 +112,7 @@ Item {
             "*.jpg", "*.jpeg", "*.png", "*.gif",
             "*.bmp", "*.tga", "*.tiff", "*.tif",
             "*.pnm", "*.pbm", "*.pgm", "*.ppm", "*.pam",
-            "*.ff", "*.farbfeld"
+            "*.ff", "*.farbfeld", "*.heic", "*.heif"
         ]
     }
 
@@ -140,6 +142,14 @@ Item {
     function urlAt(i) {
         if (count <= 0) return ""
         return model.get(_row(toAll(i)), "fileUrl")
+    }
+
+    // What to draw for the wallpaper at position i: the file itself, or for a HEIC / HEIF the PNG
+    // of it (Shared.picture), which the colour scan makes: so once its colour is known
+    function pictureAt(i) {
+        const p = pathAt(i)
+        if (!/\.hei[cf]$/i.test(p)) return urlAt(i)
+        return colors[p] ? "file://" + P.Shared.picture(p) : ""
     }
 
     // File name (e.g. "forest.png") of the wallpaper at dial position i.

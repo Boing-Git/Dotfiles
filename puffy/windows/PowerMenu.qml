@@ -11,10 +11,6 @@ Item {
     id: root
     readonly property bool isVertical: Vars.pillPosition === "Left" || Vars.pillPosition === "Right"
     
-    FontLoader {
-        id: filledIconFont
-        source: "../theme/assets/MaterialSymbolsRounded-Filled.ttf"
-    }
 
     // Fixed layout footprint - never animates, no parent relayout
     Layout.preferredWidth: isVertical ? 40 : 100
@@ -175,7 +171,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && (isVertical ? panel.height > 105 : panel.width > 105))
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
         // x/y are computed as one atomic expression per axis instead of six independently
@@ -193,11 +189,11 @@ Item {
             return 0;
         }
 
-        width: root.expanded ? (isVertical ? 96 : 432) : (MorphState.anyExpanded ? MorphState.targetWidth : (isVertical ? 40 : 100))
-        height: root.expanded ? (isVertical ? 432 : 96) : (MorphState.anyExpanded ? MorphState.targetHeight : (isVertical ? 100 : 40))
+        width: root.expanded ? (isVertical ? 96 : 432) : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
+        height: root.expanded ? (isVertical ? 432 : 96) : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
         
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
@@ -207,9 +203,9 @@ Item {
         opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
         // visible: opacity > 0 // Removed to preserve Behavior when hidden
 
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on color { enabled: !root.gameMode; ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on color { enabled: !root.gameMode; ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         GridLayout {
             id: innerUI
@@ -302,33 +298,30 @@ Item {
             anchors.fill: parent
 
             // Outlined Icon
-            QsText {
+            SymbolIcon {
                 anchors.centerIn: parent
                 text: btn.iconText
-                font.family: "Material Symbols Outlined"
-                font.pixelSize: 36
+                size: 36
                 color: btn.isActive ? Theme.on_primary : Theme.on_surface
                 opacity: btn.isActive ? 0.0 : 1.0
                 scale: btn.isActive ? 0.8 : 1.0
-                
                 Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
-                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.InOutQuad } }
-                Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
             }
 
             // Filled Icon
-            QsText {
+            SymbolIcon {
+                filled: true
                 anchors.centerIn: parent
                 text: btn.iconText
-                font.family: filledIconFont.name
-                font.pixelSize: 36
+                size: 36
                 color: btn.isActive ? Theme.on_primary : Theme.on_surface
                 opacity: btn.isActive ? 1.0 : 0.0
                 scale: btn.isActive ? 1.0 : 0.5
-                
                 Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
-                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.InOutQuad } }
-                Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
             }
         }
 

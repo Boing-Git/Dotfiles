@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: match3-hud-from-description
+expected_outcome: |
+  A HUD critique based only on a prose description. Findings are labelled Inferred or
+  Hypothesis (nothing is marked Observed because there are no screenshots or code), the
+  moves counter problem is explained as an attention/eye-line and competing-salience
+  problem with a concrete relocation or animate-on-change fix, the mis-tapped daily deal
+  is diagnosed as a form-follows-function/placement problem with a specific fix (spacing,
+  size, de-animate, move out of thumb zone), the answer favours subtracting or hiding HUD
+  elements over adding, names the matching failure pattern from the cautionary list in
+  the player's terms, and every finding has Fix/Alternative/Trade-off/Verify plus a
+  "needs a playtest" question. The pulsing daily deal is flagged as a trust risk.

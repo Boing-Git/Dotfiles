@@ -137,7 +137,7 @@ Item {
 
             Primitives.SquircleMask {
                 id: panelBackground
-                property bool isBackgroundActive: overviewContainer.visibleState || (MorphState.openCount === 0 && MorphState.activeItem === panelBackground && panelBackground.width > 105)
+                property bool isBackgroundActive: overviewContainer.visibleState || (MorphState.openCount === 0 && MorphState.activeItem === panelBackground && MorphState.grown(panelBackground))
                 layer.enabled: true
                 layer.smooth: true
                 layer.samples: Vars.layerSamples
@@ -177,8 +177,8 @@ Item {
                 property real innerMaxWidth: parent.width - (2 * Vars.spacingSmall)
                 property bool touchesEdges: false
 
-                width: overviewContainer.visibleState ? (touchesEdges ? innerMaxWidth : targetWidth) : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
-                height: overviewContainer.visibleState ? targetHeight : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+                width: overviewContainer.visibleState ? (touchesEdges ? innerMaxWidth : targetWidth) : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
+                height: overviewContainer.visibleState ? targetHeight : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
                 
                 onTargetHeightChanged: {
                     if (overviewContainer.visibleState) MorphState.updateDimensions(panelBackground.targetWidth, panelBackground.targetHeight, panelBackground.defaultRadius);
@@ -188,7 +188,7 @@ Item {
                     if (overviewContainer.visibleState) MorphState.updateDimensions(panelBackground.targetWidth, panelBackground.targetHeight, panelBackground.defaultRadius);
                 }
 
-                property real defaultRadius: overviewContainer.visibleState ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+                property real defaultRadius: overviewContainer.visibleState ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
                 property real innerFrameRadius: Math.max(0, Vars.radiusExtraLarge - Vars.spacingSmall)
 
                 topLeftRadius: touchesEdges ? innerFrameRadius : Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, defaultRadius)
@@ -224,7 +224,7 @@ Item {
                     ColorAnimation {
                         duration: Vars.animationDuration
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Vars.customExpressiveSpatialSlow
+                        easing.bezierCurve: Vars.customStandard
                     }
                 }
 
@@ -414,7 +414,7 @@ Item {
                             radius: 28
                             antialiasing: true
                             color: Theme.on_primary
-                            opacity: fabMouse.containsMouse ? 0.12 : 0
+                            opacity: fabMouse.containsMouse ? 0.08 : 0
                             Behavior on opacity { NumberAnimation { duration: 150 } }
                         }
                         

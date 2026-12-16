@@ -11,6 +11,8 @@ Launcher 1.0 windows/Launcher.qml
 ScreenShot 1.0 windows/ScreenShot.qml
 StatusBar 1.0 panels/StatusBar.qml
 VolumeOsd 1.0 popups/VolumeOsd.qml
+MediaIsland 1.0 popups/MediaIsland.qml
+Cava 1.0 popups/Cava.qml
 BrightnessOsd 1.0 popups/BrightnessOsd.qml
 WallpaperSwitcher 1.0 windows/WallpaperSwitcher.qml
 ColorSchemeSwitcher 1.0 windows/ColorSchemeSwitcher.qml
@@ -37,7 +39,7 @@ DesktopCalender 1.0 desktop/Widgets/DesktopCalender.qml
 DesktopMediaPlayer 1.0 desktop/Widgets/DesktopMediaPlayer.qml
 DesktopSystemVitals 1.0 desktop/Widgets/DesktopSystemVitals.qml
 DesktopAudioVisualizer 1.0 desktop/Widgets/DesktopAudioVisualizer.qml
-DesktopWidgetsLayer 1.0 desktop/DesktopWidgetsLayer.qml
+DesktopWidgets 1.0 desktop/DesktopWidgets.qml
 ScreenFrame 1.0 desktop/ScreenFrame.qml
 InvertedCorner 1.0 core/primitives/InvertedCorner.qml
 SearchBar 1.0 core/primitives/SearchBar.qml
@@ -45,3 +47,7 @@ singleton LockScreen 1.0 LockScreen.qml
 QsText 1.0 core/primitives/QsText.qml
 singleton SettingsApply 1.0 core/SettingsApply.qml
 CanvasOverview 1.0 CanvasOverview.qml
+singleton NowPlaying 1.0 daemons/NowPlaying.qml
+LevelOsd 1.0 popups/LevelOsd.qml
+SmoothText 1.0 theme/SmoothText.qml
+SymbolIcon 1.0 theme/SymbolIcon.qml

@@ -1,0 +1,8 @@
+/* Sections that only make sense for one kind of device. data-touch / data-keyboard are set
+   on <html> by the game from matchMedia('(any-pointer: coarse)') and navigator.maxTouchPoints. */
+.only-touch, .only-keyboard { display: none !important; }
+:root[data-touch="1"] .only-touch,
+:root[data-keyboard="1"] .only-keyboard { display: grid !important; }
+
+[hidden] { display: none !important; }
+.setting--slider { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; }

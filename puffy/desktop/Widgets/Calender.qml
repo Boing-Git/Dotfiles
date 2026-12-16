@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import "../../"
 import "../../theme"
+import "../../core/primitives" as Primitives
 Item {
     id: root
     width: 320
@@ -65,24 +66,7 @@ Item {
                 Layout.fillWidth: true
 
                 // Previous Month Button
-                Rectangle {
-                    width: 32
-                    height: 32
-                    radius: 16
-                    antialiasing: true
-                    color: prevMouse.pressed ? Theme.surface_variant : "transparent"
-                    QsText {
-                        anchors.centerIn: parent
-                        text: "<"
-                        color: Theme.on_surface
-                        font.pixelSize: 18
-                    }
-                    MouseArea {
-                        id: prevMouse
-                        anchors.fill: parent
-                        onClicked: prevMonth()
-                    }
-                }
+                Primitives.IconButton { icon: "chevron_left"; size: 32; onClicked: root.prevMonth() }
 
                 // Month/Year Label
                 QsText {
@@ -95,24 +79,7 @@ Item {
                 }
 
                 // Next Month Button
-                Rectangle {
-                    width: 32
-                    height: 32
-                    radius: 16
-                    antialiasing: true
-                    color: nextMouse.pressed ? Theme.surface_variant : "transparent"
-                    QsText {
-                        anchors.centerIn: parent
-                        text: ">"
-                        color: Theme.on_surface
-                        font.pixelSize: 18
-                    }
-                    MouseArea {
-                        id: nextMouse
-                        anchors.fill: parent
-                        onClicked: nextMonth()
-                    }
-                }
+                Primitives.IconButton { icon: "chevron_right"; size: 32; onClicked: root.nextMonth() }
             }
 
             // 2. DAY OF WEEK LABELS (S, M, T, W, T, F, S)
@@ -161,7 +128,7 @@ Item {
 
                         // --- Cell Styling ---
                         visible: isCurrentMonth // Hide cells outside the month (or keep visible and lower opacity)
-                        color: isToday ? Theme.primary : (dayMouse.containsMouse ? Theme.surface_variant : "transparent")
+                        color: isToday ? Theme.primary : "transparent"   // a read-out: no hover, nothing to press
 
                         QsText {
                             anchors.centerIn: parent
@@ -171,15 +138,6 @@ Item {
                             font.bold: parent.isToday
                         }
 
-                        MouseArea {
-                            id: dayMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                console.log("Selected Date: " + root.currentMonth + "/" + parent.dayNumber + "/" + root.currentYear);
-                                // Add logic here to highlight a selected date if desired
-                            }
-                        }
                     }
                 }
             }

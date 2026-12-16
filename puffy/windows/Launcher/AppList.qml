@@ -565,14 +565,12 @@ ListView {
                     }
                 }
 
-                QsText {
+                SymbolIcon {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Outlined"
-                    font.pixelSize: 24
+                    size: 24
                     text: itemData.isMath ? "calculate" : (itemData.isClipboard ? "content_copy" : (itemData.isSetting ? itemData.iconName : (itemData.isClearAll ? "delete" : (itemData.isFile ? (itemData.isDir ? "folder" : "description") : ""))))
                     color: itemData.isClearAll ? Theme.error : (isCurrent ? Theme.on_primary_container : Theme.on_surface)
                     visible: (itemData.isFile === true || itemData.isMath === true || itemData.isSetting === true || itemData.isClipboard === true || itemData.isClearAll === true) && !(itemData.isClipboard && itemData.clipImagePath !== undefined && itemData.clipImagePath !== "")
-
                     opacity: isCurrent ? 1.0 : (itemMouseArea.containsMouse ? 0.9 : 0.7)
                     Behavior on opacity {
                         NumberAnimation {
@@ -585,7 +583,7 @@ ListView {
                         ColorAnimation {
                             duration: Vars.animationDuration
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Vars.customExpressiveSpatialSlow
+                            easing.bezierCurve: Vars.customStandard
                         }
                     }
                 }
@@ -615,7 +613,7 @@ ListView {
                     ColorAnimation {
                         duration: Vars.animationDuration
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Vars.customExpressiveSpatialSlow
+                        easing.bezierCurve: Vars.customStandard
                     }
                 }
             }

@@ -37,28 +37,29 @@ Item {
     property real flatLength: 240
     property real flatTrack: 12
 
-    // ── sizes (px) ── M3E large slider; the seekbar after M3E's wavy progress
-    readonly property real fullTrack: seek ? 4 : 56
+    // ── sizes (px) ── M3E large slider; the seekbar after M3E's wavy progress, drawn twice as
+    // thick (8 px, a 44 px handle) so the timeline and a long list's Scroll are easy to see and hit
+    readonly property real fullTrack: seek ? 8 : 56
     // `flat` as far as where it lies, its thickness and length go: a spring's overshoot past 1
     // only wobbles its bend and its angle, it never throws it off its place (or off the screen)
     readonly property real flatKept: Math.max(0, Math.min(1, flat))
     readonly property real track: fullTrack + (flatTrack - fullTrack) * flatKept
     readonly property real corner: Math.min(16, track / 2)
     readonly property real innerCorner: Math.min(2, track / 2)
-    readonly property real handleLength: seek ? 28 : track + 12
-    readonly property real handleWidth: hot ? 2 : 4
-    readonly property real handleGap: seek ? 4 : 4 + 2 * Math.min(1, track / 40)
+    readonly property real handleLength: seek ? 44 : track + 12
+    readonly property real handleWidth: seek ? (hot ? 4 : 6) : (hot ? 2 : 4)
+    readonly property real handleGap: seek ? 6 : 4 + 2 * Math.min(1, track / 40)
     readonly property real stopSize: 4
     readonly property real stopInset: seek ? 0 : Math.min(6, track / 4)
     readonly property real iconSize: 24
     readonly property real iconInset: 16
     // the wave of a flowing seekbar: how high, how long one wave is, and ms for one wave to pass
-    readonly property real waveHeight: 3
-    readonly property real waveLength: 40
+    readonly property real waveHeight: 5
+    readonly property real waveLength: 56
     readonly property int waveTravel: 1000
 
     // how far off the band (px) or past its ends (share of it) still counts as on it
-    property real reach: 12
+    property real reach: seek ? 20 : 12
     property real past: 0.12
 
     // the level; follows the node unless a circle is on it
@@ -68,7 +69,7 @@ Item {
     // the level as drawn: a jump that isn't a drag (a click, a key, the wheel, a change from
     // outside) glides there, on a spring that overshoots a touch
     property real shown: value
-    Behavior on shown { enabled: !root.hot; SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
+    Behavior on shown { enabled: !root.hot && root.rate === 0; SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
 
     // 0 → 1 as it comes out (the band draws itself from its start), back to 0 as it goes
     property real reveal: 0
@@ -179,12 +180,19 @@ Item {
     readonly property real knobD: handleLength
 
     // a stretch of track from a to b (as `u`), `ra` round at a and `rb` at b: its two edges follow
-    // the curve, its corners are rounded ("" when it's too short)
-    function band(a, b, ra, rb) {
-        if (b - a < 0.5) return ""
-        const h = track / 2, f = v => v.toFixed(2)
-        ra = Math.min(ra, h, (b - a) / 2)
-        rb = Math.min(rb, h, (b - a) / 2)
+    // the curve, its corners are rounded ("" when it's too short). An end that faces the handle
+    // (`handleA` / `handleB`) runs parallel to the handle, so the gap beside it is the same all
+    // along it: on a curve a square end would leave a wedge, wide outside and narrow inside
+    function band(a, b, ra, rb, handleA, handleB) {
+        const h = track / 2, f = v => v.toFixed(2), R = bend > 1e-5 ? 1 / bend : 0
+        // how much further from the handle an end lies at `off` (towards the curve's middle)
+        const lean = off => R > 0 ? R * (Math.asin(Math.min(1, cut / Math.max(cut, R - off))) - Math.asin(Math.min(1, cut / R))) : 0
+        const ea = off => handleA ? a + lean(off) : a
+        const eb = off => handleB ? b - lean(off) : b
+        const inner = eb(h) - ea(h)
+        if (inner < 0.5 || b - a < 0.5) return ""
+        ra = Math.min(ra, h, inner / 2)
+        rb = Math.min(rb, h, inner / 2)
         const p = (u, off) => { const q = pointAt(u, off); return f(q.x) + " " + f(q.y) }
         const n = Math.max(2, Math.ceil((b - a - ra - rb) / 6))
         const edge = (off, from, to) => {
@@ -192,18 +200,25 @@ Item {
             for (let i = 1; i <= n; i++) s += " L " + p(from + (to - from) * i / n, off)
             return s
         }
-        return "M " + p(a + ra, h) + edge(h, a + ra, b - rb)
-            + " Q " + p(b, h) + " " + p(b, h - rb) + " L " + p(b, rb - h)
-            + " Q " + p(b, -h) + " " + p(b - rb, -h) + edge(-h, b - rb, a + ra)
-            + " Q " + p(a, -h) + " " + p(a, ra - h) + " L " + p(a, h - ra)
-            + " Q " + p(a, h) + " " + p(a + ra, h) + " Z"
+        return "M " + p(ea(h) + ra, h) + edge(h, ea(h) + ra, eb(h) - rb)
+            + " Q " + p(eb(h), h) + " " + p(eb(h - rb), h - rb) + " L " + p(eb(rb - h), rb - h)
+            + " Q " + p(eb(-h), -h) + " " + p(eb(-h) - rb, -h) + edge(-h, eb(-h) - rb, ea(-h) + ra)
+            + " Q " + p(ea(-h), -h) + " " + p(ea(ra - h), ra - h) + " L " + p(ea(h - ra), h - ra)
+            + " Q " + p(ea(h), h) + " " + p(ea(h) + ra, h) + " Z"
     }
 
     // ── the seekbar's wave ── it rises while the list flows (a drag, a key, the wheel) and
-    // settles flat a moment after; it travels along while it's up
+    // settles flat a moment after; it travels along while it's up. A playing timeline (its node's
+    // `rate`: share of the band a second) moves on by itself between the shell's looks and keeps
+    // its wave up all the while (M3E's media seekbar: wavy while playing, flat while paused)
     Timer { id: flowing; interval: 700 }
     onValueChanged: flowing.restart()
-    property real wave: seek && (hot || flowing.running) ? waveHeight : 0
+    readonly property real rate: seek ? node.rate || 0 : 0
+    FrameAnimation {
+        running: root.rate > 0 && !root.hot
+        onTriggered: root.value = Math.min(1, root.value + frameTime * root.rate)
+    }
+    property real wave: seek && (hot || flowing.running || rate > 0) ? waveHeight : 0
     Behavior on wave { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     property real phase: 0
     NumberAnimation on phase {
@@ -232,12 +247,12 @@ Item {
         ShapePath {
             strokeColor: "transparent"
             fillColor: Colors.primary
-            PathSvg { path: root.seek ? "" : root.band(root.u0, root.uAt - root.cut, root.corner, root.innerCorner) }
+            PathSvg { path: root.seek ? "" : root.band(root.u0, root.uAt - root.cut, root.corner, root.innerCorner, false, true) }
         }
         ShapePath {
             strokeColor: "transparent"
-            fillColor: Colors.secondary_container
-            PathSvg { path: root.seek ? "" : root.band(root.uAt + root.cut, root.uEnd, root.innerCorner, root.corner) }
+            fillColor: Settings.frosted(Colors.secondary_container)
+            PathSvg { path: root.seek ? "" : root.band(root.uAt + root.cut, root.uEnd, root.innerCorner, root.corner, true, false) }
         }
     }
 
@@ -300,7 +315,7 @@ Item {
     // the node's symbol, inset at the start of the active track, or (while that is too short to
     // hold it) of the inactive one, just past the handle, as M3E does. Only while the track is
     // thick enough to hold it
-    Text {
+    SymbolIcon {
         readonly property real room: root.iconInset * 2 + root.iconSize
         readonly property bool onActive: root.uAt - root.cut - root.u0 >= room
         readonly property real u: (onActive ? root.u0 : root.uAt + root.cut) + root.iconInset + root.iconSize / 2
@@ -310,8 +325,7 @@ Item {
         y: p.y - height / 2
         rotation: 0
         text: root.node.icon || ""
-        font.family: "Material Symbols Rounded"
-        font.pixelSize: root.iconSize
+        size: root.iconSize
         color: onActive ? Colors.on_primary : Colors.on_secondary_container
         opacity: root.reveal * Math.max(0, Math.min(1, (root.track - 30) / 20))
     }
@@ -357,7 +371,7 @@ Item {
         opacity: up ? 1 : 0
         Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         Behavior on opacity { NumberAnimation { duration: 140 } }
-        Text {
+        SmoothText {
             id: number
             anchors.centerIn: parent
             text: root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100)
@@ -382,7 +396,7 @@ Item {
         Behavior on color { ColorAnimation { duration: 150 } }
         opacity: root.reveal * (1 - root.flatKept)
         visible: opacity > 0.01
-        Text {
+        SmoothText {
             id: words
             anchors.centerIn: parent
             text: (root.node.label || "") + "  ·  " + (root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100) + "%")

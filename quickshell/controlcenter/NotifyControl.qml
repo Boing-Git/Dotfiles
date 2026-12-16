@@ -89,7 +89,7 @@ Item {
 
         // on = notifications pop out; the tile switches Do not disturb
         on: !Prefs.dnd,
-        toggle: () => Prefs.toggle("dnd"),
+        toggle: () => Shared.set("dnd", !Shared.dnd),
         size: notify.cfg.dialSize,
         dateIcon: false,
         // nothing waiting: no card (the inner ring says so)

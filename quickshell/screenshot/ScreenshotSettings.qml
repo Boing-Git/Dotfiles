@@ -19,7 +19,7 @@ QtObject {
     Component.onDestruction: Advanced.release(cfgRoot, "ScreenshotSettings")
 
     // ── where shots go ──
-    // saved shots (Save and Annotate), named like GNOME's: "Screenshot From 2026-11-12 18-04-33.png"
+    // saved shots (a thumbnail left alone, and Annotate), named like GNOME's: "Screenshot From 2026-11-12 18-04-33.png"
     property string saveDir: "/home/boing/Pictures/Screenshots"
     property string namePrefix: "Screenshot From "
     property string dateFormat: "yyyy-MM-dd HH-mm-ss"
@@ -97,7 +97,13 @@ QtObject {
     property real flashOpacity: 0.55
     property int flashDuration: 380
 
-    // the snackbar that says what happened (snackbar.ts): ms on screen, and its height
+    // the shot's thumbnail in the bottom-right corner: its longest side, how far from the
+    // screen's edges, and ms it waits before the shot is saved (the pointer on it holds it)
+    property real peekSize: 200
+    property real peekMargin: 24
+    property int peekTime: 5000
+
+    // the snackbar that says something went wrong (snackbar.ts): ms on screen, and its height
     property int snackbarTime: 2200
     property real snackbarHeight: 48
     property real snackbarFontSize: 14   // M3 bodyMedium

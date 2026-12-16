@@ -29,7 +29,7 @@ PanelWindow {
 
     visible: window.active
 
-    WlrLayershell.namespace: "quickshell"
+    WlrLayershell.namespace: "quickshell-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
 
@@ -155,8 +155,8 @@ PanelWindow {
         x: computedX
         y: computedY
 
-        Behavior on x { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on y { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         Item {
             id: card
@@ -327,7 +327,7 @@ PanelWindow {
             Layout.alignment: Qt.AlignHCenter
             text: gauge.label
             font.family: Vars.fontFamily
-            font.pixelSize: 13
+            font.pixelSize: 12
             setWeight: 600
             color: Theme.on_surface_variant
         }

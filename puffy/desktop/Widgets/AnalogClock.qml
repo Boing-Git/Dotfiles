@@ -60,8 +60,6 @@ Item {
 
         property color bg: Theme.surface_container_high
         property string pathColor: "rgb(" + Math.round(bg.r * 255) + "," + Math.round(bg.g * 255) + "," + Math.round(bg.b * 255) + ")"
-        property color bc: Theme.outline_variant
-        property string outlineColor: "rgb(" + Math.round(bc.r * 255) + "," + Math.round(bc.g * 255) + "," + Math.round(bc.b * 255) + ")"
         property real pathOpacity: root.currentTranslucent ? Vars.panelOpacity : 1.0
 
         property string currentPathName: root.currentClockShape
@@ -71,7 +69,7 @@ Item {
         Component.onCompleted: shownPathName = currentPathName
         property string currentPath: m3.getPath(shownPathName)
 
-        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + currentPath + "' fill='" + pathColor + "' fill-opacity='" + pathOpacity + "' stroke='" + outlineColor + "' stroke-width='1'/></svg>"
+        source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + currentPath + "' fill='" + pathColor + "' fill-opacity='" + pathOpacity + "'/></svg>"
 
         onCurrentPathNameChanged: {
             if (clockFace.status === Image.Ready) {
@@ -88,7 +86,7 @@ Item {
                 property: "scale"
                 to: 0.01
                 duration: 250
-                easing.type: Easing.InBack
+                easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate
             }
             ScriptAction {
                 script: clockFace.updateSource()
@@ -97,8 +95,8 @@ Item {
                 target: clockFace
                 property: "scale"
                 to: 1.0
-                duration: 550
-                easing.type: Easing.OutElastic
+                duration: 350
+                easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast
             }
         }
 
@@ -145,7 +143,7 @@ Item {
                         anchors.bottomMargin: -(width / 2) // Pushes the pivot into the center of the curve
                         anchors.horizontalCenter: parent.horizontalCenter
                         
-                        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
                 }
 
@@ -173,7 +171,7 @@ Item {
                         anchors.bottomMargin: -(width / 2) // THE FIX
                         anchors.horizontalCenter: parent.horizontalCenter
                         
-                        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
                 }
 
@@ -229,7 +227,7 @@ Item {
                         RotationAnimation {
                             direction: RotationAnimation.Shortest
                             duration: 200
-                            easing.type: Easing.OutBack
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast
                         }
                     }
 
@@ -270,12 +268,15 @@ Item {
                     id: dateOrbit
                     rotation: (root.seconds * 6) + 180
                     visible: root.currentShowDate
+                    // on the dial's lower half clockwise runs right to left: the letters go the
+                    // other way round there, so the date always reads left to right
+                    readonly property bool lower: { const a = (root.seconds * 6 + 180) % 360; return a > 90 && a < 270 }
 
                     Behavior on rotation {
                         RotationAnimation {
                             direction: RotationAnimation.Shortest
                             duration: 200
-                            easing.type: Easing.OutBack
+                            easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast
                         }
                     }
 
@@ -289,7 +290,7 @@ Item {
                             // an illegible blob instead of readable curved text.
                             property real charSpacing: 11
                             property real totalAngle: (root.dateString.length - 1) * charSpacing
-                            rotation: (index * charSpacing) - (totalAngle / 2)
+                            rotation: ((dateOrbit.lower ? root.dateString.length - 1 - index : index) * charSpacing) - (totalAngle / 2)
                             anchors.centerIn: parent
 
                             QsText {

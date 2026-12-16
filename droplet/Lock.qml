@@ -114,19 +114,19 @@ Scope {
 
             SystemClock { id: clock; precision: SystemClock.Minutes }
 
-            Text {
+            SmoothText {
                 id: time
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height * 0.32
-                text: Qt.formatTime(clock.date, "h:mm")
+                text: Shared.lockTimeText(clock.date)   // (Settings app → All shells → Lock screen)
                 font.pixelSize: 132
                 font.weight: 300
                 color: Colors.on_surface
             }
-            Text {
+            SmoothText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: time.bottom
-                text: Qt.formatDate(clock.date, "dddd d MMMM")
+                text: Shared.lockDateText(clock.date)
                 font.pixelSize: 22
                 color: Colors.on_surface_variant
             }
@@ -287,7 +287,7 @@ Scope {
                 }
             }
 
-            Text {
+            SmoothText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: row.y + row.height + 12
                 text: root.note !== "" ? root.note : root.count === 0 ? "Type your password" : root.checking ? "Checking…" : ""

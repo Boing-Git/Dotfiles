@@ -28,6 +28,7 @@ ShellRoot {
         { id: "theme", label: "Theme", icon: "palette", tabs: [{ id: "scheme", label: "Scheme" }] },
         { header: "Shells" },
         { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }] },
+        { id: "widgets", label: "Widgets", icon: "widgets", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
         { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
@@ -257,16 +258,23 @@ ShellRoot {
                     SettingsList {
                         anchors.fill: parent
                         visible: app.page === "puffy/settings"
-                        items: puffySrc.items; error: puffySrc.error; loading: puffySrc.loading; query: app.query
+                        items: puffySrc.items.filter(i => !i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
                         note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: its settings stay here, but it can't be switched to for now. " : "")
-                            + "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written."
+                            + "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written. The desktop widgets are on the Widgets page."
+                        onChanged: (id, v) => puffySrc.set(id, v)
+                    }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "widgets/settings"
+                        items: puffySrc.items.filter(i => i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
+                        note: "The desktop widgets, the same in every shell: switch each on and style it here. Drag one on the desktop to move it, and it stays there whichever shell runs."
                         onChanged: (id, v) => puffySrc.set(id, v)
                     }
                     SettingsList {
                         anchors.fill: parent
                         visible: app.page === "shells/settings"
                         items: commonSrc.items; error: commonSrc.error; query: app.query
-                        note: "What every shell shares: which one runs, Screen time and the screen AI. Each change takes at once, in whichever shell runs."
+                        note: "What every shell shares: which one runs, its notifications, AI, font and music, and the sound. Each change takes at once, in whichever shell runs, and stays when you switch."
                         onChanged: (id, v) => commonSrc.set(id, v)
                     }
                     SettingsList {

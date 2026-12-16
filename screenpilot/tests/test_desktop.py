@@ -1,4 +1,4 @@
-"""The shell's own commands (scripts/assistant/tools.py) as actions, with a fake tools.py."""
+"""The shell's own commands (scripts/parts/tools.py) as actions, with a fake tools.py."""
 import asyncio
 import json
 import os
@@ -12,7 +12,7 @@ import contextlib
 from screenpilot import config, desktop, safety
 from screenpilot.capture import Shot
 from screenpilot.geometry import Frame
-from screenpilot.actions import Action, from_claude, from_json
+from screenpilot.actions import Action, from_claude, plan_from_json
 from helpers import FakeDaemon, private_runtime
 from test_keymap import Recorder
 
@@ -22,6 +22,7 @@ FAKE_TOOLS = textwrap.dedent('''\
               "parameters": {"type": "object", "properties": {"action": {"type": "string"}}, "required": ["action"]}}},
              {"type": "function", "function": {"name": "power", "description": "Lock, suspend, reboot.",
               "parameters": {"type": "object", "properties": {"action": {"type": "string"}}}}}]
+    sys.argv.pop(1)  # "tools": the dotfiles command's part
     if sys.argv[1] == "list":
         print(json.dumps(TOOLS))
     else:
@@ -41,11 +42,11 @@ class DesktopTest(unittest.IsolatedAsyncioTestCase):
         private_runtime(self)
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        d = Path(tmp.name) / "scripts" / "assistant"
-        d.mkdir(parents=True)
-        (d / "tools.py").write_text(FAKE_TOOLS)
-        (d / "context.md").write_text("Dial-E is the dial shell. Super + A opens the assistant.")
-        self.log = d / "tools.py.log"
+        d = Path(tmp.name) / "scripts"
+        (d / "parts").mkdir(parents=True)
+        (d / "dotfiles").write_text(FAKE_TOOLS)
+        (d / "parts" / "context.md").write_text("Dial-E is the dial shell. Super + A opens the assistant.")
+        self.log = d / "dotfiles.log"
         self.cfg = dict(config.load(), dotfiles=tmp.name)
         desktop._specs.clear()
 
@@ -243,13 +244,15 @@ class ParsingTest(unittest.TestCase):
                          Action("tool", target="media", text='{"action": "play"}'))
 
     def test_local_tool(self):
-        self.assertEqual(from_json('{"action": "tool", "name": "app_open", "args": {"name": "Spotify"}}', (100, 100)),
+        one = lambda text, commands=(): plan_from_json(text, (100, 100), commands).actions[0]
+        self.assertEqual(one('{"action": "tool", "name": "app_open", "args": {"name": "Spotify"}}'),
                          Action("tool", target="app_open", text='{"name": "Spotify"}'))
 
     def test_local_command_as_the_action_itself(self):
-        self.assertEqual(from_json('{"action": "app_open", "name": "Spotify", "reason": "music"}', (100, 100), {"app_open"}),
+        one = lambda text, commands=(): plan_from_json(text, (100, 100), commands).actions[0]
+        self.assertEqual(one('{"action": "app_open", "name": "Spotify", "reason": "music"}', {"app_open"}),
                          Action("tool", target="app_open", text='{"name": "Spotify"}', reason="music"))
-        self.assertEqual(from_json('{"action": "media", "args": {"action": "play_pause"}}', (100, 100), {"media"}),
+        self.assertEqual(one('{"action": "media", "args": {"action": "play_pause"}}', {"media"}),
                          Action("tool", target="media", text='{"action": "play_pause"}'))
 
     def test_a_command_reads_as_words_not_json(self):

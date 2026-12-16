@@ -11,7 +11,7 @@ import tempfile
 import time
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "screentime.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "dotfiles"
 
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
@@ -21,8 +21,8 @@ with tempfile.TemporaryDirectory() as d:
     server.listen(1)
     env = dict(os.environ, XDG_RUNTIME_DIR=str(d), HYPRLAND_INSTANCE_SIGNATURE="test", XDG_STATE_HOME=str(d / "state"),
                SCREENTIME_TICK="0.05", SCREENTIME_FLUSH="0.1", PATH="/nonexistent")  # no hyprctl: nothing focused at start
-    run = lambda *a: subprocess.run([sys.executable, SCRIPT, *a], env=env, capture_output=True, text=True)
-    daemon = subprocess.Popen([sys.executable, SCRIPT, "daemon"], env=env)
+    run = lambda *a: subprocess.run([sys.executable, SCRIPT, "screentime", *a], env=env, capture_output=True, text=True)
+    daemon = subprocess.Popen([sys.executable, SCRIPT, "screentime", "daemon"], env=env)
     conn, _ = server.accept()
 
     # a second daemon gives way to the first

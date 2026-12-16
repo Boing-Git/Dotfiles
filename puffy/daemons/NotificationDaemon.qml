@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import QtQuick
+import "../theme"
 
 Scope {
     id: root
@@ -14,7 +15,7 @@ Scope {
         }
 
         function dnd_toggle(): void {
-            NotificationService.doNotDisturb = !NotificationService.doNotDisturb;
+            Shared.set("dnd", !Shared.dnd);
         }
     }
 }

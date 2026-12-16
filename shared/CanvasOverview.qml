@@ -200,7 +200,7 @@ Scope {
                     Row {
                         anchors { left: parent.left; leftMargin: 24; verticalCenter: parent.verticalCenter }
                         spacing: 12
-                        Text {
+                        SmoothText {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Canvas"
                             color: root.cOn
@@ -214,7 +214,7 @@ Scope {
                             width: count.implicitWidth + 24
                             radius: 14
                             color: root.cChip
-                            Text {
+                            SmoothText {
                                 id: count
                                 anchors.centerIn: parent
                                 text: root.wins.length + (root.wins.length === 1 ? " window" : " windows")
@@ -233,8 +233,8 @@ Scope {
                             Row {
                                 required property var modelData
                                 spacing: 6
-                                Text { text: modelData[1]; font.family: "Material Symbols Rounded"; font.pixelSize: 16; color: root.cOnVariant; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: modelData[0] + ": " + modelData[2]; font.pixelSize: 12; color: root.cOnVariant; anchors.verticalCenter: parent.verticalCenter }
+                                SymbolIcon { text: modelData[1]; size: 16; color: root.cOnVariant; anchors.verticalCenter: parent.verticalCenter }
+                                SmoothText { text: modelData[0] + ": " + modelData[2]; font.pixelSize: 12; color: root.cOnVariant; anchors.verticalCenter: parent.verticalCenter }
                             }
                         }
                     }
@@ -258,11 +258,10 @@ Scope {
                             opacity: shutArea.pressed ? 0.12 : shutArea.containsMouse ? 0.08 : 0
                             Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                         }
-                        Text {
+                        SymbolIcon {
                             anchors.centerIn: parent
                             text: "close"
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: shut.size * 0.5
+                            size: shut.size * 0.5
                             color: shut.hot ? root.cOn : root.cOnVariant
                         }
                         MouseArea {
@@ -355,7 +354,7 @@ Scope {
                             color: Qt.alpha(root.cOutline, 0.12)
                             border.color: root.cOutline
                             border.width: 2 / stage.scale
-                            Text {
+                            SmoothText {
                                 anchors { left: parent.left; bottom: parent.top; leftMargin: 4 / stage.scale; bottomMargin: 6 / stage.scale }
                                 text: "Screen"
                                 color: root.cOnVariant
@@ -425,7 +424,7 @@ Scope {
                                                 sourceSize: Qt.size(128, 128)
                                             }
                                         }
-                                        Text {
+                                        SmoothText {
                                             width: parent.width
                                             horizontalAlignment: Text.AlignHCenter
                                             text: thumb.modelData.title || thumb.modelData.cls
@@ -523,11 +522,10 @@ Scope {
                             opacity: closerArea.pressed ? 0.12 : closerArea.containsMouse ? 0.08 : 0
                             Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                         }
-                        Text {
+                        SymbolIcon {
                             anchors.centerIn: parent
                             text: "close"
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: closer.size * 0.5
+                            size: closer.size * 0.5
                             color: closer.hot ? root.cOnError : root.cOnVariant
                         }
                         MouseArea {

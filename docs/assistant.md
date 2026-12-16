@@ -14,14 +14,14 @@ Downloads", "dark mode", "next song", "how long was I in Firefox today") and pre
   off and spreads into a bar; what it did drips out of the bar as a card; Esc, a click outside
   or pushing the bar back up sends it home. Settings circle → Ask the AI.
 
-All three run the same `scripts/assistant/assistant.py`.
+All three run the same `scripts/parts/ask.py`.
 
 ## What it can do, and only that
 
-`scripts/assistant/tools.py` is the whole list (30 commands). The model can call nothing else,
+`scripts/parts/tools.py` is the whole list (30 commands). The model can call nothing else,
 and every command runs as a plain argument list, never through a shell. What it knows of this
 desktop (where everything is, which tool to use first, how to write an automation) is
-`scripts/assistant/context.md`, read into every question: edit it to teach it more.
+`scripts/parts/context.md`, read into every question: edit it to teach it more.
 
 - **Settings**: every Dial-E setting, and all ~300 of its Advanced ones (every size, timing
   and shape of the control center, media player, screenshot tool and lock: read from the
@@ -49,7 +49,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
   a file in its app or a folder in your file manager. It never deletes or moves anything.
 - **Automations**: runs one ("run game night"), lists them, and saves a new one from what you
   describe ("make an automation that opens Spotify and plays"); the steps are checked before
-  anything is saved (`scripts/automate/`, see its README). Each shell's automation list ends
+  anything is saved (`automate/`, see its README). Each shell's automation list ends
   with Make one, which opens the AI with "make an automation that " begun.
 - **Media, volume, workspaces, status.**
 - **The screen** (screenpilot, `screenpilot/README.md`): a question about what is on
@@ -59,8 +59,8 @@ desktop (where everything is, which tool to use first, how to write an automatio
 - **Power**: lock and suspend at once; log out, restart and shut down ask you first (Yes / No
   on the card).
 
-From a terminal: `scripts/assistant/tools.py list`, `tools.py call volume '{"action":"get"}'`,
-`scripts/assistant/assistant.py "make the gaps bigger"`.
+From a terminal: `scripts/parts/tools.py list`, `tools.py call volume '{"action":"get"}'`,
+`scripts/parts/ask.py "make the gaps bigger"`.
 
 ## Turn on the AI
 
@@ -86,7 +86,7 @@ server). Without Ollama the bar opens and says it can't reach the AI.
 
 ## Screen time
 
-`scripts/screentime.py` (started at login) counts how long each app has the focus, per day,
+`scripts/parts/screentime.py` (started at login) counts how long each app has the focus, per day,
 not while you're away (2 minutes without input) or asleep; `screen_time` is one of the AI's
 commands. Each shell shows it: Dial-E's Screen time control, Puffy's Settings → Extras,
 Droplet's Screen time circle (and its Apps' places fill from it). One switch for every shell

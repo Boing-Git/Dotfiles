@@ -60,7 +60,7 @@ Item {
         clip: true
 
         // the clock the pill shows, gone as the rows come in
-        Text {
+        SmoothText {
             anchors.horizontalCenter: parent.horizontalCenter
             y: (scene.pillH - height) / 2
             text: "12:30"
@@ -106,7 +106,7 @@ Item {
                         filled: r.picked
                         color: r.picked ? Colors.on_secondary_container : Colors.on_surface_variant
                     }
-                    Text {
+                    SmoothText {
                         x: 48
                         anchors.verticalCenter: parent.verticalCenter
                         text: r.modelData[1]

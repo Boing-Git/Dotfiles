@@ -18,8 +18,10 @@ local vars = require("modules.variables")
     hl.exec_cmd("sleep 1 && awww restore")
     -- the chosen shell (Dial-E, Puffy or Droplet): scripts/shell remembers which
     hl.exec_cmd("~/Dotfiles/scripts/shell start")
-    -- screen time: how long each app is used, for every shell (scripts/screentime.py)
-    hl.exec_cmd("~/Dotfiles/scripts/screentime.py daemon")
+    -- screen time: how long each app is used, for every shell (scripts/parts/screentime.py)
+    hl.exec_cmd("~/Dotfiles/scripts/dotfiles screentime daemon")
+    -- the equalizer (Settings → All shells), on again if it was on (scripts/equalizer)
+    hl.exec_cmd("~/Dotfiles/scripts/equalizer restore")
     hl.exec_cmd("hypridle")
  end)
 

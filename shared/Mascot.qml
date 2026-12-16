@@ -291,6 +291,8 @@ Item {
             visible: !eye.shut
             x: eye.size / 2 - width / 2 + Math.max(-eye.travel, Math.min(eye.travel, px.value))
             y: eye.size / 2 - height / 2 + Math.max(-eye.travel, Math.min(eye.travel, py.value))
+            // a catchlight, upper left on every eye (cuteness: a pupil without one stares)
+            Rectangle { width: parent.width * 0.34; height: width; radius: width / 2; x: parent.width * 0.16; y: parent.width * 0.14; color: root.eyeWhite }
         }
         // a tear, while it's sad: it wells up under the eye and falls (still, with calm)
         Rectangle {
@@ -342,6 +344,23 @@ Item {
         }
     }
 
+    // a blush under an eye, centred on a point of the body (a Repeater's model): soft, low and
+    // outside the eyes (cuteness). A Component, not an inline `component`: a new inline type in a
+    // file the shell already loaded stays "not a type" until the shell restarts
+    readonly property Component cheek: Component {
+        Rectangle {
+            required property point modelData
+            width: root.s * 0.1
+            height: width * 0.55
+            radius: height / 2
+            x: modelData.x - width / 2
+            y: modelData.y - height / 2
+            color: root.accent
+            opacity: root.mood === "sad" || root.asleep ? 0 : root.mood === "love" || root.mood === "happy" ? 0.55 : 0.35
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+        }
+    }
+
     // a mouth: a curve from x0 to x1 at height y0, bent by the smile (x0 / x1: Item has left /
     // right); an "o" instead while held or yawning
     component Mouth: Item {
@@ -378,7 +397,7 @@ Item {
     // z's rising while it sleeps (it means something: it's asleep); one still z with calm
     Repeater {
         model: root.asleep ? 2 : 0
-        Text {
+        SmoothText {
             required property int index
             readonly property real t: root.calm ? 0.3 : (zz.t + index * 0.5) % 1
             text: "z"
@@ -405,7 +424,7 @@ Item {
     // hearts rising while it's in love; one still heart with calm
     Repeater {
         model: root.mood === "love" ? 3 : 0
-        Text {
+        SmoothText {
             required property int index
             readonly property real t: root.calm ? 0.4 : (hearts.t + index / 3) % 1
             text: "♥"
@@ -462,11 +481,14 @@ Item {
                 PathPolyline { path: root.kind === "dial-e" ? root.outline(cookie.width) : [] }
             }
         }
-        GooglyEye { id: pupilL; size: root.s * 0.28; x: root.s * 0.21; y: root.s * 0.25 }
-        GooglyEye { id: pupilR; size: root.s * 0.28; x: root.s * 0.51; y: root.s * 0.25 }
-        Brow { x0: root.s * 0.22; y0: root.s * 0.2; w: root.s * 0.24; side: -1 }
-        Brow { x0: root.s * 0.54; y0: root.s * 0.2; w: root.s * 0.24; side: 1 }
-        Mouth { x0: root.s * 0.40; x1: root.s * 0.60; y0: root.s * 0.68 }
+        // cuteness (skills/cuteness): eye line 47% down, each eye 26% of the head, a 0.08 gap,
+        // a mouth narrower than an eye, cheeks low and outside
+        GooglyEye { id: pupilL; size: root.s * 0.26; x: root.s * 0.2; y: root.s * 0.34 }
+        GooglyEye { id: pupilR; size: root.s * 0.26; x: root.s * 0.54; y: root.s * 0.34 }
+        Brow { x0: root.s * 0.21; y0: root.s * 0.29; w: root.s * 0.22; side: -1 }
+        Brow { x0: root.s * 0.57; y0: root.s * 0.29; w: root.s * 0.22; side: 1 }
+        Repeater { model: [Qt.point(root.s * 0.25, root.s * 0.64), Qt.point(root.s * 0.75, root.s * 0.64)]; delegate: root.cheek }
+        Mouth { x0: root.s * 0.42; x1: root.s * 0.58; y0: root.s * 0.7 }
     }
 
     // ── Puffy ── a fish in M3E's Puffy shape (or the feeling's) that grows as it puffs up
@@ -494,7 +516,7 @@ Item {
             ShapePath {
                 fillColor: root.accent
                 strokeColor: root.accent
-                strokeWidth: root.s * 0.04
+                strokeWidth: root.s * 0.07   // round tips, no points (cuteness)
                 joinStyle: ShapePath.RoundJoin
                 startX: fish.cx - fish.r * 0.8; startY: fish.cy
                 PathLine { x: root.s * 0.06; y: fish.cy - root.s * 0.14 + tail.wag }
@@ -545,6 +567,7 @@ Item {
         }
         GooglyEye { id: puffyEye; size: root.s * 0.24; x: fish.cx + fish.r * 0.05; y: fish.cy - fish.r * 0.62 }
         Brow { x0: fish.cx + fish.r * 0.05; y0: fish.cy - fish.r * 0.78; w: root.s * 0.22; side: 1 }
+        Repeater { model: [Qt.point(fish.cx + fish.r * 0.3, fish.cy + fish.r * 0.3)]; delegate: root.cheek }
         // the little "o" mouth: rounder when puffed, a frown when sad or cross
         Rectangle {
             visible: root.mood !== "sad" && root.mood !== "angry"
@@ -608,10 +631,11 @@ Item {
                     color: root.eyeWhite
                     opacity: 0.55
                 }
-                GooglyEye { id: dropL; size: root.s * 0.17; x: root.s * 0.33; y: root.s * 0.56 }
-                GooglyEye { id: dropR; size: root.s * 0.17; x: root.s * 0.52; y: root.s * 0.56 }
-                Brow { x0: root.s * 0.32; y0: root.s * 0.52; w: root.s * 0.15; side: -1 }
-                Brow { x0: root.s * 0.53; y0: root.s * 0.52; w: root.s * 0.15; side: 1 }
+                GooglyEye { id: dropL; size: root.s * 0.17; x: root.s * 0.31; y: root.s * 0.56 }
+                GooglyEye { id: dropR; size: root.s * 0.17; x: root.s * 0.54; y: root.s * 0.56 }
+                Brow { x0: root.s * 0.30; y0: root.s * 0.52; w: root.s * 0.15; side: -1 }
+                Brow { x0: root.s * 0.55; y0: root.s * 0.52; w: root.s * 0.15; side: 1 }
+                Repeater { model: [Qt.point(root.s * 0.28, root.s * 0.76), Qt.point(root.s * 0.72, root.s * 0.76)]; delegate: root.cheek }
                 Mouth { x0: root.s * 0.43; x1: root.s * 0.57; y0: root.s * 0.81; bend: root.s * 0.06 }
             }
         }

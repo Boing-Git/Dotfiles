@@ -11,9 +11,9 @@
 const springs = {
     // ── Circles ──
     // A circle swinging out to its place (a little past it, then back), and home again when let go.
-    travel:          { stiffness: 300, dampingRatio: 0.58 },
+    travel:          { stiffness: 300, dampingRatio: 0.47 },
     // A circle following your hand while you drag it.
-    held:            { stiffness: 720, dampingRatio: 0.64 },
+    held:            { stiffness: 720, dampingRatio: 0.76 },
     // A circle growing in, and swelling when it joins the chain or you point at it.
     pop:             { stiffness: 800, dampingRatio: 0.6 },
     // The jiggle of a drop: landing, a touch, being picked up and let go.

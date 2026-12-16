@@ -35,7 +35,7 @@ Scope {
         // ── Scrim overlay ──
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.5)
+            color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.32)   // M3 scrim
 
             opacity: root.dialogVisible ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }

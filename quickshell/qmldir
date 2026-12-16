@@ -27,3 +27,5 @@ singleton Underneath 1.0 Underneath.qml
 singleton Presets 1.0 Presets.qml
 singleton MascotSpots 1.0 MascotSpots.qml
 CanvasOverview 1.0 CanvasOverview.qml
+SmoothText 1.0 primitive/SmoothText.qml
+SymbolIcon 1.0 primitive/SymbolIcon.qml

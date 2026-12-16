@@ -1,0 +1,1 @@
+../SmoothText.qml

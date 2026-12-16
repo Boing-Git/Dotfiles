@@ -54,4 +54,10 @@ if read_file(state_path) ~= state then
     end
 end
 
+-- Exactly one of game mode and quiet mode is on (quiet mode: ~/Nixos quiet-mode.nix, lower CPU
+-- and GPU power, so less fan noise): every config load switches quiet mode to the opposite of
+-- GameMode, so the shells' Game mode switch is the one control for both. (systemctl does
+-- nothing when it's already that way; polkit lets the user start and stop it)
+os.execute("command -v quiet-mode >/dev/null && quiet-mode " .. (vars.GameMode and "off" or "on") .. " >/dev/null 2>&1 &")
+
 return M

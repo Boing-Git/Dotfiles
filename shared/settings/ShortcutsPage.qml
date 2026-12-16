@@ -91,15 +91,17 @@ Item {
     }
 
     Txt {
-        visible: src.error !== "" || (src.loading && !src.items.length) || (!page.shown.length && src.items.length > 0)
+        visible: src.error !== "" || (!page.shown.length && src.items.length > 0)
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 520)
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         role: "bodyLarge"
-        text: src.error || (src.loading && !src.items.length ? "Reading…" : "Nothing here matches “" + page.query + "”")
+        text: src.error || "Nothing here matches “" + page.query + "”"
         color: src.error ? Colors.error : Colors.on_surface_variant
     }
+
+    Skeleton { anchors.fill: parent; visible: src.error === "" && src.loading && !src.items.length }
 
     Flickable {
         id: scroll
@@ -156,6 +158,7 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: Math.max(note.visible ? 72 : 56, words.implicitHeight + 16)
                             opacity: it.active || live ? 1 : 0.6
+                            readonly property bool listRow: true   // the line above the next row (Divider.qml)
 
                             Rectangle {
                                 anchors.fill: parent
@@ -210,6 +213,7 @@ Item {
                                     }
                                 }
                             }
+                            Divider {}
                         }
                     }
                 }

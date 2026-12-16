@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Voice dictation, in any shell: press its key to listen, again to stop, and what was said is typed
+# where the cursor is (wtype). Speech becomes text here (whisper.cpp, the base English model,
+# fetched once into $XDG_DATA_HOME/whisper): nothing leaves this computer. A notification stays
+# up while it listens.
+#   dictate    start, or stop and type
+set -u
+run=${XDG_RUNTIME_DIR:-/tmp}/dictate
+model=${XDG_DATA_HOME:-$HOME/.local/share}/whisper/ggml-base.en.bin
+url=https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+
+# notify TITLE BODY [SECONDS (0: until closed)] [ID to replace]: prints its id
+notify() {
+    busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications org.freedesktop.Notifications \
+        Notify susssasa{sv}i Dictation "${4:-0}" audio-input-microphone "$1" "$2" 0 0 "$((${3:-5} * 1000))" 2>/dev/null |
+        awk '{print $2}'
+}
+
+if [ -f "$run.pid" ] && kill -0 "$(cat "$run.pid")" 2>/dev/null; then
+    pid=$(cat "$run.pid")
+    kill "$pid"   # (TERM: a job started with & ignores INT)
+    while kill -0 "$pid" 2>/dev/null; do sleep 0.05; done   # (the file is whole once it has gone)
+    rm -f "$run.pid"
+    notify "Writing it down…" "" 0 "$(cat "$run.note" 2>/dev/null)" >"$run.note"
+    # one line, without whisper's notes for the quiet bits ([BLANK_AUDIO], (wind blowing)…)
+    text=$(whisper-cli -m "$model" -f "$run.wav" -nt -np 2>/dev/null |
+        sed 's/\[[^]]*\]//g; s/([^)]*)//g' | tr -s ' \n' '  ' | sed 's/^ *//; s/ *$//')
+    rm -f "$run.wav"
+    if [ -n "$text" ]; then
+        notify "Typed" "$text" 3 "$(cat "$run.note")" >/dev/null
+        wtype -- "$text"
+    else
+        notify "Didn't catch that" "Nothing was said, or the microphone is off" 5 "$(cat "$run.note")" >/dev/null
+    fi
+    rm -f "$run.note"
+    exit 0
+fi
+
+for t in pw-record whisper-cli wtype; do
+    command -v "$t" >/dev/null || { notify "Dictation needs $t" "It comes with the dotfiles' Nix module: rebuild to get it" >/dev/null; exit 1; }
+done
+if ! [ -f "$model" ]; then
+    notify "Getting the speech model" "Once, about 150 MB" >/dev/null
+    mkdir -p "${model%/*}"
+    curl -fsSL -o "$model.part" "$url" && mv "$model.part" "$model" ||
+        { rm -f "$model.part"; notify "Couldn't get the speech model" "Check the connection, then try again" >/dev/null; exit 1; }
+fi
+pw-record --rate 16000 --channels 1 "$run.wav" &
+echo $! >"$run.pid"
+notify "Listening…" "Press the key again to type it" 0 >"$run.note"

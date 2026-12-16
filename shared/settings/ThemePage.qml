@@ -5,7 +5,9 @@ import Quickshell.Io
 
 // The theme every shell and app wears: a colour scheme (~/.config/color-schemes: Material You is
 // made from the wallpaper) in light or dark, set through omniformis (theme set <name> <mode>).
-// Each scheme is a card with its own colours, read from its quickTheme.qml.
+// Each scheme is a card with its own colours, read from its quickTheme.qml. And the wallpaper's
+// effect and colours (scripts/wallpaper effect | colours: a drawing of the picture, in its own
+// colours or in black and white, which turns the theme grey too).
 Item {
     id: page
     readonly property bool dry: Quickshell.env("MOTION_DRY") === "1"
@@ -13,6 +15,8 @@ Item {
     property var schemes: []
     property string current: ""
     property string mode: "dark"
+    property string effect: "none"
+    property string colours: "picture"
     signal failed(string text)
 
     function setScheme(name, m) {
@@ -37,6 +41,25 @@ Item {
                 if (cur.length >= 3) { page.current = cur[cur.length - 3]; page.mode = cur[cur.length - 2] }
             }
         }
+    }
+    readonly property string wallpaperScript: Quickshell.shellDir + "/../../scripts/wallpaper"
+    Process {
+        running: true
+        // the effect, then the colours
+        command: ["sh", "-c", '"$0" effect && "$0" colours', page.wallpaperScript]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const l = text.trim().split("\n")
+                if (l.length === 2) { page.effect = l[0]; page.colours = l[1] }
+            }
+        }
+    }
+    // kind: "effect" or "colours"
+    function setWallpaper(kind, value) {
+        page[kind] = value
+        if (dry) { console.info("settings (dry): wallpaper " + kind + " " + value); return }
+        setter.command = [wallpaperScript, kind, value]
+        setter.running = true
     }
     Process {
         id: setter
@@ -138,6 +161,32 @@ Item {
                 wrapMode: Text.Wrap
                 color: Colors.on_surface_variant
                 text: "Every shell, Hyprland's borders and the apps (WezTerm, cava, Starship, Spotify…) take the scheme; the shells reload to wear it."
+            }
+
+            Txt { Layout.leftMargin: 16; Layout.topMargin: 8; role: "titleSmall"; text: "Wallpaper effect"; color: Colors.primary }
+            ButtonGroup {
+                Layout.leftMargin: 16
+                model: [{ id: "none", label: "None", icon: "image" }, { id: "sketch", label: "Sketch", icon: "draw" },
+                    { id: "lines", label: "Lines", icon: "density_medium" }, { id: "hatch", label: "Cross-hatch", icon: "texture" },
+                    { id: "dots", label: "Dots", icon: "blur_on" }]
+                current: page.effect
+                onPicked: id => { if (id !== page.effect) page.setWallpaper("effect", id) }
+            }
+            Txt { Layout.leftMargin: 16; Layout.topMargin: 8; role: "titleSmall"; text: "Wallpaper colours"; color: Colors.primary }
+            ButtonGroup {
+                Layout.leftMargin: 16
+                model: [{ id: "picture", label: "The picture's", icon: "palette" }, { id: "bw", label: "Black & white", icon: "filter_b_and_w" }]
+                current: page.colours
+                onPicked: id => { if (id !== page.colours) page.setWallpaper("colours", id) }
+            }
+            Txt {
+                Layout.fillWidth: true
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
+                role: "bodyMedium"
+                wrapMode: Text.Wrap
+                color: Colors.on_surface_variant
+                text: "The wallpaper drawn in the effect, in its own colours or in black and white (each drawing is made once, in a second or so). In black and white the whole theme turns grey with it."
             }
         }
     }

@@ -8,6 +8,7 @@ Item {
     id: row
     property string icon: ""
     property bool iconFilled: false
+    property string image: ""           // a picture in place of the icon (an app's own icon)
     property string label
     property string help: ""
     property color helpColor: Colors.on_surface_variant
@@ -16,6 +17,7 @@ Item {
     property bool picked: false
     default property alias trailing: end.data
     signal clicked()
+    readonly property bool listRow: true   // the line above the next row (Divider.qml)
 
     Layout.fillWidth: true
     implicitHeight: Math.max(words.implicitHeight > 24 ? 72 : 56, words.implicitHeight + 16)
@@ -36,7 +38,7 @@ Item {
     }
     Icon {
         id: lead
-        visible: row.icon !== ""
+        visible: row.icon !== "" && row.image === ""
         x: 16
         anchors.verticalCenter: parent.verticalCenter
         name: row.icon
@@ -44,9 +46,18 @@ Item {
         filled: row.iconFilled
         color: row.picked ? Colors.on_secondary_container : Colors.on_surface_variant
     }
+    Image {
+        visible: row.image !== ""
+        x: 16
+        anchors.verticalCenter: parent.verticalCenter
+        width: 24
+        height: 24
+        sourceSize: Qt.size(48, 48)
+        source: row.image
+    }
     Column {
         id: words
-        x: lead.visible ? 56 : 16
+        x: lead.visible || row.image !== "" ? 56 : 16
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - x - end.width - (end.width ? 32 : 16)
         Txt { width: parent.width; role: "bodyLarge"; text: row.label; elide: Text.ElideRight; color: row.picked ? Colors.on_secondary_container : Colors.on_surface }
@@ -68,4 +79,5 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
     }
+    Divider {}
 }

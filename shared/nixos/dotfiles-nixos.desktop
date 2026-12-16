@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NixOS
+GenericName=System manager
+Comment=Build and update NixOS, packages, options, generations, unused apps
+Exec=/home/boing/Dotfiles/scripts/nixos
+Icon=nix-snowflake
+Categories=System;
+Keywords=nix;nixos;packages;rebuild;update;generations;
+StartupWMClass=dotfiles.nixos

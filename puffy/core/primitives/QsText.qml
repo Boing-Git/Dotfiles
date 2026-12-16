@@ -1,15 +1,15 @@
 import QtQuick
 import "../../theme"
 
-Text {
+// Puffy's text: every shell's SmoothText (its rendering and the font on All shells) with Puffy's
+// own weight, grade and rounding settings on top
+SmoothText {
     property int setWeight: 400
     property int setGrade: 0
     property int setRound: 0
 
-    renderType: Text.QtRendering
+    color: "black"   // (a plain Text's own default: SmoothText needs one)
     antialiasing: true
-    font.hintingPreference: Font.PreferNoHinting
-    font.family: Vars.fontFamily
     font.italic: Vars.fontItalic
     
     font.weight: Vars.fontBaselineEnabled ? Math.max(100, Math.min(1000, Vars.fontWeight + (setWeight - 400))) : setWeight

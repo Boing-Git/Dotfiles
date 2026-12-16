@@ -66,7 +66,7 @@ hl.window_rule({
 local float_classes = {
     "guifetch", "yad", "zenity", "wev", "org\\.gnome\\.FileRoller", "file-roller",
     "blueman-manager", "com\\.github\\.GradienceTeam\\.Gradience", "feh", "imv",
-    "system-config-printer", "quickshell", "dotfiles\\.settings"
+    "system-config-printer", "quickshell", "dotfiles\\.settings", "dotfiles\\.nixos"
 }
 
 for _, app_class in ipairs(float_classes) do
@@ -311,11 +311,36 @@ hl.layer_rule({
     ignore_alpha = 0.1
 })
 
+-- Puffy's desktop widgets: frosted only under their cards (alpha 0.65), never under their soft
+-- shadows and edges, where a low threshold drew a blurred box round every widget
+hl.layer_rule({
+    name = "quickshell-widgets",
+    match = { namespace = "^quickshell-widgets$" },
+    blur = true,
+    ignore_alpha = 0.6,
+    no_anim = true
+})
+-- Droplet's circles on offer and its OSDs' tracks are frosted (Settings app → Droplet → Frost):
+-- blur where they are, not over the empty rest of their full-screen layers
+hl.layer_rule({
+    name = "droplet-frost",
+    match = { namespace = "^droplet(-osd)?$" },
+    blur = true,
+    ignore_alpha = 0.3
+})
+-- Puffy's wallpaper overlay (the shape cut out round the clock) is the wallpaper itself: no blur
+-- behind it, or its inner shadow showed a blurred ring
+hl.layer_rule({
+    name = "quickshell-wallpaper",
+    match = { namespace = "^quickshell-wallpaper$" },
+    no_anim = true
+})
+
 --------------------------------------------------------------------------------
 -- ## Rules added from the shells' AI
 --------------------------------------------------------------------------------
 
--- userRules.lua (scripts/assistant/tools.py: window_rule_add), loaded so that a broken line
+-- userRules.lua (scripts/parts/tools.py: window_rule_add), loaded so that a broken line
 -- there can't take the rest of the config down with it
 local ok, user_rules = pcall(require, "modules.userRules")
 if ok and type(user_rules) == "table" then

@@ -16,6 +16,9 @@
 #     "source:<source> #colour" per source, in the desktop's current mode (Settings' dots)
 set -u
 
+# a file matugen reads: a HEIC / HEIF as scripts/wallpaper's PNG of it
+readable() { "$(dirname "$(readlink -f "$0")")/wallpaper" readable "$1"; }
+
 # matugen's flags for a source
 pick_for() { case $1 in [0-3]) echo "--source-color-index $1" ;; *) echo "--prefer $1" ;; esac; }
 
@@ -23,7 +26,7 @@ if [ "${1:-}" = --preview ]; then
     image=$2 source=$3
     shift 3
     case $(readlink -f "$HOME/.config/color-schemes/current/quickTheme.qml") in */light/*) mode=light ;; *) mode=dark ;; esac
-    peek() { timeout 10 matugen image "$image" --dry-run -j hex "$@" </dev/null 2>/dev/null; }
+    peek() { timeout 10 matugen image "$(readable "$image")" --dry-run -j hex "$@" </dev/null 2>/dev/null; }
     for t in "$@"; do
         # (an index past the image's colours falls back as theming does)
         { peek -t "$t" $(pick_for "$source") || peek -t "$t" --prefer saturation; } |
@@ -36,6 +39,14 @@ if [ "${1:-}" = --preview ]; then
 fi
 
 image=${1:?usage: theme-apply.sh <image> [scheme] [source]}
+# one of scripts/wallpaper's drawings (`awww query` names the drawing on screen) means the picture
+# it was drawn from: a black-and-white drawing would make a grey theme
+w=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
+# (and a HEIC's PNG, or a drawing of a HEIC, the HEIC)
+o=
+case $image in "${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic"/*) o=${image#"${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic"} ;; "$w"/*/*) o=/${image#"$w"/*/} ;; esac
+case ${o,,} in *.heic.png | *.heif.png) o=${o%.png} ;; esac
+[ -n "$o" ] && [ -f "$o" ] && image=$o
 scheme=${2:-scheme-tonal-spot}
 source=${3:-saturation}
 config="$(dirname "$(readlink -f "$0")")/../matugen/config.toml"
@@ -54,7 +65,10 @@ notify() {
 
 # a request that failed last time is tried again, even if it's the same one
 [ -f "$state/failed" ] && rm -f "$state/done" "$state/failed"
-printf '%s\n%s\n%s\n' "$image" "$scheme" "$source" >"$state/request"
+# a black-and-white wallpaper (Settings → Theme, scripts/wallpaper colours bw) makes a grey
+# scheme, so the shell is black and white with it; `wallpaper colours` runs this again on a change
+colours=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper/colours" 2>/dev/null)
+printf '%s\n%s\n%s\n%s\n' "$image" "$scheme" "$source" "$colours" >"$state/request"
 
 # Checked outside the lock, then again inside it: a request written while another run holds
 # the lock is picked up by that run after it lets go, so none is ever lost
@@ -69,8 +83,10 @@ while :; do
         *) pick=(--prefer "${r[2]}") ;;
     esac
 
-    echo "$(date -Is) ${r[0]} ${r[1]} ${r[2]}" >>"$log"
-    run() { timeout 60 matugen image "${r[0]}" -c "$config" -t "${r[1]}" "$@" </dev/null >>"$log" 2>&1; }
+    echo "$(date -Is) ${r[0]} ${r[1]} ${r[2]} ${r[3]:-}" >>"$log"
+    type=${r[1]}
+    [ "${r[3]:-}" = bw ] && type=scheme-monochrome
+    run() { timeout 60 matugen image "$(readable "${r[0]}")" -c "$config" -t "$type" "$@" </dev/null >>"$log" 2>&1; }
 
     # an index past the image's own colours fails ("Failed to get source color"): fall
     # back to the most vivid one instead of keeping the old colours

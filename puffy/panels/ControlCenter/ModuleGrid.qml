@@ -14,10 +14,6 @@ import "../../core/primitives" as Primitives
 ColumnLayout {
     id: moduleGridRoot
     
-    FontLoader {
-        id: filledIconFont
-        source: "../../theme/assets/MaterialSymbolsRounded-Filled.ttf"
-    }
     property bool isEditorMode: false
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
     property bool systemModeIsDark: Theme.surface.r < 0.5
@@ -42,9 +38,8 @@ ColumnLayout {
             moduleGridRoot.systemModeDarkPending = null;
         }
     }
-    property int activeMaxRow: 4
-    property real baseCellWidth: (width - (12 * 3)) / 4
     signal subMenuRequested(string menuName)
+    property point home: Qt.point(0, 0)     // the middle of the tile whose page was asked for
     signal openColorSchemeRequested()
     signal openSettingsRequested()
     signal openWallpaperRequested()
@@ -61,7 +56,7 @@ ColumnLayout {
     readonly property string wifiIcon: {
         if (!Networking.wifiEnabled) return "\ue1da"; 
         if (!activeNet) return "\uf067"; 
-        let tier = Math.min(Math.floor(signal / 25), 3);
+        let tier = Vars.wifiTier(signal);
         let icons = ["\ue1ba", "\uebe4", "\uebd6", "\ue1d8"];
         return icons[tier];
     }
@@ -138,757 +133,498 @@ ColumnLayout {
         onTriggered: diskUsageProc.running = true
     }
 
-    ListModel { id: activeTiles }
-    ListModel { id: availableTiles }
+    // ── the tiles ── every module there is; the ones on the grid in `order` ({ moduleId,
+    // colSpan }), the rest wait in the stash under it while editing (ModuleStore.qml)
+    readonly property var allModules: ["wifi", "bluetooth", "audio", "display", "peace", "color", "wallpaper", "overview", "game_mode", "system_mode", "game_library", "disk", "cheat_sheet"]
+    property var order: []
+    function isOn(id) { return order.some(t => t.moduleId === id) }
+
+    // (Settings → Puffy → Layout → Control centre grid) columns × rows, as "4x3"
+    readonly property var gridSize: {
+        const m = String(Vars.controlCenterGrid || "").match(/^(\d+)x(\d+)$/)
+        return m ? [Math.max(3, Math.min(8, +m[1])), Math.max(1, Math.min(8, +m[2]))] : [4, 4]
+    }
+    readonly property int cols: gridSize[0]
+    readonly property int rows: gridSize[1]
+    readonly property real gap: 12
+    readonly property real cellHeight: 64
+    property real baseCellWidth: (width - gap * (cols - 1)) / cols
+    onColsChanged: fit()
+    onRowsChanged: fit()
+
+    // where each tile lands: in order, each at the first place from the top left it fits, so a
+    // hole a wide tile leaves at a row's end takes the next small tile: no gaps
+    function pack(list, n) {
+        const used = [], at = {}
+        let height = 0
+        for (const t of list) {
+            const span = Math.min(t.colSpan, n)
+            for (let y = 0, placed = false; !placed; y++) {
+                used[y] = used[y] || []
+                for (let x = 0; x + span <= n && !placed; x++) {
+                    let free = true
+                    for (let k = 0; k < span; k++) if (used[y][x + k]) free = false
+                    if (!free) continue
+                    for (let k = 0; k < span; k++) used[y][x + k] = true
+                    at[t.moduleId] = { x: x, y: y, span: span }
+                    height = Math.max(height, y + 1)
+                    placed = true
+                }
+            }
+        }
+        return { at: at, height: height }
+    }
+    readonly property var layout: pack(order, cols)
+    function fits(list) { return pack(list, cols).height <= rows }
 
     Settings {
         id: layoutSettings
         category: "ControlCenterLayout"
         property string activeLayout: "[]"
-        property string availableLayout: "[]"
-        
-        Component.onCompleted: {
-            loadLayout()
-        }
+        Component.onCompleted: moduleGridRoot.loadLayout()
+    }
+    function save() { layoutSettings.activeLayout = JSON.stringify(order) }
+
+    property bool loaded: false
+    function loadLayout() {
+        const defaults = [{ moduleId: "wifi", colSpan: 2 }, { moduleId: "bluetooth", colSpan: 2 },
+                          { moduleId: "audio", colSpan: 1 }, { moduleId: "display", colSpan: 2 }]
+        let list = []
+        try { list = JSON.parse(layoutSettings.activeLayout) } catch (e) {}
+        if (!Array.isArray(list) || list.length === 0) list = defaults
+        // the old grid saved places, not an order: read them row by row
+        list = list.filter(t => t && t.xIndex !== -1)
+            .map((t, i) => ({ t: t, k: t.yIndex !== undefined ? t.yIndex * 100 + (t.xIndex || 0) : i }))
+            .sort((a, b) => a.k - b.k).map(o => o.t)
+        const seen = {}
+        order = list.filter(t => allModules.indexOf(t.moduleId) >= 0 && !seen[t.moduleId] && (seen[t.moduleId] = true))
+            .map(t => ({ moduleId: t.moduleId, colSpan: t.colSpan === 2 ? 2 : 1 }))
+        loaded = true
+        fit()
+        save()
+    }
+    // tiles that no longer fit (the grid was made smaller) go back to the stash; every one that
+    // still finds room stays, in order
+    function fit() {
+        if (!loaded) return
+        const list = []
+        for (const t of order) if (fits(list.concat([t]))) list.push(t)
+        if (list.length !== order.length) { order = list; save() }
     }
 
     function getDefaultColSpan(moduleId) {
         return (moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "display" || moduleId === "color" || moduleId === "wallpaper" || moduleId === "overview" || moduleId === "game_library" || moduleId === "disk") ? 2 : 1;
     }
+    function indexOfTile(id) { return order.findIndex(t => t.moduleId === id) }
+    // no room for it: the tile shakes its head
+    signal refused(string moduleId)
 
-    function saveLayout() {
-        let maxRow = 0;
-        let activeArr = [];
-        for (let i = 0; i < activeTiles.count; i++) {
-            let item = activeTiles.get(i);
-            if (item.yIndex > maxRow) maxRow = item.yIndex;
-            activeArr.push({
-                "moduleId": item.moduleId,
-                "colSpan": item.colSpan !== undefined ? item.colSpan : moduleGridRoot.getDefaultColSpan(item.moduleId),
-                "xIndex": item.xIndex !== undefined ? item.xIndex : 0,
-                "yIndex": item.yIndex !== undefined ? item.yIndex : 0
-            });
-        }
-        moduleGridRoot.activeMaxRow = maxRow + 1;
-        layoutSettings.activeLayout = JSON.stringify(activeArr);
-
-        let availArr = [];
-        for (let i = 0; i < availableTiles.count; i++) {
-            availArr.push({ "moduleId": availableTiles.get(i).moduleId, "colSpan": 1 });
-        }
-        layoutSettings.availableLayout = JSON.stringify(availArr);
+    // a tile to another place in the order (live, while it's dragged over the grid)
+    function moveTo(id, index) {
+        const from = indexOfTile(id)
+        if (from < 0 || index < 0 || index === from) return
+        const list = order.slice(), t = list.splice(from, 1)[0]
+        list.splice(Math.min(index, list.length), 0, t)
+        if (fits(list)) order = list
+    }
+    function resizeModule(id) {
+        const list = order.map(t => t.moduleId === id ? { moduleId: id, colSpan: t.colSpan === 2 ? 1 : 2 } : t)
+        if (!fits(list)) { refused(id); return }
+        order = list
+        save()
+    }
+    function activateModule(id, index) {
+        if (isOn(id)) return
+        const list = order.slice(), t = { moduleId: id, colSpan: getDefaultColSpan(id) }
+        list.splice(index === undefined || index < 0 ? list.length : Math.min(index, list.length), 0, t)
+        if (!fits(list)) t.colSpan = 1  // too wide for the room left: small, then
+        if (!fits(list)) { refused(id); return }
+        order = list
+        save()
+    }
+    function deactivateModule(id) {
+        order = order.filter(t => t.moduleId !== id)
+        save()
     }
 
-    function findEmptySlot(colSpan) {
-        let occupied = {};
-        for (let i = 0; i < activeTiles.count; i++) {
-            let item = activeTiles.get(i);
-            if (item.xIndex === -1) continue;
-            occupied[item.xIndex + "," + item.yIndex] = true;
-            if (item.colSpan === 2) occupied[(item.xIndex + 1) + "," + item.yIndex] = true;
+    // ── dragging ── one tile at a time, from the grid or the stash; `dragAt` its top left on
+    // the grid; `overStash` while it's over the stash (let go there: off the grid)
+    property string dragId: ""
+    property point dragAt: Qt.point(0, 0)
+    property bool overStash: false
+    // the order index of the tile under a point on the grid (past the last tile: the end; off
+    // the grid: -1)
+    function indexAt(px, py) {
+        if (px < 0 || py < 0 || px > width || py > activeGrid.height + gap) return -1
+        const cx = Math.floor(px / (baseCellWidth + gap)), cy = Math.floor(py / (cellHeight + gap))
+        for (let i = 0; i < order.length; i++) {
+            const p = layout.at[order[i].moduleId]
+            if (p && cy === p.y && cx >= p.x && cx < p.x + p.span) return i
         }
-        
-        for (let y = 0; y < 4; y++) {
-            for (let x = 0; x < (colSpan === 2 ? 3 : 4); x++) {
-                if (!occupied[x + "," + y] && (colSpan === 1 || !occupied[(x + 1) + "," + y])) {
-                    return { x: x, y: y };
-                }
-            }
-        }
-        return { x: 0, y: 0 };
+        return order.length
     }
 
-    function moveModule(moduleId, targetX, targetY) {
-        let sourceIdx = -1;
-        let sourceItem = null;
-        for (let i = 0; i < activeTiles.count; i++) {
-            if (activeTiles.get(i).moduleId === moduleId) {
-                sourceIdx = i;
-                sourceItem = activeTiles.get(i);
-                break;
-            }
-        }
-        if (sourceIdx === -1) return;
-
-        if (sourceItem.colSpan === 2 && targetX > 2) targetX = 2;
-
-        let oldX = sourceItem.xIndex;
-        let oldY = sourceItem.yIndex;
-
-        activeTiles.setProperty(sourceIdx, "xIndex", targetX);
-        activeTiles.setProperty(sourceIdx, "yIndex", targetY);
-
-        let displaced = [];
-        for (let i = 0; i < activeTiles.count; i++) {
-            if (i !== sourceIdx) {
-                let item = activeTiles.get(i);
-                let collides = false;
-                if (item.xIndex === targetX && item.yIndex === targetY) collides = true;
-                if (item.colSpan === 2 && item.xIndex + 1 === targetX && item.yIndex === targetY) collides = true;
-                if (sourceItem.colSpan === 2 && targetX + 1 === item.xIndex && targetY === item.yIndex) collides = true;
-                
-                if (collides) {
-                    displaced.push({idx: i, item: { colSpan: item.colSpan }});
-                    activeTiles.setProperty(i, "xIndex", -1);
-                    activeTiles.setProperty(i, "yIndex", -1);
-                }
-            }
-        }
-
-        for (let d of displaced) {
-            let item = d.item;
-            let idx = d.idx;
-            
-            let fitsOld = true;
-            if (item.colSpan === 2 && oldX > 2) fitsOld = false;
-            
-            if (fitsOld) {
-                let occupied = false;
-                for (let j = 0; j < activeTiles.count; j++) {
-                    if (j !== idx) {
-                        let other = activeTiles.get(j);
-                        if (other.xIndex === -1) continue;
-                        
-                        if (other.xIndex === oldX && other.yIndex === oldY) occupied = true;
-                        if (other.colSpan === 2 && other.xIndex + 1 === oldX && other.yIndex === oldY) occupied = true;
-                        if (item.colSpan === 2 && oldX + 1 === other.xIndex && oldY === other.yIndex) occupied = true;
-                    }
-                }
-                if (!occupied) {
-                    activeTiles.setProperty(idx, "xIndex", oldX);
-                    activeTiles.setProperty(idx, "yIndex", oldY);
-                    continue;
-                }
-            }
-            
-            let pos = findEmptySlot(item.colSpan);
-            activeTiles.setProperty(idx, "xIndex", pos.x);
-            activeTiles.setProperty(idx, "yIndex", pos.y);
-        }
-
-        saveLayout();
+    // what each module shows and does
+    function iconOf(id) {
+        return id === "wifi" ? wifiIcon : id === "bluetooth" ? bluetoothIcon
+            : id === "audio" ? (audioNode && audioNode.audio.muted ? "" : "")
+            : id === "display" ? "" : id === "peace" ? "" : id === "color" ? "palette"
+            : id === "wallpaper" ? "wallpaper" : id === "overview" ? "grid_view" : id === "game_mode" ? "sports_esports"
+            : id === "system_mode" ? (effectiveSystemModeIsDark ? "dark_mode" : "light_mode")
+            : id === "game_library" ? "videogame_asset" : id === "disk" ? "hard_drive" : id === "cheat_sheet" ? "keyboard" : ""
+    }
+    function titleOf(id) {
+        return ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", audio: "Audio", display: "Display", peace: "Peace", color: "Colors",
+                  wallpaper: "Wallpaper", overview: "Overview", game_mode: "Game Mode", system_mode: "System Mode",
+                  game_library: "Game Library", disk: "Storage", cheat_sheet: "Shortcuts" })[id] || ""
     }
 
-    function resizeModule(moduleId, targetColSpan) {
-        let idx = -1;
-        let item = null;
-        for (let i = 0; i < activeTiles.count; i++) {
-            if (activeTiles.get(i).moduleId === moduleId) {
-                idx = i;
-                item = activeTiles.get(i);
-                break;
+    // ── the grid ──
+    Item {
+        id: activeGrid
+        Layout.fillWidth: true
+        z: moduleGridRoot.dragId !== "" && moduleGridRoot.isOn(moduleGridRoot.dragId) ? 2 : 1
+        // while editing: every place the grid has; else only the rows in use
+        readonly property int shownRows: moduleGridRoot.isEditorMode ? moduleGridRoot.rows : Math.max(1, moduleGridRoot.layout.height)
+        Layout.preferredHeight: moduleGridRoot.cellHeight * shownRows + moduleGridRoot.gap * (shownRows - 1)
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+
+        // the empty places, while editing (how big the grid is); none under a tile, where it
+        // would peek round the tile's round corners
+        readonly property var taken: {
+            const t = {}
+            for (const id in moduleGridRoot.layout.at) {
+                const p = moduleGridRoot.layout.at[id]
+                for (let k = 0; k < p.span; k++) t[p.y * moduleGridRoot.cols + p.x + k] = true
             }
+            return t
         }
-        if (idx === -1) return;
-        
-        if (targetColSpan === 2 && item.xIndex === 3) return;
-        
-        activeTiles.setProperty(idx, "colSpan", targetColSpan);
-        
-        if (targetColSpan === 2) {
-            let displaced = [];
-            for (let i = 0; i < activeTiles.count; i++) {
-                if (i !== idx) {
-                    let other = activeTiles.get(i);
-                    if (other.xIndex === item.xIndex + 1 && other.yIndex === item.yIndex) displaced.push(i);
-                    else if (other.colSpan === 2 && other.xIndex + 1 === item.xIndex + 1 && other.yIndex === item.yIndex) displaced.push(i);
-                }
-            }
-            
-            for (let i of displaced) {
-                let otherColSpan = activeTiles.get(i).colSpan;
-                activeTiles.setProperty(i, "xIndex", -1);
-                activeTiles.setProperty(i, "yIndex", -1);
-                let pos = findEmptySlot(otherColSpan);
-                activeTiles.setProperty(i, "xIndex", pos.x);
-                activeTiles.setProperty(i, "yIndex", pos.y);
-            }
-        }
-        saveLayout();
-    }
-
-    function activateModule(moduleId, targetX, targetY) {
-        if (targetX === undefined) targetX = -1;
-        if (targetY === undefined) targetY = -1;
-        for (let i = 0; i < availableTiles.count; i++) {
-            if (availableTiles.get(i).moduleId === moduleId) {
-                let colSpan = moduleGridRoot.getDefaultColSpan(moduleId);
-                let pos = { x: targetX, y: targetY };
-                if (targetX === -1) {
-                    pos = findEmptySlot(colSpan);
-                }
-                
-                let payload = { "moduleId": availableTiles.get(i).moduleId, "colSpan": colSpan, "xIndex": pos.x, "yIndex": pos.y };
-                availableTiles.remove(i);
-                activeTiles.append(payload);
-                saveLayout();
-                return;
-            }
-        }
-    }
-
-    function deactivateModule(moduleId) {
-        for (let i = 0; i < activeTiles.count; i++) {
-            if (activeTiles.get(i).moduleId === moduleId) {
-                let payload = { "moduleId": activeTiles.get(i).moduleId, "colSpan": 1 };
-                activeTiles.remove(i);
-                availableTiles.append(payload);
-                saveLayout();
-                return;
-            }
-        }
-    }
-
-    function loadLayout() {
-        let defaultActive = [
-            {"moduleId": "wifi", "colSpan": 2, "xIndex": 0, "yIndex": 0},
-            {"moduleId": "bluetooth", "colSpan": 2, "xIndex": 2, "yIndex": 0},
-            {"moduleId": "audio", "colSpan": 1, "xIndex": 0, "yIndex": 1},
-            {"moduleId": "display", "colSpan": 2, "xIndex": 1, "yIndex": 1}
-        ];
-        let defaultAvailable = [
-            {"moduleId": "peace", "colSpan": 1},
-            {"moduleId": "color", "colSpan": 1},
-            {"moduleId": "wallpaper", "colSpan": 1},
-            {"moduleId": "overview", "colSpan": 1},
-            {"moduleId": "game_mode", "colSpan": 1},
-            {"moduleId": "system_mode", "colSpan": 1},
-            {"moduleId": "game_library", "colSpan": 1},
-            {"moduleId": "disk", "colSpan": 2},
-            {"moduleId": "cheat_sheet", "colSpan": 1}
-        ];
-
-        let validModules = ["wifi", "bluetooth", "audio", "display", "peace", "color", "wallpaper", "overview", "game_mode", "system_mode", "game_library", "disk", "cheat_sheet"];
-        
-        activeTiles.clear();
-        availableTiles.clear();
-
-        let seen = {};
-
-        try {
-            let activeArr = JSON.parse(layoutSettings.activeLayout);
-            if (!activeArr || activeArr.length === 0) activeArr = defaultActive;
-            for (let i = 0; i < activeArr.length; i++) {
-                if (validModules.indexOf(activeArr[i].moduleId) !== -1 && !seen[activeArr[i].moduleId]) {
-                    seen[activeArr[i].moduleId] = true;
-                    if (activeArr[i].colSpan === undefined) activeArr[i].colSpan = moduleGridRoot.getDefaultColSpan(activeArr[i].moduleId);
-                    if (activeArr[i].xIndex === undefined) {
-                        activeArr[i].xIndex = i % 4;
-                        activeArr[i].yIndex = Math.floor(i / 4);
-                    }
-                    activeTiles.append(activeArr[i]);
-                }
-            }
-        } catch(e) {
-            for (let i = 0; i < defaultActive.length; i++) {
-                if (validModules.indexOf(defaultActive[i].moduleId) !== -1 && !seen[defaultActive[i].moduleId]) {
-                    seen[defaultActive[i].moduleId] = true;
-                    activeTiles.append(defaultActive[i]);
-                }
-            }
-        }
-        
-        try {
-            let availArr = JSON.parse(layoutSettings.availableLayout);
-            if (!availArr || availArr.length === 0) availArr = defaultAvailable;
-            for (let i = 0; i < availArr.length; i++) {
-                if (validModules.indexOf(availArr[i].moduleId) !== -1 && !seen[availArr[i].moduleId]) {
-                    seen[availArr[i].moduleId] = true;
-                    availableTiles.append(availArr[i]);
-                }
-            }
-        } catch(e) {
-            for (let i = 0; i < defaultAvailable.length; i++) {
-                if (validModules.indexOf(defaultAvailable[i].moduleId) !== -1 && !seen[defaultAvailable[i].moduleId]) {
-                    seen[defaultAvailable[i].moduleId] = true;
-                    availableTiles.append(defaultAvailable[i]);
-                }
-            }
-        }
-        
-        // Ensure all valid modules exist somewhere (self-healing)
-        let allModules = [...defaultActive, ...defaultAvailable];
-        for (let i = 0; i < allModules.length; i++) {
-            if (validModules.indexOf(allModules[i].moduleId) !== -1 && !seen[allModules[i].moduleId]) {
-                seen[allModules[i].moduleId] = true;
-                availableTiles.append(allModules[i]);
-            }
-        }
-        
-        saveLayout();
-    }
-
-    // ==========================================
-    // DELEGATE MODELS FOR DRAG AND DROP
-    // ==========================================
-    DelegateModel {
-        id: activeVisualModel
-        model: activeTiles
-        delegate: Item {
-            id: activeDelegateWrapper
-            
-            property int colSpan: model.colSpan !== undefined ? model.colSpan : 1
-            property int xIndex: model.xIndex !== undefined ? model.xIndex : 0
-            property int yIndex: model.yIndex !== undefined ? model.yIndex : 0
-            
-            width: colSpan === 2 ? (moduleGridRoot.baseCellWidth * 2) + 12 : moduleGridRoot.baseCellWidth
-            height: 64
-            
-            x: xIndex * (moduleGridRoot.baseCellWidth + 12)
-            y: yIndex * (64 + 12)
-            
-            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            
-            z: dragArea.drag.active ? 100 : 1
-
-            property int visualIndex: DelegateModel.itemsIndex
-            property string dragMode: "active_module"
-            property string moduleId: model.moduleId
-            property var gridRoot: moduleGridRoot
-
+        Repeater {
+            model: moduleGridRoot.cols * moduleGridRoot.rows
             Rectangle {
-                id: tileDelegate
-                property int visualIndex: DelegateModel.itemsIndex
-
-                x: 0
-                y: 0
-                width: activeDelegateWrapper.width
-                height: activeDelegateWrapper.height
-                radius: isActive ? 16 : height / 2
+                required property int index
+                visible: opacity > 0 && !activeGrid.taken[index]
+                x: (index % moduleGridRoot.cols) * (moduleGridRoot.baseCellWidth + moduleGridRoot.gap)
+                y: Math.floor(index / moduleGridRoot.cols) * (moduleGridRoot.cellHeight + moduleGridRoot.gap)
+                width: moduleGridRoot.baseCellWidth
+                height: moduleGridRoot.cellHeight
+                radius: 16
                 antialiasing: true
-                color: dragArea.drag.active ? (Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)) : (isActive ? (Vars.tColorSelected(Theme.secondary_container)) : (Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)))
-                scale: dragArea.drag.active ? 1.05 : 1.0
-                
-                Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 150 } }
-                border.color: moduleGridRoot.isEditorMode ? Theme.outline_variant : "transparent"
+                color: "transparent"
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 250 } }
-                
-                property string moduleId: model.moduleId
+                border.color: Theme.outline_variant
+                opacity: moduleGridRoot.isEditorMode ? 0.6 : 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+            }
+        }
 
-                // the keys (core/keynav.js): Enter does what a click on the tile does (its menu
-                // when it has one), Space switches it
-                activeFocusOnTab: !moduleGridRoot.isEditorMode
-                function activate() { if (hasSubMenu) doAction(); else doToggle(); }
-                function toggle() { doToggle(); }
-                Primitives.FocusRing {}
-                
-                property bool isActive: (moduleId === "wifi" ? Networking.wifiEnabled : false) || 
-                                        (moduleId === "bluetooth" ? moduleGridRoot.adapterState : false) || 
-                                        (moduleId === "audio" ? (moduleGridRoot.audioNode && !moduleGridRoot.audioNode.audio.muted) : false) || 
-                                        (moduleId === "display" ? false : false) ||
-                                        (moduleId === "peace" ? NotificationService.peaceMode : false) ||
-                                        (moduleId === "game_mode" ? moduleGridRoot.effectiveGameMode : false) ||
-                                        (moduleId === "system_mode" ? moduleGridRoot.effectiveSystemModeIsDark : false) ||
-                                        (moduleId === "game_library" ? false : false) ||
-                                        (moduleId === "disk" ? false : false)
+        Repeater {
+            model: moduleGridRoot.allModules
+            delegate: Item {
+                id: slot
+                required property string modelData
+                readonly property string moduleId: modelData
+                readonly property var place: moduleGridRoot.layout.at[moduleId] || null
+                readonly property int colSpan: place ? place.span : 1
+                readonly property bool dragged: moduleGridRoot.dragId === moduleId
+                visible: !!place
+                width: colSpan * moduleGridRoot.baseCellWidth + (colSpan - 1) * moduleGridRoot.gap
+                height: moduleGridRoot.cellHeight
+                x: place ? place.x * (moduleGridRoot.baseCellWidth + moduleGridRoot.gap) : 0
+                y: place ? place.y * (moduleGridRoot.cellHeight + moduleGridRoot.gap) : 0
+                z: dragged ? 100 : 1
+                Behavior on x { enabled: slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                Behavior on y { enabled: slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
-                property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "display" || moduleId === "color" || moduleId === "wallpaper" || moduleId === "overview" || moduleId === "game_library" || moduleId === "disk"
-                                        
-                property string mIcon: moduleId === "wifi" ? moduleGridRoot.wifiIcon :
-                                       moduleId === "bluetooth" ? moduleGridRoot.bluetoothIcon :
-                                       moduleId === "audio" ? (moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "\ue04f" : "\ue050") :
-                                       moduleId === "display" ? "\ue30d" :
-                                       moduleId === "peace" ? "\ue15c" :
-                                       moduleId === "color" ? "palette" :
-                                       moduleId === "wallpaper" ? "wallpaper" :
-                                       moduleId === "overview" ? "grid_view" : 
-                                       moduleId === "game_mode" ? "sports_esports" :
-                                       moduleId === "system_mode" ? (moduleGridRoot.effectiveSystemModeIsDark ? "dark_mode" : "light_mode") :
-                                       moduleId === "game_library" ? "videogame_asset" :
-                                       moduleId === "disk" ? "hard_drive" :
-                                       moduleId === "cheat_sheet" ? "keyboard" : ""
+                Rectangle {
+                    id: tile
+                    readonly property string moduleId: slot.moduleId
+                    // under the pointer while it's dragged, else in its place (settling back into it)
+                    x: slot.dragged ? moduleGridRoot.dragAt.x - slot.x : 0
+                    y: slot.dragged ? moduleGridRoot.dragAt.y - slot.y : 0
+                    Behavior on x { enabled: !slot.dragged; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                    Behavior on y { enabled: !slot.dragged; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                    width: slot.width
+                    height: slot.height
+                    radius: tapArea.pressed ? 12 : isActive ? 16 : height / 2   // M3E press morph
+                    antialiasing: true
+                    color: slot.dragged ? Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+                         : isActive ? Vars.tColorSelected(Theme.secondary_container) : Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    scale: slot.dragged ? 1.05 : 1.0
+                    opacity: slot.dragged && moduleGridRoot.overStash ? 0.6 : 1
+                    Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                    Behavior on color { ColorAnimation { duration: 150 } }
 
-                property string mTitle: moduleId === "wifi" ? "Wi-Fi" :
-                                        moduleId === "bluetooth" ? "Bluetooth" :
-                                        moduleId === "audio" ? "Audio" :
-                                        moduleId === "display" ? "Display" :
-                                        moduleId === "peace" ? "Peace" :
-                                        moduleId === "color" ? "Colors" :
-                                        moduleId === "wallpaper" ? "Wallpaper" :
-                                        moduleId === "overview" ? "Overview" : 
-                                        moduleId === "game_mode" ? "Game Mode" : 
-                                        moduleId === "system_mode" ? "System Mode" :
-                                        moduleId === "game_library" ? "Game Library" :
-                                        moduleId === "disk" ? "Storage" :
-                                        moduleId === "cheat_sheet" ? "Shortcuts" : ""
-                                        
-                function getExpandedSubtitle() {
-                    switch(moduleId) {
-                        case "wifi": 
-                            return moduleGridRoot.activeNet ? moduleGridRoot.activeNet.name : "";
-                        case "bluetooth": 
-                            if (!moduleGridRoot.adapterState) return "";
-                            let count = moduleGridRoot.connectedBluetoothCount;
-                            if (count === 0) return "";
-                            if (count === 1) return moduleGridRoot.connectDevice ? moduleGridRoot.connectDevice.name : "";
-                            return count + " devices";
-                        case "audio": 
-                            return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : "Active";
-                        case "display": 
-                            return "Default";
-                        case "peace":
-                            return isActive ? "Active" : "Inactive";
-                        case "color":
-                            return "Change Theme";
-                        case "wallpaper":
-                            return "Switcher";
-                        case "overview":
-                            return "Workspaces";
-                        case "game_mode":
-                            return isActive ? "On" : "Off";
-                        case "system_mode":
-                            return moduleGridRoot.effectiveSystemModeIsDark ? "Dark" : "Light";
-                        case "game_library":
-                            return "Steam Games";
-                        case "disk":
-                            return moduleGridRoot.diskSummary;
-                        case "cheat_sheet":
-                            return "Keybinds";
-                        default:
-                            return "";
+                    // the keys (core/keynav.js): Enter does what a click on the tile does (its menu
+                    // when it has one), Space switches it
+                    activeFocusOnTab: !moduleGridRoot.isEditorMode && slot.visible
+                    function activate() { if (hasSubMenu) doAction(); else doToggle(); }
+                    function toggle() { doToggle(); }
+                    Primitives.FocusRing {}
+
+                    property bool isActive: (moduleId === "wifi" ? Networking.wifiEnabled : false) ||
+                                            (moduleId === "bluetooth" ? moduleGridRoot.adapterState : false) ||
+                                            (moduleId === "audio" ? (moduleGridRoot.audioNode && !moduleGridRoot.audioNode.audio.muted) : false) ||
+                                            (moduleId === "peace" ? NotificationService.peaceMode : false) ||
+                                            (moduleId === "game_mode" ? moduleGridRoot.effectiveGameMode : false) ||
+                                            (moduleId === "system_mode" ? moduleGridRoot.effectiveSystemModeIsDark : false)
+                    property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "display" || moduleId === "color" || moduleId === "wallpaper" || moduleId === "overview" || moduleId === "game_library" || moduleId === "disk"
+                    readonly property string mIcon: moduleGridRoot.iconOf(moduleId)
+                    readonly property string mTitle: moduleGridRoot.titleOf(moduleId)
+
+                    function getExpandedSubtitle() {
+                        switch (moduleId) {
+                            case "wifi": return moduleGridRoot.activeNet ? moduleGridRoot.activeNet.name : "";
+                            case "bluetooth":
+                                if (!moduleGridRoot.adapterState) return "";
+                                let count = moduleGridRoot.connectedBluetoothCount;
+                                if (count === 0) return "";
+                                if (count === 1) return moduleGridRoot.connectDevice ? moduleGridRoot.connectDevice.name : "";
+                                return count + " devices";
+                            case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : "Active";
+                            case "display": return "Default";
+                            case "peace": return isActive ? "Active" : "Inactive";
+                            case "color": return "Change Theme";
+                            case "wallpaper": return "Switcher";
+                            case "overview": return "Workspaces";
+                            case "game_mode": return isActive ? "On" : "Off";
+                            case "system_mode": return moduleGridRoot.effectiveSystemModeIsDark ? "Dark" : "Light";
+                            case "game_library": return "Steam Games";
+                            case "disk": return moduleGridRoot.diskSummary;
+                            case "cheat_sheet": return "Keybinds";
+                            default: return "";
+                        }
                     }
-                }
-                                          
-                function doAction() {
-                    if (moduleId === "wifi") activeDelegateWrapper.gridRoot.subMenuRequested("wifi");
-                    else if (moduleId === "bluetooth") activeDelegateWrapper.gridRoot.subMenuRequested("bluetooth");
-                    else if (moduleId === "display") activeDelegateWrapper.gridRoot.subMenuRequested("display");
-                    else if (moduleId === "disk") activeDelegateWrapper.gridRoot.subMenuRequested("disk");
-                    else if (moduleId === "cheat_sheet") activeDelegateWrapper.gridRoot.openCheatSheetRequested();
-                    else if (moduleId === "color") activeDelegateWrapper.gridRoot.openColorSchemeRequested()
-                    else if (moduleId === "wallpaper") activeDelegateWrapper.gridRoot.openWallpaperRequested()
-                    else if (moduleId === "overview") activeDelegateWrapper.gridRoot.openOverviewRequested()
-                    else if (moduleId === "game_library") activeDelegateWrapper.gridRoot.openGameLibraryRequested()
-                    else doToggle();
-                }
-                
-                function doToggle() {
-                    if (moduleId === "wifi") Networking.wifiEnabled = !Networking.wifiEnabled;
-                    else if (moduleId === "bluetooth") { if (activeDelegateWrapper.gridRoot.adapter) activeDelegateWrapper.gridRoot.adapter.enabled = !activeDelegateWrapper.gridRoot.adapter.enabled }
-                    else if (moduleId === "audio") { if (activeDelegateWrapper.gridRoot.audioNode) activeDelegateWrapper.gridRoot.audioNode.audio.muted = !activeDelegateWrapper.gridRoot.audioNode.audio.muted }
-                    else if (moduleId === "peace") NotificationService.peaceMode = !NotificationService.peaceMode;
-                    else if (moduleId === "game_mode") {
-                        let next = !moduleGridRoot.effectiveGameMode;
-                        moduleGridRoot.gameModePending = next;
-                        Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "hypr", "set", "GameMode", next ? "true" : "false"] });
-                    }
-                    else if (moduleId === "system_mode") {
-                        moduleGridRoot.systemModeDarkPending = !moduleGridRoot.effectiveSystemModeIsDark;
-                        Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "theme", "toggle"] });
-                    }
-                    else doAction();
-                }
 
-                Item {
-                    id: contentWrapper
-                    anchors.fill: parent
-                    anchors.margins: 0
-                    clip: true
-                    
-                    // ColSpan 1 UI (Centered Icon)
-                    Item {
+                    function doAction() {
+                        moduleGridRoot.home = mapToItem(moduleGridRoot, width / 2, height / 2)
+                        if (moduleId === "wifi") moduleGridRoot.subMenuRequested("wifi");
+                        else if (moduleId === "bluetooth") moduleGridRoot.subMenuRequested("bluetooth");
+                        else if (moduleId === "display") moduleGridRoot.subMenuRequested("display");
+                        else if (moduleId === "disk") moduleGridRoot.subMenuRequested("disk");
+                        else if (moduleId === "cheat_sheet") moduleGridRoot.openCheatSheetRequested();
+                        else if (moduleId === "color") moduleGridRoot.openColorSchemeRequested();
+                        else if (moduleId === "wallpaper") moduleGridRoot.openWallpaperRequested();
+                        else if (moduleId === "overview") moduleGridRoot.openOverviewRequested();
+                        else if (moduleId === "game_library") moduleGridRoot.openGameLibraryRequested();
+                        else doToggle();
+                    }
+
+                    function doToggle() {
+                        if (moduleId === "wifi") Networking.wifiEnabled = !Networking.wifiEnabled;
+                        else if (moduleId === "bluetooth") { if (moduleGridRoot.adapter) moduleGridRoot.adapter.enabled = !moduleGridRoot.adapter.enabled }
+                        else if (moduleId === "audio") { if (moduleGridRoot.audioNode) moduleGridRoot.audioNode.audio.muted = !moduleGridRoot.audioNode.audio.muted }
+                        else if (moduleId === "peace") NotificationService.peaceMode = !NotificationService.peaceMode;
+                        else if (moduleId === "game_mode") {
+                            let next = !moduleGridRoot.effectiveGameMode;
+                            moduleGridRoot.gameModePending = next;
+                            Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "hypr", "set", "GameMode", next ? "true" : "false"] });
+                        }
+                        else if (moduleId === "system_mode") {
+                            moduleGridRoot.systemModeDarkPending = !moduleGridRoot.effectiveSystemModeIsDark;
+                            Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "theme", "toggle"] });
+                        }
+                        else doAction();
+                    }
+
+                    // no room: a quick shake
+                    property real shake: 0
+                    transform: Translate { x: tile.shake }
+                    SequentialAnimation {
+                        id: shakeAnim
+                        NumberAnimation { target: tile; property: "shake"; to: -6; duration: 50 }
+                        NumberAnimation { target: tile; property: "shake"; to: 6; duration: 80 }
+                        NumberAnimation { target: tile; property: "shake"; to: -3; duration: 70 }
+                        NumberAnimation { target: tile; property: "shake"; to: 0; duration: 60 }
+                    }
+                    Connections {
+                        target: moduleGridRoot
+                        function onRefused(id) { if (id === tile.moduleId) shakeAnim.restart() }
+                    }
+
+                    // the state layer: hover and press
+                    Rectangle {
                         anchors.fill: parent
-                        visible: activeDelegateWrapper.colSpan === 1
-                        
-                        QsText {
-                            anchors.centerIn: parent
-                            font.family: tileDelegate.isActive ? filledIconFont.name : "Material Symbols Outlined"
-                            font.pixelSize: 24
-                            antialiasing: true
-                            renderType: Text.QtRendering
-                            font.hintingPreference: Font.PreferNoHinting
-                            color: tileDelegate.isActive ? Theme.primary : Theme.on_surface_variant
-                            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                            text: tileDelegate.mIcon
-                        }
-                        
-                        MouseArea { 
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: { if (!activeDelegateWrapper.gridRoot.isEditorMode) tileDelegate.doToggle() } 
+                        radius: parent.radius
+                        antialiasing: true
+                        color: Theme.on_surface
+                        opacity: moduleGridRoot.isEditorMode ? 0 : tapArea.pressed ? 0.10 : tapArea.containsMouse ? 0.08 : 0
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                    }
+
+                    // a small tile: its symbol. A click switches it (or opens it when
+                    // it only opens); a right click or a long press opens its menu
+                    Column {
+                        visible: slot.colSpan === 1
+                        anchors.centerIn: parent
+                        width: parent.width - 16
+                        spacing: 2
+                        SymbolIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            size: 24
+                            color: tile.isActive ? Theme.primary : Theme.on_surface_variant
+                            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            text: tile.mIcon
                         }
                     }
 
-                    // The Expanded UI (Left Toggle + Right Menu)
+                    // a wide tile: the switch on the left, the name and its state (which open the menu)
                     RowLayout {
-                        id: expandedUI
                         anchors.fill: parent
-                        visible: activeDelegateWrapper.colSpan === 2
+                        visible: slot.colSpan === 2
                         spacing: 4
-                        
-                        // Left Toggle Square
                         Item {
                             Layout.preferredWidth: 64
                             Layout.preferredHeight: 64
                             Layout.alignment: Qt.AlignVCenter
-                            
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: 8
-                                radius: Math.max(4, tileDelegate.radius - 8)
+                                radius: Math.max(4, tile.radius - 8)
                                 antialiasing: true
-                                color: tileDelegate.isActive ? Theme.primary : Theme.surface_variant
-                                Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                                Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                
-                                QsText {
+                                color: tile.isActive ? Theme.primary : Theme.surface_variant
+                                Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                                Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                                SymbolIcon {
                                     anchors.centerIn: parent
-                                    font.family: tileDelegate.isActive ? filledIconFont.name : "Material Symbols Outlined"
-                                    font.pixelSize: 24
-                                    antialiasing: true
-                                    renderType: Text.QtRendering
-                                    font.hintingPreference: Font.PreferNoHinting
-                                    color: tileDelegate.isActive ? Theme.on_primary : Theme.on_surface_variant
-                                    Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                                    text: tileDelegate.mIcon
-                                }
-                                
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (!activeDelegateWrapper.gridRoot.isEditorMode) tileDelegate.doToggle()
-                                    }
+                                    size: 24
+                                    color: tile.isActive ? Theme.on_primary : Theme.on_surface_variant
+                                    Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                                    text: tile.mIcon
                                 }
                             }
                         }
-                        
-                        // Right Text Area (Opens Menu)
-                        Item {
+                        ColumnLayout {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 4
-                                anchors.rightMargin: 16
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
-                                spacing: 0
-                                
-                                QsText {
-                                    Layout.alignment: Qt.AlignLeft
-                                    horizontalAlignment: Text.AlignLeft
-                                    text: tileDelegate.mTitle
-                                    font.family: Vars.fontFamily
-                                    font.pixelSize: 15
-                                    setWeight: 600
-                                    color: tileDelegate.isActive ? Theme.on_surface : Theme.on_surface_variant
-                                    Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                
-                                QsText {
-                                    Layout.alignment: Qt.AlignLeft
-                                    horizontalAlignment: Text.AlignLeft
-                                    color: Theme.on_surface_variant
-                                    Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                                    font.family: Vars.fontFamily
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                    
-                                    text: tileDelegate.getExpandedSubtitle()
-                                    visible: text !== ""
-                                }
+                            Layout.rightMargin: 16
+                            Layout.topMargin: 12
+                            Layout.bottomMargin: 12
+                            spacing: 0
+                            QsText {
+                                Layout.fillWidth: true
+                                text: tile.mTitle
+                                font.family: Vars.fontFamily
+                                font.pixelSize: 14
+                                setWeight: 600
+                                color: tile.isActive ? Theme.on_surface : Theme.on_surface_variant
+                                Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                                elide: Text.ElideRight
                             }
-                            
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (!activeDelegateWrapper.gridRoot.isEditorMode) {
-                                        if (tileDelegate.hasSubMenu) {
-                                            tileDelegate.doAction();
-                                        } else {
-                                            tileDelegate.doToggle();
-                                        }
-                                    }
-                                }
+                            QsText {
+                                Layout.fillWidth: true
+                                color: Theme.on_surface_variant
+                                font.family: Vars.fontFamily
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                text: tile.getExpandedSubtitle()
+                                visible: text !== ""
                             }
                         }
                     }
-                }
 
-                // ---- EDITOR OVERLAY ----
-                Item {
-                    anchors.fill: parent
-                    opacity: moduleGridRoot.isEditorMode ? 1.0 : 0.0
-                    visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                    // Overlay to show edit mode is active, slightly dimming the content
-                    Rectangle {
-                        antialiasing: true
-                        anchors.fill: parent; radius: 16
-                        color: dragArea.drag.active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.0) : (dragArea.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08) : Qt.rgba(0, 0, 0, 0.1))
-                        Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate } }
+                    // using it: on a wide tile its left square switches and the rest opens the menu
+                    MouseArea {
+                        id: tapArea
+                        anchors.fill: parent
+                        enabled: !moduleGridRoot.isEditorMode
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        pressAndHoldInterval: 450
+                        property bool held: false
+                        onPressed: held = false
+                        onPressAndHold: { held = true; if (tile.hasSubMenu) tile.doAction() }
+                        onClicked: mouse => {
+                            if (held) return
+                            if (mouse.button === Qt.RightButton) { if (tile.hasSubMenu) tile.doAction(); return }
+                            if (slot.colSpan === 2 && mouse.x > 64 && tile.hasSubMenu) tile.doAction()
+                            else tile.doToggle()
+                        }
                     }
 
-                    // Full Card Drag Handle
+                    // ── editing ── the whole tile drags, a click resizes it, its corner button takes it off
                     MouseArea {
                         id: dragArea
                         anchors.fill: parent
-                        cursorShape: Qt.OpenHandCursor
-                        
-                        drag.target: tileDelegate
-
-                        onReleased: {
-                            cursorShape = Qt.OpenHandCursor;
-                            tileDelegate.Drag.drop();
-                            tileDelegate.x = 0;
-                            tileDelegate.y = 0;
-                            activeDelegateWrapper.gridRoot.saveLayout();
-                        }
-                    }
-                    // Top-Left Remove Button (-)
-                    Rectangle {
-                        antialiasing: true
-                        width: 24; height: 24; radius: 12
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.topMargin: -4
-                        anchors.leftMargin: -4
-                        color: Theme.error
-                        
-                        
-                        QsText { 
-                            anchors.centerIn: parent
-                            text: "remove"
-                            font.family: "Material Symbols Outlined"
-                            font.pixelSize: 16
-                            antialiasing: true
-                            renderType: Text.QtRendering
-                            font.hintingPreference: Font.PreferNoHinting
-                            color: Theme.on_error 
-                        }
-                        
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: activeDelegateWrapper.gridRoot.deactivateModule(tileDelegate.moduleId)
-                        }
-                    }
-
-                    // Resize Pill Handle (Right Edge)
-                    Rectangle {
-                        width: 4
-                        height: 32
-                        radius: 2
-                        antialiasing: true
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: 4
-                        color: Theme.on_surface_variant
-                        
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -8 // increase hit area
-                            cursorShape: Qt.SizeHorCursor
-                            preventStealing: true
-                            
-                            property real startRootX: 0
-                            
-                            onPressed: (mouse) => { 
-                                let pt = mapToItem(activeGrid, mouse.x, mouse.y);
-                                startRootX = pt.x; 
+                        enabled: moduleGridRoot.isEditorMode
+                        visible: enabled
+                        cursorShape: slot.dragged ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        preventStealing: true
+                        property point grab
+                        property point down
+                        onPressed: mouse => { grab = Qt.point(mouse.x, mouse.y); down = mapToItem(activeGrid, mouse.x, mouse.y) }
+                        onPositionChanged: mouse => {
+                            const p = mapToItem(activeGrid, mouse.x, mouse.y)
+                            if (!slot.dragged) {
+                                if (Math.hypot(p.x - down.x, p.y - down.y) < 6) return
+                                moduleGridRoot.dragId = slot.moduleId
                             }
-                            onPositionChanged: (mouse) => {
-                                let pt = mapToItem(activeGrid, mouse.x, mouse.y);
-                                let deltaX = pt.x - startRootX;
-                                if (deltaX > 20 && activeDelegateWrapper.colSpan === 1) {
-                                    activeDelegateWrapper.gridRoot.resizeModule(activeDelegateWrapper.moduleId, 2);
-                                    startRootX = pt.x;
-                                } else if (deltaX < -20 && activeDelegateWrapper.colSpan === 2) {
-                                    activeDelegateWrapper.gridRoot.resizeModule(activeDelegateWrapper.moduleId, 1);
-                                    startRootX = pt.x;
+                            moduleGridRoot.dragAt = Qt.point(p.x - grab.x, p.y - grab.y)
+                            moduleGridRoot.overStash = stash.holds(mapToItem(stash, mouse.x, mouse.y))
+                            if (!moduleGridRoot.overStash) moduleGridRoot.moveTo(slot.moduleId, moduleGridRoot.indexAt(p.x, p.y))
+                        }
+                        // a click (no drag): wide ↔ small
+                        onReleased: {
+                            if (!slot.dragged) { moduleGridRoot.resizeModule(slot.moduleId); return }
+                            if (moduleGridRoot.overStash) moduleGridRoot.deactivateModule(slot.moduleId)
+                            else moduleGridRoot.save()
+                            moduleGridRoot.dragId = ""
+                            moduleGridRoot.overStash = false
+                        }
+                        onCanceled: { moduleGridRoot.dragId = ""; moduleGridRoot.overStash = false; moduleGridRoot.save() }
+                    }
+
+                    Row {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 5
+                        spacing: 4
+                        opacity: moduleGridRoot.isEditorMode && !slot.dragged ? 1 : 0
+                        visible: opacity > 0
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Repeater {
+                            model: [{ icon: "close", bad: true }]
+                            Rectangle {
+                                required property var modelData
+                                width: 22; height: 22; radius: 11
+                                antialiasing: true
+                                color: modelData.bad ? Theme.error_container : Theme.secondary_container
+                                SymbolIcon {
+                                    anchors.centerIn: parent
+                                    text: parent.modelData.icon
+                                    size: 14
+                                    color: parent.modelData.bad ? Theme.on_error_container : Theme.on_secondary_container
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: parent.modelData.bad ? moduleGridRoot.deactivateModule(slot.moduleId) : moduleGridRoot.resizeModule(slot.moduleId)
                                 }
                             }
                         }
                     }
                 }
-
-
-                
-                Drag.active: dragArea.drag.active
-                Drag.source: activeDelegateWrapper
-                z: dragArea.drag.active ? 100 : 1
-                Drag.keys: ["m3_module"]
             }
-        }
-    }
-
-    // ==========================================
-    // VISUAL GRIDS
-    // ==========================================
-    
-    // Background 4x4 coordinate grid
-    Item {
-        id: activeGrid
-        Layout.fillWidth: true
-        
-        property int displayRows: moduleGridRoot.isEditorMode ? 4 : Math.max(1, moduleGridRoot.activeMaxRow)
-        Layout.preferredHeight: (64 * displayRows) + (12 * Math.max(0, displayRows - 1))
-        
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-        
-        GridLayout {
-            anchors.fill: parent
-            columns: 4
-            rows: 4
-            columnSpacing: 12
-            rowSpacing: 12
-            
-            Repeater {
-                model: 16
-                DropArea {
-                    id: cellDrop
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    keys: ["m3_module"]
-                    
-                    property int xIndex: index % 4
-                    property int yIndex: Math.floor(index / 4)
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: moduleGridRoot.isEditorMode ? Theme.surface_variant : "transparent"
-                        opacity: moduleGridRoot.isEditorMode ? 0.3 : 0
-                        radius: 16
-                        antialiasing: true
-                        border.color: cellDrop.containsDrag ? Theme.primary : "transparent"
-                        border.width: 2
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
-                    }
-
-                    onDropped: (drag) => {
-                        if (drag.source.dragMode === "active_module") {
-                            moduleGridRoot.moveModule(drag.source.moduleId, xIndex, yIndex);
-                        } else if (drag.source.dragMode === "available_module") {
-                            moduleGridRoot.activateModule(drag.source.moduleId, xIndex, yIndex);
-                        }
-                        drag.accept();
-                    }
-                }
-            }
-        }
-        
-        Repeater {
-            model: activeVisualModel
         }
     }
 
     ModuleStore {
+        id: stash
         isEditorMode: moduleGridRoot.isEditorMode
         moduleGridRoot: moduleGridRoot
-        availableTiles: availableTiles
-        baseCellWidth: moduleGridRoot.baseCellWidth
+        grid: activeGrid
+        z: moduleGridRoot.dragId !== "" && !moduleGridRoot.isOn(moduleGridRoot.dragId) ? 2 : 0
+    }
+
+    // self-check of the packing: a wide tile that can't fit a row's end leaves a hole the next
+    // small tile takes
+    Component.onCompleted: {
+        const p = pack([{ moduleId: "a", colSpan: 1 }, { moduleId: "b", colSpan: 1 }, { moduleId: "c", colSpan: 1 },
+                        { moduleId: "d", colSpan: 2 }, { moduleId: "e", colSpan: 1 }], 4)
+        console.assert(p.at.d.x === 0 && p.at.d.y === 1 && p.at.e.x === 3 && p.at.e.y === 0 && p.height === 2, "ModuleGrid: packing is off")
     }
 }

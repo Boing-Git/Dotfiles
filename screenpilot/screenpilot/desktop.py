@@ -1,6 +1,6 @@
 """The shell's own commands, and what the AI knows about this desktop.
 
-The commands are the mascots' assistant's (scripts/assistant/tools.py in the dotfiles: apps,
+The commands are the mascots' assistant's (`dotfiles tools`, scripts/parts/tools.py in the dotfiles: apps,
 media, volume, settings of every shell, shortcuts, windows and rules, files, automations, the
 dotfiles themselves with undo, power, status). They run as plain argument lists, never through a
 shell, and always on the user's own desktop (also in sandbox mode). The knowledge is that
@@ -34,7 +34,7 @@ async def _session_path():
 
 
 def _tools(cfg):
-    return Path(os.path.expanduser(cfg["dotfiles"])) / "scripts" / "assistant" / "tools.py"
+    return Path(os.path.expanduser(cfg["dotfiles"])) / "scripts" / "dotfiles"
 
 
 async def specs(cfg):
@@ -44,7 +44,7 @@ async def specs(cfg):
         if not path.exists():
             return []
         try:
-            out = await proc.run([sys.executable, path, "list"], timeout=30)
+            out = await proc.run([sys.executable, path, "tools", "list"], timeout=30)
             _specs[path] = [t["function"] for t in json.loads(out)]
         except (RuntimeError, ValueError, KeyError, TimeoutError):
             return []
@@ -56,7 +56,7 @@ async def run(cfg, name, args, confirmed=False):
     path = _tools(cfg)
     if not path.exists():
         return {"kind": "error", "result": f"the shell's commands aren't there ({path})"}
-    cmd = [sys.executable, path, "call", name, json.dumps(args)] + (["--yes"] if confirmed else [])
+    cmd = [sys.executable, path, "tools", "call", name, json.dumps(args)] + (["--yes"] if confirmed else [])
     if os.environ.get("INVOCATION_ID"):  # under the service, whose cgroup isn't the session's:
         # a scope of its own, so the apps (or shell) it opens outlive a STOP's kill of the service
         cmd = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"] + cmd
@@ -119,7 +119,7 @@ async def _shortcuts():
 async def locked(cfg):
     """True while the running shell's lock screen is up (each shell answers lock.isLocked)."""
     try:
-        out = await proc.run([_tools(cfg).parents[1] / "shell", "ipc", "call", "lock", "isLocked"], timeout=5)
+        out = await proc.run([_tools(cfg).with_name("shell"), "ipc", "call", "lock", "isLocked"], timeout=5)
     except (RuntimeError, OSError, TimeoutError):
         return False  # no shell answering: no lock screen of its own either
     return out.decode().strip() == "true"
@@ -128,7 +128,7 @@ async def locked(cfg):
 async def current_shell(cfg):
     """dial-e, puffy or droplet (scripts/shell current), or "" without one."""
     try:
-        return (await proc.run([_tools(cfg).parents[1] / "shell", "current"], timeout=5)).decode().strip()
+        return (await proc.run([_tools(cfg).with_name("shell"), "current"], timeout=5)).decode().strip()
     except (RuntimeError, OSError, TimeoutError):
         return ""
 
@@ -161,6 +161,6 @@ async def knowledge(cfg):
     global _pc
     if _pc is None:
         _pc = _pc_summary()
-    ctx = _tools(cfg).with_name("context.md")
+    ctx = _tools(cfg).with_name("parts") / "context.md"
     dots = ctx.read_text() if ctx.exists() else ""
     return _pc + await _focus_rule() + await _shell_now(cfg) + await _shortcuts() + ("\n\nAbout this desktop and its dotfiles:\n" + dots if dots else "")

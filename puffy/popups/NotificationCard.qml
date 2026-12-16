@@ -241,7 +241,7 @@ Item {
                         asynchronous: false
                     }
 
-                    QsText {
+                    SymbolIcon {
                         anchors.centerIn: parent
                         visible: modelData.appIcon === "" || modelData.appIcon === undefined
                         text: {
@@ -255,9 +255,8 @@ Item {
                             return "\ue7f4"; // notifications icon
                         }
                         color: rootCard.textColor
-                        font.pixelSize: 18
-                        font.family: "Material Symbols Outlined"
-                    }
+                        size: 18
+                        }
                 }
 
                 // Summary (Title) moved to header
@@ -329,7 +328,7 @@ Item {
                         Layout.preferredWidth: actionText.width + 32
                         radius: Vars.radiusSmall // Styled to match r2 = r1 - p spacing
                         antialiasing: true
-                        color: actionHover.pressed ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.12) : (actionHover.containsMouse ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.08) : "transparent")
+                        color: actionHover.pressed ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.10) : (actionHover.containsMouse ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.08) : "transparent")
                         border.color: rootCard.textColor
                         border.width: 1
 
@@ -342,7 +341,7 @@ Item {
                             anchors.centerIn: parent
                             text: actionBtn.modelData.text || ""
                             color: rootCard.textColor
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                             font.family: rootCard.fontName
                             setWeight: 600
                         }

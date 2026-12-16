@@ -201,6 +201,6 @@ Singleton {
         target: "notifs"
         function count(): string { return root.count + " waiting, " + root.unseen + " new" }
         function clear(): void { root.dismissAll() }
-        function dnd(): string { Prefs.toggle("dnd"); return "Do not disturb: " + Prefs.shown("dnd") }
+        function dnd(): string { Shared.set("dnd", !Shared.dnd); return "Do not disturb: " + (Shared.dnd ? "on" : "off") }
     }
 }

@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""The audio equalizer every shell shares (Settings → All shells): five bands in front of whatever
+plays, on the output in use. A PipeWire filter-chain of its own (`pipewire -c`), which WirePlumber
+puts before the default output (a smart filter: no default device to switch, none to put back).
+
+    equalizer                 its state as JSON: {"on", "preset", "gains"}
+    equalizer on | off
+    equalizer preset NAME     flat, bass, treble, vocal, loudness
+    equalizer band I DB       one band (0-4, low to high), -12 to 12 dB: the preset becomes custom
+    equalizer restore         at login: on again if it was on
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+BANDS = [(60, "bq_lowshelf"), (230, "bq_peaking"), (910, "bq_peaking"), (3600, "bq_peaking"), (14000, "bq_highshelf")]
+PRESETS = {
+    "flat": [0, 0, 0, 0, 0],
+    "bass": [6, 3, 0, 0, 0],
+    "treble": [0, 0, 0, 3, 6],
+    "vocal": [-2, -1, 3, 3, 0],
+    "loudness": [5, 1, -1, 1, 4],
+}
+NODE = "effect_input.dotfiles_equalizer"
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "equalizer.json"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "equalizer"
+
+
+def load():
+    try:
+        s = json.loads(STATE.read_text())
+        gains = [max(-12.0, min(12.0, float(g))) for g in s["gains"]][: len(BANDS)]
+        return {"on": bool(s["on"]), "preset": str(s["preset"]), "gains": gains + [0.0] * (len(BANDS) - len(gains))}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"on": False, "preset": "flat", "gains": [0.0] * len(BANDS)}
+
+
+def save(s):
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(s))
+    tmp.replace(STATE)
+
+
+def config(gains):
+    nodes = "\n".join(
+        f'{{ type = builtin name = eq_band_{i + 1} label = {kind} control = {{ "Freq" = {freq}.0 "Q" = {0.7 if kind != "bq_peaking" else 1.0} "Gain" = {g} }} }}'
+        for i, ((freq, kind), g) in enumerate(zip(BANDS, gains)))
+    links = "\n".join(f'{{ output = "eq_band_{i}:Out" input = "eq_band_{i + 1}:In" }}' for i in range(1, len(BANDS)))
+    return f"""context.properties = {{ log.level = 0 }}
+context.spa-libs = {{ audio.convert.* = audioconvert/libspa-audioconvert  support.* = support/libspa-support }}
+context.modules = [
+  {{ name = libpipewire-module-rt args = {{ }} flags = [ ifexists nofail ] }}
+  {{ name = libpipewire-module-protocol-native }}
+  {{ name = libpipewire-module-client-node }}
+  {{ name = libpipewire-module-adapter }}
+  {{ name = libpipewire-module-filter-chain
+    args = {{
+      node.description = "Equalizer"
+      media.name = "Equalizer"
+      filter.graph = {{ nodes = [ {nodes} ] links = [ {links} ] }}
+      audio.channels = 2
+      audio.position = [ FL FR ]
+      capture.props = {{ node.name = "{NODE}" media.class = Audio/Sink filter.smart = true filter.smart.name = "dotfiles-equalizer" }}
+      playback.props = {{ node.name = "effect_output.dotfiles_equalizer" node.passive = true }}
+    }}
+  }}
+]
+"""
+
+
+def running():
+    try:
+        pid = int((RUN.with_suffix(".pid")).read_text())
+        os.kill(pid, 0)
+        return pid
+    except (OSError, ValueError):
+        return None
+
+
+def start(gains):
+    if running():
+        return
+    RUN.parent.mkdir(parents=True, exist_ok=True)
+    conf = RUN.with_suffix(".conf")
+    conf.write_text(config(gains))
+    p = subprocess.Popen(["pipewire", "-c", str(conf)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    RUN.with_suffix(".pid").write_text(str(p.pid))
+
+
+def stop():
+    pid = running()
+    if pid:
+        os.kill(pid, signal.SIGTERM)
+    RUN.with_suffix(".pid").unlink(missing_ok=True)
+
+
+def apply(gains):
+    """The running equalizer's gains, changed where it plays (no restart, no gap)."""
+    try:
+        dump = json.loads(subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=5).stdout or "[]")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return
+    node = next((o["id"] for o in dump if o.get("type") == "PipeWire:Interface:Node"
+                 and (o.get("info") or {}).get("props", {}).get("node.name") == NODE), None)
+    if node is not None:
+        params = " ".join(f'"eq_band_{i + 1}:Gain" {g}' for i, g in enumerate(gains))
+        subprocess.run(["pw-cli", "set-param", str(node), "Props", f"{{ params = [ {params} ] }}"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+
+
+def main(a):
+    s = load()
+    if not a:
+        print(json.dumps(s))
+        return
+    if a[0] in ("on", "off"):
+        s["on"] = a[0] == "on"
+        start(s["gains"]) if s["on"] else stop()
+    elif a[0] == "restore":
+        if s["on"]:
+            start(s["gains"])
+        return
+    elif a[0] == "preset" and len(a) == 2 and a[1] in PRESETS:
+        s["preset"], s["gains"] = a[1], [float(g) for g in PRESETS[a[1]]]
+    elif a[0] == "band" and len(a) == 3 and a[1].isdigit() and int(a[1]) < len(BANDS):
+        s["gains"][int(a[1])] = max(-12.0, min(12.0, float(a[2])))
+        s["preset"] = next((n for n, g in PRESETS.items() if g == s["gains"]), "custom")
+    else:
+        sys.exit(__doc__)
+    save(s)
+    if s["on"] and a[0] in ("preset", "band"):
+        apply(s["gains"])
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

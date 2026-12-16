@@ -15,7 +15,7 @@ import "../variables.js" as Vars
 //
 //   momentum: Prefs.scrollMomentum          // read one (bindings follow it)
 //   Prefs.set("tickVolume", 0.3)            // change one (checked against its type)
-//   Prefs.toggle("dnd")
+//   Prefs.toggle("osdVolume")
 //
 // Borrowed from the omniformis CLI: every setting has a type and is checked before it's
 // stored (a number is clamped to its range and snapped to its step, a choice must be one
@@ -36,9 +36,7 @@ QtObject {
     // ── design ── (Vars.design) the shapes: "expressive" (M3E's cookies, gems, suns…) or
     // "round" (Apple's circles and capsules, app icons rounded squares; M3Shapes.styled) or
     // "pie" (Sensu's, by Piyush M.: the control center's tiles are slices of a pie, the rest round);
-    // the text font: "system" (the app font) or a font family
     property string shapeStyle: Vars.design.shapes
-    property string textFont: Vars.design.font
 
     // tiles: the colours every part reads through Roles.qml, "tonal" (the theme's M3 roles)
     // or "glass" (Apple's: white glyphs, white washes, picked in white); tracks: "wavy" (M3E's wavy progress) or
@@ -57,7 +55,8 @@ QtObject {
     // the items not picked on every ring, as a share of their own size (the picked one keeps
     // its size, so the pick stands out more the smaller the others are)
     property real inactiveScale: Vars.design.inactiveScale
-    readonly property string fontFamily: textFont === "system" ? Qt.application.font.family : textFont
+    // the text font, every shell's (Shared.qml, Settings app → All shells)
+    readonly property string fontFamily: Shared.textFont
 
     property int openBounce: Vars.openBounce
     property int openSpeed: Vars.openSpeed
@@ -84,15 +83,16 @@ QtObject {
     property bool cornerUnread: Vars.cornerUnread
 
     // ── notifications ──
-    property bool dnd: false
-    property bool assistant: Vars.assistant
+    // shared by every shell (Shared.qml, Settings app → All shells): read here, changed there
+    readonly property bool dnd: Shared.dnd
+    readonly property bool assistant: Shared.assistant
     property bool screenTime: Vars.screenTime
-    property bool mascots: Vars.mascots
-    property bool automations: Vars.automations
+    readonly property bool mascots: Shared.mascot
+    readonly property bool automations: Shared.automations
     // (screen time's switch is shared with the other shells: the truth is the tracker's own)
     property Process _screenTimeState: Process {
         running: true
-        command: [Quickshell.shellDir + "/../scripts/screentime.py", "status"]
+        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "status"]
         stdout: StdioCollector { onStreamFinished: root.screenTime = text.trim() !== "off" }
     }
     // (the screen AI's model is shared with the other shells too: the truth is screenpilot's own)
@@ -151,7 +151,8 @@ QtObject {
     property real liquidShadow: Vars.liquid.shadowOpacity
     property int liquidShadowSpread: Vars.liquid.shadowSpread
     property int liquidShadowOffset: Vars.liquid.shadowOffsetY
-    readonly property bool liquidOn: liquidGlass !== "off"
+    // (off in game mode: the shader is the heaviest thing the shell draws)
+    readonly property bool liquidOn: liquidGlass !== "off" && !GameMode.on
 
     // what the glass bends: "wallpaper", "windows" (a grim snapshot of the screen) or
     // "live" (every window streamed, so video plays through it), see Backdrop.qml
@@ -348,9 +349,6 @@ QtObject {
           help: "The control center's outer ring: its tiles take turns through three colours, or all wear one. Surface: a quiet surface colour, so only the picked one is coloured." },
         { key: "inactiveScale", group: "Design", label: "Unpicked size", icon: "photo_size_select_small", type: "number", min: 0.5, max: 1, step: 0.05, percent: true,
           help: "How big the items you haven't picked are on every ring. The picked one keeps its size. 100%: as they used to be." },
-        { key: "textFont", group: "Design", label: "Text font", icon: "match_case", type: "choice",
-          options: [{ value: "system", label: "System" }, { value: "Inter", label: "Inter" }],
-          help: "The font of the shell's words. Inter: close to Apple's San Francisco." },
         { key: "glide", group: "Feel", label: "Glide", icon: "swipe", type: "number", min: 0, max: 10, step: 1,
           help: "How far a ring keeps turning after a scroll. 0: one item per notch." },
         { key: "throwStrength", group: "Feel", label: "Throw", icon: "sports_baseball", type: "number", min: 0, max: 2, step: 0.1,
@@ -375,18 +373,10 @@ QtObject {
           help: "What the volume's closed corner shows: the level, a wave only while music plays, or the level that waves with music." },
         { key: "cornerUnread", group: "Corners", label: "Unread", icon: "mark_chat_unread", type: "bool",
           help: "The control center's closed corner shows a bead per waiting notification." },
-        { key: "assistant", group: "Extras", label: "Ask the AI", icon: "auto_awesome", type: "bool",
-          help: "The Ask control: type a question or a wish on the dial (\"bigger gaps\", \"open Downloads\"); the local AI does it with the desktop's own commands. Super + A opens it." },
         { key: "screenTime", group: "Extras", label: "Screen time", icon: "hourglass_top", type: "bool",
           help: "Counts how long each app is used, per day, and shows it in the Screen time control. One switch for every shell: off stops the counting too." },
         { key: "screenAiClaude", group: "Extras", label: "Screen AI: Claude", icon: "cloud", type: "bool",
           help: "screenpilot (Super + Shift + A asks about the screen, Super + Shift + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
-        { key: "mascots", group: "Extras", label: "Mascots", icon: "sentiment_satisfied", type: "bool",
-          help: "Dial-E hides in plain sight: in an empty corner of the control center and on the lock screen. Find it." },
-        { key: "automations", group: "Extras", label: "Automations", icon: "bolt", type: "bool",
-          help: "The Automations control: runs of steps (open Steam and Spotify, play, open a game…) kept in ~/.config/automations. Ask the AI to make one." },
-        { key: "dnd", group: "Notify", label: "Do not disturb", icon: "notifications_off", type: "bool",
-          help: "Notifications arrive silently: nothing pops out, they wait in the control center." },
         { key: "notifyHold", group: "Notify", label: "Stay", icon: "timer", type: "number", min: 2, max: 20, step: 1, unit: " s",
           help: "How long an arriving notification stays out." },
         { key: "osdVolume", group: "Dials", label: "Volume pop-up", icon: "volume_up", type: "bool",
@@ -667,7 +657,7 @@ QtObject {
             if (key === "themeScheme" || key === "themeSource") applyTheme(Backdrop.wallpaper)
 
             // screen time's switch is the shared one (every shell's): the counting follows it
-            if (key === "screenTime") Quickshell.execDetached([Quickshell.shellDir + "/../scripts/screentime.py", r.value ? "on" : "off"])
+            if (key === "screenTime") Quickshell.execDetached([Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", r.value ? "on" : "off"])
             if (key === "screenAiClaude") Quickshell.execDetached(["screenpilot", "backend", r.value ? "claude" : "local"])
             if (key === "themeSource") _previewTheme()
         }
@@ -811,7 +801,7 @@ QtObject {
     //   qs ipc call prefs list
     //   qs ipc call prefs get tickVolume
     //   qs ipc call prefs set tickVolume 0.3
-    //   qs ipc call prefs toggle dnd
+    //   qs ipc call prefs toggle osdVolume
     //   qs ipc call prefs reset tickVolume        (prefs resetAll)
     property IpcHandler _ipc: IpcHandler {
         target: "prefs"

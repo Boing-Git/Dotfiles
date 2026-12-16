@@ -230,7 +230,7 @@ GridView {
                     id: staticPreview
                     Image {
                         anchors.fill: parent
-                        source: "file://" + filePath
+                        source: "file://" + Shared.picture(filePath)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         // decoded once at about the tile's size, then kept
@@ -250,7 +250,7 @@ GridView {
                     id: animatedPreview
                     AnimatedImage {
                         anchors.fill: parent
-                        source: "file://" + filePath
+                        source: "file://" + Shared.picture(filePath)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         cache: false

@@ -21,7 +21,7 @@ lists fold into a menu on the picked thing's name.
 | Hyprland | Settings · Animations | `omniformis hypr list/set` (`hypr/modules/variables.lua`) · Motion's Hyprland page |
 | Theme | Scheme | `~/.config/color-schemes`, set with `omniformis theme set <name> <mode>` |
 | Shortcuts | Shortcuts | `omniformis hypr binds / set` (`hypr/modules/keybinds.lua`), recorded with `keycapture.js` |
-| All shells | Settings · Screen time | which shell runs (`scripts/shell switch`), Screen time (`scripts/screentime.py`), the screen AI's model (`screenpilot backend`): `CommonSettings.qml`; today's use per app (`ScreenTimePage.qml`) |
+| All shells | Settings · Screen time | which shell runs (`scripts/shell switch`), Screen time (`scripts/parts/screentime.py`), the screen AI's model (`screenpilot backend`): `CommonSettings.qml`; today's use per app (`ScreenTimePage.qml`) |
 | Dial-E | Settings · Motion | Dial-E's own Prefs, Presets and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches · `quickshell/motion.js` |
 | Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its global style, the wallpaper's scheme and transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
 | Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
@@ -64,11 +64,13 @@ by `scripts/tests/settings-schema.test.js`.
 ## Look
 
 Material 3 Expressive to the token (`quickshell/Design language/src/tokens/defaults`): `Look`
-(the type scale, the shape scale, state layers, M3E's standard springs as QML curves), `Txt`
+(the type scale, the shape scale, state layers, M3E's standard springs as QML curves, and its
+expressive fast one for what springs out of a button), `Txt`
 (text in a type role), `Icon` (a Material Symbol as one vector shape, Dial-E's SymbolIcon way, so
 filled icons fill solid), `Button`, `IconButton`, `Chip`, `ButtonGroup` (M3E's connected button
 group), `Toggle` (switch), `Slide` (M3E's slider, discrete with ticks for a few steps, continuous
-otherwise, and its field), `TextField`, `SearchBar`, `ChoiceMenu` (M3E's vertical menu), `Tabs`,
+otherwise, and its field), `TextField`, `SearchBar`, `ChoiceMenu` (M3E's vertical menu, springing out of its button), `Divider`
+(M3's line between two list rows: `SettingsList`, `ListRow` and the shortcuts each draw one), `Tabs`,
 `NavRail`, `Snackbar`.
 Colours are always the theme's roles (`Colors.qml` links the current scheme).
 

@@ -27,6 +27,11 @@ Item {
     visible: opacity > 0
 
     signal closeRequested
+    // opened from the control centre's tile: the header's back goes there (else it closes)
+    property bool fromControlCenter: false
+    signal backToControlCenter()
+    readonly property bool fromBottom: Vars.pillPosition === "Bottom"
+    readonly property int shownCount: rows.filter(r => r.type === "row").length
 
     // ---- data ----
     property var byKey: ({})
@@ -103,6 +108,7 @@ Item {
 
     onExpandedChanged: {
         if (!expanded) {
+            fromControlCenter = false;
             MorphState.notifyClosed();
             searchBar.text = "";
         } else {
@@ -137,7 +143,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
         // the old edge while the other axis has already moved to the new one (that mismatch is
@@ -153,11 +159,11 @@ Item {
             return 0;
         }
 
-        width: root.expanded ? 620 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
-        height: root.expanded ? 700 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+        width: root.expanded ? 620 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
+        height: root.expanded ? 700 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
 
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
@@ -166,8 +172,8 @@ Item {
         opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
         visible: opacity > 0
 
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
         Item {
             id: innerUI
@@ -183,38 +189,50 @@ Item {
                 NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.expanded) }
             }
 
-            ColumnLayout {
+            // the control-centre pages' header (Primitives.PageHeader), the search in it, by the
+            // pill's edge; the list fills the rest
+            GridLayout {
                 anchors.fill: parent
-                spacing: Vars.spacingMedium
+                columns: 1
+                rowSpacing: Vars.spacingMedium
 
-                Primitives.SearchBar {
-                    id: searchBar
-                    Layout.fillWidth: true
-                    placeholderText: "Search shortcuts..."
-                    showIcon: true
-                    iconText: "search"
-                    defaultHeight: 44
-                    onTextChanged: root.searchText = text
-                    // the keys: typing searches, Up / Down (and Page Up / Down) scroll the list,
-                    // Escape clears what's typed, then closes
-                    onEscapePressed: {
-                        if (text !== "")
-                            text = "";
-                        else
-                            root.expanded = false;
-                    }
-                    onDownPressed: root.scrollBy(140)
-                    onUpPressed: root.scrollBy(-140)
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
-                            root.scrollBy((event.key === Qt.Key_PageDown ? 1 : -1) * scroller.height * 0.85);
-                            event.accepted = true;
+                Primitives.PageHeader {
+                    Layout.row: root.fromBottom ? 1 : 0
+                    title: "Shortcuts"
+                    subtitle: root.searchText ? root.shownCount + " match" : root.shownCount + " shortcuts"
+                    backIcon: root.fromControlCenter ? "arrow_back" : "close"
+                    wideTrailing: true
+                    onBack: { const cc = root.fromControlCenter; root.expanded = false; if (cc) root.backToControlCenter() }
+
+                    Primitives.SearchBar {
+                        id: searchBar
+                        Layout.fillWidth: true
+                        placeholderText: "Search shortcuts..."
+                        showIcon: true
+                        iconText: "search"
+                        onTextChanged: root.searchText = text
+                        // the keys: typing searches, Up / Down (and Page Up / Down) scroll the list,
+                        // Escape clears what's typed, then closes
+                        onEscapePressed: {
+                            if (text !== "")
+                                text = "";
+                            else
+                                root.expanded = false;
+                        }
+                        onDownPressed: root.scrollBy(140)
+                        onUpPressed: root.scrollBy(-140)
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
+                                root.scrollBy((event.key === Qt.Key_PageDown ? 1 : -1) * scroller.height * 0.85);
+                                event.accepted = true;
+                            }
                         }
                     }
                 }
 
                 Flickable {
                     id: scroller
+                    Layout.row: root.fromBottom ? 0 : 1
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     contentHeight: listColumn.implicitHeight
@@ -231,7 +249,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.topMargin: Vars.spacingLarge
                             visible: root.rows.length === 0
-                            text: "No shortcuts match"
+                            text: root.searchText ? "No shortcuts match" : "No shortcuts found"
                             font.family: Vars.fontFamily
                             font.pixelSize: 14
                             color: Theme.on_surface_variant
@@ -253,7 +271,7 @@ Item {
                                         width: rowLoader.width
                                         text: rowLoader.modelData.title
                                         font.family: Vars.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         setWeight: 700
                                         color: Theme.primary
                                         leftPadding: Vars.spacingMedium

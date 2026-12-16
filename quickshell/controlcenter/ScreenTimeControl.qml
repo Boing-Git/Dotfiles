@@ -6,7 +6,7 @@ import "../primitive"
 import "../variables.js" as Vars
 
 // The Screen time control of the control center: how long each app had you today, from the
-// tracker every shell shares (../scripts/screentime.py). The inner ring has a pill per app,
+// tracker every shell shares (../scripts/parts/screentime.py). The inner ring has a pill per app,
 // longest first (a click opens it); the card in the middle says the one at the mark: today
 // and the last seven days, or the day in all when none is. The tile reads the numbers again;
 // Settings → Extras → Screen time stops the counting (every shell's switch) and hides this.
@@ -25,7 +25,7 @@ Item {
     // { on, days: [{ date, apps: { class: seconds } }] }, today first
     property var usage: ({ on: true, days: [] })
     property Process _reader: Process {
-        command: [Quickshell.shellDir + "/../scripts/screentime.py", "json", "7"]
+        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "json", "7"]
         stdout: StdioCollector { onStreamFinished: { try { st.usage = JSON.parse(text) } catch (e) {} } }
     }
 

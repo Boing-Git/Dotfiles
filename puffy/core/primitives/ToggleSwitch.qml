@@ -1,8 +1,9 @@
 import QtQuick
 import "../../theme"
 
-// The 56x32 pill switch with a sliding knob, used for the Wi-Fi/Bluetooth master toggles in
-// Control Center's submenus.
+// M3E's switch (m3e-ui skill, switch.ts): a 52 × 32 track; off: surface_container_highest with a
+// 2 px outline and a 16 px outline-coloured handle; on: primary with a 24 px on_primary handle
+// holding a check; 28 px while pressed; a 40 px state layer round the handle.
 Rectangle {
     id: root
 
@@ -14,27 +15,54 @@ Rectangle {
     function activate() { root.toggled() }
     FocusRing {}
 
-    width: 56
+    width: 52
     height: 32
     radius: 16
     antialiasing: true
-    color: checked ? (Vars.tColorSelected(Theme.primary)) : (Vars.tColor(Theme.surface_variant, Vars.componentOpacity))
-    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    color: checked ? Vars.tColorSelected(Theme.primary) : Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+    border.width: checked ? 0 : 2
+    border.color: Theme.outline
+    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+
+    readonly property real knob: area.pressed ? 28 : checked ? 24 : 16
+
+    // the state layer, round the handle
+    Rectangle {
+        width: 40; height: 40; radius: 20
+        x: handle.x + handle.width / 2 - 20
+        anchors.verticalCenter: parent.verticalCenter
+        color: root.checked ? Theme.primary : Theme.on_surface
+        opacity: area.pressed ? 0.10 : area.containsMouse ? 0.08 : 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+    }
 
     Rectangle {
+        id: handle
         antialiasing: true
-        width: 24
-        height: 24
-        radius: 12
-        color: root.checked ? Theme.on_primary : Theme.on_surface_variant
+        width: root.knob
+        height: width
+        radius: width / 2
+        color: root.checked ? Theme.on_primary : Theme.outline
         anchors.verticalCenter: parent.verticalCenter
-        anchors.left: parent.left
-        anchors.leftMargin: root.checked ? 28 : 4
-        Behavior on anchors.leftMargin { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        // the handle's middle sits 16 px in from its end
+        x: (root.checked ? root.width - 16 : 16) - width / 2
+        Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on color { ColorAnimation { duration: 150 } }
+
+        SymbolIcon {
+            anchors.centerIn: parent
+            visible: root.checked && !area.pressed
+            text: "check"
+            size: 16
+            color: Theme.on_primary_container
+        }
     }
 
     MouseArea {
+        id: area
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.toggled()
     }

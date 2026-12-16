@@ -10,29 +10,10 @@ Page {
     property string query: ""
     note: "BlueZ's adapter and devices. Click a device to connect it, or to disconnect it."
 
-    readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property bool on: !!adapter && adapter.enabled
-    readonly property var devices: {
-        if (!on) return []
-        const q = query.trim().toLowerCase()
-        return adapter.devices.values.filter(d => !q || (d.name || "").toLowerCase().indexOf(q) >= 0)
-    }
-    readonly property var mine: devices.filter(d => d.paired || d.connected).sort((a, b) => b.connected - a.connected)
-    readonly property var found: devices.filter(d => !d.paired && !d.connected)
-
-    function status(d) {
-        if (d.pairing) return "Pairing…"
-        if (d.state === BluetoothDeviceState.Connecting) return "Connecting…"
-        if (d.state === BluetoothDeviceState.Disconnecting) return "Disconnecting…"
-        if (d.connected) return "Connected" + (d.batteryAvailable ? "   ·   " + Math.round(d.battery * 100) + "%" : "")
-        return d.paired ? "Paired" : "Available to pair"
-    }
-    function use(d) {
-        if (d.connected) { d.disconnect(); return }
-        if (!d.paired) { adapter.pairable = true; d.pair(); return }
-        d.trusted = true
-        d.connect()
-    }
+    // the devices and what a click does (shared/BtDevices.qml, as Puffy's control centre)
+    BtDevices { id: bt; query: page.query }
+    readonly property var adapter: bt.adapter
+    readonly property bool on: bt.on
 
     ListRow {
         icon: page.on ? "bluetooth" : "bluetooth_disabled"
@@ -54,23 +35,23 @@ Page {
 
     Heading { visible: page.on; text: "Your devices" }
     Txt {
-        visible: page.on && page.mine.length === 0
+        visible: page.on && bt.mine.length === 0
         Layout.leftMargin: 16
         role: "bodyMedium"
         text: "None paired yet"
         color: Colors.on_surface_variant
     }
     Repeater {
-        model: page.mine
+        model: bt.mine
         ListRow {
             required property var modelData
-            icon: modelData.connected ? "bluetooth_connected" : "bluetooth"
+            icon: bt.icon(modelData)
             iconFilled: modelData.connected
             label: modelData.name || "Unknown device"
-            help: page.status(modelData)
+            help: bt.status(modelData)
             picked: modelData.connected
             clickable: true
-            onClicked: page.use(modelData)
+            onClicked: bt.use(modelData)
             IconButton { icon: "delete"; tip: "Forget it"; onClicked: modelData.forget() }
         }
     }
@@ -86,17 +67,15 @@ Page {
         Toggle { checked: page.on && page.adapter.discovering; onToggled: v => page.adapter.discovering = v }
     }
     Repeater {
-        model: page.found
+        model: bt.found
         ListRow {
             required property var modelData
             icon: "devices_other"
             label: modelData.name || "Unknown device"
-            help: page.status(modelData)
+            help: bt.status(modelData)
             clickable: !modelData.pairing
-            onClicked: page.use(modelData)
-            Button { text: "Pair"; variant: "tonal"; size: "xs"; visible: !modelData.pairing; onClicked: page.use(modelData) }
+            onClicked: bt.use(modelData)
+            Button { text: "Pair"; variant: "tonal"; size: "xs"; visible: !modelData.pairing; onClicked: bt.use(modelData) }
         }
     }
-    // stop looking when the page goes (it costs the radio)
-    Component.onDestruction: if (adapter && adapter.discovering) adapter.discovering = false
 }

@@ -26,6 +26,9 @@ from .sandbox import Sandbox
 LINE_LIMIT = 64 * 1024
 CAPTURE_MODES = ("monitor", "window", "region")
 GLIDE_MS = 220  # how long the AI cursor takes to reach a target before the AI acts there
+# settling after actions: a glance this often; still this long after a change is settled, and
+# nothing changed this long means nothing will
+SETTLE_POLL_S, STILL_S, UNCHANGED_S = 0.08, 0.2, 0.6
 INPUT_GRACE_S = 0.75  # a run's first moments: the keys that started it are being let go
 # commands that open a window (shortcuts that do say "Open..."): the AI waits for it
 OPENERS = ("app_open", "open_path", "settings_open", "automation_run")
@@ -183,7 +186,7 @@ class Daemon:
             return "that didn't reach the screen (the input connection dropped, and is back): try it again"
 
     async def run_tool(self, action):
-        """One of the shell's own commands (scripts/assistant/tools.py), on the user's desktop."""
+        """One of the shell's own commands (scripts/parts/tools.py), on the user's desktop."""
         try:
             args = json.loads(action.text or "{}")
             if not isinstance(args, dict):
@@ -299,15 +302,40 @@ class Daemon:
             except (RuntimeError, OSError, TimeoutError):
                 pass
 
-    async def capture(self, mode="monitor"):
-        from . import capture
-        sandboxed = self.sandbox_display() is not None
+    async def _hide_cursor(self):
         if self.cursor_shown:  # the model never sees the AI cursor
             self.cursor_shown = False
             self.broadcast({"type": "cursor", "hide": True})
             await asyncio.sleep(0.06)
+
+    async def capture(self, mode="monitor", pixels=None):
+        from . import capture
+        sandboxed = self.sandbox_display() is not None
+        await self._hide_cursor()
         return await capture.grab(self.cfg, mode, sandbox_env=self.sandbox.env() if sandboxed else None,
-                                  protected=() if sandboxed else self.protected_rects)
+                                  protected=() if sandboxed else self.protected_rects, pixels=pixels)
+
+    async def glance(self, frame):
+        """A small grey look at what frame covers: only to tell whether the screen still changes."""
+        from . import capture
+        sandboxed = self.sandbox_display() is not None
+        return await capture.glance(frame, sandbox_env=self.sandbox.env() if sandboxed else None,
+                                    protected=() if sandboxed else self.protected_rects)
+
+    async def settle(self, before, frame):
+        """After actions, until what they did shows: the screen changes and then holds still, or
+        it doesn't change for a while. Never longer than settleMs; never a fixed sleep."""
+        from . import capture
+        await self._hide_cursor()
+        start = quiet = time.monotonic()
+        changed = False
+        while time.monotonic() - start < self.cfg["settleMs"] / 1000:
+            await asyncio.sleep(SETTLE_POLL_S)
+            now = await self.glance(frame)
+            if capture.moved(before, now):
+                before, changed, quiet = now, True, time.monotonic()
+            elif time.monotonic() - quiet >= (STILL_S if changed else UNCHANGED_S):
+                return
 
     # ── shared mode: the user's hands come first ──
     def on_user_input(self):
@@ -468,8 +496,6 @@ class Daemon:
     async def _run(self, run, text):
         try:
             event = {"type": "answer", "text": await run(self, text)}
-            if self.tts:
-                self.tts.say(event["text"].split("\n\nWhat I did:")[0])  # the steps are for reading
         except asyncio.CancelledError:
             event = {"type": "error", "text": f"stopped ({self.reason or 'cancelled'})"}
         except TimeoutError:
@@ -477,6 +503,8 @@ class Daemon:
         except Exception as e:
             log(f"{type(e).__name__}: {e}")
             event = {"type": "error", "text": str(e) or type(e).__name__}
+        if self.tts and self.state != "halted":  # how it ended, said out loud (not after STOP: you know)
+            self.tts.say(event["text"].split("\n\nWhat I did:")[0])  # the steps are for reading
         self.set_state("idle")
         self.broadcast(event)  # the overlay shows how it ended (a keybind run has no terminal)
         return event

@@ -33,6 +33,8 @@ import "dial-e" as DialE
 //   back    (task) true: what the last circle stands for is gone once it ran (a closed
 //           window): it goes back one
 //   square  (task) its `art` is a picture to pick (a wallpaper): a bigger rounded square
+//   key     what it is, when its label changes (the Media circle is named after the song):
+//           its M3E shape follows this (Bubble.qml), so it keeps one
 //   page    (group) at most this many of its circles are out at once; the rest scroll
 //           (shell.qml), as any group's do past the shell's `most`
 //   search  (group) a function(text) → [circle, ...]: while this group is the last of the
@@ -84,8 +86,8 @@ Singleton {
             mediaCircle(),
             group("Windows", "select_window", windows),
             group("Workspaces", "space_dashboard", workspaces),
-            // (shell.qml opens Dial-E's screenshot tool: an area, the whole screen, annotate,
-            // save or copy; the wallpapers' colours follow, through theme-apply.sh)
+            // (shell.qml opens Dial-E's screenshot tool: an area or the whole screen,
+            // then its thumbnail to tap, drag or let save; the wallpapers' colours follow, through theme-apply.sh)
             group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name", page: 6 }),
             task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
             Settings.screenTime ? group("Screen time", "hourglass_top", screenTime, { note: pretty(total(0)) + " today" }) : null,
@@ -100,28 +102,29 @@ Singleton {
     }
 
     // ══════════════════════════════ screen time ═══════════════════════════════
-    // How long each app had you, from the tracker every shell shares (scripts/screentime.py):
+    // How long each app had you, from the tracker every shell shares (scripts/parts/screentime.py):
     // today's apps, longest first (dropping onto one opens it), and the last seven days
     property var usage: ({ on: true, days: [] })
     Process {
         id: usageReader
-        command: [root.script("screentime.py"), "json", "7"]
+        command: [root.script("dotfiles"), "screentime", "json", "7"]
         stdout: StdioCollector { onStreamFinished: { try { root.usage = JSON.parse(text); root.place() } catch (e) {} } }
     }
     // ══════════════════════════════ automations ═══════════════════════════════
-    // Runs of steps kept in ~/.config/automations (scripts/automate/automate.py, a tool of its
-    // own that works in any shell): dropping onto one runs it, on its own (it outlives Droplet)
+    // Runs of steps kept in ~/.config/automations (scripts/parts/automate.py, an app of its own that
+    // works in any shell): dropping onto one runs it, on its own (it outlives Droplet)
     property var automationList: []
+    readonly property string automateScript: Quickshell.shellDir + "/../scripts/dotfiles"
     // opens the AI with a question begun (Assistant.qml listens)
     signal startAsk(string text)
     Process {
         id: automationLister
-        command: ["python3", root.script("automate/automate.py"), "list", "--json"]
+        command: ["python3", root.automateScript, "automate", "list", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { root.automationList = JSON.parse(text) } catch (e) {} } }
     }
     function automations() {
         const runs = automationList.map(a => task(a.name, a.icon || "bolt", "Running " + a.name,
-            () => Quickshell.execDetached(["python3", root.script("automate/automate.py"), "run", a.id]), { note: a.steps + " steps", away: true }))
+            () => Quickshell.execDetached(["python3", root.automateScript, "automate", "run", a.id]), { note: a.steps + " steps", away: true }))
         // always last: how to make one (the AI opens with the question begun)
         const none = runs.length ? "" : "None yet. "
         return runs.concat(Settings.assistant
@@ -137,6 +140,7 @@ Singleton {
         place()
         if (Settings.automations) automationLister.running = true
         if (Settings.screenTime) usageReader.running = true
+        clipLister.running = true
         if (wallpaperFiles.length === 0) wallLister.running = true
         brightReader.running = true
     }
@@ -185,7 +189,11 @@ Singleton {
             group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
             group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: source ? nameOf(source) : "" }),
             group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" }),
-            notifyCircle()
+            notifyCircle(),
+            group("Clipboard", "content_paste", clipboard, { note: copies.length === 0 ? "Empty" : copies.length + (copies.length === 1 ? " copy" : " copies") }),
+            // every shell's one switch (shared/GameMode.qml): Hyprland reloads and the shell restarts
+            task("Game mode", "sports_esports", GameMode.on ? "Game mode off" : "Game mode on",
+                () => GameMode.toggle(), { on: GameMode.on, note: GameMode.on ? "On" : "Off", away: true })
         ]
     }
 
@@ -211,6 +219,42 @@ Singleton {
         out.push(task("Do not disturb", Settings.dnd ? "do_not_disturb_on" : "do_not_disturb_off",
             Settings.dnd ? "Do not disturb is off" : "Do not disturb is on", () => Settings.toggle("dnd"), { on: Settings.dnd }))
         return out
+    }
+
+    // ── clipboard ── what you copied (cliphist, fed by hypr/modules/autostart.lua, as Dial-E's
+    // Clipboard), newest first: dropping onto one puts it back on the clipboard and goes, so
+    // Ctrl + V pastes it where you were. A picture shows itself (decoded once into the cache)
+    property var copies: []
+    readonly property string clipCache: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/droplet/clip"
+    Process {
+        id: clipLister
+        command: ["sh", "-c", 'mkdir -p "$1"; cliphist list | head -n 24 | while IFS="$(printf \'\\t\')" read -r id preview; do\n'
+            + '  case "$preview" in "[[ binary data"*) test -s "$1/$id" || cliphist decode "$id" > "$1/$id";; esac\n'
+            + '  printf "%s\\t%s\\n" "$id" "$preview"\ndone', "sh", root.clipCache]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = []
+                for (const line of text.split("\n")) {
+                    const tab = line.indexOf("\t")
+                    if (tab < 1) continue
+                    const id = line.slice(0, tab), preview = line.slice(tab + 1).trim()
+                    const pic = /^\[\[ binary data (.+?) (png|jpeg|jpg|webp|gif|bmp) (\d+x\d+) \]\]$/.exec(preview)
+                    out.push(pic ? { id: id, text: "", art: "file://" + root.clipCache + "/" + id, note: pic[3] + " · " + pic[1] }
+                                 : { id: id, text: preview, art: "", note: "" })
+                }
+                root.copies = out
+            }
+        }
+    }
+    function clipboard() {
+        const out = copies.map(c => task(c.text === "" ? "Picture" : c.text.length > 28 ? c.text.slice(0, 27) + "…" : c.text,
+            c.text === "" ? "image" : "content_paste", "Copied: Ctrl + V pastes it",
+            () => runner.exec(["sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", c.id]), { art: c.art, note: c.note, away: true }))
+        if (out.length === 0) return [task("Nothing copied yet", "content_paste_off", "Nothing to paste", () => {})]
+        return out.concat([task("Clear all", "clear_all", "Clipboard cleared", () => {
+            runner.exec(["cliphist", "wipe"])
+            root.copies = []
+        }, { back: true })])
     }
 
     // ── Wi-Fi ── on / off, then the networks around: your saved ones by name (each keeps its
@@ -470,7 +514,7 @@ Singleton {
     function mediaCircle() {
         const p = player
         return group(p && p.trackTitle ? p.trackTitle : "Media", "music_note", () => media(p), {
-            art: p && p.trackArtUrl ? p.trackArtUrl : "", big: true, on: !!p && p.isPlaying, live: mediaCircle,
+            art: p && p.trackArtUrl ? p.trackArtUrl : "", big: true, on: !!p && p.isPlaying, live: mediaCircle, key: "Media",
             // (it stretches with what's playing: Bubble.qml, Music.qml)
             music: !!p && p.isPlaying,
             note: p ? (p.trackArtist || p.identity || "") : "Nothing playing"
@@ -484,7 +528,18 @@ Singleton {
                 () => { if (p.canTogglePlaying) p.togglePlaying() }, { big: true }),
             task("Next", "skip_next", "Next track", () => { if (p.canGoNext) p.next() })
         ]
-        if (p.canSeek && p.positionSupported) {
+        // the cover as the wallpaper (again, or the song changing: the picture back)
+        if (p.trackArtUrl) out.push(task("Cover as wallpaper", "wallpaper", "The cover is the wallpaper",
+            () => Quickshell.execDetached([root.script("wallpaper"), "art", p.trackArtUrl])))
+        // the timeline: M3E's thin slider (Slider.qml's seekbar, wavy while it moves); drag to
+        // seek, a key or wheel notch is ten seconds. A track with no length: ten seconds back and on
+        if (p.canSeek && p.positionSupported && p.length > 0) {
+            const clock = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0")
+            out.push(Object.assign(slider("Timeline", "music_note", Math.min(1, p.position / p.length), v => { p.position = v * p.length }),
+                { scroll: true, step: 10 / p.length, shown: v => clock(v * p.length) + " / " + clock(p.length),
+                  // how far it moves on by itself while it plays (share of the track a second)
+                  rate: p.isPlaying ? (p.rate || 1) / p.length : 0 }))
+        } else if (p.canSeek && p.positionSupported) {
             out.unshift(task("Back 10 s", "replay_10", "Back ten seconds", () => p.seek(-10)))
             out.push(task("On 10 s", "forward_10", "On ten seconds", () => p.seek(10)))
         }
@@ -532,7 +587,8 @@ Singleton {
     property var wallpaperFiles: []
     Process {
         id: wallLister
-        command: ["sh", "-c", 'find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | sort | head -n 500']
+        // (a HEIC / HEIF gets the PNG its picture is drawn from, Shared.picture: made once)
+        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -i "\\.hei[cf]$" | xargs -r -d "\\n" "$HOME/Dotfiles/scripts/wallpaper" readable >/dev/null; printf "%s\\n" "$list"']
         stdout: StdioCollector { onStreamFinished: root.wallpaperFiles = text.split("\n").filter(l => l !== "") }
     }
     // (six at a time, the group's `page`: the shell's slider scrolls through the rest)
@@ -544,9 +600,9 @@ Singleton {
             const name = f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
             // the picture (awww, growing from Droplet's edge), then the colours from it (theme-apply.sh)
             return task(name, "wallpaper", "Wallpaper set: " + name, () => {
-                Quickshell.execDetached(["awww", "img", f, "--transition-type", "grow", "--transition-pos", Settings.edge])
+                Quickshell.execDetached([root.script("wallpaper"), f, "--transition-type", "grow", "--transition-pos", Settings.edge])
                 Quickshell.execDetached([root.script("theme-apply.sh"), f])
-            }, { art: "file://" + f.split("/").map(encodeURIComponent).join("/"), square: true })
+            }, { art: "file://" + Shared.picture(f).split("/").map(encodeURIComponent).join("/"), square: true })
         })
     }
 

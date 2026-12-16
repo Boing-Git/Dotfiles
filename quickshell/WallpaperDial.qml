@@ -186,7 +186,7 @@ DialDelegate {
         if (useAwww) {
             // grow out of the dial: "top-left", ... on a corner, "top", ... on an edge
             const pos = isEdge ? corner : (isBottom ? "bottom" : "top") + "-" + (isRight ? "right" : "left")
-            awwwProc.exec(["awww", "img", path,
+            awwwProc.exec([Vars.wallpaperScript, path,
                            "--transition-type", "grow",
                            "--transition-pos", pos,
                            "--transition-duration", String(transitionDuration)])
@@ -218,7 +218,7 @@ DialDelegate {
     // (one line per monitor; the first one wins)
     Process {
         id: awwwQuery
-        command: ["awww", "query"]
+        command: [Vars.wallpaperScript, "query"]   // (the picture, not its effect's drawing)
         stdout: SplitParser {
             onRead: line => {
                 const m = line.match(/image: (.+)$/)

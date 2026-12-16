@@ -209,7 +209,7 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 
 ### 🎮 Steam Game Library
 
-* [extract_steam_games.py](scripts/extract_steam_games.py) recursively reads `libraryfolders.vdf` across every mounted drive and Steam root.
+* [extract_steam_games.py](scripts/parts/steam.py) recursively reads `libraryfolders.vdf` across every mounted drive and Steam root.
 * Banners are discovered and cached for a navigable Game Library widget.
 
 ### ❄️ Declarative Nix Module

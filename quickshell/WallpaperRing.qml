@@ -173,7 +173,7 @@ Item {
                 asynchronous: true    // decode off the UI thread
                 mipmap: true          // smooth downscaling
                 sourceSize: Qt.size(width * 2, height * 2)
-                source: ring.library ? ring.library.urlAt(frame.listIndex) : ""
+                source: ring.library ? ring.library.pictureAt(frame.listIndex) : ""
             }
         }
 

@@ -266,7 +266,18 @@ in
       python3
       # Laptop backlight for the brightness keys (hypr/modules/binds.lua)
       brightnessctl
+      # Voice dictation (scripts/dictate): speech to text here, typed where the cursor is
+      whisper-cpp
+      wtype
+      # OmniAction's sound and video conversion (scripts/parts/omniaction.py)
+      ffmpeg-headless
+      # OmniAction: documents to PDF, and Share → Telegram
+      libreoffice
+      telegram-desktop
     ];
+    # OmniAction: Share → KDE Connect (the phone also needs ports 1714-1764 open: NixOS's
+    # programs.kdeconnect.enable = true, in configuration.nix)
+    services.kdeconnect.enable = true;
     xdg.configFile = mkMerge [
       (mkIf cfg.quickshell.enable (
         if cfg.dotfilesDir != null then

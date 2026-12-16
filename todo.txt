@@ -1,26 +1,202 @@
-[HALF DONE: Settings app (shared/settings, scripts/settings, Super + ,): the only place settings live (no shell has its own); every setting of Hyprland, the shortcuts, the theme, an All shells page (switch shell, Screen time, screen AI), Dial-E even when it is not running, Puffy's Wi-Fi / Bluetooth / Task manager / About / Quick / Extras pages, the shells, WezTerm, cava, btop, fastfetch and Starship, M3E; the AUR package is left] task 1 :can you create a AUR package for this and also have a gui app for every setting for the dotfiles(not only hyprland and quickshell but also everything else) in M3E
-[DONE] task 2 :also create a bind for fullscreen but not dock in layout infinite
-[HALF DONE: re-checked against the video on 2026-12-03 (the control center now fits its content instead of cutting its media card off; its settings window is gone, into the Settings app); Puffy is never killed and relaunched for a setting or a theme any more, the reload button is gone, the video's bugs are fixed and every panel works from the keyboard; the gux-expert / lively-ux consistency pass and the standardising questions are left] task 3:add all the settings that the dial-e and puffy have into a shared collection that will be used by all shells to change all the settings for hyprland and quickshells and also add cava settings fastfetch and also make the puffy shell not be have to be killed and launched to change settings and also remove the floatings action button for reload and i have a video of full overview for puffy i have also made some skips for some components in that video so also view them and fix everything and ask standarding question so that every thing is consistent and also use /gux-expert /lively-ux and see everything thats repeating and not consistent and fix em
-[DONE: click to use, links under the droplets, rounded-square wallpapers (now bigger), scrolling UI: every long list gets a Scroll slider (drag, wheel, keys) and its circles flow along the fan] task 4:make the droplet shell more usable with scrolling ui and add animations for that and also improve the wallpaper preview by making make rounded sqaures in the wallpaper switcher in the droplet and also when i am trying to do multiple things it is annoying make the droplet shell use by click not only draging an also the connection between two droplets should be below the droplets 
-[DONE: Motion editor, Hyprland page (hand-test the Try buttons and the first save)] task 5: create a gui editor for the hyprland animations with custom bezier curves and also the animation style i am not telling you to just switch between already made animation files but i want to create custom animation editor for hyprland lua and also make it change values and every customizable thing from the docs itself
-[DONE: Motion editor, Dial-E / Puffy / Droplet pages] task 6: take the SpringBench artifact and add bezier curve and add that to the all the shells 
-[DONE] task 7:add settings to the layout 
-[DONE] task 8:remove everything below the red lines when a submenu is converted into a dial remove the audio dial but i have kept it because it is the media player dial so make decisions like this that make every submenu dial personilazaded
-[DONE] task 9:fix the clipboard history submenu for the control center not crash
-[MAX EFFORT] task 10:have everything done or a action that can be do should have a sound as when i move the app from the app launcher to the workspace there should be a sounds and little effects around the M3 Shape so do this everywhere where this is not done
-[DONE] task 11:the setting submenu inner submenu should be searchable and make that natural and also when i was scrolling the shortcuts the shell stops then and it works normally fix that 
-[DONE] task 12:Make the infinite layout have a snapping like this that should be toggable in the image at root 
-[NEEDS YOUR ANSWERS] task 13:Lets work on this and ask me questions i haven't answered    -- Open the file context menu for the copied file
-task 14:read the references in the puffy and read its todo
-[HALF DONE: Droplet has OSDs now (volume, brightness): a drop hangs out of its edge with a curved M3E slider; once the keys keep changing it, it melts into a slim bar along the edge as on iOS; the mouse on the bar brings the drop back. Dial-E's (volume, brightness, workspaces) shrink as they are: the second key while one is out springs the dial down into its corner, only its ring and the gem with the symbol in it; the mouse on it brings it back; it goes 1 s after the last change. Left: Puffy's. Your brightness keys run ddcutil directly, so no shell can see them; Droplet's answers qs ipc call brightness up/down] task 15 / instruction: the osd will remain the same for when they open so that the its easy to use the visual slider but when the user begins to use the button to change the osd property then make the osd smaller like the slider in the ios and one thing more the droplet have no osds
-[DONE: Droplet's sliders are M3E's large slider (56 px track, bar handle with gaps, stop dot, inset icon), curved along the fan] task 16: the droplet sliders aren't M3E use that and use a medium or higher size of it
-[DONE: the screenshot tool's buttons are Droplet's own drops, budding out of a seed on the box's edge, each with its name and key; Dial-E's toolbar is back to its own M3E look] task 17: the droplet screenshot buttons should be like the droplet like in the droplet shell it self
-[DONE, read as Droplet's Tools circle: gone; Wallpapers and Screenshot are circles of their own] task 18: the tools should not be there and should be separated outside
-task 19:Move everything and clean everything in the github branches 
-[DONE in Droplet: its Scroll slider is a seekbar (a thin line, wavy while the list flows); every Droplet slider is curved. Not touched: the other shells' sliders] task 20:Use seekbar for the wallpaper scroll slider and curve every slider 
-[DONE: your nine apps keep their places (an app keeps its place while you use it once a week; it was sorting by this week's screen time, so they moved daily); saved Wi-Fi and paired Bluetooth in a fixed order; the seed's circles come in closer (bottom edge 640 to 480 px, side edges 720 to 300/400 px in two rows)] task 21:the droplet shell was made to be fast and the user can remember the path of there day used stuff to fasten there work but the now the version is not following that so fix that make it follow that so that it can be remembered and used faster
-[DONE: Droplet's clock on the desktop, like your picture: M3E's 12-sided cookie with hands (or digits), day and date round the rim, week across, seconds dot; each part off or its own format in Settings app → Droplet → Clock; drag it anywhere] task 22: there are no normal data like the time and the data the week and etc have settings to have them or not and how to show them create a clock widget that floats and acts like the droplets but is styled like the M3E styled clock widget and have every data i mentioned in it if the settings is on for it.
-[HALF DONE: Droplet's Media circle stretches with the music (cava: treble at 12 o'clock, bass at 6) and its cover turns. Dial-E's album art does too, keeping its M3 shape, the pitches staying put while it spins. Left: Puffy's player] task 23: wherever is a music player there will be a visualizer for the music player i will tell you how album art already spins but make is stretch according to the music and make the stretch it according to fequincy like if its high then 12 o clock and etc you get it right
-[DONE: the rim sliders keep 10 px from the outer band and the dial's edge, 32 px at the screen's edge and 24 px between the two] task 24: the rim levels settings for dial-e should have more margins
-task 25: the music visualizer on the album art should be more stronger or have it as a settings and also smooth this out and i dont know why you have colored some of the submenu in the droplet diffrent have a similar option as the outer ring item colors
-task 26: add a search bar to every place in the droplet a curved search bar 
+TODO
+====
+
+Open tasks first, then done ones. Each task: what you asked, then where it stands.
+
+
+OPEN
+----
+
+task 3: one shared settings collection, consistency pass        [HALF DONE]
+  Asked: put all of Dial-E's and Puffy's settings into one shared collection used by every shell
+  (Hyprland, Quickshell, cava, fastfetch); Puffy must not be killed and relaunched to change a
+  setting; remove the reload button; watch the Puffy overview video (with its skips) and fix
+  everything; ask standardising questions; use ux-expert / lively-ux to find what repeats or
+  isn't consistent and fix it.
+  Done:
+    - Settings app: words centred on their switch, sliders/buttons 8 px under their label,
+      settings greyed out while their switch is off (2026-12-15)
+    - one list look (dividers inset evenly), the menu unrolls from its button with colour dots,
+      a skeleton while a page loads, nothing slides as the app opens (2026-12-15)
+    - desktop widgets take the Settings app's changes live in every shell (2026-12-15)
+    - control center fits its content; its settings window moved into the Settings app;
+      Puffy is never relaunched for a setting or theme; reload button gone; the video's bugs
+      fixed; every panel works from the keyboard (2026-12-03)
+  Left: the ux-expert / lively-ux consistency pass, and the standardising questions.
+
+task 10: a sound for every action        [MAX EFFORT]
+  Asked: every action should have a sound, e.g. dragging an app from the launcher onto a
+  workspace plays a sound with small effects round the M3 shape. Do this everywhere it's missing.
+  Needs from you: which actions should make a sound.
+
+task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md → Versions)
+  Rule written. The renaming on GitHub (v3 → v0.40 and so on) waits for your OK.
+
+DONE
+----
+
+task 41: an M3E app for managing NixOS (2026-12-16)
+  scripts/nixos (or "NixOS" in the launcher): Build & update (rebuild now / next boot / try,
+  update the inputs), Packages (search nixpkgs, add for everyone or just you, remove),
+  Options (every option your config has, from its own docs: NixOS, your modules, Home
+  Manager; set ones go in ~/Nixos/hosts/nixos/nixos-app.nix, checked before they're kept),
+  Generations (what changed, switch back, clean up), Unused apps. Asks for your password in
+  the app, keeps it only while it's open. Tested on a copy of ~/Nixos with a fake sudo: no
+  real rebuild has run from it yet.
+  Later the same day: a status card (version, generation, disk), a banner for anything missing
+  (no flake, flakes off, wrong host, .nix files git doesn't know, low disk), Discover (53 niche
+  options and apps, only the ones your config has), app icons on Unused apps, and every root job
+  or removal confirmed by typing its phrase ("temporary rebuild", "remove cowsay").
+
+
+task 42: the music wallpaper follows the song (2026-12-16)
+  scripts/wallpaper art: the next song shows its own cover; music stopping puts the picture back.
+
+task 43: bigger droplets in Droplet (2026-12-16)
+  Circles 42 (was smaller), seed 28, picture fans 1.4x; wallpapers still fit on screen.
+
+task 44: r/unixporn video (2026-12-16)
+  ~/Videos/unixporn-droplet.mp4: 36 s, 1080p60, silent, recorded on Hyprland (nested, test copy).
+  Not posted. Check the subreddit's sidebar rules before posting (they couldn't be fetched).
+
+task 45: the music droplet's shape spins with the cover (2026-12-16)
+
+task 46: a screenshot preview dragged out is not saved (2026-12-16)
+  Any drag out counts: many apps take a drop without saying so. Not dragged = saved as before.
+
+task 47: M3E-shaped droplets join their thread at the shape's real edge (2026-12-16)
+
+task 48: Puffy lock screen and lock clock settings (2026-12-16)
+  Puffy: blurred wallpaper behind the card, time and date on it, one shake per wrong password,
+  the clock's date reads the right way round at the bottom. Settings > All shells > Lock screen:
+  time (1:05 / 1:05 PM / 13:05 / off) and date (long / short / numbers / off) for every shell.
+
+task 1: AUR package and a settings app for everything (M3E)
+  Settings app: shared/settings, scripts/settings, Super + , (the only place settings live).
+  AUR: aur/PKGBUILD (omniformis-dotfiles-git) + aur/omniformis-dotfiles-setup (clones
+  ~/Dotfiles, links each config into ~/.config, keeps what was there as .bak).
+  Not uploaded: run `makepkg --printsrcinfo > .SRCINFO`, then push to the AUR with your account.
+
+task 2: a bind for fullscreen without the dock in the infinite layout
+
+task 4: Droplet more usable
+  Click to use (not only drag), links under the droplets, bigger rounded-square wallpapers,
+  every long list has a Scroll slider (drag, wheel, keys) and its circles flow along the fan.
+
+task 5: Hyprland animation editor with custom beziers
+  Motion editor, Hyprland page. Hand-test the Try buttons and the first save.
+
+task 6: SpringBench with bezier curves in every shell
+  Motion editor: Dial-E, Puffy and Droplet pages.
+
+task 7: settings for the layout
+
+task 8: submenus turned into dials, each personalised (media player dial kept)
+
+task 9: clipboard history submenu in the control center no longer crashes
+
+task 11: settings submenus searchable; scrolling shortcuts no longer freezes the shell
+
+task 12: snapping in the infinite layout, toggleable
+
+task 13: radial menu for a copied file (2026-12-15)
+  Copy a file, press Super + X: OmniAction's buttons come out round the pointer (M3E, point in a
+  direction to pick). Open, Open with, Annotate in Satty; Share (LocalSend to a phone on this
+  Wi-Fi in the background, Telegram, KDE Connect, an upload link); Convert (pictures, sound,
+  video, documents to PDF); copy path, zip, wallpaper. Settings app → All shells → OmniAction
+  turns Open and Share off. Needs your rebuild for LibreOffice, Telegram and KDE Connect (and
+  `programs.kdeconnect.enable = true;` in /etc/nixos/configuration.nix for its ports).
+
+task 14: read Puffy's references and its todo (see puffy/references/todo.txt)
+
+task 15: OSDs shrink while the keys keep changing them (like iOS)
+  Droplet: a drop hangs from its edge with a curved M3E slider, then melts into a slim bar;
+  the mouse on the bar brings the drop back. Dial-E: the dial springs down into its corner.
+  Puffy: slims into a 12 px bar; the pointer brings the slider back.
+  Note: your brightness keys run ddcutil directly, so no shell sees them; Droplet answers
+  `qs ipc call brightness up/down`.
+
+task 16: Droplet's sliders are M3E's large slider, curved along the fan
+
+task 17: Droplet's screenshot buttons are Droplet's own drops
+
+task 18: Droplet's Tools circle gone; Wallpapers and Screenshot are circles of their own
+
+task 19: GitHub branches cleaned
+  Every branch is at main's commit. Deleting them waits for your OK.
+
+task 20: seekbar for the wallpaper scroll slider; every slider curved
+  Done in Droplet. The other shells' sliders not touched.
+
+task 21: Droplet keeps your paths in place so you can remember them
+  Apps keep their places (were sorted by this week's screen time), saved Wi-Fi and paired
+  Bluetooth in a fixed order, the seed's circles come in closer.
+
+task 22: Droplet's floating M3E clock widget
+  12-sided cookie with hands or digits, day and date round the rim, week, seconds dot; each part
+  on/off and its format in Settings app → Droplet → Clock; drag it anywhere.
+
+task 23: album art stretches with the music (treble at 12 o'clock, bass at 6)
+  Droplet's Media circle, Dial-E's album art, Puffy's media island and Puffy's control center
+  media card (2026-12-15).
+
+task 24: more margin round Dial-E's rim level sliders
+
+task 25: smoother, stronger music stretch; Droplet's circle colours as a setting
+  cava eases in every shell; Settings app → Droplet → Music stretch and Circle colours.
+
+task 26: a curved search bar everywhere in Droplet (type anywhere)
+
+task 27: Droplet option for M3E shapes instead of circles (Settings app → Droplet → Circle shape)
+
+task 28: Droplet's media timeline no longer waves and stops
+
+task 29: flipped cards in Puffy's launcher and media island are a little see-through
+
+task 30: Droplet's connections feel liquid (thick pinch-off, springy wobble)
+
+task 31: cuteness
+  skills/cuteness has the rules as numbers. Applied to the mascots (shared/Mascot.qml):
+  catchlights, blush cheeks, Dial-E's eyes lower and apart, Puffy's tail tips rounded (2026-12-15).
+  Your original notes: Kindchenschema (baby schema) — big head on a small body (head 30–50% of
+  height), eyes big, round, wide-set and low on the face, tiny nose and mouth, round soft shapes
+  with no sharp angles, soft pastel or warm colours, soft textures, clumsy wobbly motion with
+  anticipation and head tilts.
+
+task 32: UI rules added to ux-expert
+  Laws 6 to 11: 60:30:10, twice means shared, springs, spatial consistency, concentric radii,
+  nothing uneven. ~/.claude/skills is Dotfiles/skills.
+  Your rules:
+    1) concentric radius: inner = outer − border − padding
+    2) 1st-ui-set-rules.png, https://www.youtube.com/shorts/M4wg2qUXmu8
+    3) 2st-ui-set-rules.png, https://youtube.com/shorts/_RPqazVE9H0?si=PDN4ItC2uOBMU5-F
+    4) 3th-ui-set-rules.png, https://www.youtube.com/shorts/iUY_UQDmDqA
+    5) nothing uneven
+    6) all skills live in the skills folder, the default skill directory
+
+task 34: equalizer in every shell; clipboard in Droplet
+  Settings → All shells → Equalizer (on/off, presets, five bands).
+
+task 36: drag the held circle back onto an earlier one (or the seed) to let the chain go
+
+task 37: wallpaper effects (Settings → Theme → Wallpaper effect)
+  none, sketch, lines, cross-hatch, dots; in the picture's colours or black and white.
+
+task 38: voice dictation (Super + Shift + V, whisper.cpp, nothing leaves the computer)
+
+task 39: screenshot thumbnail (2026-12-15)
+  Toolbar is Close, Whole screen, Take. The shot is copied and its thumbnail waits bottom-right:
+  tap to annotate in Satty, drag into an app to use it (not saved), leave it 5 s and it's saved.
+
+task 40: a black-and-white wallpaper makes the whole theme grey (2026-12-15)
+  Fixed again (2026-12-15): back on the picture's colours, the effect stayed grey. `awww query`
+  names the drawing on screen, and Puffy's theme (Settings → Puffy's colour scheme) took that
+  grey drawing as the wallpaper. Now scripts/wallpaper and theme-apply.sh read one of their own
+  drawings as the picture it came from, Puffy asks `wallpaper query`, and Puffy's wallpaper
+  switcher goes through scripts/wallpaper (so the effects show in Puffy too).
+
+task 41: the album art as the desktop background, like iOS's lock screen (2026-12-15)
+  Tap the cover (Dial-E's media player, Puffy's control center card; Droplet: Media → Cover as
+  wallpaper): the cover big in the middle on itself blurred. Tap again, or the song changing or
+  stopping, and your wallpaper is back (`scripts/wallpaper art URL`). Puffy's media island
+  keeps its tap for flipping the cover.

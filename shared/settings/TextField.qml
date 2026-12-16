@@ -21,6 +21,7 @@ Item {
     signal submitted(string text)
     readonly property alias typed: input.text
     function clear() { input.text = "" }
+    function focusInput() { input.forceActiveFocus() }
 
     readonly property bool floated: input.activeFocus || input.text !== ""
     readonly property color accent: error ? Colors.error : Colors.primary

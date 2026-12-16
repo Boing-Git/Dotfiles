@@ -11,7 +11,7 @@ import "../theme"
 PanelWindow {
     id: root
 
-    WlrLayershell.namespace: "quickshell"
+    WlrLayershell.namespace: "quickshell-wallpaper"
     WlrLayershell.layer: WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -32,7 +32,7 @@ PanelWindow {
     }
 
     color: "transparent"
-    Behavior on color { ColorAnimation { duration: 500; easing.type: Easing.InOutQuad } }
+    Behavior on color { ColorAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     // Low-spec mode drops the mask entirely: a fullscreen surface to blend every frame, and its
     // shape rasterised at up to 4096px in several layers, is too much for an old iGPU and 4 GB
@@ -64,7 +64,7 @@ PanelWindow {
             property: "opacity"
             to: 1.0
             duration: 800
-            easing.type: Easing.OutCubic
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
         }
 
         M3Shapes {
@@ -121,7 +121,7 @@ PanelWindow {
                     target: maskBounds
                     property: "shapeRotation"
                     duration: 600
-                    easing.type: Easing.InOutCubic
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
                 NumberAnimation {
                     id: morphAnim
@@ -130,7 +130,7 @@ PanelWindow {
                     from: 0.0
                     to: 1.0
                     duration: 600
-                    easing.type: Easing.InOutCubic
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
             }
             
@@ -257,7 +257,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: 500
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
             }
         }
@@ -388,7 +388,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: 500
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
             }
         }
@@ -411,7 +411,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: 500
-                    easing.type: Easing.InOutQuad
+                    easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
                 }
             }
         }

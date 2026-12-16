@@ -8,6 +8,14 @@ QtObject {
     property var activeItem: null
     property int openCount: 0
     property bool anyExpanded: false
+    // The clock pill's size (TopPills keeps it current): panels open from and close into it
+    property real pillWidth: 100
+    property real pillHeight: 40
+
+    // Still bigger than the pill it closes into (a closing panel stays drawn until then)
+    function grown(item) {
+        return !!item && (item.width > pillWidth + 5 || item.height > pillHeight + 5);
+    }
 
     property Timer debounceTimer: Timer {
         interval: 10

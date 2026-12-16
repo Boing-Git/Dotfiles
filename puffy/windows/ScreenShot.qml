@@ -102,7 +102,7 @@ PanelWindow {
         anchors.fill: parent
         color: Qt.rgba(0.25, 0.1, 0.5, 0.25) 
         opacity: root.isLensMode ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
+        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     }
     
     Item {
@@ -116,8 +116,7 @@ PanelWindow {
         Behavior on scale { 
             NumberAnimation { 
                 duration: 400
-                easing.type: Easing.OutBack
-                easing.overshoot: 1.3
+                easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast
             } 
         }
         

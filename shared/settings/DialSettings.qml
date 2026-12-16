@@ -32,7 +32,7 @@ Item {
     // Theme from re-colour from it (Prefs.applyTheme), and a preset saved here holds it
     Process {
         running: true
-        command: ["awww", "query"]
+        command: [Quickshell.shellDir + "/../../scripts/wallpaper", "query"]   // (the picture, not its effect's drawing)
         stdout: StdioCollector {
             onStreamFinished: { const m = /image: (.+)$/m.exec(text); if (m) P.Backdrop.wallpaper = m[1].trim() }
         }

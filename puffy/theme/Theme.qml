@@ -117,14 +117,14 @@ Singleton {
 
     // A wallpaper's colours (matugen; "scheme-auto" picks the scheme from the picture), then linked
     // in for a mode (set-theme.sh, which has Puffy read them). image "" is the wallpaper on screen
-    // (awww's, which another shell may have set). A newer request replaces one still running
+    // (the picture, not its effect's drawing: scripts/wallpaper query). A newer request replaces one still running
     readonly property bool generating: generator.running
     function fromWallpaper(image, scheme, mode_) {
         generator.running = false;
         generator.command = ["bash", "-c",
-            'img=$(awww query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -n "$1" ] && img=$1; ' +
+            'img=$("$HOME/Dotfiles/scripts/wallpaper" query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -n "$1" ] && img=$1; ' +
             '[ -f "$img" ] || { echo "no wallpaper to take colours from" >&2; exit 1; }; ' +
-            'case $2 in scheme-auto|auto) bash "$HOME/Dotfiles/scripts/auto_scheme_matugen.sh" "$img" "$3" >/dev/null ;; ' +
+            'case $2 in scheme-auto|auto) bash "$HOME/Dotfiles/scripts/auto_scheme_matugen.sh" "$("$HOME/Dotfiles/scripts/wallpaper" readable "$img")" "$3" >/dev/null ;; ' +
             '*) bash "$HOME/Dotfiles/scripts/theme-apply.sh" "$img" "$2" saturation ;; esac && ' +
             'exec bash "$HOME/.config/color-schemes/set-theme.sh" material-you "$3" >/dev/null',
             "theme", String(image || "").replace(/^file:\/\//, ""), scheme || "scheme-tonal-spot", mode_ || theme.mode];

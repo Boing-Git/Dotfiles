@@ -27,7 +27,7 @@ const curves = {
     // ── Expressive ──
     // Small moves with a lively overshoot.
     expressiveSpatialFast: { bezier: [0.42, 1.67, 0.21, 0.9] },
-    // Panels growing and shrinking (their width, height and colour), with a soft overshoot.
+    // On-screen moves inside an open panel, with a soft overshoot (panels open and close on the fast one).
     expressiveSpatialSlow: { bezier: [0.39, 1.29, 0.35, 0.98] },
 };
 

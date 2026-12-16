@@ -10,6 +10,7 @@ import Quickshell.Widgets
 import "theme/variables.js" as Vars
 import "theme/motion.js" as Motion
 import "."
+import "theme"   // Shared: the lock screen's time and date (Settings app → All shells)
 import "desktop/Widgets" as Widgets
 import "core/primitives" as Primitives
 import "mascot" as Mascots
@@ -41,9 +42,9 @@ Item {
 
         onPamMessage: {
             if (pamContext.messageIsError) {
+                // (says what PAM says; the shake is onCompleted's, once per wrong password)
                 root.statusMessage = pamContext.message || "Authentication failed";
                 root.authError = true;
-                root.shakeActive();
                 errorResetTimer.start();
             } else if (pamContext.responseRequired && root._bufferedPassword !== "") {
                 pamContext.respond(root._bufferedPassword);
@@ -84,8 +85,24 @@ Item {
     }
 
     function lockScreen() {
+        blurrer.running = true;
         sessionLock.locked = true;
     }
+
+    // ── the wallpaper behind it ── the one on screen, blurred once with ImageMagick into a small
+    // file per wallpaper (no live blur: Qt 6.12's effects crash), made at start and again as it
+    // locks (a new wallpaper); the lock's own colour until it's there
+    property string picture: ""
+    Process {
+        id: blurrer
+        running: true
+        command: ["sh", "-c",
+            'img=$(awww query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -f "$img" ] || exit 1; ' +
+            'out=${XDG_CACHE_HOME:-$HOME/.cache}/puffy-lock/$(printf %s "$img" | md5sum | cut -c1-16).jpg; ' +
+            'test -s "$out" || { mkdir -p "${out%/*}" && magick "$img" -resize "1280x720^" -blur 0x16 -quality 92 "$out.part.jpg" && mv -f "$out.part.jpg" "$out"; } && printf %s "$out"']
+        stdout: StdioCollector { onStreamFinished: if (text !== "") root.picture = "file://" + text.split("/").map(encodeURIComponent).join("/") }
+    }
+    SystemClock { id: lockClock; precision: SystemClock.Minutes }
 
     WlSessionLock {
         id: sessionLock
@@ -114,6 +131,22 @@ Item {
                     card.passwordInput.forceActiveFocus();
                 }
 
+                // the wallpaper, blurred, and a veil of the surface over it, so the clock and the
+                // field read on any picture
+                Image {
+                    anchors.fill: parent
+                    source: root.picture
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    opacity: status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration } }
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    color: Theme.surface
+                    opacity: 0.45
+                }
+
                 MouseArea {
                     anchors.fill: parent
                     onClicked: card.passwordInput.forceActiveFocus()
@@ -123,7 +156,7 @@ Item {
                     id: card
                     anchors.centerIn: parent
                     width: 400
-                    height: 600
+                    height: 680
                     
                     property alias passwordInput: passwordInput
                     property real entranceOpacity: 0
@@ -159,16 +192,7 @@ Item {
                         }
                     }
                     
-                    SequentialAnimation {
-                        id: shakeAnim
-                        NumberAnimation { target: card; property: "shakeOffset"; to: -24; duration: 50; easing.type: Easing.OutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: 24; duration: 100; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: -20; duration: 100; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: 20; duration: 100; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: -12; duration: 100; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: 12; duration: 100; easing.type: Easing.InOutSine }
-                        NumberAnimation { target: card; property: "shakeOffset"; to: 0; duration: 50; easing.type: Easing.OutSine }
-                    }
+                    Primitives.Shake { id: shakeAnim; target: card; property: "shakeOffset" }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -242,6 +266,18 @@ Item {
                             }
                         }
 
+                        // the time and the date in words (Settings app → All shells → Lock screen)
+                        SmoothText {
+                            Layout.alignment: Qt.AlignHCenter
+                            readonly property string t: Shared.lockTimeText(lockClock.date)
+                            readonly property string d: Shared.lockDateText(lockClock.date)
+                            text: t !== "" && d !== "" ? t + "  ·  " + d : t + d
+                            visible: text !== ""
+                            font.pixelSize: 24
+                            font.weight: 500
+                            color: Theme.on_surface
+                        }
+
                         Rectangle {
                             id: passwordBox
                             Layout.alignment: Qt.AlignHCenter
@@ -256,9 +292,9 @@ Item {
                             transform: Translate { x: card.shakeOffset }
                             scale: passwordInput.activeFocus ? 1.04 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                            Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                             Behavior on border.color { ColorAnimation { duration: 250 } }
-                            Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
+                            Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
                             TextInput {
                                 id: passwordInput
@@ -329,25 +365,25 @@ Item {
                                 
                                 add: Transition {
                                     ParallelAnimation {
-                                        NumberAnimation { property: "scale"; from: 0; to: 1; duration: 400; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+                                        NumberAnimation { property: "scale"; from: 0; to: 1; duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
                                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 300 }
-                                        NumberAnimation { property: "rotation"; from: -90; to: 0; duration: 400; easing.type: Easing.OutBack }
+                                        NumberAnimation { property: "rotation"; from: -90; to: 0; duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
                                     }
                                 }
                                 remove: Transition {
                                     ParallelAnimation {
-                                        NumberAnimation { property: "scale"; to: 0; duration: 200; easing.type: Easing.InBack }
+                                        NumberAnimation { property: "scale"; to: 0; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
                                         NumberAnimation { property: "opacity"; to: 0; duration: 200 }
                                     }
                                 }
                                 displaced: Transition {
-                                    NumberAnimation { properties: "x,y"; duration: 300; easing.type: Easing.OutBack }
+                                    NumberAnimation { properties: "x,y"; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
                                 }
                                 
                                 delegate: Item {
                                     width: 24
                                     height: 24
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    y: parent ? (parent.height - height) / 2 : 0   // a removed delegate has no parent
                                     
                                     property var keys: Object.keys(m3.m3AbstractPaths)
                                     property string shapeName: keys[index % keys.length]

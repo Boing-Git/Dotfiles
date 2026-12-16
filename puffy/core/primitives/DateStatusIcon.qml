@@ -48,7 +48,7 @@ Item {
     // UPowerDevice.percentage is 0-100, unlike Pipewire's 0-1 volume, so it's normalized to
     // match before driving the ring's fill fraction.
     property real ringLevel: hasBattery ? (batteryDevice.percentage / 100) : volumeLevel
-    Behavior on ringLevel { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+    Behavior on ringLevel { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     // ---- Wi-Fi ----
     property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi)
@@ -56,16 +56,10 @@ Item {
     readonly property string wifiIcon: {
         if (!Networking.wifiEnabled) return "";
         if (!root.activeNet) return "";
-        let tier = Math.min(Math.floor((root.activeNet.signalStrength || 0) / 25), 3);
+        let tier = Vars.wifiTier(root.activeNet.signalStrength);
         return ["", "", "", ""][tier];
     }
-    // Same filled-vs-outlined glyph swap WifiMenu.qml uses to distinguish connected from not,
-    // instead of a same-glyph opacity fade.
-    FontLoader {
-        id: filledIconFont
-        source: "../../theme/assets/MaterialSymbolsRounded-Filled.ttf"
-    }
-    readonly property string wifiIconFontFamily: root.activeNet ? filledIconFont.name : "Material Symbols Outlined"
+    // (the Wi-Fi icon fills in while connected: SymbolIcon's filled, as everywhere else)
     readonly property color wifiIconColor: root.activeNet ? Theme.secondary : Theme.on_surface
 
     M3Shapes { id: m3 }
@@ -146,7 +140,7 @@ Item {
     property real iconGap: 2
     property real ringPeakY: ring.cy - ring.r
     property real activeSweepAngle: Math.max(ring.minVisibleSweep, ring.sweepAngle * root.ringLevel)
-    Behavior on activeSweepAngle { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+    Behavior on activeSweepAngle { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     // Badges sit a fixed gap below the ring's feet instead of riding them exactly, so the ring
     // reads as clearly above the date/month row rather than running right into it.
     property real badgeRowCenterY: 31
@@ -192,18 +186,14 @@ Item {
     // ---- Wi-Fi icon: top edge sits `iconGap` below the ring's peak. Given an explicit fixed
     // width and center-aligned instead of relying on the glyph's own (not always centered)
     // advance width, so it sits exactly on ring.cx regardless of the font's own bearing. ----
-    QsText {
+    SymbolIcon {
         id: wifiText
         width: root.badgeSize
-        horizontalAlignment: Text.AlignHCenter
         x: ring.cx - width / 2
         y: root.ringPeakY + root.iconGap
         text: root.wifiIcon
-        font.family: root.wifiIconFontFamily
-        font.pixelSize: 23
-        antialiasing: true
-        renderType: Text.QtRendering
-        font.hintingPreference: Font.PreferNoHinting
+        size: 23
+        filled: root.activeNet
         color: root.wifiIconColor
         Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     }

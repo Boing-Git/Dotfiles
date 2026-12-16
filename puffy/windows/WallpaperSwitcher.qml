@@ -43,12 +43,18 @@ Item {
     }
 
     signal closeRequested
+    // opened from the control centre's tile: the header's back goes there (else it closes)
+    property bool fromControlCenter: false
+    signal backToControlCenter()
+    // the header sits by the pill's edge (as the control centre's)
+    readonly property bool fromBottom: Vars.pillPosition === "Bottom"
 
 
 
     onExpandedChanged: {
         if (contentLoader.item && contentLoader.item.controls) {
             if (!expanded) {
+                fromControlCenter = false;
                 MorphState.notifyClosed();
                 contentLoader.item.controls.clearSearch();
             } else {
@@ -87,7 +93,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
         // the old edge while the other axis has already moved to the new one (that mismatch is
@@ -103,11 +109,11 @@ Item {
             return 0;
         }
 
-        width: root.expanded ? 1100 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
-        height: root.expanded ? 650 : (MorphState.anyExpanded ? MorphState.targetHeight : 40)
+        width: root.expanded ? 1100 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
+        height: root.expanded ? 650 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
 
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
@@ -151,17 +157,6 @@ Item {
                 }
             }
 
-            // Shown while a wallpaper is being applied and the colours are generated from it
-            Primitives.LoadingIndicator {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: Vars.spacingSmall
-                width: 44
-                height: 44
-                running: Theme.generating
-                z: 10
-            }
-
             Loader {
                 id: contentLoader
                 anchors.fill: parent
@@ -180,38 +175,17 @@ Item {
                         anchors.left: parent.left
                         anchors.top: parent.top
 
-                        // Quick-return search bar: tracks scroll direction instead of living in
-                        // GridView's `header` (which just scrolls away with the content). A
-                        // deliberate downward scroll hides it so more of the grid is visible; any
-                        // upward scroll — even a couple pixels — brings it straight back, and
-                        // landing back at the very top always shows it. Mirrors Material's
-                        // FloatingToolbar "quick return" scroll behavior (the reference design
-                        // system's own FloatingToolbar docs note that behavior as a real M3
-                        // pattern it deliberately left unported — see
-                        // Design language/src/tokens/defaults/floating-toolbar.ts).
-                        property real _lastContentY: 0
-                        property bool controlsHidden: false
-
+                        // The control-centre pages' header (Primitives.PageHeader) with the search in
+                        // it, sticky as the design language's app bar (Design language/site, .bar):
+                        // pinned by the pill's edge on its own surface while the grid scrolls under
+                        // it, a hairline on its inner side once something is under it
                         WallpaperGrid {
                             id: gridView
                             anchors.fill: parent
                             model: sortFilterProxyModel.proxyModel
                             rootRef: root
-                            topMargin: controlsBar.height + Vars.spacingMedium
-
-                            onContentYChanged: {
-                                if (contentY <= 0) {
-                                    controlsHidden = false;
-                                } else {
-                                    var delta = contentY - _lastContentY;
-                                    if (delta > 4) {
-                                        controlsHidden = true;
-                                    } else if (delta < -1) {
-                                        controlsHidden = false;
-                                    }
-                                }
-                                _lastContentY = contentY;
-                            }
+                            topMargin: root.fromBottom ? 0 : headerBand.height + Vars.spacingMedium
+                            bottomMargin: root.fromBottom ? headerBand.height + Vars.spacingMedium : 0
 
                             onWallpaperSelected: path => {
                                 executeWallpaperChange(path);
@@ -222,25 +196,44 @@ Item {
                             }
                         }
 
-                        WallpaperControls {
-                            id: controlsBar
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            z: 10
-                            rootRef: root
-                            settingsRef: settings
-                            loadWallpapersProcRef: loadWallpapersProc
-                            gridViewRef: gridView
-                            autocompleteProcRef: autocompleteProc
-                            autocompleteModelRef: autocompleteModel
+                        Rectangle {
+                            id: headerBand
+                            z: 9
+                            width: parent.width
+                            height: pageHeader.implicitHeight + Vars.spacingMedium
+                            y: root.fromBottom ? parent.height - height : 0
+                            color: Vars.tColor(Theme.surface_container, 0.88)
+                            Rectangle {
+                                y: root.fromBottom ? 0 : parent.height - 1
+                                width: parent.width
+                                height: 1
+                                color: Theme.outline_variant
+                                opacity: (root.fromBottom ? !gridView.atYEnd : gridView.contentY > -gridView.topMargin + 1) ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+                            }
 
-                            y: (!controlsHidden || hasFocus) ? 0 : -(height + Vars.spacingMedium)
-                            Behavior on y {
-                                NumberAnimation {
-                                    duration: Vars.animationDuration
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: controlsHidden ? Vars.customEmphasizedAccelerate : Vars.customEmphasizedDecelerate
+                            Primitives.PageHeader {
+                                id: pageHeader
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: Vars.spacingSmall
+                                anchors.rightMargin: Vars.spacingSmall
+                                anchors.verticalCenter: parent.verticalCenter
+                                title: "Wallpapers"
+                                subtitle: proxyModelObj.count === wallpaperModel.count ? wallpaperModel.count + " wallpapers" : proxyModelObj.count + " of " + wallpaperModel.count
+                                busy: Theme.generating
+                                backIcon: root.fromControlCenter ? "arrow_back" : "close"
+                                wideTrailing: true
+                                onBack: { const cc = root.fromControlCenter; root.expanded = false; if (cc) root.backToControlCenter() }
+
+                                WallpaperControls {
+                                    id: controlsBar
+                                    rootRef: root
+                                    settingsRef: settings
+                                    loadWallpapersProcRef: loadWallpapersProc
+                                    gridViewRef: gridView
+                                    autocompleteProcRef: autocompleteProc
+                                    autocompleteModelRef: autocompleteModel
                                 }
                             }
                         }
@@ -277,7 +270,10 @@ Item {
                                 "DIR='" + resolvedDir.replace(/'/g, "'\\''") + "'; " +
                                 "if [ ! -d \"$DIR\" ]; then DIR='" + defaultDir + "'; fi; " +
                                 // (the trailing / lets a folder that is a link work too)
-                                "find \"$DIR\"/ -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif)$'"
+                                // (a HEIC / HEIF gets the PNG its thumbnail is drawn from: made once)
+                                "list=$(find \"$DIR\"/ -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif|heic|heif)$'); " +
+                                "printf '%s\\n' \"$list\" | grep -iE '\\.hei[cf]$' | xargs -r -d '\\n' \"$HOME/Dotfiles/scripts/wallpaper\" readable >/dev/null; " +
+                                "printf '%s\\n' \"$list\""
                             ]
                             running: true
                             stdout: StdioCollector {
@@ -342,11 +338,12 @@ Item {
         }
     }
 
-    // the wallpaper (awww, with the chosen transition), then its colours (theme/Theme.qml: matugen
+    // the wallpaper (scripts/wallpaper: in the effect and colours of Settings → Theme, through awww
+    // with the chosen transition), then its colours (theme/Theme.qml: matugen
     // and set-theme.sh, which recolours Puffy where it stands: nothing restarts)
     function executeWallpaperChange(filePath) {
         settings.currentWallpaper = filePath;
-        Quickshell.execDetached(["awww", "img", filePath,
+        Quickshell.execDetached([Quickshell.env("HOME") + "/Dotfiles/scripts/wallpaper", filePath,
             "--transition-type", settings.awwwTransitionType || "wipe",
             "--transition-angle", settings.awwwTransitionAngle || "30",
             "--transition-step", settings.awwwTransitionStep || "90"]);

@@ -190,7 +190,6 @@ end ]]
 
 bind("TermBind", hl.dsp.exec_cmd("app2unit -- " .. Term))
 bind("BrowserBind", hl.dsp.exec_cmd("app2unit -- " .. Browser))
-bind("EditorBind", hl.dsp.exec_cmd("app2unit -- " .. Editor))
 bind("FilesBind", hl.dsp.exec_cmd("app2unit -- " .. Files))
 
 --------------------------------------------------------------------------------
@@ -202,8 +201,10 @@ bind("ScreenshotAreaBind", hl.dsp.exec_cmd("bash -c 'geom=$(slurp) && sleep 0.1 
 bind("ScreenshotAreaAltBind", hl.dsp.exec_cmd("bash -c 'geom=$(slurp) && sleep 0.1 && grim -g \"$geom\" - | satty --filename -'"))
 bind("ColorPickerBind", hl.dsp.exec_cmd("hyprpicker -a"))
 
--- OmniAction Context Menu (Triggers on currently copied file)
-bind("OmniActionBind", hl.dsp.exec_cmd("'/run/media/boing/Games/pc backup/SideProjects/OmniMenu/omniaction_clip.sh'"))
+-- OmniAction: a menu of what to do with the file you copied (scripts/parts/omniaction.py)
+bind("OmniActionBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/dotfiles omniaction"), { description = "Actions for the copied file" })
+-- Dictation: speech to text on this computer (whisper.cpp), typed where the cursor is (scripts/dictate)
+bind("DictateBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/dictate"), { description = "Dictate: type what you say" })
 
 --------------------------------------------------------------------------------
 -- ## System Volume Inputs

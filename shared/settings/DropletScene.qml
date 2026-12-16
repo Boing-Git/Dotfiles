@@ -355,7 +355,7 @@ Item {
             border.width: 1
             border.color: Colors.outline_variant
             visible: dy.value > -assist.dropR * 1.5
-            Text {
+            SmoothText {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 22
                 text: "Ask Droplet"

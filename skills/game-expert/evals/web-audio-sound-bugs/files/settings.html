@@ -1,0 +1,28 @@
+<dialog class="settings" id="settings">
+  <section class="settings__group" aria-labelledby="sg-game">
+    <h3 id="sg-game">Game</h3>
+    <!-- maze size, zoom, trail … -->
+  </section>
+
+  <section class="settings__group only-touch" aria-labelledby="sg-touch">
+    <h3 id="sg-touch">Touch controls</h3>
+    <fieldset class="setting">…swipe / buttons / joystick…</fieldset>
+    <label class="setting setting--switch">
+      <span class="setting__label">Sound</span>
+      <input class="switch" type="checkbox" role="switch" data-setting="sound">
+    </label>
+    <label class="setting setting--switch">
+      <span class="setting__label">Music</span>
+      <input class="switch" type="checkbox" role="switch" data-setting="music">
+    </label>
+    <label class="setting setting--slider" data-music-only>
+      <span class="setting__label">Music volume</span>
+      <input class="slider" type="range" min="0" max="100" step="5" id="music-volume">
+    </label>
+  </section>
+
+  <section class="settings__group only-keyboard" aria-labelledby="sg-keys">
+    <h3 id="sg-keys">Keyboard</h3>
+    <!-- key bindings … -->
+  </section>
+</dialog>

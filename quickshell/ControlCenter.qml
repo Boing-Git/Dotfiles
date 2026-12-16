@@ -671,6 +671,13 @@ PanelWindow {
                         activate: () => { dial.arranging = !dial.arranging }
                     },
                     {
+                        // game mode, every shell's one switch (shared/GameMode.qml): it reloads
+                        // Hyprland and restarts the shell
+                        label: "Game mode", icon: "sports_esports", shape: "Circle", on: GameMode.on,
+                        status: GameMode.on ? "connected" : "none",
+                        activate: () => { dial.arranging = false; dial.open = false; GameMode.toggle() }
+                    },
+                    {
                         // every setting (Dial-E's own too) is in the dotfiles' Settings app, at Dial-E's page
                         label: "Settings", icon: "settings", shape: "Circle", on: false, status: "none",
                         activate: () => { dial.arranging = false; dial.open = false; Quickshell.execDetached([Vars.settingsApp, "dial-e"]) }

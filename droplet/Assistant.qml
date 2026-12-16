@@ -6,7 +6,7 @@ import "motion.js" as Motion
 
 // Droplet's way to ask the local AI. Pull a drop of liquid down out of the middle of the top
 // edge (or press Super + A): it stretches, pinches off and spreads into the bar you type in.
-// Your words go to ../scripts/assistant/assistant.py (Ollama, with the desktop's commands as
+// Your words go to ../scripts/parts/ask.py (Ollama, with the desktop's commands as
 // its tools); what it does drips out of the bar as a second drop that opens into the answer
 // card. Esc, a click outside or pushing the bar back up sends it all back into the edge.
 // The Settings circle's "Ask the AI" switches it off (shell.qml doesn't load it then).
@@ -37,7 +37,7 @@ Scope {
     readonly property real cardGap: 18
     readonly property real cardDropR: 14
 
-    readonly property string assistant: Quickshell.shellDir + "/../scripts/assistant/assistant.py"
+    readonly property string assistant: Quickshell.shellDir + "/../scripts/dotfiles"
 
     // ── state ── "rest" (in the edge), "pull" (held), "open" (the bar), "closing"
     property string phase: "rest"
@@ -73,7 +73,7 @@ Scope {
         answer = ""
         confirmStep = null
         busy = true
-        asker.command = ["python3", assistant, t]
+        asker.command = ["python3", assistant, "ask", t]
         asker.running = true
     }
 
@@ -83,7 +83,7 @@ Scope {
         confirmStep = null
         if (!yes || !c) { answer = "Okay, I didn't."; return }
         busy = true
-        asker.command = ["python3", assistant, "--yes", c.name, JSON.stringify(c.args)]
+        asker.command = ["python3", assistant, "ask", "--yes", c.name, JSON.stringify(c.args)]
         asker.running = true
     }
 
@@ -238,12 +238,11 @@ Scope {
                 height: 40
                 anchors.verticalCenter: parent.verticalCenter
                 x: spread.value > 0.5 ? 14 : (parent.width - width) / 2
-                Text {
+                SymbolIcon {
                     anchors.centerIn: parent
                     visible: !Settings.mascot
                     text: "auto_awesome"
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 24
+                    size: 24
                     color: Colors.primary
                     RotationAnimation on rotation { running: root.busy && !Settings.mascot; from: 0; to: 360; duration: 1400; loops: Animation.Infinite }
                 }
@@ -290,7 +289,7 @@ Scope {
                 Keys.onEnterPressed: root.ask(text)
                 Keys.onEscapePressed: root.close()
 
-                Text {
+                SmoothText {
                     visible: input.text === ""
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.busy ? "Droplet is on it…" : root.waking ? "Droplet is waking up…" : "Ask Droplet: \"bigger gaps\", \"open Downloads\", \"dark mode\""
@@ -334,19 +333,19 @@ Scope {
                     Row {
                         required property var modelData
                         spacing: 8
-                        Text { text: modelData.icon; font.family: "Material Symbols Rounded"; font.pixelSize: 18; color: modelData.ok ? Colors.primary : Colors.error }
-                        Text { text: modelData.text; font.pixelSize: 14; color: Colors.on_surface_variant; width: content.width - 30; elide: Text.ElideRight }
+                        SymbolIcon { text: modelData.icon; size: 18; color: modelData.ok ? Colors.primary : Colors.error }
+                        SmoothText { text: modelData.text; font.pixelSize: 14; color: Colors.on_surface_variant; width: content.width - 30; elide: Text.ElideRight }
                     }
                 }
 
-                Text {
+                SmoothText {
                     visible: root.busy && root.answer === ""
                     text: root.steps.length ? "…" : "Thinking…"
                     font.pixelSize: 16
                     color: Colors.on_surface_variant
                 }
 
-                Text {
+                SmoothText {
                     visible: root.answer !== ""
                     width: content.width
                     text: root.answer
@@ -359,7 +358,7 @@ Scope {
                 Column {
                     visible: root.confirmStep !== null
                     spacing: 12
-                    Text { text: root.confirmStep ? root.confirmStep.question : ""; font.pixelSize: 17; font.weight: 600; color: Colors.on_surface }
+                    SmoothText { text: root.confirmStep ? root.confirmStep.question : ""; font.pixelSize: 17; font.weight: 600; color: Colors.on_surface }
                     Row {
                         spacing: 10
                         Repeater {
@@ -371,7 +370,7 @@ Scope {
                                 radius: 20
                                 color: modelData.yes ? (yesMouse.containsMouse ? Colors.error : Colors.error_container)
                                                      : (yesMouse.containsMouse ? Colors.secondary : Colors.secondary_container)
-                                Text {
+                                SmoothText {
                                     id: label
                                     anchors.centerIn: parent
                                     text: parent.modelData.label
@@ -435,7 +434,7 @@ Scope {
     }
     Process {
         id: waker
-        command: ["python3", root.assistant, "--warm"]
+        command: ["python3", root.assistant, "ask", "--warm"]
         stdout: SplitParser {
             onRead: line => {
                 try {

@@ -191,9 +191,12 @@ class Input:
         await self._gate()
         self.held.add(("key", code))
         self._key(code, 1)
-        await self._pause(0.01)
-        self._key(code, 0)
-        self.held.discard(("key", code))
+        try:
+            await self._pause(0.01)
+        finally:  # cut short (STOP, typing cancelled at a run's end): the key never stays down
+            if ("key", code) in self.held:
+                self._key(code, 0)
+                self.held.discard(("key", code))
         await self._pause()
 
     async def type_text(self, text):

@@ -3,11 +3,12 @@ import QtQuick.Layouts
 import Quickshell
 import "../../theme"
 import "../.."
-import QtCore
-import QtQml.Models
 
+// The stash under the control centre's grid while editing: every tile not on it. A click puts a
+// tile at the grid's end; a drag puts it where it's let go over the grid. A grid tile let go
+// over the stash comes off the grid (ModuleGrid.qml does the moving).
 ColumnLayout {
-    id: moduleStashContainer
+    id: stashRoot
     Layout.fillWidth: true
     Layout.topMargin: 16
     visible: isEditorMode
@@ -15,174 +16,152 @@ ColumnLayout {
 
     property bool isEditorMode: false
     property var moduleGridRoot: null
-    property var availableTiles: null
-    property real baseCellWidth: 80
+    property Item grid: null
 
-    QsText {
-        text: "Available Modules"
-        font.family: Vars.fontFamily
-        font.pixelSize: 14
-        setWeight: Font.DemiBold
-        color: Theme.on_surface_variant
-    }
+    // is a point (in the stash's own coordinates) on the stash's box
+    function holds(p) { return p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height }
 
-    DelegateModel {
-        id: availableVisualModel
-        model: availableTiles
-        delegate: DropArea {
-            id: availableDropArea
-            width: GridView.view ? GridView.view.cellWidth : 80
-            height: GridView.view ? GridView.view.cellHeight : 80
-            keys: ["m3_module"]
-            
-            z: availDragArea.drag.active ? 100 : 1
-            
-            property int visualIndex: DelegateModel.itemsIndex
-            property string dragMode: "available_module"
-            property string moduleId: model.moduleId
-            property var gridRoot: moduleStashContainer.moduleGridRoot
-
-            onDropped: function(drop) {
-                if (drop.source && drop.source.dragMode === "active_module") {
-                    availableDropArea.gridRoot.deactivateModule(drop.source.moduleId);
-                    drop.accept();
-                }
-            }
-
-            onPositionChanged: function(drag) {
-                if (!availableDropArea.gridRoot.isEditorMode) return;
-                if (!drag.source) return;
-                if (drag.source.dragMode !== "available_module") return;
-                
-                let from = drag.source.visualIndex;
-                let hoverIndex = availableDropArea.visualIndex;
-                
-                if (from !== undefined && hoverIndex !== undefined && from !== hoverIndex && drag.source !== availableDropArea) {
-                    let targetIndex = hoverIndex;
-                    if (from < hoverIndex) targetIndex = hoverIndex - 1;
-                    targetIndex = Math.max(0, targetIndex);
-                    
-                    if (from !== targetIndex) {
-                        availableVisualModel.items.move(from, targetIndex);
-                        drag.source.visualIndex = targetIndex;
-                    }
-                }
-            }
-            
-            Rectangle {
-                id: availDelegate
-                x: (parent.width - width) / 2
-                y: (parent.height - height) / 2
-                width: moduleStashContainer.baseCellWidth
-                height: 64
-                radius: 16
-                antialiasing: true
-                
-                color: availDragArea.drag.active ? (Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)) : (Vars.tColor(Theme.surface_container_high, Vars.componentOpacity))
-                scale: availDragArea.drag.active ? 1.05 : 1.0
-                
-                Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 150 } }
-                
-                border.color: availableDropArea.gridRoot.isEditorMode ? Theme.outline_variant : "transparent"
-                border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 250 } }
-
-                property string mIcon: moduleId === "wifi" ? availableDropArea.gridRoot.wifiIcon : moduleId === "bluetooth" ? availableDropArea.gridRoot.bluetoothIcon : moduleId === "audio" ? "\ue050" : moduleId === "display" ? "\ue30d" : moduleId === "peace" ? "\ue15c" : moduleId === "color" ? "palette" : moduleId === "wallpaper" ? "wallpaper" : moduleId === "overview" ? "grid_view" : moduleId === "game_mode" ? "sports_esports" : moduleId === "system_mode" ? (availableDropArea.gridRoot.systemModeIsDark ? "dark_mode" : "light_mode") : moduleId === "game_library" ? "videogame_asset" : moduleId === "disk" ? "hard_drive" : moduleId === "cheat_sheet" ? "keyboard" : ""
-                
-                QsText {
-                    anchors.centerIn: parent
-                    width: 32
-                    height: 32
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-                    font.family: "Material Symbols Outlined"
-                    font.pixelSize: 24
-                    color: Theme.on_surface_variant
-                    text: availDelegate.mIcon
-                }
-
-                Rectangle {
-                    antialiasing: true
-                    anchors.fill: parent; radius: 16
-                    color: availDragArea.drag.active ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.0) : (availDragArea.containsMouse ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08) : Qt.rgba(0, 0, 0, 0.1))
-                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate } }
-                }
-
-                QsText {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.margins: 12
-                    font.family: "Material Symbols Outlined"; font.pixelSize: 20
-                    color: Theme.on_surface_variant
-                    text: "drag_indicator"
-                }
-
-                MouseArea {
-                    id: availDragArea
-                    anchors.fill: parent
-                    cursorShape: Qt.OpenHandCursor
-                    drag.target: availDelegate
-
-                    onPressed: { cursorShape = Qt.ClosedHandCursor; }
-                    onReleased: {
-                        cursorShape = Qt.OpenHandCursor;
-                        availDelegate.Drag.drop();
-                        availDelegate.x = Qt.binding(function() { return (availableDropArea.width - availDelegate.width) / 2 });
-                        availDelegate.y = Qt.binding(function() { return (availableDropArea.height - availDelegate.height) / 2 });
-                        availableDropArea.gridRoot.saveLayout();
-                    }
-                }
-                
-                Drag.active: availDragArea.drag.active
-                Drag.source: availableDropArea
-                Drag.keys: ["m3_module"]
-            }
-        }
-    }
-
-    DropArea {
-        id: stashDropArea
+    RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.max(96, availableFlow.contentHeight + 16)
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-        keys: ["m3_module"]
+        QsText {
+            text: "Add tiles"
+            font.family: Vars.fontFamily
+            font.pixelSize: 14
+            setWeight: Font.DemiBold
+            color: Theme.on_surface_variant
+        }
+        Item { Layout.fillWidth: true }
+        QsText {
+            text: "Drag to move · click to resize"
+            font.family: Vars.fontFamily
+            font.pixelSize: 12
+            color: Theme.on_surface_variant
+            opacity: 0.8
+        }
+    }
 
-        onDropped: function(drop) {
-            if (drop.source && drop.source.moduleId) {
-                // deactivateModule() already persists via saveLayout() when it finds a match
-                moduleStashContainer.moduleGridRoot.deactivateModule(drop.source.moduleId);
-                drop.accept();
-            }
+    Rectangle {
+        id: box
+        Layout.fillWidth: true
+        Layout.preferredHeight: Math.max(64, chips.implicitHeight + 16)
+        Behavior on Layout.preferredHeight { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        radius: 16
+        antialiasing: true
+        // lit while a grid tile is held over it (let go: off the grid)
+        color: stashRoot.moduleGridRoot && stashRoot.moduleGridRoot.overStash ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.12) : Vars.tColor(Theme.surface, Vars.componentOpacity)
+        border.color: stashRoot.moduleGridRoot && stashRoot.moduleGridRoot.overStash ? Theme.error : Theme.outline_variant
+        border.width: 1
+        Behavior on color { ColorAnimation { duration: 150 } }
+
+        QsText {
+            anchors.centerIn: parent
+            visible: chips.visibleChildren.length <= 1
+            text: "Every tile is on the grid"
+            font.family: Vars.fontFamily
+            font.pixelSize: 14
+            color: Theme.on_surface_variant
         }
 
-        Rectangle {
-            anchors.fill: parent
-            color: stashDropArea.containsDrag ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.08) : (Vars.tColor(Theme.surface, Vars.componentOpacity))
-            border.color: Theme.outline_variant
-            border.width: 1
-            radius: 16
-            antialiasing: true
-            
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Flow {
+            id: chips
+            x: 8
+            y: 8
+            width: parent.width - 16
+            spacing: 8
+            move: Transition { NumberAnimation { properties: "x,y"; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
-            GridView {
-                id: availableFlow
-                anchors.fill: parent
-                anchors.margins: 8
-                
-                cellWidth: moduleStashContainer.baseCellWidth + 12
-                cellHeight: 64 + 12
-                
-                // boundsBehavior: Flickable.StopAtBounds
-                clip: !moduleStashContainer.isEditorMode
-                interactive: false
+            Repeater {
+                model: stashRoot.moduleGridRoot ? stashRoot.moduleGridRoot.allModules : []
+                delegate: Item {
+                    id: chip
+                    required property string modelData
+                    readonly property var g: stashRoot.moduleGridRoot
+                    readonly property bool dragged: g.dragId === modelData
+                    visible: !g.isOn(modelData)
+                    // the add and module symbols, the name, and the end's padding
+                    width: 64 + label.implicitWidth + 16
+                    height: 40
+                    z: dragged ? 100 : 1
 
-                move: Transition {
-                    NumberAnimation { properties: "x,y"; duration: 250; easing.type: Easing.OutCubic }
+                    Rectangle {
+                        id: face
+                        width: parent.width
+                        height: parent.height
+                        radius: height / 2
+                        antialiasing: true
+                        color: Vars.tColor(chip.dragged ? Theme.surface_container_highest : Theme.surface_container_high, Vars.componentOpacity)
+                        scale: chip.dragged ? 1.05 : 1
+                        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                        Behavior on x { enabled: !chip.dragged; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                        Behavior on y { enabled: !chip.dragged; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            color: Theme.on_surface
+                            opacity: area.pressed ? 0.10 : area.containsMouse ? 0.08 : 0
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                        }
+                        Row {
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 12
+                            spacing: 8
+                            SymbolIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "add"
+                                size: 18
+                                color: Theme.primary
+                            }
+                            SymbolIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: chip.g.iconOf(chip.modelData)
+                                size: 18
+                                color: Theme.on_surface_variant
+                            }
+                        }
+                        QsText {
+                            id: label
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: 64
+                            text: chip.g.titleOf(chip.modelData)
+                            font.family: Vars.fontFamily
+                            font.pixelSize: 14
+                            setWeight: 600
+                            color: Theme.on_surface
+                        }
+
+                        MouseArea {
+                            id: area
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: chip.dragged ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            preventStealing: true
+                            property point grab
+                            property point down
+                            onPressed: mouse => { grab = Qt.point(mouse.x, mouse.y); down = mapToItem(chip, mouse.x, mouse.y) }
+                            onPositionChanged: mouse => {
+                                const p = mapToItem(chip, mouse.x, mouse.y)
+                                if (!chip.dragged) {
+                                    if (!pressed || Math.hypot(p.x - down.x, p.y - down.y) < 6) return
+                                    chip.g.dragId = chip.modelData
+                                }
+                                face.x = p.x - grab.x
+                                face.y = p.y - grab.y
+                            }
+                            onReleased: mouse => {
+                                if (!chip.dragged) return
+                                const p = mapToItem(stashRoot.grid, mouse.x, mouse.y)
+                                chip.g.dragId = ""
+                                face.x = 0
+                                face.y = 0
+                                const i = chip.g.indexAt(p.x, p.y)
+                                if (i >= 0) chip.g.activateModule(chip.modelData, i)
+                            }
+                            onCanceled: { chip.g.dragId = ""; face.x = 0; face.y = 0 }
+                            onClicked: if (!chip.dragged) chip.g.activateModule(chip.modelData)
+                        }
+                    }
                 }
-                
-                model: availableVisualModel
             }
         }
     }

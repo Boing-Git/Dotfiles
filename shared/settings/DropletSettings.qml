@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Io
 
 // Droplet's settings, as droplet/Settings.qml keeps them in
-// ~/.local/state/droplet/settings.json (Droplet watches it: a change shows at once): its
-// switches, its edge and its clock on the desktop. What every shell shares is on the All shells
-// page (CommonSettings.qml).
+// ~/.local/state/droplet/settings.json (Droplet watches it: a change shows at once): its edge
+// and circles. The desktop widgets are every shell's (Settings app → Widgets). What every shell shares (Do not disturb, the AI, the music
+// stretch…) is on the All shells page (CommonSettings.qml).
 Item {
     id: src
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
@@ -17,27 +17,17 @@ Item {
     signal failed(string text)
 
     readonly property var items: [
-        { id: "assistant", group: "Droplet", label: "Ask the AI", help: "Pull a drop down out of the top edge (Super + A).", type: "bool", value: saved.assistant !== false, default: true },
-        { id: "mascot", group: "Droplet", label: "Mascot", help: "Droplet's mascot, hiding in plain sight.", type: "bool", value: saved.mascot !== false, default: true },
-        { id: "automations", group: "Droplet", label: "Automations", help: "The Automations circle.", type: "bool", value: saved.automations !== false, default: true },
-        { id: "dnd", group: "Droplet", label: "Do not disturb", help: "A new notification doesn't come out of the edge (an urgent one still does); it waits in Control center → Notifications.", type: "bool", value: saved.dnd === true, default: false },
         { id: "edge", group: "Droplet", label: "Edge", help: "The edge of the screen the drop comes out of. On the top edge, its middle stays the AI's.", type: "choice",
           value: ["left", "right", "top", "bottom"].indexOf(saved.edge) >= 0 ? saved.edge : "right", default: "right",
           options: ["left", "right", "top", "bottom"], optionLabels: ["Left", "Right", "Top", "Bottom"] },
-        // the clock on the desktop (droplet/Clock.qml): there while any of these is on
-        { id: "clockTime", group: "Clock", label: "Time", help: "The clock floating on the desktop (drag it anywhere): hands, or the hours over the minutes. With seconds, a dot runs round its rim.", type: "choice",
-          value: choice(saved.clockTime, ["off", "hands", "hands-s", "24", "24s", "12", "12s"], "hands"), default: "hands",
-          options: ["off", "hands", "hands-s", "24", "24s", "12", "12s"],
-          optionLabels: ["Off", "Hands", "Hands, seconds", "24-hour", "24-hour, seconds", "12-hour", "12-hour, seconds"] },
-        { id: "clockWeekday", group: "Clock", label: "Day of the week", help: "Round the inside of the clock's rim.", type: "choice",
-          value: choice(saved.clockWeekday, ["off", "short", "full"], "short"), default: "short",
-          options: ["off", "short", "full"], optionLabels: ["Off", "Mon", "Monday"] },
-        { id: "clockDate", group: "Clock", label: "Date", help: "Round the inside of the clock's rim, after the day (Numbers: as your locale writes it).", type: "choice",
-          value: choice(saved.clockDate, ["off", "day", "short", "long", "numbers"], "day"), default: "day",
-          options: ["off", "day", "short", "long", "numbers"], optionLabels: ["Off", "7", "7 Dec", "7 December", "Numbers"] },
-        { id: "clockWeek", group: "Clock", label: "Week number", help: "The week of the year (Week 50), across the rim from the date.", type: "bool", value: saved.clockWeek === true, default: false },
-        { id: "clockPlace", group: "Clock", label: "Where", help: "On the desktop (under the windows), or with the circles: there only while they're out, over everything.", type: "choice",
-          value: choice(saved.clockPlace, ["desktop", "circles"], "desktop"), default: "desktop", options: ["desktop", "circles"], optionLabels: ["Desktop", "With the circles"] },
+        { id: "circleColors", group: "Droplet", label: "Circle colours", help: "The circles on offer: all one colour, or by kind (a group secondary, a task tertiary). Surface: a quiet surface colour. The chain you've joined stays primary.", type: "choice",
+          value: choice(saved.circleColors, ["kind", "primary", "secondary", "tertiary", "surface"], "secondary"), default: "secondary",
+          options: ["kind", "primary", "secondary", "tertiary", "surface"], optionLabels: ["By kind", "Primary", "Secondary", "Tertiary", "Surface"],
+          swatches: [["secondary_container", "tertiary_container"], ["primary_container"], ["secondary_container"], ["tertiary_container"], ["surface_container_highest"]] },
+        { id: "circleShape", group: "Droplet", label: "Circle shape", help: "Circles, or M3E shapes: each circle wears a soft shape of its own from M3E's library (cookies, clovers, a flower…), always the same one for the same circle. Pictures stay rounded squares.", type: "choice",
+          value: choice(saved.circleShape, ["circle", "m3e"], "circle"), default: "circle", options: ["circle", "m3e"], optionLabels: ["Circles", "M3E shapes"] },
+        { id: "frost", group: "Droplet", label: "Frost", help: "How see-through the circles on offer, their names and the sliders' tracks are (the volume and brightness OSDs' too), with the desktop frosted behind them. 0: opaque. The chain you've joined and the OSDs' drops are always opaque, and everything is in game mode.", type: "number",
+          value: typeof saved.frost === "number" ? saved.frost : 0.3, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
     ]
     function choice(v, options, fallback) { return options.indexOf(v) >= 0 ? v : fallback }
 

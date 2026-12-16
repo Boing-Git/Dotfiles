@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""dotfiles: every Python part of the dotfiles, as one command (each part is scripts/parts/<part>.py).
+
+    dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
+    dotfiles screentime daemon|json|today|...     how long each app is used (every shell)
+    dotfiles ask "make the gaps bigger"           the shells' local AI (--warm, --yes NAME JSON)
+    dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and screenpilot) may run
+    dotfiles automate list|run|check|save ...     automations kept in ~/.config/automations
+    dotfiles steam                                Steam's games, for the launchers
+    dotfiles nixos info|packages|search|options|set|run ...   the NixOS app's helper (~/Nixos)
+    dotfiles wallpaper-colors FOLDER CACHE        each wallpaper's colours (Dial-E's library)
+    dotfiles comment-spacing [--check]            Dial-E's comment spacing, fixed or checked
+"""
+import importlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+PARTS = {"omniaction": "omniaction", "screentime": "screentime", "ask": "ask", "tools": "tools",
+         "automate": "automate", "steam": "steam", "wallpaper-colors": "wallpaper_colors",
+         "comment-spacing": "comment_spacing", "nixos": "nixos"}
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] not in PARTS:
+        sys.exit(__doc__)
+    sys.exit(importlib.import_module("parts." + PARTS[sys.argv[1]]).main(sys.argv[2:]))

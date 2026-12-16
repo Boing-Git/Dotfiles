@@ -117,7 +117,7 @@ PanelWindow {
         bodyA: true
         bx: pop.drop ? pop.drop.cx : body.x
         by: pop.drop ? pop.drop.cy : body.y
-        br: pop.drop ? pop.drop.r * pop.drop.size : 0
+        br: pop.drop ? pop.drop.reach(ax, ay) * pop.drop.size : 0
         color: pop.drop ? pop.drop.fill : "transparent"
         spread: 0.7
         thread: 8
@@ -167,7 +167,7 @@ PanelWindow {
             y: 14
             width: parent.width - 36
             spacing: 3
-            Text {
+            SmoothText {
                 width: parent.width
                 text: pop.info.app || ""
                 elide: Text.ElideRight
@@ -175,7 +175,7 @@ PanelWindow {
                 font.weight: 600
                 color: Colors.on_surface_variant
             }
-            Text {
+            SmoothText {
                 width: parent.width
                 text: pop.info.summary || ""
                 visible: text !== ""
@@ -184,7 +184,7 @@ PanelWindow {
                 font.weight: 700
                 color: Colors.on_surface
             }
-            Text {
+            SmoothText {
                 width: parent.width
                 text: pop.info.body || ""
                 visible: text !== ""

@@ -65,6 +65,19 @@ PanelWindow {
     property bool isFlushStyle: Vars.panelStyle === "Attached" || Vars.panelStyle === "Flat"
 
 
+    Binding { target: MorphState; property: "pillWidth"; value: clockPill.width }
+    Binding { target: MorphState; property: "pillHeight"; value: clockPill.height }
+    // A panel stays drawn until it has shrunk back into the pill's shape
+    readonly property bool anyPanelGrown: MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel)
+
+    // everything that opens over the pill, in one list (ux-expert law 7: every "is something
+    // else open" check below reads it, so a new panel is added once, here)
+    readonly property var overlays: [launcherItem, controlCenterItem, wallpaperSwitcherItem, colorSchemeSwitcherItem, powerMenuItem, polkitItem, notificationPopupItem, emojiPickerItem, cheatSheetItem, volumeOsdItem, brightnessOsdItem, mediaIslandItem]
+    // any of them up but `self` and those in `skip`
+    function othersUp(self, skip) {
+        return overlays.some(it => it !== self && !(skip && skip.indexOf(it) >= 0) && (it.expanded === true || it.isVisible === true))
+    }
+
     signal popupOpened
     onPopupOpened: {
         topWindow.suppressHover = true;
@@ -151,6 +164,9 @@ PanelWindow {
         }
         Region {
             item: brightnessOsdItem.isVisible ? brightnessOsdItem.panelMask : null
+        }
+        Region {
+            item: mediaIslandItem.isVisible ? mediaIslandItem.panelMask : null
         }
     }
 
@@ -343,7 +359,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
 
-        readonly property bool hasAnyOverlay: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible
+        readonly property bool hasAnyOverlay: topWindow.anyPanelGrown || topWindow.othersUp(null) || workspacesItem.overlayVisible
         readonly property bool isHoverTriggered: !topWindow.suppressHover && (topWindow.pillHoverGrace || clockHoverArea.containsMouse || clockPill.isHovered)
 
         property bool isShown: {
@@ -360,17 +376,39 @@ PanelWindow {
 
         opacity: isShown ? 1.0 : 0.0
         visible: opacity > 0
-        
+
+        // A panel grows out of the pill and shrinks back into it, so the pill swaps with it in
+        // one frame: fading, the two translucent shapes stack into a darker block
+        property bool handingOver: false
+        onHasAnyOverlayChanged: {
+            if (hasAnyOverlay) handingOver = true;
+            else handoverEnd.restart();
+        }
+        Timer { id: handoverEnd; interval: 100; onTriggered: clockPill.handingOver = false }
+
         Behavior on opacity {
             enabled: !topWindow.gameMode
             NumberAnimation {
-                duration: currentAnimationDuration
+                duration: (clockPill.hasAnyOverlay || clockPill.handingOver) ? 0 : currentAnimationDuration
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: clockPill.isShown ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate
             }
         }
 
         onClicked: {
+            topWindow.suppressHover = true;
+            pillGraceTimer.stop();
+            topWindow.pillHoverGrace = false;
+            // with a player, the first click grows the pill into what's playing (a click on
+            // that opens the control centre)
+            if (mediaIslandItem.player && !mediaIslandItem.isVisible) {
+                mediaIslandItem.popOut(4000);
+                if (mediaIslandItem.isVisible)
+                    return;
+            }
+            toggleControlCenter();
+        }
+        onBadgeClicked: {
             topWindow.suppressHover = true;
             pillGraceTimer.stop();
             topWindow.pillHoverGrace = false;
@@ -407,7 +445,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: topWindow.othersUp(null)
 
         onRequestCloseAll: {
             // A workspace switch happened and the pill is visible — dismiss any open popups
@@ -623,7 +661,7 @@ PanelWindow {
     Rectangle {
         id: polkitScrim
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.5)
+        color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.32)   // M3 scrim
         opacity: polkitItem.expanded ? 1.0 : 0.0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -720,7 +758,7 @@ PanelWindow {
         width: 100
         height: 40
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || volumeOsdItem.isVisible || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded
+        forceHidePill: topWindow.othersUp(controlCenterItem, [mediaIslandItem])
 
         onExpandedChanged: {
             if (expanded) {
@@ -731,6 +769,8 @@ PanelWindow {
 
         onOpenColorSchemeRequested: {
             toggleColorScheme();
+            // its header's back returns to the control centre
+            colorSchemeSwitcherItem.fromControlCenter = colorSchemeSwitcherItem.expanded;
         }
 
         onOpenSettingsRequested: {
@@ -739,6 +779,8 @@ PanelWindow {
 
         onOpenWallpaperRequested: {
             toggleWallpaper();
+            // its header's back returns to the control centre
+            wallpaperSwitcherItem.fromControlCenter = wallpaperSwitcherItem.expanded;
         }
 
         onOpenPowerMenuRequested: {
@@ -757,6 +799,8 @@ PanelWindow {
 
         onOpenCheatSheetRequested: {
             toggleCheatSheet();
+            // its header's back returns to the control centre
+            cheatSheetItem.fromControlCenter = cheatSheetItem.expanded;
         }
     }
 
@@ -778,7 +822,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || brightnessOsdItem.isVisible
+        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel) || brightnessOsdItem.isVisible
     }
 
     BrightnessOsd {
@@ -799,11 +843,45 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || launcherItem.panel.width > 105 || controlCenterItem.panel.width > 105 || powerMenuItem.panel.width > 105 || polkitItem.panel.width > 105 || notificationPopupItem.panel.width > 105 || emojiPickerItem.panel.width > 105 || wallpaperSwitcherItem.panel.width > 105 || colorSchemeSwitcherItem.panel.width > 105 || cheatSheetItem.panel.width > 105 || volumeOsdItem.isVisible
+        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel) || volumeOsdItem.isVisible
+    }
+
+    // what's playing, grown out of the pill (a song starts or changes; a rest on the pill)
+    MediaIsland {
+        id: mediaIslandItem
+        gameMode: topWindow.gameMode
+        x: {
+            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
+            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
+            return (parent.width - width) / 2;
+        }
+        y: {
+            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
+            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
+            return topWindow.defaultEdgeMargin;
+        }
+        pillWidth: clockPill.width
+        pillHeight: clockPill.height
+        pillHovered: topWindow.pillHoverActive
+        preventShow: topWindow.hasAnyPopupOpen || notificationPopupItem.expanded || volumeOsdItem.isVisible || brightnessOsdItem.isVisible || workspacesItem.overlayVisible || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel)
+        onPillClicked: {
+            topWindow.suppressHover = true;
+            pillGraceTimer.stop();
+            topWindow.pillHoverGrace = false;
+            toggleControlCenter();
+        }
+        onPillRightClicked: {
+            topWindow.suppressHover = true;
+            pillGraceTimer.stop();
+            topWindow.pillHoverGrace = false;
+            toggleLauncher();
+        }
+        onScrolled: delta => workspacesItem.handleScroll(delta)
     }
 
     WallpaperSwitcher {
         id: wallpaperSwitcherItem
+        onBackToControlCenter: topWindow.toggleControlCenter()
         gameMode: topWindow.gameMode
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
@@ -821,7 +899,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: topWindow.othersUp(wallpaperSwitcherItem, [mediaIslandItem])
 
         onExpandedChanged: {
             if (expanded) {
@@ -865,6 +943,7 @@ PanelWindow {
 
     ColorSchemeSwitcher {
         id: colorSchemeSwitcherItem
+        onBackToControlCenter: topWindow.toggleControlCenter()
         gameMode: topWindow.gameMode
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
@@ -882,7 +961,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: topWindow.othersUp(colorSchemeSwitcherItem, [mediaIslandItem])
 
         onExpandedChanged: {
             if (expanded) {
@@ -900,6 +979,7 @@ PanelWindow {
 
     KeybindCheatSheet {
         id: cheatSheetItem
+        onBackToControlCenter: topWindow.toggleControlCenter()
         gameMode: topWindow.gameMode
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
@@ -917,7 +997,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
         focusWindow: topWindow
-        forceHidePill: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || volumeOsdItem.isVisible
+        forceHidePill: topWindow.othersUp(cheatSheetItem, [mediaIslandItem])
 
         onExpandedChanged: {
             if (expanded) {
@@ -930,8 +1010,9 @@ PanelWindow {
     }
 
     Repeater {
-        model: [launcherItem, clockPill, workspacesItem, powerMenuItem, emojiPickerItem, colorSchemeSwitcherItem, wallpaperSwitcherItem, controlCenterItem, notificationPopupItem, polkitItem, volumeOsdItem, brightnessOsdItem, cheatSheetItem]
+        model: [launcherItem, clockPill, workspacesItem, powerMenuItem, emojiPickerItem, colorSchemeSwitcherItem, wallpaperSwitcherItem, controlCenterItem, notificationPopupItem, polkitItem, volumeOsdItem, brightnessOsdItem, cheatSheetItem, mediaIslandItem]
         delegate: Item {
+            id: cornerHost
             property var targetPanel: modelData
             property bool hasPanel: !!(targetPanel?.panel)
             property real px: (targetPanel?.x ?? 0) + (targetPanel?.panel?.x ?? 0)
@@ -939,12 +1020,27 @@ PanelWindow {
             property real pw: targetPanel?.panel?.width ?? targetPanel?.width ?? 0
             property real ph: targetPanel?.panel?.height ?? targetPanel?.height ?? 0
             property string pos: Vars.pillPosition || "Top"
+            // A SquircleMask panel draws its own inverted corners (one fill, no seam)
+            readonly property bool flares: hasPanel && targetPanel.panel.attachEdge !== undefined
+            readonly property real cornerRadius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(pw, ph) / 2))
+            Binding {
+                when: cornerHost.flares
+                target: cornerHost.flares ? cornerHost.targetPanel.panel : null
+                property: "attachEdge"
+                value: topWindow.isFlushStyle ? cornerHost.pos.toLowerCase() : ""
+            }
+            Binding {
+                when: cornerHost.flares
+                target: cornerHost.flares ? cornerHost.targetPanel.panel : null
+                property: "attachRadius"
+                value: cornerHost.cornerRadius
+            }
 
             InvertedCorner {
                 x: parent.pos === "Right" ? (parent.px + parent.pw - width) : (parent.pos === "Left" ? parent.px : parent.px - width)
                 y: (parent.pos === "Right" || parent.pos === "Left") ? parent.py - height : (parent.pos === "Bottom" ? parent.py + parent.ph - height : parent.py)
                 side: parent.pos === "Right" ? "bottom-right" : (parent.pos === "Left" ? "bottom-left" : (parent.pos === "Bottom" ? "bottom-right" : "top-right"))
-                visible: topWindow.isFlushStyle && opacity > 0 && parent.pw > 0 && parent.ph > 0
+                visible: topWindow.isFlushStyle && !parent.flares && opacity > 0 && parent.pw > 0 && parent.ph > 0
                 color: (parent.targetPanel && parent.targetPanel.panel) ? parent.targetPanel.panel.color : "transparent"
                 opacity: (parent.targetPanel && parent.targetPanel.panel ? parent.targetPanel.panel.opacity : 1.0) * (parent.targetPanel ? parent.targetPanel.opacity : 1.0)
                 radius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(parent.pw, parent.ph) / 2))
@@ -954,7 +1050,7 @@ PanelWindow {
                 x: (parent.pos === "Right" || parent.pos === "Left") ? (parent.pos === "Right" ? parent.px + parent.pw - width : parent.px) : parent.px + parent.pw
                 y: (parent.pos === "Right" || parent.pos === "Left") ? parent.py + parent.ph : (parent.pos === "Bottom" ? parent.py + parent.ph - height : parent.py)
                 side: parent.pos === "Right" ? "top-right" : (parent.pos === "Left" ? "top-left" : (parent.pos === "Bottom" ? "bottom-left" : "top-left"))
-                visible: topWindow.isFlushStyle && opacity > 0 && parent.pw > 0 && parent.ph > 0
+                visible: topWindow.isFlushStyle && !parent.flares && opacity > 0 && parent.pw > 0 && parent.ph > 0
                 color: (parent.targetPanel && parent.targetPanel.panel) ? parent.targetPanel.panel.color : "transparent"
                 opacity: (parent.targetPanel && parent.targetPanel.panel ? parent.targetPanel.panel.opacity : 1.0) * (parent.targetPanel ? parent.targetPanel.opacity : 1.0)
                 radius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(parent.pw, parent.ph) / 2))

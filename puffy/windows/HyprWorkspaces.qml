@@ -181,7 +181,7 @@ Item {
                     }
                 }
 
-                color: isFocused ? Vars.tColor(Theme.primary, 0.85) : (wsMouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (wsMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent"))
+                color: isFocused ? Vars.tColor(Theme.primary, 0.85) : (wsMouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.10) : (wsMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent"))
 
                 Behavior on color {
                     enabled: !mainContainer.gameMode

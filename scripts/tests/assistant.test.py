@@ -9,7 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parents[1] / "assistant"
+HERE = Path(__file__).resolve().parents[1]
 replies, seen = [], []
 
 
@@ -37,7 +37,7 @@ def tool_call(name, args):
 # assistant.py on a prompt (tools dry-run, the fake server's address), its events
 def run(prompt, url):
     env = dict(os.environ, DOTS_DRY_RUN="1", DOTS_AI_URL=url)
-    out = subprocess.run([sys.executable, HERE / "assistant.py", prompt], capture_output=True, text=True, env=env, timeout=60)
+    out = subprocess.run([sys.executable, HERE / "dotfiles", "ask", prompt], capture_output=True, text=True, env=env, timeout=60)
     return [json.loads(l) for l in out.stdout.splitlines() if l.strip()]
 
 
@@ -79,7 +79,7 @@ assert ev[-1]["type"] == "error" and "Ollama" in ev[-1]["text"], ev
 # Dial-E's Advanced settings: read from its files (as Advanced.qml does), saved for when it starts
 import tempfile
 sys.path.insert(0, str(HERE))
-import tools
+from parts import tools
 adv = tools.advanced_settings()
 assert len(adv) > 250 and any(r["type"] == "LockSettings" and r["key"] == "ringRadius" for r in adv)
 with tempfile.TemporaryDirectory() as d:
@@ -126,7 +126,8 @@ with tempfile.TemporaryDirectory() as d:
     assert tools.call("dotfiles_find", {"query": "keyboard gaps out"})[1] == ["hypr/modules/variables.lua:2: gaps_out = 5,"]
     assert tools.replaced("a = {\n    b = 1,\n    c = 2,\n}\n", "     c = 2,\n", "     c = 3,\n") == "a = {\n    b = 1,\n    c = 3,\n}\n"
     assert tools.replaced("x = 1\nx = 1\n", "x = 1", "x = 2") is None
-    assert tools.call("dotfile_edit", {"path": "scripts/assistant/tools.py", "find": "a", "replace": "b"})[0] == "error"
+    assert tools.call("dotfile_edit", {"path": "scripts/parts/tools.py", "find": "a", "replace": "b"})[0] == "error"
+assert tools.call("dotfile_edit", {"path": "scripts/dotfiles", "find": "a", "replace": "b"})[0] == "error"
 
 # shortcuts run by name, description or keys through the bind engine; the screen AI's own never,
 # and one that suspends asks first
@@ -216,5 +217,12 @@ assert tools.call("screen", {"action": "act", "text": "click Save"}) == ("confir
 assert started == []
 assert tools.call("screen", {"action": "act", "text": "click Save"}, confirmed=True)[0] == "ok"
 assert started == [["screenpilot", "act", "click Save"]], started
+
+# "do <task>" goes straight to the screen AI; a question starting with "do" doesn't
+from parts import ask as assistant
+assert assistant.do_task("do open Firefox's settings") == "open Firefox's settings"
+assert assistant.do_task("Do: click Save") == "click Save"
+assert assistant.do_task("do you know the time?") is None
+assert assistant.do_task("do") is None and assistant.do_task("download it") is None
 
 print("assistant: all passed")

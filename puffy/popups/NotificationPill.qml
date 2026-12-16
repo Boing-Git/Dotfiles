@@ -79,7 +79,7 @@ Item {
         height: root.expanded ? Math.max(100, root.currentHeight + Vars.spacingLarge * 2) : 40
 
         color: Vars.isTranslucent() ? Qt.rgba((root.expanded ? root.expandedColor.r : Theme.primary.r), (root.expanded ? root.expandedColor.g : Theme.primary.g), (root.expanded ? root.expandedColor.b : Theme.primary.b), Vars.panelOpacity) : (root.expanded ? root.expandedColor : Theme.primary)
-        Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         radius: root.expanded ? Vars.radiusLarge : height / 2
         antialiasing: true
 
@@ -92,11 +92,12 @@ Item {
             } 
         }
 
-        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
         MouseArea {
             id: hoverArea
+            cursorShape: Qt.PointingHandCursor
             anchors.fill: parent
             hoverEnabled: true
             onClicked: {

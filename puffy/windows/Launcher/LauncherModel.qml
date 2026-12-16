@@ -212,6 +212,8 @@ Item {
                     var finalCommand = Array.isArray(execCmd) && execCmd.length > 0 ? execCmd : ["bash", "-c", "gtk-launch " + (rApp.id || "")];
                     out.push({
                         name: rApp.name || "Unknown",
+                        // what the app is, shown when its item turns over in the launcher
+                        comment: rApp.comment || rApp.genericName || "",
                         icon: iconStr,
                         command: finalCommand,
                         commandStr: JSON.stringify(finalCommand),
@@ -291,6 +293,7 @@ Item {
             if (key !== undefined && !existingKeys[key]) {
                 var toAdd = {
                     name: targetItem.name || "",
+                    comment: targetItem.comment || "",
                     command: targetItem.command || [],
                     commandStr: targetItem.commandStr || "",
                     workingDirectory: targetItem.workingDirectory || "",
@@ -341,7 +344,7 @@ Item {
         }
     }
 
-    // ── /ask ── the local AI (../scripts/assistant/assistant.py) in the launcher's own rows:
+    // ── /ask ── the local AI (../scripts/parts/ask.py) in the launcher's own rows:
     // "/ask bigger gaps", Enter on "Ask: …" asks; the steps it did and its answer come in as
     // rows; a step that asks first (log out, restart, shut down) adds Yes and No rows.
     // Settings → Extras → assistant (variables.js) turns it off.
@@ -352,7 +355,7 @@ Item {
     property bool askBusy: false
     // an answer came (ok), or an error: Puffy shows it (Launcher.qml)
     signal answered(bool ok)
-    readonly property string askScript: Quickshell.shellDir + "/../scripts/assistant/assistant.py"
+    readonly property string askScript: Quickshell.shellDir + "/../scripts/dotfiles"
     function ask(question) {
         var q = question.trim();
         if (q === "" || askBusy)
@@ -362,7 +365,7 @@ Item {
         askAnswer = "";
         askConfirm = null;
         askBusy = true;
-        asker.command = ["python3", askScript, q];
+        asker.command = ["python3", askScript, "ask", q];
         asker.running = true;
     }
     function askConfirmed(yes) {
@@ -373,7 +376,7 @@ Item {
             return;
         }
         askBusy = true;
-        asker.command = ["python3", askScript, "--yes", c.name, JSON.stringify(c.args)];
+        asker.command = ["python3", askScript, "ask", "--yes", c.name, JSON.stringify(c.args)];
         asker.running = true;
     }
     Process {
@@ -409,7 +412,7 @@ Item {
     }
     Process {
         id: waker
-        command: ["python3", rootModel.askScript, "--warm"]
+        command: ["python3", rootModel.askScript, "ask", "--warm"]
         stdout: SplitParser {
             onRead: line => {
                 var e;
@@ -454,17 +457,17 @@ Item {
         return rows;
     }
 
-    // ── /run ── automations (../scripts/automate/automate.py: steps kept in
+    // ── /run ── automations (scripts/parts/automate.py: steps kept in
     // ~/.config/automations): a row per automation, Enter runs it; how far a run has got comes
     // in as rows. One run at a time
     property var automations: []
     property string runId: ""
     property string runDoing: ""
     property string runEnded: ""
-    readonly property string automateScript: Quickshell.shellDir + "/../scripts/automate/automate.py"
+    readonly property string automateScript: Quickshell.shellDir + "/../scripts/dotfiles"
     Process {
         id: automationLister
-        command: ["python3", rootModel.automateScript, "list", "--json"]
+        command: ["python3", rootModel.automateScript, "automate", "list", "--json"]
         stdout: StdioCollector { onStreamFinished: { try { rootModel.automations = JSON.parse(text); } catch (e) {} } }
     }
     function runAutomation(id) {
@@ -474,7 +477,7 @@ Item {
         runDoing = "Starting";
         runEnded = "";
         // in a session of its own: a run outlives Puffy restarting (it carries on unheard)
-        automationRunner.command = ["setsid", "-w", "python3", automateScript, "run", id];
+        automationRunner.command = ["setsid", "-w", "python3", automateScript, "automate", "run", id];
         automationRunner.running = true;
     }
     Process {

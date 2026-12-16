@@ -29,13 +29,16 @@ do another.
   ring is on, Page Up / Down scroll a long list. The shells' keys open Droplet straight at
   their circle: Super + C Control center, Super + D Apps, Super + Ctrl + W the wallpapers,
   Super + Shift + P Power, Super + Shift + S a screenshot of an area.
-- You don't have to hold the button the whole way. Let go and the circle you held swings
-  back to its place; press on it to pick it up again.
-- Pick up an earlier circle of the chain, or drag a circle back onto the one before it,
-  to go back. Right-click, Backspace or a click on the empty screen goes back one. Esc, a
-  click on the seed, or pushing the seed back into the edge lets it all run back in.
-- Where a circle can be searched (Apps, a Wi-Fi password), just type. Enter takes the
-  first circle on offer.
+- You don't have to hold the button the whole way. Let go after a drag and the circle you
+  held swings back to its place. A click on a circle of the chain (the seed too) picks it up:
+  it follows the mouse without the button, and the next click puts it down.
+- Pick up an earlier circle of the chain, or drag the circle you hold back onto any circle before it (the seed too),
+  to go back. Right-click, Backspace or a click on the empty screen goes back one. Esc, or
+  pushing the seed back into the edge lets it all run back in.
+- Every circle can be searched: just type. A search bar bends round the outside of the
+  circles on offer and fills as you type (Apps, the wallpapers and a Wi-Fi password search
+  their own way; everywhere else the circles on offer by name). Enter takes the first circle
+  on offer.
 - More circles than fit: a page at a time, and a Scroll seekbar along the fan (a thin line,
   wavy while the list flows). Drag it, use the wheel, or arrow past the last circle; the circles
   flow along the fan as it moves. A fan that would sit far out (more than 500 px: the seed's
@@ -47,8 +50,13 @@ do another.
   is connected), and the seed's circles fan out to a half circle, close to the edge.
 - Everything moves like liquid. Circles are drops that stretch as they fly, wobble when
   they land or are touched, and drift a little in place. A circle buds out of its parent
-  on a neck that thins in the middle and pinches off, and a joined chain keeps a thread.
-  The circle you hold reaches out to the circles it passes near.
+  on a neck that thins in the middle and pinches off (the seed's, from the edge, while it's
+  still thick), and a joined chain keeps a thread. A thread is liquid too: move a drop and
+  its middle lags behind, so it bows after it, thinner, and swings back straight with a
+  wobble. The circle you hold reaches out to the circles it passes near.
+- Circles, or M3E shapes (Settings app → Droplet → Circle shape): each circle wears a soft
+  shape of its own from M3E's library, the same one every time (a cover is cut to it, the music
+  stretches it); pictures stay rounded squares.
 
 ## What's in it
 
@@ -66,6 +74,9 @@ do another.
     click opens it, a right-click dismisses it, and it goes back in after 6 s
     (`NotifyDrop.qml`). Do not disturb keeps them in, except an urgent one. The server is
     Dial-E's (`dial-e/Notifs.qml`): one server, whichever shell runs.
+  - **Clipboard**: what you copied (cliphist, as Dial-E's Clipboard), newest first, a picture
+    showing itself. Drop onto one and it's back on the clipboard and Droplet goes, so Ctrl + V
+    pastes it where you were; Clear all forgets them all.
 - **Sliders** (`Slider.qml`): M3E's large slider bent along the arc where the circles fan out
   (a 56 px track, the handle a bar with gaps either side, a stop dot, the symbol inset, and
   the level in a bubble over the handle while it's held). Press
@@ -79,14 +90,16 @@ do another.
 - **Media**: a bigger circle wearing the album art and showing what's playing. While it
   plays, the cover turns and the drop stretches with the music, each way round by its own
   pitch: the highest at 12 o'clock, the bass at 6 (cava, `Music.qml`, `music.js`; cava only
-  runs while Droplet is out and something plays). Inside: back/forward 10 s, previous,
-  play/pause, next, shuffle, repeat, and bringing the player to the front.
+  runs while Droplet is out and something plays). Inside: previous, play/pause, next, the
+  timeline (a seekbar that moves on by itself and stays wavy while it plays, flat while
+  paused; drag it to seek), shuffle, repeat, and bringing the player to the front.
 - **Windows**: every open window, to go to, make full screen or close.
 - **Workspaces** 1–8.
 - **Wallpapers**: big rounded squares, six at a time; type part of a name to find one.
 - **Screenshot**: Dial-E's screenshot tool (`dial-e` links to Dial-E's folder): the screen
-  holds still, you move and resize a box, then copy, save, annotate in Satty or take the
-  whole screen. Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
+  holds still, you move and resize a box, or take the whole screen, then take it: it's
+  copied, and its thumbnail waits in the corner (tap: annotate in Satty; drag it into an app;
+  leave it 5 s: saved). Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
   on the box's edge, each with its key under it; Droplet's circles vanish before the picture.
 - **Settings**: opens the dotfiles' Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's switches and its edge, Hyprland's layout, the
@@ -107,12 +120,9 @@ second line under their name (the network, the level, the artist).
   click on the volume's drop mutes. The brightness shows through `qs ipc call brightness up |
   down | set 40` (a DDC monitor can't say when it was changed); `volume` and `brightness`
   answer the same calls as Dial-E's.
-- **Clock** (`Clock.qml`): M3E's clock widget as a drop on the desktop, under the windows: M3's
-  12-sided cookie with hands (or the hours over the minutes), the day and the date round the
-  inside of its rim, the week across from them, the seconds a dot running round. Each part is
-  off or shown its own way (Settings app → Droplet → Clock); drag it anywhere and it stays.
-  Clock → Where: on the desktop, or with the circles (there only while they're out, over the
-  windows with them).
+- **Desktop widgets** (Puffy's, through the `puffy` link: `puffy/desktop/DesktopWidgets.qml`):
+  the clock, calendar, media player, system vitals and music visualizer, the same in every
+  shell. Settings app → Widgets switches each on and styles it; drag one anywhere and it stays.
 
 ## Run it
 
@@ -134,10 +144,10 @@ It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` t
 - `Goo.qml`: the liquid between two circles (a neck that thins and pinches off, or a thread).
 - `Slider.qml`: the curved slider and seekbar; `Settings.qml`: Droplet's settings
   (~/.local/state/droplet/settings.json, watched).
-- `Osd.qml`: the volume and brightness OSDs; `Clock.qml` (+ `clock.js`, the week of the year):
-  the clock on the desktop; `Music.qml` (+ `music.js` and `Cava.qml`, links to `../shared`, which Dial-E's album art uses too): the music the Media circle stretches
+- `Osd.qml`: the volume and brightness OSDs; `Music.qml` (+ `music.js` and `Cava.qml`, links to `../shared`, which Dial-E's album art uses too): the music the Media circle stretches
   with; `ShotDrops.qml`: the screenshot tool's buttons; `places.js`: your apps' places. Tests:
   `scripts/tests/droplet-*.test.js`.
 - `dial-e`: a link to Dial-E's folder, for its screenshot tool (quickshell/screenshot, with
   `drops: true`). It loads Dial-E's Prefs with it, so its look follows Dial-E's settings.
+- `puffy`: a link to Puffy's folder, for its desktop widgets (Dial-E has the same link).
 - `Colors.qml` is a link to the desktop's current colour scheme, so it follows the theme.

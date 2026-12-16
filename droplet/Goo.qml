@@ -39,6 +39,10 @@ Shape {
     // how far apart (in sums of the two radii) the neck has thinned all the way
     property real snapAt: 2.3
 
+    // the neck's waist never draws thinner than this (px): it lets go while it's still this
+    // wide, as thick liquid snaps, instead of thinning to a hairline first
+    property real endWidth: 0
+
 
     // true: circle A / B itself is filled too (it has no disc of its own)
     property bool bodyA: false
@@ -105,7 +109,7 @@ Shape {
 
         // the waist: halfway between the feet, as wide as the narrower foot while the
         // circles still overlap, down to nothing as they part
-        const w = Math.min(h1, h2) * Math.pow(k, 0.75)
+        const w = Math.max(endWidth / 2, Math.min(h1, h2) * Math.pow(k, 0.75))
         if (w < 0.6) return ""
         const mid = (g1 + g2) / 2
         const run = Math.max(1, g2 - g1)
@@ -145,49 +149,77 @@ Shape {
             + " Z"
     }
 
+    // ── the thread's bow ── its middle lags behind its ends on a loose spring: a drop that moves
+    // drags a bowed thread after it, which swings back straight with a wobble, thinner while it's
+    // bowed (the same liquid over a longer way). Only motion bows it: a jump of the ends (a new
+    // link, the first frame) moves the middle with them
+    readonly property real midX: (ax + bx) / 2
+    readonly property real midY: (ay + by) / 2
+    property real _lastX: NaN
+    property real _lastY: NaN
+    property SpringValue _bowX: SpringValue { stiffness: 160; dampingRatio: 0.42; epsilon: 0.05 }
+    property SpringValue _bowY: SpringValue { stiffness: 160; dampingRatio: 0.42; epsilon: 0.05 }
+    function _lag(spring, delta) {
+        if (thread > 0 && Math.abs(delta) < 60) { spring.value -= delta; spring.start() }
+    }
+    onMidXChanged: { _lag(_bowX, midX - _lastX); _lastX = midX }
+    onMidYChanged: { _lag(_bowY, midY - _lastY); _lastY = midY }
+
     // The thread: the same thickness all the way, except where it meets a circle: there
     // each side leaves the circle's rim along the rim, and bends round into the thread
     // (a fillet), so there is no corner where the two join. Like the neck, it runs on to
-    // both middles
+    // both middles. Bowed, each end turns to face the bowed middle and the thread between them
+    // is one smooth curve
     readonly property string strand: {
-        const r1 = ar, r2 = br, w = thread / 2
-        if (w < 0.25 || r1 < 0.5 || r2 < 0.5) return ""
+        const r1 = ar, r2 = br
+        if (thread / 2 < 0.25 || r1 < 0.5 || r2 < 0.5) return ""
         const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy)
         const room = d - r1 - r2
         if (room < 2) return ""
         const ux = dx / d, uy = dy / d, nx = -uy, ny = ux
         const f = n => n.toFixed(2)
+        const pt = p => f(p[0]) + " " + f(p[1])
+
+        // the bow, across the thread only (at most a third of the room between the circles),
+        // and its middle: halfway between where the two flares end
+        const sag = Math.max(-room / 3, Math.min(room / 3, _bowX.value * nx + _bowY.value * ny))
+        const lenA = Math.min(r1 * flareLength, room * 0.46), lenB = Math.min(r2 * flareLength, room * 0.46)
+        const along = (r1 + lenA + d - r2 - lenB) / 2
+        const mx = ax + ux * along + nx * sag, my = ay + uy * along + ny * sag
+        const w = thread / 2 * Math.sqrt(d / (d + 2 * sag * sag / (3 * d)))
 
         // one end: the two points on circle (cx, cy, r) the thread grows out of, where each
-        // side has straightened into the thread, and the handles between them. `s` is 1 on
-        // A (the thread leaves along u) and -1 on B
-        const end = (cx, cy, r, s) => {
+        // side has straightened into the thread (q), the handles between them, and the handle
+        // on into the middle (m). `s` is 1 on A and -1 on B, so the two ends' sides match
+        const end = (cx, cy, r, len, s) => {
+            const dm = Math.hypot(mx - cx, my - cy)
+            const tx0 = (mx - cx) / dm, ty0 = (my - cy) / dm, ex = -ty0 * s, ey = tx0 * s
             const half = Math.min(r * 0.92, w + r * flare)
-            const along = Math.sqrt(Math.max(0, r * r - half * half))
-            const len = Math.min(r * flareLength, room * 0.46)
+            const inRim = Math.sqrt(Math.max(0, r * r - half * half))
+            const h = Math.max(0, dm - r - len) * 0.66
             const side = k => {
                 // on the rim, k = 1 or -1 for the two sides
-                const px = cx + s * ux * along + k * nx * half, py = cy + s * uy * along + k * ny * half
+                const px = cx + tx0 * inRim + k * ex * half, py = cy + ty0 * inRim + k * ey * half
 
-                // the rim's own direction there, turned to head for the other circle
+                // the rim's own direction there, turned to head for the middle
                 let tx = -(py - cy) / r, ty = (px - cx) / r
-                if ((tx * ux + ty * uy) * s < 0) { tx = -tx; ty = -ty }
-                const qx = cx + s * ux * (r + len) + k * nx * w, qy = cy + s * uy * (r + len) + k * ny * w
+                if (tx * tx0 + ty * ty0 < 0) { tx = -tx; ty = -ty }
+                const qx = cx + tx0 * (r + len) + k * ex * w, qy = cy + ty0 * (r + len) + k * ey * w
                 return { p: [px, py], c1: [px + tx * len * 0.55, py + ty * len * 0.55],
-                         c2: [qx - s * ux * len * 0.6, qy - s * uy * len * 0.6], q: [qx, qy] }
+                         c2: [qx - tx0 * len * 0.6, qy - ty0 * len * 0.6], q: [qx, qy],
+                         m: [qx + tx0 * h, qy + ty0 * h] }
             }
             return [side(1), side(-1)]
         }
-        const a = end(ax, ay, r1, 1), b = end(bx, by, r2, -1)
-        const pt = p => f(p[0]) + " " + f(p[1])
+        const a = end(ax, ay, r1, lenA, 1), b = end(bx, by, r2, lenB, -1)
         return "M " + pt(a[0].p)
             + " C " + pt(a[0].c1) + " " + pt(a[0].c2) + " " + pt(a[0].q)
-            + " L " + pt(b[0].q)
+            + " C " + pt(a[0].m) + " " + pt(b[0].m) + " " + pt(b[0].q)
             + " C " + pt(b[0].c2) + " " + pt(b[0].c1) + " " + pt(b[0].p)
             + " L " + f(bx) + " " + f(by)
             + " L " + pt(b[1].p)
             + " C " + pt(b[1].c1) + " " + pt(b[1].c2) + " " + pt(b[1].q)
-            + " L " + pt(a[1].q)
+            + " C " + pt(b[1].m) + " " + pt(a[1].m) + " " + pt(a[1].q)
             + " C " + pt(a[1].c2) + " " + pt(a[1].c1) + " " + pt(a[1].p)
             + " L " + f(ax) + " " + f(ay)
             + " Z"

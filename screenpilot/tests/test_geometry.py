@@ -1,6 +1,6 @@
 import unittest
 
-from screenpilot.geometry import Frame, fit, logical_size
+from screenpilot.geometry import Frame, fit, fit_pixels, logical_size, share
 
 
 class GeometryTest(unittest.TestCase):
@@ -36,6 +36,16 @@ class GeometryTest(unittest.TestCase):
         self.assertEqual(fit(1920, 1080, 1568), (1568, 882))
         self.assertEqual(fit(1080, 1920, 1568), (882, 1568))
         self.assertEqual(fit(800, 600, 1568), (800, 600))
+
+    def test_fit_pixels_caps_the_image_tokens(self):
+        w, h = fit_pixels(1920, 1080, 750000)
+        self.assertLessEqual(w * h, 750000)
+        self.assertEqual((w, h), (1154, 649))
+        self.assertEqual(fit_pixels(200, 100, 750000), (200, 100))             # never enlarged by default
+        self.assertEqual(fit_pixels(200, 100, 750000, most=3), (600, 300))     # a closer look: up to 3x
+
+    def test_share_reads_as_percent_of_the_screen(self):
+        self.assertEqual(share(Frame(1920, 0, 1920, 1080, 1152, 648), (1920 + 480, 540, 960, 108)), "x 25–75%, y 50–60%")
 
 
 if __name__ == "__main__":

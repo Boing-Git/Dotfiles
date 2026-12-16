@@ -15,7 +15,7 @@ local vars = {
     Files = "nautilus",
     -- Set the system info app
     SysInfo = "btop",
-    -- Frees up GPU/CPU for games: no blur, shadows, rounding, border, gaps or window animations, opaque windows, liquid glass and translucency off, lighter panel-corner anti-aliasing, and every desktop widget (clock, calendar, media player, system vitals, audio visualizer) hidden and fully stopped rather than just not animating
+    -- Frees up GPU/CPU for games: no blur, shadows, rounding, border, gaps or window animations, opaque windows, liquid glass and translucency off, lighter panel-corner anti-aliasing, and every desktop widget (clock, calendar, media player, system vitals, audio visualizer) hidden and fully stopped rather than just not animating; quiet mode (lower CPU and GPU power) is on exactly while this is off
     GameMode = false,
     -- Low-spec mode for old or weak hardware such as older ThinkPads, turns off blur, shadows, translucency and heavy shell effects ("auto", "on", "off")
     LowSpec = "auto",
@@ -26,7 +26,7 @@ local vars = {
     -- Dwindle: keep each split's direction when windows close or move
     DwindlePreserveSplit = true,
     -- Master: the share of the screen the master area takes
-    MasterSize = 0.5,
+    MasterSize = 0.25,
     -- Master: where the master area sits ("left", "right", "top", "bottom", "center")
     MasterOrientation = "left",
     -- Master: where a new window goes ("slave", "master", "inherit")

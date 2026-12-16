@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // Screen time (Puffy's Extras list, in the app's look): how long each app had you today, from
-// the tracker every shell shares (scripts/screentime.py json), busiest first, each with its share.
+// the tracker every shell shares (scripts/parts/screentime.py json), busiest first, each with its share.
 Page {
     id: page
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
@@ -12,7 +12,7 @@ Page {
     Process {
         id: reader
         running: true
-        command: [page.dotfiles + "/scripts/screentime.py", "json", "1"]
+        command: [page.dotfiles + "/scripts/dotfiles", "screentime", "json", "1"]
         stdout: StdioCollector { onStreamFinished: { try { page.usage = JSON.parse(text) } catch (e) {} } }
     }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: reader.running = true }

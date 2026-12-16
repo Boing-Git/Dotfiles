@@ -22,6 +22,21 @@ def fit(w: int, h: int, max_edge: int) -> tuple:
     return (round(w * s), round(h * s))
 
 
+def fit_pixels(w: int, h: int, max_pixels: int, most: float = 1.0) -> tuple:
+    """The size to scale (w, h) to so it has at most max_pixels pixels (a vision model's image
+    tokens go by its pixels), enlarged at most `most` times."""
+    s = min(most, (max_pixels / (w * h)) ** 0.5)
+    return (max(1, int(w * s)), max(1, int(h * s)))
+
+
+def share(frame, rect) -> str:
+    """Where a layout rect (x, y, w, h) is on a frame, as a person reads it: "x 10–35%, y 40–48%"."""
+    x, y, w, h = rect
+    px = lambda v: round((v - frame.ox) * 100 / frame.lw)
+    py = lambda v: round((v - frame.oy) * 100 / frame.lh)
+    return f"x {px(x)}–{px(x + w)}%, y {py(y)}–{py(y + h)}%"
+
+
 @dataclass
 class Frame:
     ox: float       # the captured rectangle, in layout coordinates

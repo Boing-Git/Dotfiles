@@ -32,7 +32,7 @@ PanelWindow {
             property: "opacity"
             to: 1.0
             duration: 800
-            easing.type: Easing.OutCubic
+            easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
         }
 
     Item {

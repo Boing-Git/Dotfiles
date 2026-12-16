@@ -12,3 +12,7 @@ GroupedListItem 1.0 GroupedListItem.qml
 Slider 1.0 Slider.qml
 DateStatusIcon 1.0 DateStatusIcon.qml
 FocusRing 1.0 FocusRing.qml
+HeroCarousel 1.0 HeroCarousel.qml
+SlimBar 1.0 SlimBar.qml
+PageHeader 1.0 PageHeader.qml
+Shake 1.0 Shake.qml

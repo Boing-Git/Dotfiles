@@ -64,7 +64,7 @@ PanelWindow {
 
     visible: window.visualizerEnabled
 
-    WlrLayershell.namespace: "quickshell"
+    WlrLayershell.namespace: "quickshell-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
 
@@ -267,8 +267,8 @@ PanelWindow {
         x: computedX
         y: computedY
 
-        Behavior on x { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on y { enabled: window.anchorEnabled && !window.gameMode; NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         Item {
             id: card

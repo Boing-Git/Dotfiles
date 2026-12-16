@@ -36,6 +36,13 @@ Item {
 
     // Custom M3 System Tray Menu state & positioning
     property var activeTrayMenu: null
+    // the tile a detail page was opened from (its middle, in expandedUI): the page grows out of
+    // it and back into it. From a bottom pill the panel's top moves as it resizes, so the
+    // distance from the bottom is what holds still.
+    property real homeX: 0
+    property real homeY: 0
+    property real homeUp: 0
+    readonly property point subMenuHome: Qt.point(homeX, Vars.pillPosition === "Bottom" ? expandedUI.height - homeUp : homeY)
     property real trayMenuX: 0
     property real trayMenuY: 0
 
@@ -43,7 +50,7 @@ Item {
     // process: nothing is killed and relaunched, so no crash report and no second Puffy)
     Process {
         id: refresher
-        command: ["bash", "-c", 'hyprctl reload >/dev/null 2>&1; python3 "$HOME/Dotfiles/scripts/extract_steam_games.py" >/dev/null 2>&1; true']
+        command: ["bash", "-c", 'hyprctl reload >/dev/null 2>&1; python3 "$HOME/Dotfiles/scripts/dotfiles" steam >/dev/null 2>&1; true']
         onExited: Quickshell.reload(false)
     }
 
@@ -156,7 +163,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && panel.width > 105)
+        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
         // x/y are computed as one atomic expression per axis instead of six independently
@@ -175,16 +182,16 @@ Item {
         }
         
         property real targetHeight: {
-            if (!root.expanded) return MorphState.anyExpanded ? MorphState.targetHeight : 40;
+            if (!root.expanded) return MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight;
             if (root.currentSubMenu === "wifi") return Math.min(800, wifiMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "bluetooth") return Math.min(800, bluetoothMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "display") return Math.min(800, displayMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "disk") return Math.min(800, diskMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             // the dashboard fits what it holds, up to the sub-menus' 800 (then it scrolls)
-            return Math.min(800, mainDashboardFlickable.contentHeight + Vars.spacingLarge * 3);
+            return Math.min(800, mainDashboardFlickable.contentHeight + ccHeader.height + Vars.spacingMedium + Vars.spacingLarge * 3);
         }
         
-        width: root.expanded ? 600 : (MorphState.anyExpanded ? MorphState.targetWidth : 100)
+        width: root.expanded ? 600 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
         height: targetHeight
         
         onTargetHeightChanged: {
@@ -192,7 +199,7 @@ Item {
         }
         
         color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : height / 2)
+        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
@@ -201,8 +208,8 @@ Item {
         opacity: isBackgroundActive || expandedUI.opacity > 0 ? 1.0 : 0.0
         // visible: opacity > 0 // Removed to preserve Behavior when hidden
 
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
         // EXPANDED PANEL CONTAINER
         Item {
@@ -221,6 +228,8 @@ Item {
                 id: mainDashboardFlickable
                 anchors.fill: parent
                 anchors.margins: Vars.spacingLarge * 1.5
+                anchors.topMargin: Vars.spacingLarge * 1.5 + (ccHeader.fromBottom ? 0 : ccHeader.height + Vars.spacingMedium)
+                anchors.bottomMargin: Vars.spacingLarge * 1.5 + (ccHeader.fromBottom ? ccHeader.height + Vars.spacingMedium : 0)
                 // In Overlay Mode (mediaPlayerExpandOverlaps), the media player's wrapper
                 // deliberately keeps its own Layout.preferredHeight pinned small while expanded —
                 // on purpose, so the rest of the dashboard doesn't reflow/push down — but that
@@ -239,9 +248,13 @@ Item {
                 
                 opacity: root.currentSubMenu === "" ? 1.0 : 0.0
                 visible: opacity > 0
-                transform: Translate {
-                    x: root.currentSubMenu === "" ? 0 : -40
-                    Behavior on x { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+                // a detail page grows out of its tile over it: the dashboard sinks back behind it
+                transform: Scale {
+                    origin.x: root.subMenuHome.x - mainDashboardFlickable.x
+                    origin.y: root.subMenuHome.y - mainDashboardFlickable.y
+                    xScale: root.currentSubMenu === "" ? 1 : 0.94
+                    yScale: xScale
+                    Behavior on xScale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate } }
                 }
                 Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: root.currentSubMenu === "" ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate } }
                 clip: true
@@ -252,260 +265,16 @@ Item {
                     width: mainDashboardFlickable.width
                     spacing: Vars.spacingMedium
 
-                    // Header Row
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        
-                        Rectangle {
-                            Layout.preferredHeight: 40
-                            Layout.preferredWidth: logoLayout.implicitWidth + 16
-                            radius: 20
-                            antialiasing: true
-                            color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
-                            clip: true
-                            
-                            RowLayout {
-                                id: logoLayout
-                                anchors.centerIn: parent
-                                spacing: 8
-                                
-                                Image {
-                                    source: typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "" ? globalOsIconPath : ""
-                                    fillMode: Image.PreserveAspectFit
-                                    Layout.preferredHeight: 28
-                                    Layout.preferredWidth: source.toString() !== "" ? 28 : 0
-                                    visible: source.toString() !== ""
-                                    smooth: true
-                                    antialiasing: true
-                                }
-                                QsText { 
-                                    text: (typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "") ? "" : "Control Center"; 
-                                    font.family: Vars.fontFamily; 
-                                    font.pixelSize: 18; 
-                                    setWeight: Font.Bold; 
-                                    color: Theme.on_surface;
-                                    visible: text !== ""
-                                }
-                                Rectangle {
-                                    Layout.preferredWidth: 4
-                                    Layout.preferredHeight: 4
-                                    Layout.alignment: Qt.AlignVCenter
-                                    radius: 2
-                                    antialiasing: true
-                                    color: Theme.primary
-                                    visible: root.systemUptime !== ""
-                                }
-                                QsText {
-                                    text: root.systemUptime
-                                    font.family: Vars.fontFamily
-                                    font.pixelSize: 18
-                                    setWeight: Font.Medium
-                                    color: Theme.primary
-                                    visible: root.systemUptime !== ""
-                                }
-                                Rectangle {
-                                    Layout.preferredWidth: 4
-                                    Layout.preferredHeight: 4
-                                    Layout.alignment: Qt.AlignVCenter
-                                    radius: 2
-                                    antialiasing: true
-                                    color: Theme.primary
-                                    visible: trayRepeater.count > 0
-                                }
-                                RowLayout {
-                                    id: trayLayout
-                                    spacing: 2
-                                    visible: trayRepeater.count > 0
-                                    Layout.preferredWidth: implicitWidth
-                                    Layout.preferredHeight: implicitHeight
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    Repeater {
-                                        id: trayRepeater
-                                        model: SystemTray.items
-
-                                        delegate: Rectangle {
-                                            id: trayPill
-                                            Layout.preferredWidth: 28
-                                            Layout.preferredHeight: 28
-                                            Layout.alignment: Qt.AlignVCenter
-                                            
-                                            color: itemMouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (itemMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
-                                            radius: height / 2
-                                            antialiasing: true
-
-                                            Behavior on color {
-                                                ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
-                                            }
-
-                                            property var trayItem: modelData 
-
-                                            MouseArea {
-                                                id: itemMouseArea
-                                                anchors.fill: parent
-                                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-
-                                                onClicked: (mouse) => {
-                                                    if (!trayItem) return;
-                                                    if (mouse.button === Qt.RightButton && trayItem.menu) {
-                                                        if (root.activeTrayMenu === trayItem.menu) {
-                                                            root.activeTrayMenu = null;
-                                                        } else {
-                                                            var pillCoords = trayPill.mapToItem(expandedUI, 0, trayPill.height);
-                                                            root.trayMenuX = pillCoords.x - 40;
-                                                            root.trayMenuY = pillCoords.y + 6;
-                                                            root.activeTrayMenu = trayItem.menu;
-                                                        }
-                                                    } else if (mouse.button === Qt.LeftButton) {
-                                                        root.activeTrayMenu = null;
-                                                        trayItem.activate();
-                                                        root.expanded = false;
-                                                    } else if (mouse.button === Qt.MiddleButton && typeof trayItem.secondaryActivate === "function") {
-                                                        root.activeTrayMenu = null;
-                                                        trayItem.secondaryActivate();
-                                                    }
-                                                }
-                                            }
-
-                                            Image {
-                                                id: itemIcon
-                                                width: 20
-                                                height: 20
-                                                anchors.centerIn: parent
-                                                source: trayItem && trayItem.icon ? trayItem.icon : "" 
-                                                fillMode: Image.PreserveAspectFit
-                                                
-                                                opacity: itemMouseArea.containsMouse ? 1.0 : 0.7
-                                                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        
-                        Item { Layout.fillWidth: true }
-                        
-                        Rectangle {
-                            Layout.preferredHeight: 40
-                            Layout.preferredWidth: btnLayout.implicitWidth + 16
-                            radius: 20
-                            antialiasing: true
-                            color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
-                            clip: true
-                            
-                            RowLayout {
-                                id: btnLayout
-                                anchors.centerIn: parent
-                                spacing: 4
-                                
-                                // Edit Button
-                                Rectangle {
-                                    antialiasing: true
-                                    Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                                    activeFocusOnTab: true
-                                    function activate() { root.isEditorMode = !root.isEditorMode }
-                                    Primitives.FocusRing {}
-                                    color: editHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (editHover.containsMouse || root.isEditorMode ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
-                                    QsText { anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: root.isEditorMode ? Theme.primary : Theme.on_surface; text: "edit" }
-                                    MouseArea { 
-                                        id: editHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: parent.activate() 
-                                    }
-                                    Behavior on radius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                                }
-                                
-                                // Refresh Button
-                                Rectangle {
-                                    antialiasing: true
-                                    Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                                    activeFocusOnTab: true
-                                    function activate() {
-                                        refreshAnim.restart();
-                                        refresher.running = true;
-                                    }
-                                    Primitives.FocusRing {}
-                                    color: refreshHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (refreshHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
-                                    QsText { 
-                                        id: refreshIcon
-                                        anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: Theme.on_surface; text: "refresh" 
-                                        RotationAnimation {
-                                            id: refreshAnim
-                                            target: refreshIcon
-                                            property: "rotation"
-                                            from: 0; to: 360
-                                            duration: 700
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Vars.customExpressiveSpatialSlow
-                                        }
-                                    }
-                                    MouseArea { 
-                                        id: refreshHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: parent.activate()
-                                    }
-                                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                                }
-                                
-                                // Settings Button
-                                Rectangle {
-                                    antialiasing: true
-                                    Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                                    activeFocusOnTab: true
-                                    function activate() {
-                                        settingsAnim.restart();
-                                        root.openSettingsRequested();
-                                    }
-                                    Primitives.FocusRing {}
-                                    color: settingsHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (settingsHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
-                                    QsText { 
-                                        id: settingsIcon
-                                        anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: Theme.on_surface; text: "settings" 
-                                        RotationAnimation {
-                                            id: settingsAnim
-                                            target: settingsIcon
-                                            property: "rotation"
-                                            from: 0; to: 360
-                                            duration: 700
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Vars.customExpressiveSpatialSlow
-                                        }
-                                    }
-                                    MouseArea { 
-                                        id: settingsHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: parent.activate()
-                                    }
-                                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                                }
-                                
-                                // Power Button
-                                Rectangle {
-                                    antialiasing: true
-                                    Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                                    activeFocusOnTab: true
-                                    function activate() { root.openPowerMenuRequested() }
-                                    Primitives.FocusRing {}
-                                    color: powerHover.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.12) : (powerHover.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
-                                    QsText { anchors.centerIn: parent; font.family: "Material Symbols Outlined"; font.pixelSize: 18; color: Theme.on_surface; text: "power_settings_new" }
-                                    MouseArea { 
-                                        id: powerHover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; 
-                                        onClicked: parent.activate()
-                                    }
-                                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                                }
-                            }
-                        }
-                    }
-
                     // Modular Components
                     CC.ModuleGrid {
                         id: moduleGridObj
                         isEditorMode: root.isEditorMode
                         gameMode: root.gameMode
-                        onSubMenuRequested: (menuName) => { root.currentSubMenu = menuName; }
+                        onSubMenuRequested: (menuName) => {
+                            const p = moduleGridObj.mapToItem(expandedUI, moduleGridObj.home.x, moduleGridObj.home.y)
+                            root.homeX = p.x; root.homeY = p.y; root.homeUp = expandedUI.height - p.y
+                            root.currentSubMenu = menuName;
+                        }
                         onOpenColorSchemeRequested: { root.openColorSchemeRequested() }
                         onOpenSettingsRequested: { root.openSettingsRequested() }
                         onOpenWallpaperRequested: { root.openWallpaperRequested() }
@@ -522,20 +291,204 @@ Item {
                         
                         z: (mediaPlayer.isExpanded || mediaPlayer.playerDropdownVisible) ? 100 : 1
                         
-                        Behavior on Layout.preferredHeight { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
-                        Behavior on Layout.preferredWidth { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+                        Behavior on Layout.preferredHeight { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                        Behavior on Layout.preferredWidth { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         
                         CC.MediaPlayer {
                             id: mediaPlayer
                             forceVerticalExpansion: true
+                            shown: root.expanded
                             width: Vars.mediaPlayerExpandOverlaps ? (isExpanded && isHorizontalExpansion ? 900 : parent.width) : parent.width
                             height: Vars.mediaPlayerExpandOverlaps ? (isExpanded && !isHorizontalExpansion ? 650 : parent.height) : parent.height
                             
-                            Behavior on height { enabled: Vars.mediaPlayerExpandOverlaps; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
-                            Behavior on width { enabled: Vars.mediaPlayerExpandOverlaps; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.OutCubic } }
+                            Behavior on height { enabled: Vars.mediaPlayerExpandOverlaps; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                            Behavior on width { enabled: Vars.mediaPlayerExpandOverlaps; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
                     }
                     CC.Notifications { }
+                }
+            }
+
+            // Header Row
+            RowLayout {
+                id: ccHeader
+                // pinned (sticky) at the edge the panel hangs from: over the list under a
+                // top pill, under it over a bottom one, so the buttons stay by the pill
+                readonly property bool fromBottom: Vars.pillPosition === "Bottom"
+                x: Vars.spacingLarge * 1.5
+                y: fromBottom ? expandedUI.height - height - Vars.spacingLarge * 1.5 : Vars.spacingLarge * 1.5
+                width: expandedUI.width - Vars.spacingLarge * 3
+                opacity: mainDashboardFlickable.opacity
+                visible: opacity > 0
+                spacing: 2
+                
+                Rectangle {
+                    Layout.preferredHeight: 40
+                    Layout.preferredWidth: logoLayout.implicitWidth + 16
+                    radius: 20
+                    antialiasing: true
+                    color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    clip: true
+                    
+                    RowLayout {
+                        id: logoLayout
+                        anchors.centerIn: parent
+                        spacing: 8
+                        
+                        Image {
+                            source: typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "" ? globalOsIconPath : ""
+                            fillMode: Image.PreserveAspectFit
+                            Layout.preferredHeight: 28
+                            Layout.preferredWidth: source.toString() !== "" ? 28 : 0
+                            visible: source.toString() !== ""
+                            smooth: true
+                            antialiasing: true
+                        }
+                        QsText { 
+                            text: (typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "") ? "" : "Control Center"; 
+                            font.family: Vars.fontFamily; 
+                            font.pixelSize: 18; 
+                            setWeight: Font.Bold; 
+                            color: Theme.on_surface;
+                            visible: text !== ""
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 4
+                            Layout.preferredHeight: 4
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 2
+                            antialiasing: true
+                            color: Theme.primary
+                            visible: root.systemUptime !== ""
+                        }
+                        QsText {
+                            text: root.systemUptime
+                            font.family: Vars.fontFamily
+                            font.pixelSize: 18
+                            setWeight: Font.Medium
+                            color: Theme.primary
+                            visible: root.systemUptime !== ""
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 4
+                            Layout.preferredHeight: 4
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: 2
+                            antialiasing: true
+                            color: Theme.primary
+                            visible: trayRepeater.count > 0
+                        }
+                        RowLayout {
+                            id: trayLayout
+                            spacing: 2
+                            visible: trayRepeater.count > 0
+                            Layout.preferredWidth: implicitWidth
+                            Layout.preferredHeight: implicitHeight
+                            Layout.alignment: Qt.AlignVCenter
+
+                            Repeater {
+                                id: trayRepeater
+                                model: SystemTray.items
+
+                                delegate: Rectangle {
+                                    id: trayPill
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 28
+                                    Layout.alignment: Qt.AlignVCenter
+                                    
+                                    color: itemMouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.10) : (itemMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
+                                    radius: height / 2
+                                    antialiasing: true
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
+                                    }
+
+                                    property var trayItem: modelData 
+
+                                    MouseArea {
+                                        id: itemMouseArea
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+
+                                        onClicked: (mouse) => {
+                                            if (!trayItem) return;
+                                            if (mouse.button === Qt.RightButton && trayItem.menu) {
+                                                if (root.activeTrayMenu === trayItem.menu) {
+                                                    root.activeTrayMenu = null;
+                                                } else {
+                                                    var pillCoords = trayPill.mapToItem(expandedUI, 0, trayPill.height);
+                                                    root.trayMenuX = pillCoords.x - 40;
+                                                    root.trayMenuY = pillCoords.y + 6;
+                                                    root.activeTrayMenu = trayItem.menu;
+                                                }
+                                            } else if (mouse.button === Qt.LeftButton) {
+                                                root.activeTrayMenu = null;
+                                                trayItem.activate();
+                                                root.expanded = false;
+                                            } else if (mouse.button === Qt.MiddleButton && typeof trayItem.secondaryActivate === "function") {
+                                                root.activeTrayMenu = null;
+                                                trayItem.secondaryActivate();
+                                            }
+                                        }
+                                    }
+
+                                    Image {
+                                        id: itemIcon
+                                        width: 20
+                                        height: 20
+                                        anchors.centerIn: parent
+                                        source: trayItem && trayItem.icon ? trayItem.icon : "" 
+                                        fillMode: Image.PreserveAspectFit
+                                        
+                                        opacity: itemMouseArea.containsMouse ? 1.0 : 0.7
+                                        Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                Item { Layout.fillWidth: true }
+                
+                Rectangle {
+                    Layout.preferredHeight: 40
+                    Layout.preferredWidth: btnLayout.implicitWidth + 16
+                    radius: 20
+                    antialiasing: true
+                    color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    clip: true
+                    
+                    RowLayout {
+                        id: btnLayout
+                        anchors.centerIn: parent
+                        spacing: 4
+                        
+                        Primitives.IconButton {
+                            icon: "edit"; size: 32; iconSize: 18
+                            selected: root.isEditorMode
+                            onClicked: root.isEditorMode = !root.isEditorMode
+                        }
+                        Primitives.IconButton {
+                            id: refreshBtn
+                            icon: "refresh"; size: 32; iconSize: 18
+                            onClicked: { refreshAnim.restart(); refresher.running = true }
+                            RotationAnimation { id: refreshAnim; target: refreshBtn; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
+                        }
+                        Primitives.IconButton {
+                            id: settingsBtn
+                            icon: "settings"; size: 32; iconSize: 18
+                            onClicked: { settingsAnim.restart(); root.openSettingsRequested() }
+                            RotationAnimation { id: settingsAnim; target: settingsBtn; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
+                        }
+                        Primitives.IconButton {
+                            icon: "power_settings_new"; size: 32; iconSize: 18
+                            onClicked: root.openPowerMenuRequested()
+                        }
+                    }
                 }
             }
 
@@ -549,6 +502,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
+                home: root.subMenuHome
             }
             
             CC.BluetoothMenu {
@@ -558,6 +512,7 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
+                home: root.subMenuHome
             }
             
             CC.DisplayMenu {
@@ -567,15 +522,18 @@ Item {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
+                home: root.subMenuHome
             }
 
             CC.DiskMenu {
                 id: diskMenuObj
                 isActive: root.currentSubMenu === "disk"
                 rows: moduleGridObj.diskRows
+                onBackRequested: { root.currentSubMenu = "" }
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
+                home: root.subMenuHome
             }
 
             // ------------------------------------------
@@ -599,7 +557,8 @@ Item {
             Rectangle {
                 id: trayMenuPopup
                 x: Math.max(10, Math.min(expandedUI.width - width - 10, root.trayMenuX))
-                y: Math.min(expandedUI.height - height - 10, root.trayMenuY)
+                // under the tray icon, or over it when the header sits at the bottom (28: the icon's pill)
+                y: ccHeader.fromBottom ? Math.max(10, root.trayMenuY - 6 - 28 - 6 - height) : Math.min(expandedUI.height - height - 10, root.trayMenuY)
                 width: Math.max(150, menuColumn.implicitWidth + 8)
                 height: menuColumn.implicitHeight + 8
                 
@@ -671,7 +630,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: entry && entry.text ? entry.text.replace(/&/g, "") : ""
                                         font.family: Vars.fontFamily
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         setWeight: Font.Medium
                                         color: entry && entry.enabled !== false ? Theme.on_surface : Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.4)
                                         elide: Text.ElideRight

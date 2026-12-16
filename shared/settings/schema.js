@@ -117,6 +117,7 @@ const PUFFY_TITLES = {
     "wallpaperMaskEnabled": "Enable wallpaper mask",
     "wallpaperMaskOffsetX": "Wallpaper mask X offset",
     "wallpaperMaskOffsetY": "Wallpaper mask Y offset",
+    "controlCenterGrid": "Control centre grid",
     "mediaPlayerShape": "Media player widget shape",
     "mediaPlayerArtScale": "Media player art scale",
     "mediaPlayerArtOffsetX": "Media player art X offset",
@@ -154,7 +155,6 @@ const PUFFY_TITLES = {
     "componentOpacity": "Inner component opacity",
     "radiusAmount": "Window corner radius scale",
     "cornerPower": "Window corner curve power (Squircle)",
-    "fontFamily": "Interface font family",
     "fontWeight": "Interface font weight",
     "fontItalic": "Interface font italic",
     "fontRounding": "Interface font rounding",
@@ -191,6 +191,7 @@ const PUFFY_TITLES = {
 }
 
 const PUFFY_HELP = {
+    "controlCenterGrid": "How many tiles the control centre holds: columns × rows. Tiles that no longer fit go back to the ones to add.",
     "clockShowTicks": "Display hour dial tick marks around the perimeter of the analog clock widget.",
     "clockShowCenterDot": "Render the prominent decorative center pin dot on the analog clock hands.",
     "clockShape": "Select the Material 3 expressive silhouette shape for the desktop clock container.",
@@ -238,7 +239,6 @@ const PUFFY_HELP = {
     "componentOpacity": "Global opacity level for interactive components and lists inside panels.",
     "radiusAmount": "Master multiplication ratio applied to window and container corner roundings.",
     "cornerPower": "Adjusts corner curvature (2.0 = standard circle, >2.0 = squircle/super-ellipse).",
-    "fontFamily": "Primary typography font family used across Quickshell overlays and panels.",
     "fontWeight": "Variable font weight or static font weight matching (100 to 900).",
     "fontItalic": "Enable italic font style for the primary interface typography.",
     "fontRounding": "Variable font rounding axis (ROND) for softer typography contours.",
@@ -284,7 +284,7 @@ const PUFFY_CHOICES = {
     clockSecondHandStyle: ["Orbiting Dot", "Traditional Line", "Hidden"],
     mediaPlayerOrientation: ["Horizontal", "Vertical"], mediaPlayerLyricsExpansion: ["Horizontal", "Vertical"],
     panelStyle: ["Floating", "Attached", "Framed"], clockPillMode: ["Always Visible", "Dodge Windows", "Auto Hide"],
-    pillPosition: ["Top", "Bottom", "Left", "Right"], liquidGlassPreset: ["glass", "apple", "clear", "contrasted"],
+    pillPosition: ["Top", "Bottom", "Left", "Right"], controlCenterGrid: ["3x3", "3x4", "4x3", "4x4", "4x5", "5x3", "5x4", "6x3"], liquidGlassPreset: ["glass", "apple", "clear", "contrasted"],
     desktopAudioVisualizerLayout: ["Linear", "Circular", "Grid", "Lines"], desktopAudioVisualizerLineArrangement: ["Row", "Shape"],
     desktopAudioVisualizerShapeMode: ["Single", "All Shapes"], desktopAudioVisualizerColorMode: ["Theme", "Custom", "Gradient"],
     desktopAudioVisualizerLineDirection: ["Left to Right", "Right to Left", "Top to Bottom", "Bottom to Top"]
@@ -308,17 +308,34 @@ function puffyRange(key) {
     return null
 }
 function puffyGroup(key) {
-    if (key === "gameMode" || key === "reduceMotion" || key === "reduceTransparency") return "Accessibility and games"
-    if (key === "clockPillMode" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
-    if (/^(desktop|clock|mediaPlayer|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
+    if (key === "reduceMotion" || key === "reduceTransparency") return "Accessibility"
+    if (key === "clockPillMode" || key === "controlCenterGrid" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
+    if (/^(desktop|clock|media|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
     if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "liquidGlassPreset"].indexOf(key) >= 0) return "Theme"
     if (key === "flickDeceleration" || key === "maximumFlickVelocity") return "Scrolling"
     if (/^gameLibrary/.test(key)) return "Game library"
     return "General"
 }
+// the desktop widgets every shell shows: Settings app → Widgets, a group each ("" for the rest).
+// The media player widget is Puffy's control-center player, so its look styles both; the
+// control center's own layout (mediaPlayerExpandOverlaps) stays Puffy's.
+function widgetGroup(key) {
+    if (/^desktopClock|^clock(Shape|HandThickness|SecondHandStyle|Show)/.test(key)) return "Clock"
+    if (/^desktopCalender/.test(key)) return "Calendar"
+    if (/^desktopMediaPlayer/.test(key) || (/^mediaPlayer/.test(key) && key !== "mediaPlayerExpandOverlaps")) return "Media player"
+    if (/^desktopSystemVitals/.test(key)) return "System vitals"
+    if (/^desktopAudioVisualizer/.test(key)) return "Music visualizer"
+    return ""
+}
+const WIDGETS = ["Clock", "Calendar", "Media player", "Music visualizer", "System vitals"]
+// a widget's anchor switch, then what it moves (sort is stable: the rest keep their order)
+const ANCHOR_ORDER = id => ["AnchorEnabled", "AnchorPoint", "AnchorCurve"].findIndex(k => id.endsWith(k)) + 1
+const WIDGET_SWITCH = /^desktop(Clock|Calender|MediaPlayer|SystemVitals|AudioVisualizer)Enabled$/
+const WIDGET_NAME = /^(desktop )?(clock|calender|media player|system vitals|audio visualizer)( widget)? /i
 // not settings: history, internals, M3's reference curves (Motion has Puffy's curves), the preset
-// store, and the brightness Puffy keeps (state, not a choice)
-const PUFFY_SKIP = /^(_|notificationHistory|historyUpdated|historyChanged|m3|desktopAudioVisualizerPresets$|currentBrightness$)/
+// store, the brightness Puffy keeps (state, not a choice), and its copy of Game mode (Hyprland's
+// Game mode sets it, with Hyprland's own)
+const PUFFY_SKIP = /^(_|notificationHistory|historyUpdated|historyChanged|m3|desktopAudioVisualizerPresets$|currentBrightness$|gameMode$)/
 
 // (omniformis gives { key: value }; pairs work too)
 function puffyItems(vars) {
@@ -326,15 +343,28 @@ function puffyItems(vars) {
     for (const p of Array.isArray(vars) ? vars : Object.entries(vars)) {
         const key = p[0], value = p[1]
         if (PUFFY_SKIP.test(key) || typeof value === "object") continue
-        const it = { id: key, label: PUFFY_TITLES[key] || pretty(key), group: puffyGroup(key), value: value, help: PUFFY_HELP[key] || "" }
+        const widget = widgetGroup(key)
+        const it = { id: key, label: PUFFY_TITLES[key] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", value: value, help: PUFFY_HELP[key] || "" }
         const choices = PUFFY_CHOICES[key] || (/AnchorPoint$/.test(key) ? ANCHORS : null)
         if (typeof value === "boolean") it.type = "bool"
-        else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided")) }
+        else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }
         else if (typeof value === "number") { it.type = "number"; ranged(it, puffyRange(key)) }
         else it.type = "text"
+        if (widget) {   // under the widget's own heading its name isn't repeated
+            const l = WIDGET_SWITCH.test(key) ? "Show the " + widget.toLowerCase() : it.label.replace(WIDGET_NAME, "")
+            it.label = l.charAt(0).toUpperCase() + l.slice(1)
+        }
         out.push(it)
     }
-    return out
+    // the widgets in WIDGETS' order, each one's switch first
+    const sorted = out.filter(i => !i.widget)
+    for (const g of WIDGETS) {
+        const own = out.filter(i => i.group === g)
+        const sw = own.filter(i => WIDGET_SWITCH.test(i.id))
+        // the rest only matter while the widget shows (SettingsList greys them out otherwise)
+        sorted.push(...sw, ...own.filter(i => !WIDGET_SWITCH.test(i.id)).sort((a, b) => ANCHOR_ORDER(a.id) - ANCHOR_ORDER(b.id)).map(i => sw.length ? Object.assign(i, { needs: /Anchor(Curve|Point)$/.test(i.id) ? i.id.replace(/(Curve|Point)$/, "Enabled") : sw[0].id }) : i))
+    }
+    return sorted
 }
 
 // ── the apps' files: one value read out of its line, and written back on that line only ──
