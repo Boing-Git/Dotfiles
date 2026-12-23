@@ -15,7 +15,11 @@ printf '#!/bin/sh\n' >"$tmp/bin/busctl"   # no real notifications from a test
 chmod +x "$tmp/bin/matugen" "$tmp/bin/busctl"
 export PATH="$tmp/bin:$PATH" XDG_STATE_HOME="$tmp/state" RUNS="$tmp/runs" FAIL_FLAG="$tmp/fail"
 
-for i in 1 2 3 4 5; do "$here/../theme-apply.sh" "/w/$i.png" & sleep 0.05; done
+# each request is written down before the next starts: on a busy computer 5 could overtake 4
+for i in 1 2 3 4 5; do
+    "$here/../theme-apply.sh" "/w/$i.png" &
+    for _ in $(seq 500); do grep -qsx "/w/$i.png" "$tmp/state/theme-apply/request" && break; sleep 0.01; done
+done
 wait
 last=$(tail -n1 "$RUNS")
 [ "$last" = /w/5.png ] || { echo "FAIL: newest request not applied last (got $last)"; exit 1; }
