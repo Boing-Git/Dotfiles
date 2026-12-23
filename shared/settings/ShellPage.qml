@@ -419,8 +419,8 @@ Item {
                             readonly property var files: { Shells.revision; return page.token ? Shells.users(page.shell, page.token.id) : [] }
                             role: "bodyMedium"
                             wrapMode: Text.Wrap
-                            font.family: files.length ? Look.mono : Look.font
-                            text: files.length ? files.join("  ·  ") : "nothing in " + page.info.name + " reads this one yet"
+                            font.family: files && files.length ? Look.mono : Look.font
+                            text: !files ? "looking…" : files.length ? files.join("  ·  ") : "nothing in " + page.info.name + " reads this one yet"
                             color: Colors.on_surface_variant
                         }
                     }

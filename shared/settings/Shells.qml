@@ -28,10 +28,10 @@ Singleton {
     function clone(v) { return JSON.parse(JSON.stringify(v)) }
 
     // per shell: { tokens: [{ id, section, kind, group, help }], values (as edited here),
-    // saved (as the file has them), error, users: { id: [files] } }
+    // saved (as the file has them), error, users: { id: [files] } (null until the files are searched) }
     property var _st: ({})
     function _of(shell) {
-        if (!_st[shell]) _st[shell] = { tokens: [], values: null, saved: null, error: "", users: {} }
+        if (!_st[shell]) _st[shell] = { tokens: [], values: null, saved: null, error: "", users: null }
         return _st[shell]
     }
 
@@ -39,7 +39,7 @@ Singleton {
     function tokens(shell) { revision; return _of(shell).tokens }
     function error(shell) { revision; return _of(shell).error }
     function ready(shell) { revision; return !!_of(shell).values }
-    function users(shell, id) { revision; return _of(shell).users[id] || [] }
+    function users(shell, id) { revision; const u = _of(shell).users; return u ? u[id] || [] : null }
     function dirty(shell) {
         revision
         const s = _of(shell)

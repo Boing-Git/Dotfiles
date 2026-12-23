@@ -14,6 +14,7 @@ Item {
     readonly property alias menu: choices
     // the bottom is near (a screen or so away): an endless list loads its next page (Discover)
     signal nearEnd()
+    function toTop() { scroll.contentY = 0 }
 
     ColumnLayout {
         id: top

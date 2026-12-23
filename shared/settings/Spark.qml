@@ -9,6 +9,8 @@ Canvas {
     implicitWidth: 56
     implicitHeight: 24
     renderStrategy: Canvas.Cooperative
+    opacity: 0              // (a canvas is black until it's drawn)
+    onPainted: opacity = 1
     onRunChanged: requestPaint()
     onMutedChanged: requestPaint()
     onPaint: {

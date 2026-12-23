@@ -30,6 +30,8 @@ Item {
         id: canvas
         anchors.fill: parent
         renderStrategy: Canvas.Cooperative
+        opacity: 0              // (a canvas is black until it's drawn)
+        onPainted: opacity = 1
         onPaint: {
             const g = getContext("2d")
             g.reset()

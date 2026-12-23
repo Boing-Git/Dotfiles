@@ -97,6 +97,7 @@ Page {
         page.feedNext = 0
         page.feedNames = []
         chunks.clear()
+        page.toTop()
         page.more()
     }
     function more() {
