@@ -1,1 +1,7 @@
-/nix/store/33hg70v4dd23690kljlhllrx2wh9mpmy-home-manager-files/.config/fish/conf.d/99-fastfetch.fish
+# fastfetch once, above the first prompt of a new terminal
+function __run_fastfetch_once --on-event fish_prompt
+    if not set -q __fastfetch_ran
+        set -g __fastfetch_ran 1
+        fastfetch
+    end
+end
