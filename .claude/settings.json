@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/boing/.local/bin/graphify hook-guard search",
+            "command": "g=\"$HOME/.local/bin/graphify\"; [ -x \"$g\" ] || g=$(command -v graphify) || exit 0; exec \"$g\" hook-guard search",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/boing/.local/bin/graphify hook-guard read",
+            "command": "g=\"$HOME/.local/bin/graphify\"; [ -x \"$g\" ] || g=$(command -v graphify) || exit 0; exec \"$g\" hook-guard read",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/home/boing/.local/bin/graphify hook-guard compact",
+            "command": "g=\"$HOME/.local/bin/graphify\"; [ -x \"$g\" ] || g=$(command -v graphify) || exit 0; exec \"$g\" hook-guard compact",
             "timeout": 10
           }
         ]
