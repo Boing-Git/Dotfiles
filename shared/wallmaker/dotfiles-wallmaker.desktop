@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpaper Maker
+GenericName=Wallpaper maker
+Comment=Draw layered hills in your colours and use them as your wallpaper
+Exec=/home/boing/Dotfiles/scripts/wallmaker
+Icon=preferences-desktop-wallpaper
+Categories=Graphics;
+Keywords=wallpaper;background;generate;hills;mountains;gradient;draw;
+StartupWMClass=dotfiles.wallmaker

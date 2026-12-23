@@ -68,7 +68,7 @@ local float_classes = {
     "blueman-manager", "com\\.github\\.GradienceTeam\\.Gradience", "feh", "imv",
     "system-config-printer", "quickshell", "dotfiles\\.settings", "dotfiles\\.nixos",
     "dotfiles\\.screentime", "dotfiles\\.emoji", "dotfiles\\.clipboard",
-    "dotfiles\\.guide"
+    "dotfiles\\.guide", "dotfiles\\.wallmaker"
 }
 
 for _, app_class in ipairs(float_classes) do

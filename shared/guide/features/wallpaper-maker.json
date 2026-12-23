@@ -1,0 +1,26 @@
+{
+  "id": "wallpaper-maker",
+  "name": "Wallpaper Maker",
+  "shells": [],
+  "kind": "app",
+  "icon": "landscape",
+  "say": "Draws layered hills in your colours: pick a palette, drag the sun, add stars or mist, or describe one to the local AI. Then set it, and the desktop takes its colours.",
+  "words": "generate create background mountains hills sun moon draw",
+  "app": "wallmaker",
+  "open": {
+    "command": [
+      "wallmaker"
+    ]
+  },
+  "files": [
+    "shared/wallmaker",
+    "shared/shaders/hills.frag",
+    "scripts/parts/wallmaker.py"
+  ],
+  "picture": "docs/media/guide/wallpaper-maker.jpg",
+  "see": [
+    "theme",
+    "wallpaper-effects",
+    "ai-glow"
+  ]
+}

@@ -49,6 +49,17 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md â
 DONE
 ----
 
+task 60: Wallpaper Maker, an app that draws wallpapers like the hills in Guide's pictures (2026-12-24)
+  Asked: a tool that makes wallpapers like these, with settings. `dotfiles wallmaker`, or the
+  launcher (shared/wallmaker, its README). Drawn in a shader (shared/shaders/hills.frag), so it's
+  live and sharp at any size; ten palettes and your theme's; the local AI turns words into one.
+  Tested in the hidden rig, the AI against a stand-in.
+
+task 61: the AI glows, as Gemini does (2026-12-24)
+  shared/AiGlow.qml, in Droplet's AI bar, Guide, NixOS Manager, Wallpaper Maker and the screen AI's
+  overlay. All shells â†’ AI glow: Google's colours, the theme's, off. Dial-E's Ask is yours to add
+  (its UI): the lines are in shared/AiGlow.qml's comment.
+
 task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)
   Super + F1, `dotfiles guide`, or "Guide" in the launcher (shared/guide, its README). Plan and what
   was decided: docs/plans/guide-app.md. Keys, settings, commands and docs are read from their own

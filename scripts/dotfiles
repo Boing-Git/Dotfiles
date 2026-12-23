@@ -7,6 +7,7 @@ lyrics fetcher are their own programs.
     dotfiles nixos info|search|ask|set|run ...    its helper (~/Nixos): JSON out
     dotfiles guide [open [PAGE]]                  the Guide app: what's in these dotfiles and how it works
     dotfiles guide index|now|ask|edit ...         the facts it shows, read out of the files: JSON out
+    dotfiles wallmaker [save|ask ...]             the Wallpaper Maker: layered hills, drawn to your settings
     dotfiles screentime [open]                    the Screen Time app
     dotfiles screentime daemon|json|today|...     how long each app is used (every shell)
     dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
@@ -34,7 +35,7 @@ sys.path.insert(0, str(HERE))
 
 PARTS = {"omniaction": "omniaction", "screentime": "screentime", "ask": "ask", "tools": "tools",
          "automate": "automate", "steam": "steam", "wallpaper-colors": "wallpaper_colors",
-         "comment-spacing": "comment_spacing", "nixos": "nixos", "guide": "guide"}
+         "comment-spacing": "comment_spacing", "nixos": "nixos", "guide": "guide", "wallmaker": "wallmaker"}
 PROGRAMS = {"omniformis": "omniformis", "lyrics": "lyrics-fetcher"}     # built from their folders here
 # omniformis's own commands, straight from `dotfiles` (a part or a script of the same name wins)
 OMNIFORMIS = {"theme", "qs", "bezier", "hypr", "canvas", "credits", "kill", "launch", "reload"}
