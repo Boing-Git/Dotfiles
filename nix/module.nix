@@ -53,7 +53,7 @@ in
         through the omniformis CLI into hypr/modules/variables.lua and keybinds.lua) take effect
         on the next `hyprctl reload` instead of only after the next Home Manager switch. When
         left null, `hyprland.settings`/`hyprland.binds` are baked into an immutable copy as
-        before.
+        before. The shells need it: they run from the checkout.
       '';
     };
 
@@ -258,6 +258,13 @@ in
   };
 
   config = mkIf cfg.enable {
+    # (a copy of quickshell/ alone would miss ../shared, which it links, and the shells start each
+    # other and their apps through ~/Dotfiles/scripts)
+    assertions = [{
+      assertion = cfg.quickshell.enable -> cfg.dotfilesDir != null;
+      message = "programs.omniformis.quickshell.enable needs programs.omniformis.dotfilesDir: clone the repo to ~/Dotfiles and give its path.";
+    }];
+
     home.packages = with pkgs; [
       (callPackage ./omniformis.nix { })
       (callPackage ./lyrics-fetcher.nix { })

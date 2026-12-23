@@ -21,6 +21,8 @@
       # screenpilot (screenpilot/README.md): the screen-aware assistant, its user service and settings
       nixosModules.screenpilot = import ./screenpilot/module.nix;
       packages.x86_64-linux.screenpilot = pkgs.callPackage ./screenpilot/package.nix { };
+      # `nix develop`: Cargo and Rust, for the omniformis CLI (scripts/omniformis)
+      devShells.x86_64-linux.default = import ./shell.nix { inherit pkgs; };
       devShells.x86_64-linux.screenpilot = pkgs.mkShell {
         packages = [
           (pkgs.python3.withPackages (ps: with ps; [ anthropic httpx pillow evdev ]))
