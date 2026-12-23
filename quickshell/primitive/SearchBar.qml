@@ -179,6 +179,10 @@ Item {
     // on every keystroke and gives a little pop, so typing feels alive without a
     // separate shape jumping out of every letter
     readonly property real caretAlong: charDeg * (input.text.length - slide + 0.5)
+
+    // the hint steps aside for it (in letters), so the caret never sits on its first one
+    property real hintShift: searching ? (blobSize + letterWidth) / 2 / letterWidth : 0
+    Behavior on hintShift { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
     SpringValue {
         id: caretSpring
         to: bar.caretAlong
@@ -410,7 +414,7 @@ Item {
                 property real life: 1
 
                 // where the letter would be from its index (only valid while it's still in the text)
-                readonly property real liveAlong: bar.charDeg * (index - bar.slide + 0.5)
+                readonly property real liveAlong: bar.charDeg * (index + (isPlaceholder ? bar.hintShift : 0) - bar.slide + 0.5)
 
                 // remember the last valid position, so a deleted letter stays where it was
                 onLiveAlongChanged: if (!slot.removing && index >= 0) slot.frozenAlong = liveAlong

@@ -136,11 +136,13 @@ Item {
             ink: ask.confirmStep ? Roles.on_error_container : ask.answer !== "" ? Roles.on_secondary_container : Roles.on_surface_variant
             symbol: ask.busy || ask.waking ? "hourglass_top" : ask.confirmStep ? "help" : "auto_awesome"
             note: ask.busy ? "Dial-E is thinking…" : ask.waking ? "Dial-E is waking up…" : ask.question
-            // the title is one line: the answer goes in the body, which wraps along the card
-            title: ask.confirmStep ? ask.confirmStep.question
+            // the title is one line: the answer, and what it asks a yes for, go in the body, which
+            // wraps along the card
+            title: ask.confirmStep ? "Are you sure?"
                 : ask.answer !== "" ? (ask.steps.length === 0 ? "Dial-E" : ask.steps.length + (ask.steps.length === 1 ? " step" : " steps"))
                 : ask.busy ? "" : "Ask Dial-E"
-            body: ask.answer !== "" ? ask.answer + (ask.steps.length > 0 ? "\n" + ask.steps.join("   ") : "")
+            body: ask.confirmStep ? ask.confirmStep.question
+                : ask.answer !== "" ? ask.answer + (ask.steps.length > 0 ? "\n" + ask.steps.join("   ") : "")
                 : ask.steps.length > 0 ? ask.steps.join("\n")
                 : ask.busy ? "" : "Type, then Enter: \"bigger gaps\", \"open Downloads\", \"dark mode\", \"what's playing\"."
         }

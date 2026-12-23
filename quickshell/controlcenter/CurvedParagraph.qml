@@ -25,7 +25,10 @@ Item {
     property real centerDeg: 45
     property real maxDeg: 80
     property int maxLines: 3
+
+    // set its size and weight; the family is every text's (as CurvedText)
     property font font
+    font.family: Shared.textFont
     required property color color
 
     // true: the tops of the letters face away from the centre (as CurvedText)

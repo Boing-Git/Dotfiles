@@ -18,7 +18,10 @@ Item {
 
     // the longest the text may run along the arc (degrees)
     property real maxDeg: 80
+
+    // set its size and weight; the family is every text's (Settings → All shells → Text font)
     property font font
+    font.family: Shared.textFont
     required property color color
 
     // true: the tops of the letters face away from the centre
