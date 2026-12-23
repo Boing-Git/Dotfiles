@@ -28,6 +28,19 @@ waits for you (2026-12-24)
     stands as wide as a "w" (primitive/SearchBar.qml, letterWidth); the media page's artist line
     touches the pause button (controlcenter/MediaPlayer.qml:264); the wallpaper dial shows nothing
     when there are no wallpapers, and leaves out .webp, which Droplet takes (WallpaperLibrary.qml)
+  - Dial-E, two things to add (its interface is yours to build):
+    1. Guide, next to Settings (ControlCenter.qml:689):
+         { label: "Guide", icon: "menu_book", shape: "Circle", on: false, status: "none",
+           activate: () => { dial.arranging = false; dial.open = false
+                             Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/dial-e"]) } },
+    2. the AI glow on Ask. In quickshell/primitive:
+         ln -s ../../shared/AiGlow.qml . && ln -s ../../../shared/shaders/aiglow.frag.qsb shaders/
+       add `AiGlow 1.0 AiGlow.qml` to its qmldir, then behind Ask's box (controlcenter/AskControl.qml):
+         AiGlow { anchors.fill: <the box>; z: -1; radius: <its radius>; thinking: ask.busy
+                  theme: [Roles.primary, Roles.tertiary, Roles.secondary] }
+  - Dial-E's wallpaper dial also renders the boot splash (scripts/build-plymouth.sh), in a 240 px
+    window that stayed in the middle of the screen for some 17 s in the hidden rig. If you see it on
+    the real desktop too, it wants a window rule
 
 Puffy (left out for now, by request)
   - its launcher says "(Settings → Extras)", which is Settings → All shells now
@@ -54,6 +67,10 @@ task 60: Wallpaper Maker, an app that draws wallpapers like the hills in Guide's
   launcher (shared/wallmaker, its README). Drawn in a shader (shared/shaders/hills.frag), so it's
   live and sharp at any size; ten palettes and your theme's; the local AI turns words into one.
   Tested in the hidden rig, the AI against a stand-in.
+
+task 62: a video with music for Reddit (2026-12-24)
+  Asked: a video with music to put on Reddit. One minute, 1080p60, recorded in the hidden rig, music
+  made for it. Not in the repo (13 MB): sent in the chat.
 
 task 61: the AI glows, as Gemini does (2026-12-24)
   shared/AiGlow.qml, in Droplet's AI bar, Guide, NixOS Manager, Wallpaper Maker and the screen AI's
