@@ -42,6 +42,7 @@ Scope {
     // ── state ── "rest" (in the edge), "pull" (held), "open" (the bar), "closing"
     property string phase: "rest"
     property bool busy: false
+    property string question: ""     // what you asked (the bar is empty again, for the next one)
     property var steps: []           // what it did: [{ icon, text, ok }]
     property string answer: ""
     property bool answerOk: true     // the answer is an answer (false: an error)
@@ -69,6 +70,8 @@ Scope {
     function ask(text) {
         const t = text.trim()
         if (t === "" || busy) return
+        question = t
+        input.text = ""
         steps = []
         answer = ""
         confirmStep = null
@@ -96,6 +99,9 @@ Scope {
         else if (e.type === "error") { answerOk = false; answer = e.text; Sounds.play("wrong") }
         else if (e.type === "confirm") confirmStep = e
     }
+    // a question takes the keys (they start on its Cancel: the card, below); answered, they are
+    // back on the bar
+    onConfirmStepChanged: if (confirmStep === null && phase === "open") input.forceActiveFocus()
 
     // settings_search -> "Settings search"
     function pretty(name) { return name.replace(/_/g, " ").replace(/^./, c => c.toUpperCase()) }
@@ -120,7 +126,7 @@ Scope {
         function toggle(): void { root.toggle() }
         function open(): void { root.open() }
         function close(): void { root.close() }
-        function ask(text: string): void { root.open(); input.text = text; root.ask(text) }
+        function ask(text: string): void { root.open(); root.ask(text) }
         // opens with the question begun, for you to finish
         function start(text: string): void { root.begin(text) }
     }
@@ -280,11 +286,13 @@ Scope {
                 opacity: root.phase === "open" && spread.value > 0.85 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 enabled: root.phase === "open"
+                font.family: Shared.textFont
                 font.pixelSize: 16
                 color: Colors.on_surface
                 selectionColor: Colors.primary
                 selectedTextColor: Colors.on_primary
                 clip: true
+                activeFocusOnTab: true
                 Keys.onReturnPressed: root.ask(text)
                 Keys.onEnterPressed: root.ask(text)
                 Keys.onEscapePressed: root.close()
@@ -299,7 +307,8 @@ Scope {
             }
         }
 
-        // ── the answer card ── what it did, then what it says (or a question to say yes to)
+        // ── the answer card ── what you asked, what it did, then what it says (or a question to
+        // say yes to)
         Rectangle {
             id: card
             readonly property bool wanted: root.phase === "open" && root.hasCard && spread.value > 0.9
@@ -327,6 +336,15 @@ Scope {
                 spacing: 10
                 opacity: card.wanted && card.t > 0.85 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 90 } }
+
+                SmoothText {
+                    visible: root.question !== ""
+                    width: content.width
+                    text: root.question
+                    elide: Text.ElideRight
+                    font.pixelSize: 12; font.weight: 600
+                    color: Colors.on_surface_variant
+                }
 
                 Repeater {
                     model: root.steps
@@ -359,26 +377,50 @@ Scope {
                     visible: root.confirmStep !== null
                     spacing: 12
                     SmoothText { text: root.confirmStep ? root.confirmStep.question : ""; font.pixelSize: 16; font.weight: 600; color: Colors.on_surface }
+                    // M3E's small tonal buttons (40 px, round, squaring up while pressed), with
+                    // the keys: Tab or the arrows from one to the other, Enter or Space presses,
+                    // Esc closes. The keys start on Cancel, so an Enter too many restarts nothing
                     Row {
-                        spacing: 10
+                        spacing: 8
                         Repeater {
-                            model: [{ label: root.confirmStep && root.confirmStep.yes || "Yes", yes: true }, { label: "Cancel", yes: false }]
+                            model: root.confirmStep ? [{ label: root.confirmStep.yes || "Yes", yes: true }, { label: "Cancel", yes: false }] : []
                             Rectangle {
+                                id: button
                                 required property var modelData
-                                width: label.implicitWidth + 36
+                                readonly property color ink: modelData.yes ? Colors.on_error_container : Colors.on_secondary_container
+                                function choose() { Sounds.play("tap"); root.confirm(modelData.yes) }
+                                width: label.implicitWidth + 32
                                 height: 40
-                                radius: 20
-                                color: modelData.yes ? (yesMouse.containsMouse ? Colors.error : Colors.error_container)
-                                                     : (yesMouse.containsMouse ? Colors.secondary : Colors.secondary_container)
+                                radius: hit.pressed ? 8 : height / 2
+                                Behavior on radius { SpringAnimation { spring: 5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.05 } }
+                                color: modelData.yes ? Colors.error_container : Colors.secondary_container
+                                activeFocusOnTab: true
+                                Component.onCompleted: if (!modelData.yes) forceActiveFocus()
+                                Keys.onSpacePressed: choose()
+                                Keys.onReturnPressed: choose()
+                                Keys.onEnterPressed: choose()
+                                Keys.onEscapePressed: root.close()
+                                Keys.onLeftPressed: nextItemInFocusChain(false).forceActiveFocus()
+                                Keys.onRightPressed: nextItemInFocusChain(true).forceActiveFocus()
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.label
+                                Accessible.onPressAction: choose()
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: parent.radius
+                                    color: button.ink
+                                    opacity: hit.pressed || button.activeFocus ? 0.1 : hit.containsMouse ? 0.08 : 0
+                                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                                }
                                 SmoothText {
                                     id: label
                                     anchors.centerIn: parent
-                                    text: parent.modelData.label
+                                    text: button.modelData.label
                                     font.pixelSize: 14; font.weight: 600
-                                    color: parent.modelData.yes ? (yesMouse.containsMouse ? Colors.on_error : Colors.on_error_container)
-                                                                : (yesMouse.containsMouse ? Colors.on_secondary : Colors.on_secondary_container)
+                                    color: button.ink
                                 }
-                                MouseArea { id: yesMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.confirm(parent.modelData.yes) }
+                                FocusRing { corner: button.radius }
+                                MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: button.choose() }
                             }
                         }
                     }
@@ -420,7 +462,7 @@ Scope {
     // a new bar is an empty one, with the keys; opening it wakes the model
     onPhaseChanged: {
         if (phase === "closing") Sounds.play("close")
-        if (phase === "open") { Sounds.play("open"); input.text = ""; steps = []; answer = ""; confirmStep = null; input.forceActiveFocus(); wake() }
+        if (phase === "open") { Sounds.play("open"); input.text = ""; question = ""; steps = []; answer = ""; confirmStep = null; input.forceActiveFocus(); wake() }
     }
 
     // ── waking the AI ── assistant.py --warm loads the model into the graphics card as the

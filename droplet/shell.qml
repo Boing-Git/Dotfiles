@@ -113,9 +113,12 @@ Scope {
         readonly property real seedR: 28
         readonly property real bigger: 1.2
         // the search bar round the circles on offer: how far past the farthest circle's edge its
-        // middle lies (clear of the names under them), and its least length
-        readonly property real searchOut: 70
-        readonly property real searchLength: 300
+        // middle lies (clear of the names under them), its least and greatest length (M3's), and
+        // the least room between it and the screen's edges
+        readonly property real searchOut: 76
+        readonly property real searchLength: 360
+        readonly property real searchMost: 720
+        readonly property real searchEdge: 8
         readonly property real picture: 1.4
 
         // the strip along the edge that can be pulled, and how much of the edge is left alone
@@ -305,7 +308,7 @@ Scope {
             // ── where the next circles go ── fanned out from the last circle's place, away
             // from the one before it; the nearer the screen's edge, the more the fan turns
             // back in towards the middle of the screen
-            function fan(n, widestR, oneRow) {
+            function fan(n, usualR, oneRow) {
                 const h = head, prev = chain.length > 1 ? chain[chain.length - 2] : null
                 const hx = h.homeX, hy = h.homeY
                 let ox = width / 2 - hx, oy = height / 2 - hy
@@ -327,7 +330,7 @@ Scope {
                 // would end up further out than `twoRows` takes two rows instead (not with a
                 // slider: its band takes the row's end): its first half on the inner row, the
                 // rest a row further out, each between two inner ones, so there is a way through
-                const need = (widestR || win.bubbleR) * 2 + win.gap, widest = win.fanMax * Math.PI / 180
+                const need = (usualR || win.bubbleR) * 2 + win.gap, widest = win.fanMax * Math.PI / 180
                 const easy = (prev ? win.fanEasy : win.fanEdge) * Math.PI / 180
                 // on the screen, and clear of the chain so far: its circles and the threads
                 // between them (a new fan never lands on the way it came)
@@ -409,7 +412,9 @@ Scope {
                     const t = (outer ? i - l.inner + 0.5 : i) * spacing
                     const a = flip ? start + span - t : start + t
                     const d = l.dist + (outer ? l.lift : 0)
-                    out.push(Qt.point(hx + d * Math.cos(a), hy + d * Math.sin(a)))
+                    // (with its angle round the last circle: a fan can open past a half circle,
+                    // where the angle between two points no longer says which way round it goes)
+                    out.push({ x: hx + d * Math.cos(a), y: hy + d * Math.sin(a), a: a })
                 }
                 return out
             }
@@ -527,15 +532,17 @@ Scope {
                 scrollAt = 0
                 fit = 0
                 clearCands()
-                // as many as fit here side by side (the rest scroll). A slider's room is counted in
-                // plain circles, however big the ones beside it
+                // as many as fit here side by side (the rest scroll), each with the room the usual
+                // one of them needs: a `big` one among them only narrows the gap beside it (room for
+                // the biggest all along would push half of the seed's circles off a 1080p screen).
+                // A slider's room is counted in plain circles, however big the ones beside it
                 let all, sl, list, at
                 for (;;) {
                     all = kids()
                     sl = all.find(k => k.slider) || null
                     list = all.filter(k => !k.slider)
-                    const widest = Math.max(win.bubbleR, ...list.map(radiusOf))
-                    at = fan(list.length + (sl ? Math.ceil((sl.scroll ? win.seekSlots : win.sliderSlots) * win.bubbleR / widest) : 0), widest, !!sl)
+                    const usual = list.map(radiusOf).sort((a, b) => a - b)[list.length >> 1] || win.bubbleR
+                    at = fan(list.length + (sl ? Math.ceil((sl.scroll ? win.seekSlots : win.sliderSlots) * win.bubbleR / usual) : 0), usual, !!sl)
                     // (squeezed so tight that two side by side would overlap: fewer)
                     const tight = list.some((k, i) => i > 0 && Math.hypot(at[i].x - at[i - 1].x, at[i].y - at[i - 1].y) < radiusOf(k) + radiusOf(list[i - 1]) + 4)
                     if (!tight || list.length <= 2) break
@@ -548,12 +555,8 @@ Scope {
                 }))
                 if (sl) {
                     const a = at[list.length], b = at[at.length - 1], hx = head.homeX, hy = head.homeY
-                    const a0 = Math.atan2(a.y - hy, a.x - hx)
-                    let sweep = Math.atan2(b.y - hy, b.x - hx) - a0
-                    while (sweep > Math.PI) sweep -= 2 * Math.PI
-                    while (sweep <= -Math.PI) sweep += 2 * Math.PI
                     slider = sliderC.createObject(bubbles, {
-                        node: sl, cx: hx, cy: hy, radius: Math.hypot(a.x - hx, a.y - hy), a0: a0, sweep: sweep,
+                        node: sl, cx: hx, cy: hy, radius: Math.hypot(a.x - hx, a.y - hy), a0: a.a, sweep: b.a - a.a,
                         reach: win.reach
                     })
                 }
@@ -564,20 +567,40 @@ Scope {
             }
 
             // the search bar: an arc round the last circle just past the fan's farthest circle
-            // and its name, from its first circle to its last (at least `searchLength` px long)
+            // and its name, centred on the fan and as long as it is (from `searchLength` to
+            // `searchMost` px), on the stretch of that arc that is on the screen and clear of the
+            // words at the top: the one nearest the fan's middle
             function placeSearch(list, at) {
                 if (at.length === 0) return
                 const hx = head.homeX, hy = head.homeY
                 let far = 0
                 for (let i = 0; i < list.length; i++) far = Math.max(far, Math.hypot(at[i].x - hx, at[i].y - hy) + radiusOf(list[i]))
                 const R = far + win.searchOut
-                let a0 = Math.atan2(at[0].y - hy, at[0].x - hx)
-                let sweep = Math.atan2(at[at.length - 1].y - hy, at[at.length - 1].x - hx) - a0
-                while (sweep > Math.PI) sweep -= 2 * Math.PI
-                while (sweep <= -Math.PI) sweep += 2 * Math.PI
-                const s = sweep >= 0 ? 1 : -1, need = win.searchLength / R
-                if (Math.abs(sweep) < need) { a0 -= s * (need - Math.abs(sweep)) / 2; sweep = s * need }
-                searchBar.cx = hx; searchBar.cy = hy; searchBar.radius = R; searchBar.a0 = a0; searchBar.sweep = sweep
+                const from = Math.min(...at.map(p => p.a)), to = Math.max(...at.map(p => p.a)), mid = (from + to) / 2
+                const least = win.searchLength / R, wanted = Math.min(win.searchMost / R, Math.max(least, to - from))
+                const m = searchBar.band / 2 + win.searchEdge
+                const on = a => {
+                    const x = hx + R * Math.cos(a), y = hy + R * Math.sin(a)
+                    return x >= m && x <= width - m && y >= m && y <= height - m
+                        && (y > where.lowest + m || Math.abs(x - width / 2) > where.width / 2 + m)
+                }
+                const one = Math.PI / 180, runs = []
+                let run = null
+                for (let k = -180; k <= 180; k++) {
+                    const a = mid + k * one
+                    if (!on(a)) { run = null; continue }
+                    if (run) run.to = a
+                    else runs.push(run = { from: a, to: a })
+                }
+                const away = r => Math.max(0, r.from - mid, mid - r.to)
+                const best = runs.filter(r => r.to - r.from >= least).sort((p, q) => away(p) - away(q))[0]
+                    || runs.sort((p, q) => (q.to - q.from) - (p.to - p.from))[0] || { from: mid - least / 2, to: mid + least / 2 }
+                const long = Math.min(wanted, best.to - best.from)
+                searchBar.cx = hx
+                searchBar.cy = hy
+                searchBar.radius = R
+                searchBar.a0 = Math.max(best.from, Math.min(best.to - long, mid - long / 2))
+                searchBar.sweep = long
             }
 
             // what's on offer may have changed (a task switched something, a network was
@@ -586,8 +609,7 @@ Scope {
             // bud out afresh, if that's allowed right now (see calm())
             function look(afresh) {
                 if (phase !== "open" || finished) return
-                // the chain's own circles that can say how they are now (what's playing) do
-                for (const b of chain) if (b.node.live) b.node = b.node.live()
+                freshen()
                 const all = kids(), sl = all.find(k => k.slider) || null, list = all.filter(k => !k.slider)
                 if (list.length !== cands.length || !sl !== !slider) { if (afresh) bloom(); return }
                 const k = list.length > 1 ? shiftOf(cands.map(c => c.node), list) : 0
@@ -598,6 +620,28 @@ Scope {
                     cands[i].node = list[i]
                 }
                 if (slider) { slider.node = sl; if (!slider.hot && Date.now() - slider.touched > 1500) slider.value = sl.value }
+            }
+            // the chain's own circles that can say how they are now (what's playing, the volume) do.
+            // (one whose thing is gone, a network out of range, stays as it was)
+            function freshen() {
+                for (const b of chain) {
+                    const was = b.node
+                    if (!was.live) continue
+                    try { b.node = was.live() } catch (e) { continue }
+                    // the network took its password: what was typed is no longer hidden as one, so
+                    // it goes (it would show as words to find a circle by)
+                    if (was.secret && !b.node.secret) query = ""
+                }
+            }
+            // a level changed (its slider, the keys, another app): the circle it belongs to and the
+            // slider say so at once, not at the next look
+            function levelled() { if (slider && !slider.node.scroll) look(false); else freshen() }
+            Connections {
+                target: Tree
+                enabled: web.phase === "open" && !web.finished
+                function onLevelChanged() { web.levelled() }
+                function onMutedChanged() { web.levelled() }
+                function onBrightChanged() { web.levelled() }
             }
             Timer {
                 interval: win.lookEvery
@@ -942,7 +986,7 @@ Scope {
             // the necks and threads between them first, so every one lies under every circle
             Item { id: links; anchors.fill: parent }
             Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links }
-            Component { id: bubbleC; Bubble {} }
+            Component { id: bubbleC; Bubble { id: one; ringed: web.keyed && web.focused === one } }
             Component { id: sliderC; Slider {} }
 
             // the seed: the drop pulled out of the edge, and the first circle of every chain.
@@ -978,7 +1022,7 @@ Scope {
             Rectangle {
                 readonly property var f: web.keyed ? web.focused : null
                 readonly property bool knob: !!f && f === web.slider
-                readonly property real d: !f ? 0 : (knob ? f.knobD : f.r * 2 * f.size) + 12
+                readonly property real d: !f ? 0 : knob ? f.knobD + 12 : (f.r * f.size + f.ringRoom) * 2
                 visible: !!f && (knob || f.role !== "gone")
                 x: (!f ? 0 : knob ? f.knobX : f.cx) - d / 2
                 y: (!f ? 0 : knob ? f.knobY : f.cy) - d / 2
@@ -993,10 +1037,13 @@ Scope {
             // where you are, in words: the chain so far, what is being typed, what a task
             // just did. It drops in from the top
             Rectangle {
+                id: where
                 readonly property bool shown: web.phase === "open"
                 readonly property bool telling: web.finished || web.said !== ""
+                readonly property real restY: 36
+                readonly property real lowest: restY + height
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: shown ? 36 : 8
+                y: shown ? restY : 8
                 width: path.implicitWidth + 32
                 height: path.implicitHeight + 16
                 radius: height / 2

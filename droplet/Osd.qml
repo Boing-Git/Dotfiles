@@ -78,7 +78,7 @@ PanelWindow {
     readonly property real level: kind === "brightness" ? Tree.bright : kind === "workspace" ? (workspace - 1) / (workspaces - 1)
         : Tree.muted ? 0 : Tree.level
     readonly property string icon: kind === "brightness" ? "brightness_6" : kind === "workspace" ? "counter_" + Math.min(9, workspace)
-        : Tree.muted ? "volume_off" : Tree.level < 0.34 ? "volume_mute" : Tree.level < 0.67 ? "volume_down" : "volume_up"
+        : Tree.volumeIcon
     function nodeFor(k) {
         if (k === "brightness") return Tree.slider("Brightness", "brightness_6", Tree.bright, Tree.setBrightness)
         if (k !== "workspace") return Tree.slider("Volume", osd.icon, Tree.muted ? 0 : Tree.level, Tree.setVolume)

@@ -154,14 +154,21 @@ PanelWindow {
         y: at.y + pop.inY * reach - height / 2
         radius: 28                  // M3E extra large
         color: Colors.surface_container_high
-        border.width: 1
-        border.color: Colors.outline_variant
         visible: scale > 0.02
         scale: pop.shown ? 1 : 0
-        opacity: pop.shown ? 1 : 0
+        // (it fades with the spring it grows on, so the two never part)
+        opacity: Math.max(0, Math.min(1, scale * 1.6))
         transformOrigin: pop.side === "right" ? Item.Right : pop.side === "left" ? Item.Left : pop.side === "top" ? Item.Top : Item.Bottom
         Behavior on scale { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.005 } }
-        Behavior on opacity { NumberAnimation { duration: 160 } }
+
+        // the state layer: the whole card is the button
+        Rectangle {
+            anchors.fill: parent
+            radius: parent.radius
+            color: Colors.on_surface
+            opacity: cardArea.pressed ? 0.1 : cardArea.containsMouse ? 0.08 : 0
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+        }
 
         Column {
             id: words

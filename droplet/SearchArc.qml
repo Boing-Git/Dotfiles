@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Shapes
 
-// The search bar of the circles on offer: M3E's search bar (a full-round surface band, the
-// search symbol leading, the hint or what's typed after it) bent along an arc just outside the
-// fan, round (cx, cy) at `radius` from angle a0 (radians) over `sweep` (signed). shell.qml lays
-// it out at every bloom; typing anywhere fills it. The words run along the arc whichever way
-// reads left to right (top to bottom where the arc stands upright).
+// The search bar of the circles on offer: M3's search bar to the token (a 56 px full-round band,
+// the search symbol leading, the hint or what's typed after it in body large, 16 px between),
+// bent along an arc just outside the fan, round (cx, cy) at `radius` from angle a0 (radians)
+// over `sweep` (signed). shell.qml lays it out at every bloom; typing anywhere fills it. The
+// words run along the arc whichever way reads left to right (top to bottom where the arc stands
+// upright).
 Item {
     id: root
 
@@ -19,10 +20,10 @@ Item {
     property string hint: "Type to search"
     property bool secret: false
 
-    readonly property real band: 44
-    readonly property real pad: 18
-    readonly property real iconSize: 22
-    readonly property real gap: 10
+    readonly property real band: 56
+    readonly property real pad: 16
+    readonly property real iconSize: 24
+    readonly property real gap: 16
 
     anchors.fill: parent
     opacity: shown ? 1 : 0
@@ -35,6 +36,7 @@ Item {
     readonly property real tan: mid + fwd * Math.PI / 2
     readonly property real dir: Math.cos(tan) > 0.3 || (Math.abs(Math.cos(tan)) <= 0.3 && Math.sin(tan) > 0) ? fwd : -fwd
     readonly property real start: dir === fwd ? a0 : a0 + sweep
+    // the band from tip to tip (its round ends included)
     readonly property real arcLength: Math.abs(sweep) * radius
 
     // the point `u` px along from where the words start, and the way the words run there (deg)
@@ -54,7 +56,11 @@ Item {
         while (t.length > 1 && fm.advanceWidth(t) > room) t = t.slice(1)
         return t
     }
-    FontMetrics { id: fm; font.pixelSize: 14; font.weight: 600 }
+    // (its font whole, family and all: every letter below takes it, in SmoothText's place)
+    FontMetrics {
+        id: fm
+        font { family: Shared.textFont; pixelSize: 16; letterSpacing: 0.5; hintingPreference: Font.PreferNoHinting }
+    }
 
     // the band, drawing itself from where the words start
     property real reveal: shown ? 1 : 0
@@ -70,8 +76,9 @@ Item {
             PathAngleArc {
                 centerX: root.cx; centerY: root.cy
                 radiusX: root.radius; radiusY: root.radius
-                startAngle: root.start * 180 / Math.PI
-                sweepAngle: root.dir * Math.max(0.001, root.arcLength * root.reveal) / root.radius * 180 / Math.PI
+                // (the line's round caps are the band's ends: it stops half a band short of each)
+                startAngle: (root.start + root.dir * root.band / 2 / root.radius) * 180 / Math.PI
+                sweepAngle: root.dir * Math.max(0.001, (root.arcLength - root.band) * root.reveal) / root.radius * 180 / Math.PI
             }
         }
     }

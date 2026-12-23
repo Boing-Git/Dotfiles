@@ -25,7 +25,7 @@ import "dial-e" as DialE
 //   art     a picture that fills the whole circle (the cover of what's playing)
 //   big     true: a bigger circle
 //   live    a function → this circle as it is now: once it is in the chain, it keeps up
-//           (the cover and title of what's playing)
+//           (the cover and title of what's playing, the volume; living() below gives it one)
 //   away    (task) true: it takes you somewhere else (an app, a window, a workspace, the
 //           power menu, a screenshot): the chain lights up and is let go. Every other task
 //           leaves everything out as it is, to do it again or do another (a toggle, a level,
@@ -74,6 +74,8 @@ Singleton {
     function group(label, icon, children, more) {
         return Object.assign({ label: label, icon: icon, leaf: false, children: children }, more || {})
     }
+    // the circle `make` makes, made again whenever it is asked how it is now (`live`)
+    function living(make) { return Object.assign(make(), { live: () => living(make) }) }
 
     // the dotfiles' shared scripts (Droplet is a shell of its own: it never calls another shell)
     function script(name) { return Quickshell.shellDir + "/../scripts/" + name }
@@ -126,11 +128,11 @@ Singleton {
         const runs = automationList.map(a => task(a.name, a.icon || "bolt", "Running " + a.name,
             () => Quickshell.execDetached(["python3", root.automateScript, "automate", "run", a.id]), { note: a.steps + " steps", away: true }))
         // always last: how to make one (the AI opens with the question begun)
-        const none = runs.length ? "" : "None yet. "
+        const label = runs.length ? "Make one" : "None yet"
         return runs.concat(Settings.assistant
-            ? [task(none + "Make one: tell the AI", "auto_awesome", "Finish the sentence for the AI",
-                    () => root.startAsk("make an automation that "), { away: true })]
-            : [task(none + "Make one: a file in ~/.config/automations", "bolt", "Nothing to run", () => {})])
+            ? [task(label, "auto_awesome", "Finish the sentence for the AI",
+                    () => root.startAsk("make an automation that "), { note: runs.length ? "Tell the AI" : "Tell the AI to make one", away: true })]
+            : [task(label, "bolt", "Nothing to run", () => {}, { note: "in ~/.config/automations" })])
     }
 
     // opening the shell reads what can change meanwhile: today's screen time, the automations,
@@ -180,21 +182,22 @@ Singleton {
     }
 
     // ═════════════════════════════ control center ═════════════════════════════
+    // (each says how it is now while you're inside it: the network, the level, the output)
     function control() {
-        const a = Bluetooth.defaultAdapter, wifiOn = !!wifiAdapter && Networking.wifiEnabled
         return [
-            group("Wi-Fi", wifiOn ? "wifi" : "wifi_off", wifi, { on: wifiOn, note: wifiNote() }),
-            group("Bluetooth", a && a.enabled ? "bluetooth" : "bluetooth_disabled", bluetooth, { on: !!a && a.enabled, note: btNote() }),
-            group("Volume", muted ? "volume_off" : "volume_up", volume, { note: muted ? "Muted" : Math.round(level * 100) + "%" }),
-            group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
-            group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: source ? nameOf(source) : "" }),
-            group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" }),
-            notifyCircle(),
-            group("Clipboard", "content_paste", clipboard, { note: copies.length === 0 ? "Empty" : copies.length + (copies.length === 1 ? " copy" : " copies") }),
+            () => { const on = !!wifiAdapter && Networking.wifiEnabled; return group("Wi-Fi", on ? "wifi" : "wifi_off", wifi, { on: on, note: wifiNote() }) },
+            () => { const a = Bluetooth.defaultAdapter, on = !!a && a.enabled; return group("Bluetooth", on ? "bluetooth" : "bluetooth_disabled", bluetooth, { on: on, note: btNote() }) },
+            () => group("Volume", volumeIcon, volume, { note: muted ? "Muted" : Math.round(level * 100) + "%" }),
+            () => group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
+            () => group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: micMuted ? "Muted" : source ? nameOf(source) : "" }),
+            () => group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" }),
+            notifyCircle,
+            () => group("Clipboard", "content_paste", clipboard, { note: copies.length === 0 ? "Empty" : copies.length + (copies.length === 1 ? " copy" : " copies") })
+        ].map(living).concat([
             // every shell's one switch (shared/GameMode.qml): Hyprland reloads and the shell restarts
             task("Game mode", "sports_esports", GameMode.on ? "Game mode off" : "Game mode on",
                 () => GameMode.toggle(), { on: GameMode.on, note: GameMode.on ? "On" : "Off", away: true })
-        ]
+        ])
     }
 
     // ── notifications ── what apps sent. The server is Dial-E's (Notifs.qml, through the dial-e
@@ -204,7 +207,7 @@ Singleton {
     function notifyCircle() {
         const n = notifs.count
         return group("Notifications", notifs.unseen > 0 ? "notifications_unread" : Settings.dnd ? "notifications_paused" : "notifications",
-            notifications, { on: notifs.unseen > 0, note: n === 0 ? "None" : n + " waiting", live: notifyCircle })
+            notifications, { on: notifs.unseen > 0, note: n === 0 ? "None" : n + " waiting" })
     }
     function notifications() {
         notifs.markSeen()
@@ -302,7 +305,7 @@ Singleton {
             () => { Networking.wifiEnabled = !on })]
         if (!on && !root.demo) return out
         const nets = networks()
-        for (const n of nets.slice(0, 9)) out.push(networkCircle(n))
+        for (const n of nets.slice(0, 9)) out.push(living(() => networkCircle(n)))
         if (root.demo && nets.length === 0) {
             out.push(group("Home", "wifi", () => [
                 task("Disconnect", "link_off", "Disconnected from Home", () => {}),
@@ -363,7 +366,7 @@ Singleton {
             .sort((x, y) => (y.paired - x.paired) || title(x).localeCompare(title(y)))
         for (const d of devs.slice(0, 8)) {
             const name = title(d)
-            out.push(group(name, d.connected ? "bluetooth_connected" : d.paired ? "bluetooth" : "add_link", () => {
+            out.push(living(() => group(name, d.connected ? "bluetooth_connected" : d.paired ? "bluetooth" : "add_link", () => {
                 if (!d.paired) return [task("Pair", "add_link", "Pairing " + name, () => {
                     if (!a.pairable) a.pairable = true
                     d.trusted = true
@@ -375,7 +378,7 @@ Singleton {
                         : task("Connect", "link", "Connecting " + name, () => d.connect()),
                     task("Unpair", "delete", "Unpaired " + name, () => d.forget())
                 ]
-            }, { on: d.connected, note: d.connected ? "Connected" : d.paired ? "Paired" : "New" }))
+            }, { on: d.connected, note: d.connected ? "Connected" : d.paired ? "Paired" : "New" })))
         }
         return out
     }
@@ -388,13 +391,16 @@ Singleton {
     readonly property bool muted: !!(sink && sink.audio && sink.audio.muted)
     readonly property real level: sink && sink.audio ? Math.min(1, sink.audio.volume) : 0
     readonly property bool micMuted: !!(source && source.audio && source.audio.muted)
+    // the speaker as loud as it is (the circle, its slider and the OSD), as Dial-E draws it
+    readonly property string volumeIcon: muted || level <= 0 ? "volume_off"
+        : level < 0.34 ? "volume_mute" : level < 0.67 ? "volume_down" : "volume_up"
     function nameOf(n) { return n ? (n.nickname || n.description || n.name) : "" }
     // (the OSD sets them too: Osd.qml)
     function toggleMute() { if (sink && sink.audio) sink.audio.muted = !sink.audio.muted }
     function setVolume(v) { if (sink && sink.audio) { sink.audio.muted = false; sink.audio.volume = v } }
     function volume() {
         const out = [task(muted ? "Unmute" : "Mute", muted ? "volume_up" : "volume_off", muted ? "Sound is on" : "Muted", toggleMute)]
-        out.push(slider("Volume", "volume_up", muted ? 0 : level, setVolume))
+        out.push(slider("Volume", volumeIcon, muted ? 0 : level, setVolume))
         return out
     }
     function outputs() {

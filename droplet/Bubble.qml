@@ -48,6 +48,11 @@ Item {
     // true while the cursor is on it (set by the shell)
     property bool hot: false
 
+    // true while the keys are on it: the shell draws a ring round it, `ringRoom` px off its edge
+    // at the outside
+    property bool ringed: false
+    readonly property real ringRoom: 6
+
     // ms before it starts out (so a group comes out one after another, not as one)
     property int delay: 0
 
@@ -240,7 +245,7 @@ Item {
     y: cy - r
     width: r * 2
     height: r * 2
-    z: role === "chain" || role === "done" || role === "seed" ? 2 : 1
+    z: role === "chain" || role === "done" || role === "seed" ? 2 : ringed ? 1.5 : 1     // (the picked one's name over its neighbours)
 
     // M3E roles: connected is primary, a finished chain tertiary; a task waiting to be
     // reached is tertiary-container, anything else to pass through secondary-container
@@ -467,14 +472,16 @@ Item {
 
     // its name, under it, on a pill of the surface so it reads over any wallpaper, with
     // its note (if it has one) smaller below: it comes up once the circle is in its place,
-    // and goes along with it while it is held
+    // goes along with it while it is held, and gives way as it grows or gets its ring
     Rectangle {
         id: plate
         readonly property string note: root.role === "done" || root.role === "seed" ? "" : (root.node.note || "")
         visible: root.role !== "seed" && label.text !== "" && opacity > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.bottom
-        anchors.topMargin: 6 + (1 - opacity) * 8
+        property real push: root.ringed ? root.ringRoom : 0
+        Behavior on push { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.05 } }
+        anchors.topMargin: 6 + root.r * Math.max(0, root.size - 1) + push + (1 - opacity) * 8
         width: Math.max(label.width, sub.visible ? sub.width : 0) + 18
         height: words.implicitHeight + 7
         radius: Math.min(height / 2, 13)
