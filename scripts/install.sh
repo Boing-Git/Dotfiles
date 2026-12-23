@@ -26,11 +26,9 @@ if grep -qi "nixos" /etc/os-release; then
     fi
     [ -e ~/.config/spicetify ] || ln -sfn ~/Dotfiles/spicetify ~/.config/spicetify
 
-    echo "Setting up omniformis CLI tool..."
+    # `dotfiles <command>`: every part of the dotfiles (the omniformis CLI comes with the rebuild)
     mkdir -p ~/.local/bin
-    curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
-    chmod +x ~/.local/bin/omniformis
-    ln -sf ~/Dotfiles/scripts/dotfiles ~/.local/bin/dotfiles     # every part of the dotfiles: dotfiles <command>
+    ln -sf ~/Dotfiles/scripts/dotfiles ~/.local/bin/dotfiles
     
     echo "Adding ~/.local/bin to Fish PATH..."
     if command -v fish >/dev/null 2>&1; then
@@ -83,25 +81,8 @@ elif grep -qi "arch" /etc/os-release; then
     yay -S --noconfirm --answerclean None --answerdiff None --answeredit None \
         ttf-material-symbols-variable
     
-    echo "Manually installing Rubik font (AUR package is broken)..."
-    # 1. Create a dedicated directory for Rubik in your local fonts folder
-    mkdir -p ~/.local/share/fonts/Rubik
-    
-    # 2. Download the Rubik family ZIP from Google Fonts using curl
-    # (-L ensures curl follows any redirects, -o specifies the output file)
-    curl -L "https://fonts.google.com/download?family=Rubik" -o ~/.local/share/fonts/Rubik/Rubik.zip
-    
-    # 3. Extract the downloaded ZIP file into the new directory
-    unzip -o ~/.local/share/fonts/Rubik/Rubik.zip -d ~/.local/share/fonts/Rubik/
-    
-    # 4. Remove the leftover ZIP file to keep things clean
-    rm ~/.local/share/fonts/Rubik/Rubik.zip
-    
-    # 5. Force the system to rebuild its font cache so it detects Rubik immediately
-    fc-cache -fv
-    
     echo "Installing dotfiles..."
-    ~/Dotfiles/aur/omniformis-dotfiles-setup        # links them into ~/.config, adds the apps to the launcher
+    ~/Dotfiles/aur/omniformis-dotfiles-setup        # links them into ~/.config, adds the fonts and the apps
     
     echo "Running post-installation configurations..."
     
@@ -227,10 +208,10 @@ EOF
     echo '[Icon Theme]' > ~/.icons/default/index.theme
     echo 'Inherits=GoogleDot-Black' >> ~/.icons/default/index.theme
     
-    echo "Setting up omniformis CLI tool..."
-    mkdir -p ~/.local/bin
-    curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
-    chmod +x ~/.local/bin/omniformis
+    echo "Building the omniformis CLI..."
+    # from this checkout: the Settings app needs the commands of the same version
+    command -v cargo >/dev/null || sudo pacman -S --needed --noconfirm rust
+    RUSTUP_TOOLCHAIN=stable cargo install --locked --path ~/Dotfiles/scripts/omniformis --root ~/.local
     
     echo "Adding ~/.local/bin to Fish PATH..."
     if command -v fish >/dev/null 2>&1; then

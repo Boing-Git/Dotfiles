@@ -40,6 +40,21 @@ link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
 [ -e "$repo/config/cava/themes/custom.ini" ] ||
     ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"
 
+# the fonts of the shells, the Settings app and Hyprland's group bar, from Google's own font repo
+# (only the ones you don't have)
+have=$(fc-list : family) fonts=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omniformis
+for f in "Google Sans Flex=googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf" \
+         "Google Sans Code=googlesanscode/GoogleSansCode%5Bwght%5D.ttf" \
+         "Rubik=rubik/Rubik%5Bwght%5D.ttf"; do
+    name=${f%%=*} file=${f#*=}
+    [[ $have == *"$name"* ]] && continue
+    mkdir -p "$fonts"
+    ttf=$fonts/${file%%/*}.ttf
+    if curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/$file" -o "$ttf.part"; then mv "$ttf.part" "$ttf"
+    else rm -f "$ttf.part"; echo "couldn't download the font $name: get it from https://fonts.google.com"; fi
+done
+[ ! -d "$fonts" ] || fc-cache "$fonts"
+
 # `dotfiles` as a command, and the apps (Settings, Screen Time, Emoji, ...) in the launcher
 mkdir -p ~/.local/bin ~/.local/share/applications
 link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles
