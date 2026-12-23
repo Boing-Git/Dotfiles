@@ -364,7 +364,7 @@ const clipboard = {
     cacheDir: cacheDir + "/clipboard"
 };
 
-// the switcher every shell starts through (Settings → Shell runs `<it> switch <name>`)
+// the switcher every shell starts through (Settings → All shells → Shell runs `<it> switch <name>`)
 const shellSwitcher = scriptsDir + "/shell";
 
 // the dotfiles' Settings app every shell opens (Settings → Settings): Hyprland, the shortcuts,

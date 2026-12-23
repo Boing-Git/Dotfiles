@@ -35,7 +35,7 @@ any of them.
    - **local** (the default; nothing leaves this computer): `ollama pull qwen3-vl:8b` (about 6 GB).
    - **Claude**: put `ANTHROPIC_API_KEY=sk-ant-...` in `~/.config/screenpilot/env`
      (`chmod 600` it; it is never in the repo), `systemctl --user restart screenpilot`.
-3. Switch between them with **Settings → Extras → Screen AI: Claude** in any shell (one switch
+3. Switch between them with **Settings → All shells → Screen AI uses Claude** (one switch
    for every shell) or `screenpilot backend claude|local`.
 4. Run `screenpilot/checklist.sh` once: it walks through every check only a person can make.
 

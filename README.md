@@ -15,9 +15,19 @@ A deeply modular, dynamic, and hardware-accelerated desktop environment built fo
 
 ## ✨ Overview
 
-Welcome to OmniFormis Shell! This repository represents my fully customized, aesthetic, and automated desktop setup, featuring a unified environment that seamlessly supports both **NixOS** and **Arch Linux**. 
+Welcome to OmniFormis Shell! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
 
-The entire system is glued together by a unified theming engine based on **Material 3 Expressive**, leveraging Pywal/Matugen methodologies to dynamically theme the OS based on the current wallpaper and color scheme.
+One theming engine based on **Material 3 Expressive** colours everything (the shells, the terminal, GTK and Qt, Spotify and more) from the wallpaper, or from a fixed scheme.
+
+## 🐚 Three Shells, One Desktop
+
+One runs at a time, over the same Hyprland, settings, theme, notifications and local AI. Switch in Settings → All shells, or with `scripts/shell switch <dial-e|puffy|droplet>`.
+
+| Shell | The idea |
+|---|---|
+| **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, wallpapers, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
+| **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: the original OmniFormis shell, with a launcher, a notification centre, an overview and desktop widgets |
+| **Droplet** ([droplet/](droplet/README.md)) | Everything is a drop. Pull one out of the edge and drag it onto the next: Control center → Wi-Fi → your network |
 
 ## 🚀 Key Technologies & Stack
 
@@ -26,9 +36,9 @@ The entire system is glued together by a unified theming engine based on **Mater
 * **Terminal Emulator**: [WezTerm](https://wezfurlong.org/wezterm/)
 * **Shell & Prompt**: [Fish](https://fishshell.com/) with [Starship](https://starship.rs/)
 * **Editor**: [Neovim](https://neovim.io/) / [Antigravity IDE](https://antigravity.google) / [VS Codium](https://vscodium.com/)
-* **Launcher**: [Quickshell App Launcher](quickshell/) with fuzzy scoring, clipboard history, and math evaluations (replacing Fuzzel/Rofi)
+* **Launcher**: each shell has its own (replacing Fuzzel/Rofi)
 * **Audio Visualizer**: [Cava](https://github.com/karlstav/cava)
-* **System Monitoring**: Custom system monitoring implemented directly in Quickshell (replacing Btop), Htop, Nvtop
+* **System Monitoring**: the Settings app's Task manager, [btop](config/btop/) and nvtop
 * **Theming & Color**: [Matugen](https://github.com/InioX/matugen) + Custom `omniformis` Rust CLI tool + Bash Scripts (`color-schemes/set-theme.sh`)
 * **Declarative System**: [Nix Flakes & Home Manager](nix/) module integration
 
@@ -37,80 +47,70 @@ The entire system is glued together by a unified theming engine based on **Mater
 | | |
 |---|---|
 | 🎛️ **Live settings** | Every setting applies the moment you change it, no shell restart unless it truly needs one |
-| 🪟 **Attached panels** | Panels fuse into the screen edge with concave inverted corners that stay seamless while morphing |
+| ⚙️ **One settings app** | Hyprland, the theme, the three shells, Wi-Fi, Bluetooth and your apps in one window, whichever shell runs |
+| 🤖 **A local AI** | Ask any shell for a change ("make the gaps bigger"): nothing leaves the computer ([docs](docs/assistant.md)) |
+| 🪟 **Attached panels** | Puffy's panels fuse into the screen edge with concave inverted corners that stay seamless while morphing |
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
-| 🔔 **Notification center** | Cards slide, fade and reflow as notifications arrive and disappear |
+| 🔔 **Notifications** | Each shell shows them its own way, from one list that survives switching shells |
 | 🎨 **Scheme switcher** | Every colour scheme previews itself, in the active light or dark mode |
 | 🖼️ **Wallpaper switcher** | Loading indicators on thumbnails and while a wallpaper is being applied |
 | 🦀 **`omniformis` CLI** | Validated, atomic, script-friendly control over every Quickshell and Hyprland variable |
 | ⌨️ **Shortcuts** | Click a shortcut, press the keys, done. Full combinations with variables |
 | ⌨️ **Colemak-DH** | Home-row navigation across the whole desktop |
 
-### 🎛️ Live Settings Engine
+### ⚙️ The Settings App
 
-Changing a setting never restarts the shell unless it has to. Where a change goes is worked out at runtime by [`SettingsApply`](quickshell/core/SettingsApply.qml), not read from a hand-kept list, so a new variable is live the moment the shell exposes it.
+One window for everything (`scripts/settings`, Super + , in every shell). No shell has settings of its own any more. [Its README](shared/settings/README.md) has the details.
+
+* **Hyprland**: every variable, and every animation in its docs with its curve drawn (bezier handles and springs, applied live).
+* **Theme**: the colour schemes, light and dark.
+* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the action sounds, an equalizer.
+* **System**: Wi-Fi, Bluetooth, a task manager, About.
+* **Apps**: WezTerm, cava, btop, fastfetch and Starship, written into their own files.
+* *Search everything* finds any setting, page or shortcut.
+
+A change never restarts a shell unless it has to:
 
 | Setting | What happens |
 |---|---|
-| Quickshell variable the shell exposes on `Vars` | Applied instantly. Components bind to it, so they update on the spot |
-| Hyprland variable | Saved, then a single `hyprctl reload`. The shell keeps running |
-| Quickshell variable nothing binds to live | The only case that reloads the shell |
+| Dial-E, Droplet, what every shell shares | The running shell watches the file, and it applies at once |
+| Hyprland | Saved, then a single `hyprctl reload`. The shell keeps running |
+| Puffy | Applied at once if a component binds to it, worked out at runtime by [`SettingsApply`](puffy/core/SettingsApply.qml); only the rest reload the shell |
 
-* Values are converted to the type the live property already has, so text stays text and switches stay booleans.
-* Saving is debounced and sent as one ordered batch. Dragging a slider never spawns a process per step.
-* One engine drives the Unified settings pages, the Quick & Presets controls (panel style, position, glass mode, clock pill mode) and the Bezier editor.
+### 📶 Wi-Fi & Bluetooth
 
-### 🪟 Attached Panels & Seamless Morphing
+* Known and open networks connect with one click; new secured ones ask for a password, which goes to NetworkManager through Quickshell's native API, never onto a command line.
+* Live states on every row: *Connecting…*, *Connected*, *Saved*, *Couldn't connect* for Wi-Fi, *Pairing…*, *Paired* and the battery for Bluetooth.
+* Forget a network or a device, and see a saved password once sudo says it's you.
+* Looking for networks and devices runs while the page is open and stops when you leave it.
 
-* **Attached style**: the panel is square where it meets the screen edge and blends into it through concave **inverted corners**. Framed and floating styles are supported too, and the detached settings window keeps fully rounded corners.
+### 🪟 Puffy's Panels
+
+* **Attached style**: the panel is square where it meets the screen edge and blends into it through concave **inverted corners**. Framed and floating styles are supported too.
 * **No seams while morphing**: inverted corners tuck slightly under the panel, so the springy resize never exposes a hairline gap.
-* **Content stays inside**: Launcher, Power Menu, Emoji Picker, Scheme Switcher, notification popup and Polkit dialog clip their content to the panel, even mid-animation.
-* **Crisp curves everywhere**: every rounded surface is anti-aliased, and scaled tiles are drawn as vectors instead of stretched textures, so corners stay smooth on hover and press.
+* **Content stays inside**: Launcher, Power Menu, Scheme Switcher, notification popup and Polkit dialog clip their content to the panel, even mid-animation.
+* **Quick & presets** (Settings → Puffy): save the whole look (wallpaper, scheme, panel settings) and put it back in one click.
 
-### ⚙️ Expressive Settings App
-
-* **One visual language**: every page uses the sidebar's item look, with `surface_container_high` at rest, `surface_container_highest` on hover, `primary_container` when selected, and a springy press-scale.
-* **Corner rules**: the selected item is a full pill. Every other item keeps its group-edge radii, large only at the top and bottom of a group and small wherever two items touch. Selection never distorts its neighbours.
-* **Circular icon badges** on the Wi-Fi and Bluetooth pages, using solid Material 3 accent colours so icons stay readable on dark cards.
-* **Interactive drag splitter** for the sidebar with spring-backed easing.
-* **Liquid Glass, translucency and blur presets** switch instantly and update Hyprland in the same step.
-* **Settings app** (`scripts/settings`, shared with Dial-E and Droplet): Material 3 Expressive to the token, with a navigation rail of places, each with its settings and motion. Hyprland's settings and every animation in its docs (bezier handles and springs, applied live, the vertical variant made from the normal one), the colour scheme, Dial-E's, Puffy's and Droplet's own settings and springs or curves (each played in that shell's own example), and WezTerm, cava, btop, fastfetch and Starship.
-* **Quick & Presets**: save your whole look (wallpaper, scheme, mask shape, panel settings) and restore it in one click.
-
-### 📶 Wi-Fi
-
-* Toggle Wi-Fi, scan for networks and connect with one click. Known and open networks connect straight away, new secured ones ask for a password.
-* Passwords go to NetworkManager through Quickshell's native API, never onto a command line.
-* Live states on every row: *Connecting…*, *Connected*, *Saved*, *Available*, and *Couldn't connect* with an automatic retry prompt for a wrong password.
-* Right-click to forget a network. Reveal a saved password (after confirming your sudo password) and copy it.
-* Scanning runs while the page is open and stops when you leave it.
-
-### 🔵 Bluetooth
-
-* Toggle the adapter, control discoverable and pairable, and see paired devices with live *Connecting… / Connected · 80% / Paired* status including battery level.
-* **Pairing mode** scans automatically, pairs with one click, cancels a pairing in progress, and stops scanning when you leave the view or switch Bluetooth off.
-* Right-click to forget a device.
-
-### 🔔 Animated Notification Center
+### 🔔 Puffy's Notification Center
 
 * Notifications are synced into the list incrementally, so existing cards keep their identity: new ones scale and fade in, dismissed ones scale and fade out, and the rest glide into place.
 * Swipe a card away or click it. Both take the same collapse-and-remove path.
 * The empty state and the action bar fade in and out with the list.
 
-### 🎨 Colour Scheme Switcher
+### 🎨 Puffy's Colour Scheme Switcher
 
 * Each tile is painted with the scheme's own surface and shows its **primary, secondary and tertiary** swatches, so you see the result before applying it.
 * Follows the active light or dark mode and refreshes when you toggle it. The active scheme is detected automatically and badged.
 * Live incremental search, animated tile add and remove, hover and press feedback, and Colemak-DH keyboard navigation.
 
-### 🖼️ Wallpaper Switcher
+### 🖼️ Puffy's Wallpaper Switcher
 
 * Every thumbnail shows a **loading indicator** until its image has decoded.
 * A second indicator runs while a wallpaper is applied and its colours are generated.
 
-### 🕒 Smart Clock Pill
+### 🕒 Puffy's Clock Pill
 
-* **Always Visible**: pinned, with screen margin reserved by an exclusive LayerShell strut ([ClockStrut.qml](quickshell/panels/ClockStrut.qml)).
+* **Always Visible**: pinned, with screen margin reserved by an exclusive LayerShell strut ([ClockStrut.qml](puffy/panels/ClockStrut.qml)).
 * **Dodge Windows**: watches window geometry on the active workspace and slides away when a window overlaps it.
 * **Auto Hide**: tucks into the edge and returns when you hover it.
 * Works from any edge: Top, Bottom, Left or Right.
@@ -122,7 +122,7 @@ Every Quickshell and Hyprland variable is scriptable, validated and safe to call
 ```bash
 omniformis qs set panelOpacity 0.8          # typed and validated
 omniformis qs toggle gameMode               # flip a boolean
-omniformis hypr set kb_variant colemak_dh
+omniformis hypr set KeyboardLayout 'us(colemak_dh)'
 omniformis hypr get vimkeys --json
 omniformis qs list --json | jq              # machine-readable
 omniformis theme set material-you dark      # hot-swap scheme and mode
@@ -144,30 +144,29 @@ TermBind          = "$MM + T",
 WindowCloseBind   = "$MM + Q",
 ScrollMoveLeftBind = "$MM + $left",
 WorkspaceGoBind   = "$MM + {n}",       -- one bind per number, 0 to 9
-QsPowerMenuBind   = "$MM + $TM + P",
+SuspendBind       = "$MM + $TM + L",
 ```
 
 **Record a shortcut**
 
-Open *Shortcuts & Modifiers* in the Settings app, click a shortcut and press the keys you want.
+Open *Shortcuts* in the Settings app, click a shortcut and press the keys you want.
 
 * Modifiers appear live as you hold them, and the first real key completes the combination.
-* Hyprland is switched to a quiet submap while you record, so even shortcuts that are already bound can be captured. It always switches back, with a watchdog in case the shell ever dies mid-recording.
-* Mouse combinations work too: hold a modifier and scroll, or click a button, to record `mouse_up`, `mouse_down` or `mouse:272`.
+* Hyprland is switched to a quiet submap while you record, so even shortcuts that are already bound can be captured. It always switches back, with a watchdog in case the app ever dies mid-recording.
 * Media and hardware keys (`XF86AudioPlay`, volume, brightness) are recognised, and any other key is recorded by its hardware code.
-* Press `Esc` to cancel, or use the block button to disable a shortcut.
+* `Esc` keeps the old keys, `Backspace` turns the shortcut off.
 
 **Variables**
 
 * `$MM`, `$SM`, `$TM` and `$QM` stand for the Main, Second, Third and Fourth modifiers set in `variables.lua`. Change a modifier once and every shortcut that uses it follows.
 * `$left`, `$right`, `$up` and `$down` are the directional keys: the home row while `vimkeys` is on (`VimLeftKey`, `VimDownKey`, `VimUpKey`, `VimRightKey`), the arrow keys otherwise.
 * Any other string in `variables.lua` can be used as `$name`, and `{n}` is filled in by the workspace and tab binds.
-* While recording, modifiers are stored as variables automatically (switch it off with *Use variables when recording*). Use the pencil button to type a combination yourself, with one-click chips to insert variables.
+* While recording, modifiers are stored as variables automatically. A mouse combination (`mouse_up`, `mouse:272`) goes in with `omniformis hypr set`.
 * Empty means disabled.
 
 **Checked before you commit**
 
-* A typed combination is validated as you type: unknown variables, missing keys and more than one key are rejected.
+* Unknown variables, missing keys and more than one key are rejected.
 * Shortcuts that resolve to the same keys are flagged on the page, so clashes are easy to spot. Layout shortcuts only count while their layout is active.
 
 ```bash
@@ -178,6 +177,8 @@ omniformis hypr get TermBind
 ```
 
 **Declaratively (Nix)**
+
+Only for Hyprland's config on its own, copied in without a checkout (no `dotfilesDir`). With one, `keybinds.lua` is what counts.
 
 ```nix
 programs.omniformis.hyprland.binds = {
@@ -192,16 +193,18 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 ### ⌨️ Colemak-DH Layout & Home-Row Navigation
 
 * **Home-row directions** everywhere: `m` = Left, `n` = Down, `e` = Up, `i` = Right for window focus, column shifting, layout cycling and the shell's own grids and lists. The four keys are variables (`VimLeftKey` and friends), so a QWERTY layout can use `h j k l` with one edit.
-* **Conflict-free binds**: displaced actions are remapped (`MusicWorkspaceKey` to `Z`, `FilesKey` to `B`), and `F` stays fullscreen.
-* Ships with `kb_variant = "colemak_dh"`. For a QWERTY toggle on `Alt + Shift`, set `kb_layout = "us,us"` and `kb_variant = "colemak_dh,"` in `hypr/modules/variables.lua`.
+* **Conflict-free binds**: what the home row displaced sits elsewhere (`MusicWorkspaceBind` on `Z`, `FilesBind` on `P`), and `F` still maximizes.
+* Ships with `KeyboardLayout = "us(colemak_dh)"` in `hypr/modules/variables.lua` (also in the Settings app). For a QWERTY toggle on `Alt + Shift`, make it `us(colemak_dh),us`.
 
-### ⚡ App Launcher
+### ⚡ Puffy's App Launcher
 
 * **Fuzzy scoring** that prioritises prefixes, word boundaries, camel-case capitals and consecutive matches.
 * **Shadow-key model syncing** keeps typing instant, even with large app lists.
 * **Built-ins**: inline maths (`=25 * 4`), emoji picker (`emoji ...`), clipboard history with image previews, and web search (`web ...`).
 
 ### 🎨 Wallpaper Palette Engine
+
+Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen with this repo's templates, one run at a time, the newest request winning. Puffy can also let the wallpaper choose the scheme:
 
 * **Median saturation analysis** in [auto_scheme_matugen.sh](scripts/auto_scheme_matugen.sh) classifies wallpapers correctly, including dark or monochrome ones with tiny neon accents.
 * **Histogram accent extraction** pulls the most vibrant colours through a 16-colour quantisation, keeping accents punchy on dark and OLED themes.
@@ -210,12 +213,13 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 ### 🎮 Steam Game Library
 
 * [extract_steam_games.py](scripts/parts/steam.py) recursively reads `libraryfolders.vdf` across every mounted drive and Steam root.
-* Banners are discovered and cached for a navigable Game Library widget.
+* Banners are discovered and cached for Puffy's Game Library.
 
-### ❄️ Declarative Nix Module
+### ❄️ Nix Module
 
-* `programs.omniformis` serialises Nix attributes straight into Quickshell's `variables.js` and Hyprland's `variables.lua`, with per-tool `enable` switches.
-* Works on any Linux user, with no hardcoded home paths, and falls back to `osConfig.programs.omniformis` when set at the system level.
+* `programs.omniformis` links the desktop into place, with an `enable` switch per part, and installs the CLI and what the shells call.
+* The shells, Hyprland and matugen are linked straight to your checkout (`dotfilesDir`), so an edit or a change in Settings works at once, with no rebuild. The other apps' configs are copied in at each rebuild.
+* `nixosModules.keyboard` gives the login screen and the consoles Hyprland's keyboard layout; `nixosModules.screenpilot` is the screen AI's service.
 
 ### 💻 Old ThinkPads & Low-Spec Mode
 
@@ -238,10 +242,10 @@ On every machine:
 
 ## 🛠️ Installation
 
-OmniFormis Shell features a unified installer that automatically detects your operating system and executes the appropriate setup logic for both NixOS and Arch Linux.
+The checkout lives in `~/Dotfiles`: the shells run from it. One installer sets up both systems (on NixOS it also fetches my system flake into `~/Nixos` and rebuilds with it; to use your own, see the next section).
 
 ```bash
-git clone https://github.com/Boing-Git/My-Dotfiles ~/Dotfiles
+git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
 cd ~/Dotfiles
 chmod +x scripts/install.sh
 ./scripts/install.sh
@@ -263,140 +267,133 @@ If you are using NixOS or Home Manager, OmniFormis Shell provides a convenient N
 }
 ```
 
-**2. Import the module into your Home Manager configuration:**
+**2. Clone the repository to `~/Dotfiles`, and import the module into your Home Manager configuration:**
 ```nix
 { inputs, ... }: {
   imports = [ inputs.omniformis.homeManagerModules.default ];
 
   programs.omniformis = {
     enable = true;
-    
-    # Toggle individual dotfiles
-    wezterm.enable = true;
-    fish.enable = true;
+    # your checkout: the shells run from it, and Settings writes into it
+    dotfilesDir = "/home/you/Dotfiles";
+
     quickshell.enable = true;
     hyprland.enable = true;
-    
-    # Configure Quickshell variables
-    quickshell.settings = {
-      radiusSmall = 12;
-      fontFamily = "Google Sans Flex";
-      clockPillMode = "Always Visible";
-      # ... any variables you want to override
-    };
+    matugen.enable = true;
+    starship.enable = true;
 
-    # Configure Hyprland variables
-    hyprland.settings = {
-      Browser = "zen-beta";
-      shadow_enabled = false;
-      # ... any variables you want to override
-    };
+    # any of the apps' configs
+    wezterm.enable = true;
+    fish.enable = true;
+    # btop, cava, nvim, nvtop, fastfetch, nwg-look, qt5ct, qt6ct, qtengine, spicetify
   };
 }
 ```
-You can toggle any module on or off (`cava`, `nvim`, `btop`, `spicetify`, `qt5ct`, etc.) just by setting `.enable = true`. This allows you to selectively install parts of the environment without polluting your `~/.config`.
-This module intelligently serializes attributes directly into `.pragma library` Javascript and Lua tables respectively, and gracefully falls back to system-wide settings (`osConfig.programs.omniformis`) if specified in your OS flake.
 
-You can also drop into a developer environment anytime with Cargo and Rust toolchains preconfigured:
+**3. Copy the colour schemes, which stay writable (matugen writes the wallpaper's colours there):**
 ```bash
-nix develop
-# or
-nix-shell shell.nix
+cp -r ~/Dotfiles/color-schemes ~/.config/color-schemes
+ln -sf ~/.config/color-schemes/gruvbox-medium/dark/* ~/.config/color-schemes/current/
 ```
 
-### 🧰 Manual Installation
+Hyprland's variables and shortcuts are the files in [`hypr/modules/`](hypr/modules/): set them in the Settings app or with `omniformis hypr set`.
 
-If the automated installer fails or you prefer to set things up manually, follow these steps:
+To work on the `omniformis` CLI, `nix develop` (or `nix-shell`) gives you Cargo and Rust.
 
-1. **Clone the Repository**:
+### 🧰 Arch Linux, Step by Step
+
+1. **Clone the repository**:
    ```bash
-   git clone https://github.com/Boing-Git/My-Dotfiles ~/Dotfiles
+   git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
    ```
 
-2. **Copy Configuration Files**:
-   Copy all relevant dotfiles into your `~/.config/` directory, excluding repository-specific files.
+2. **Install what it needs**, and the `omniformis` CLI with it. The package in [`aur/`](aur/PKGBUILD) does both:
    ```bash
-   mkdir -p ~/.config
-   rsync -av --exclude={'.git','README.md','CONTRIBUTING.md','LICENSE','install.sh','RELEASE.md','scripts'} ~/Dotfiles/ ~/.config/
+   cd ~/Dotfiles/aur && makepkg -si     # its AUR dependencies first, with yay or paru
    ```
-
-3. **Install the OmniFormis CLI Tool**:
-   The custom CLI is required for theme management. Download the pre-compiled binary:
+   Or install the packages listed below yourself, and build the CLI (it needs `rust`):
    ```bash
-   mkdir -p ~/.local/bin
-   curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
-   chmod +x ~/.local/bin/omniformis
+   cargo install --locked --path ~/Dotfiles/scripts/omniformis --root ~/.local
    ```
-   *Make sure `~/.local/bin` is added to your shell's PATH.*
+   *Make sure `~/.local/bin` is in your shell's PATH.*
 
-4. **Install Dependencies**:
-   Ensure you have all the required dependencies listed in the **Dependencies** section below installed on your system.
+3. **Link it into place**:
+   ```bash
+   ~/Dotfiles/aur/omniformis-dotfiles-setup
+   ```
+   It links every config into `~/.config`, keeps what was there as `<name>.bak-<time>`, fetches the fonts you don't have, adds the apps to your launcher and starts on Gruvbox until the first wallpaper colours the desktop.
+
+### 🔄 Updating
+
+```bash
+cd ~/Dotfiles && git pull
+~/Dotfiles/aur/omniformis-dotfiles-setup        # Arch: links anything new or moved
+```
+
+On NixOS, update the flake's input and rebuild (`nix flake update omniformis`, or *Build & update* in NixOS Manager).
 
 ### 📦 Dependencies
 
-Since NixOS uses a separate Flake repository for dependency resolution, Arch Linux users (or anyone installing manually) must ensure the following packages are installed on their system. Most of these can be found in the Arch official repositories or the AUR.
+[`aur/PKGBUILD`](aur/PKGBUILD) is the list: `depends` is what the desktop needs, `optdepends` what a single part uses. On NixOS the module and your flake bring them.
 
-* **Core & Utilities**: `hyprland`, `quickshell`, `hypridle`, `git`, `jq`, `eza`, `zoxide`, `wl-clipboard`, `cliphist`, `xdg-utils`, `tree`, `nitch`, `ddcutil`, `brightnessctl`, `lm_sensors`, `networkmanager`, `pipewire`, `app2unit`, `swappy`, `libqalculate`, `hexecute`
-* **Development Libraries & Tools**: `rust`, `cargo`, `gcc`, `rustup`, `cmake`, `ninja`, `pkgconf`, `qt6-base`, `qt6-declarative`, `python3` (with `tkinter`, `gobject`, `pywebview`, `flask`, `emoji`)
-* **Applications**: `vscodium`, `wezterm`, `nautilus`, `file-roller`, `spotify`, `github-desktop`, `github-cli`, `blanket`, `satty`, `grim`, `upscayl`, `loupe`, `playerctl`, `vlc`, `obs-studio`, `losslesscut`, `handbrake`, `zen-browser`
-* **Theming & Visuals**: `matugen`, `gtk3`, `cairo`, `pango`, `gobject-introspection`, `awww`, `cava`, `fftw`, `cbonsai`, `hyperhdr`, `mpvpaper`
-* **Fonts & Icons**: `ttf-space-mono-nerd`, `ttf-cascadia-code-nerd`, `ttf-material-symbols-variable`, `ttf-rubik`, `papirus-icon-theme`, `googledot-cursor-theme`
+* **Desktop**: `hyprland`, `hypridle`, `quickshell` (0.3 or newer), `qt6-base`, `qt6-declarative`, `matugen` (4), `awww`, `cava`, `jq`, `python`
+* **Sound, screen, network**: `pipewire`, `wireplumber`, `playerctl`, `brightnessctl`, `ddcutil`, `networkmanager`, `bluez-utils`, `lm_sensors`
+* **Clipboard and screenshots**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `satty`, `imagemagick`, `hyprpicker`
+* **Terminal**: `wezterm`, `fish`, `starship`, `btop`, `fastfetch`, `libqalculate`
+* **Fonts & icons**: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), Google Sans Code and Rubik (the Arch setup fetches these three), `ttf-material-symbols-variable`, `ttf-space-mono-nerd`, `papirus-icon-theme`, `googledot-cursor-theme`
 
 ## 🎨 Architecture & Modules
 
 This repository avoids monolithic configuration files. Every component is meticulously split into clean, logical modules:
 
-### [Quickshell (OmniFormis Core)](quickshell/)
-A custom-built, hardware-accelerated QML desktop shell powering the core user interface on top of Hyprland.
-* **Full Shell Experience**: Includes top panels, volume OSDs, notification daemons, an M3-styled Control Center, and workspace trackers.
-* **Built-in Settings App**: A unified, responsive GUI (`SettingsApp/UnifiedSettingsPage.qml`) that parses your system configuration dynamically. You can toggle special workspace rules, adjust window gaps via sliders, and customize layouts—all without touching a text editor!
-* **Dynamic Widgets & Interactions**: Features an analog desktop clock, segmented pill headers, and precise hover-zone transitions.
-* **Material You Theming**: Colors are extracted directly from the system scheme via the Rust CLI and injected as QML Singletons for real-time UI updates.
-* **Dynamic Manager**: A custom `omniformis` Rust CLI tool lets you swap themes, change animations (15+ profiles like *Springy*, *Jelly*, *Cinematic*), and layouts on the fly.
-* **Live by design**: settings apply instantly through the Live Settings Engine instead of restarting the shell.
+### The shells
+Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
+
+### [What they share](shared/README.md)
+The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard and OmniAction (Super + X on a copied file).
+
+### One command
+[`dotfiles`](scripts/dotfiles) is every part of this as one command (`dotfiles --help`): `dotfiles ask "make the gaps bigger"`, `dotfiles automate run game-night`, `dotfiles screentime today`, and the `omniformis` CLI's own commands.
 
 ### 🌈 Dynamic Color Engine
 The `color-schemes/` directory acts as the brain for system-wide color coordination. Using `set-theme.sh` and the Rust CLI, changing a scheme instantly updates:
-* OmniFormis Shell / Quickshell UI
-* Quickshell Borders & Animations
+* The shells and their apps, and Hyprland's borders
 * GTK & Qt applications (via `qt5ct`, `qt6ct`, `nwg-look`)
-* Terminal Emulators
+* WezTerm, Starship, Neovim, cava, VSCodium, Vesktop, OBS and Steam
 * Spotify (via imperative `spicetify` hooks)
 
 #### Generating a New Theme
-You can easily generate and scaffold a new theme based on Material You using the built-in `omniformis` CLI tool and your QML templates.
+The `omniformis` CLI makes a fixed theme for every app from two palettes, one light and one dark: copy [`template_light.qml`](color-schemes/template_light.qml) and [`template_dark.qml`](color-schemes/template_dark.qml) (Gruvbox's), change the colours, and:
 
 ```bash
 omniformis theme generate color-schemes/template_light.qml color-schemes/template_dark.qml
 ```
-*Note: Make sure your template files include a comment on the first line (e.g., `// Gruvbox Dark Medium`) so the generator can automatically extract the proper theme name!*
+*The comment on the first line (`// Gruvbox Dark Medium`) names the theme; "light" and "dark" are left out of it.*
 
 ## 📁 Repository Structure
 
 ```text
 ~/Dotfiles/
-├── btop/                  # System monitor (btop)
-├── cava/                  # Audio visualizer
-├── color-schemes/         # Core theming engine & scripts
-├── fastfetch/             # System information fetcher
-├── fish/                  # Fish shell aliases, functions, and config
-├── flake.nix              # Nix Flake definition
-├── hypr/                  # Hyprland modular window manager configuration
-├── matugen/               # Material color generation
-├── nix/                   # Home Manager declarative module
-├── nvim/                  # Neovim configuration
-├── nvtop/                 # GPU usage monitor
-├── nwg-look/              # GTK settings
-├── qt5ct/                 # Qt5 theme settings
-├── qt6ct/                 # Qt6 theme settings
-├── qtengine/              # Qt theming engine rules
-├── quickshell/            # QML-based OmniFormis desktop shell
-├── scripts/               # Utility scripts and omniformis CLI daemon
-├── shell.nix              # Nix development shell
-├── spicetify/             # Dynamic Spotify theming
-├── wezterm/               # Terminal emulator config
-└── starship.toml          # Shell prompt configuration
+├── quickshell/      Dial-E, the dial shell
+├── puffy/           Puffy, the panel shell
+├── droplet/         Droplet, the circle shell
+├── shared/          what the shells share, and the apps: settings, nixos, screentime, emoji, clipboard, omniaction
+├── hypr/            Hyprland (Lua): hyprland.lua and its modules/
+├── matugen/         the templates that colour every app
+├── color-schemes/   the colour schemes, the one in use (current/) and set-theme.sh
+├── config/          the other apps' configs: btop, cava, fastfetch, fish, nvim, nvtop, nwg-look, qt5ct, qt6ct, qtengine, wezterm, starship.toml
+├── spicetify/       Spotify's theme
+├── plymouth/        the boot animation (docs/plymouth.md)
+├── scripts/         `dotfiles` and every command behind it, the omniformis CLI, the tests
+├── automate/        desktop automations kept as JSON files
+├── screenpilot/     the AI that sees the screen
+├── nix/             the Home Manager module, the CLI's package, the keyboard module
+├── aur/             the Arch package and its setup
+├── skills/          the AI skills (~/.claude/skills)
+└── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
+
+Tests: `scripts/tests/` (each file runs on its own), `automate/tests/`, `screenpilot/tests/`, and `cargo test` in `scripts/omniformis/`.
 
 ## 🙏 Credits
 - **Sensu: One-Hand Controls** by **Piyush M.** ([Google Play](https://play.google.com/store/apps/details?id=com.piyush.pie)): Dial-E's Sensu design (Settings → Dial-E → Design → Preset: Sensu) takes its look from Sensu's pie of controls: the control center's tiles and inner ring become slices of a pie, one quiet surface with the picked slice in colour, and the volume and brightness become sliders round the pie's rim. Sensu's design is Piyush M.'s; no code or artwork of theirs is used.

@@ -71,7 +71,7 @@ PanelWindow {
     }
 
     // Super + A (scripts/shell ipc call assistant toggle): the control center on Ask, ready to
-    // type (Settings → Extras → Ask the AI)
+    // type (Settings → All shells → Ask the AI)
     IpcHandler {
         target: "assistant"
         // the dial that has Ask on it answers
@@ -1177,8 +1177,8 @@ PanelWindow {
         // with Ask at the mark, typing starts the question
         onTyped: text => { if (askControl.active && !askControl.typing) askControl.startTyping(text) }
 
-        // ── Dial-E itself, a hamster in the control center's wheel ── (Settings → Extras →
-        // Mascots) inside the inner ring, its feet on the band's inner edge (never on a ring).
+        // ── Dial-E itself, a hamster in the control center's wheel ── (Settings → All shells →
+        // Mascot) inside the inner ring, its feet on the band's inner edge (never on a ring).
         // The rings turning under it make it run, as fast as they turn and against them; a
         // fast turn carries it up the wheel, and a fling hard enough throws it round, dizzy.
         // Drag it along the edge to where it lives (remembered: MascotSpots); the card's words

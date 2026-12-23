@@ -12,7 +12,8 @@ a shell down.
 ## Places
 
 A navigation rail (expanded on a wide window, 96 px otherwise; the menu button switches), each
-place with its tabs. The window goes down to 640 × 480, the pages folding as M3's adaptive layouts
+place with its tabs. *Search everything*, at the rail's top, finds any setting, page or shortcut and
+opens it. The window goes down to 640 × 480, the pages folding as M3's adaptive layouts
 do: narrower, Hyprland's curve panel moves under the graph and the lists narrow; compact, the
 lists fold into a menu on the picked thing's name.
 
@@ -21,12 +22,13 @@ lists fold into a menu on the picked thing's name.
 | Hyprland | Settings · Animations | `omniformis hypr list/set` (`hypr/modules/variables.lua`) · Motion's Hyprland page |
 | Theme | Scheme | `~/.config/color-schemes`, set with `omniformis theme set <name> <mode>` |
 | Shortcuts | Shortcuts | `omniformis hypr binds / set` (`hypr/modules/keybinds.lua`), recorded with `keycapture.js` |
-| All shells | Settings · Screen time | which shell runs (`scripts/shell switch`), Screen time (`scripts/parts/screentime.py`), the screen AI's model (`screenpilot backend`): `CommonSettings.qml`; today's use per app (`ScreenTimePage.qml`) |
+| All shells | Settings · Screen time | `CommonSettings.qml`: which shell runs (`scripts/shell switch`), Screen time (`dotfiles screentime on / off`), the screen AI's model (`screenpilot backend`), the equalizer (`scripts/equalizer`) and what every shell shares (`../Shared.qml`: Do not disturb, the AI, automations, the mascot, the lock screen's time and date, OmniAction's menu, Reduce motion, the font, the music's stretch, the action sounds) · today's use per app (`ScreenTimePage.qml`) |
+| Widgets | Settings | the desktop widgets every shell shows (Puffy's: `omniformis qs set`, `puffy/theme/variables.js`) |
 | Dial-E | Settings · Motion | Dial-E's own Prefs, Presets and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches · `quickshell/motion.js` |
 | Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its global style, the wallpaper's scheme and transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
 | Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
 | Wi-Fi, Bluetooth, Task manager, About | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
-| Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
+| Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | in `config/`: `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
 
 A settings page is `SettingsList`: M3 list items in their groups, one control each (a switch, up
 to four choices as a connected button group, more in a menu, a slider for a ranged number, a text field
@@ -69,9 +71,9 @@ expressive fast one for what springs out of a button), `Txt`
 (text in a type role), `Icon` (a Material Symbol as one vector shape, Dial-E's SymbolIcon way, so
 filled icons fill solid), `Button`, `IconButton`, `Chip`, `ButtonGroup` (M3E's connected button
 group), `Toggle` (switch), `Slide` (M3E's slider, discrete with ticks for a few steps, continuous
-otherwise, and its field), `TextField`, `SearchBar`, `ChoiceMenu` (M3E's vertical menu, springing out of its button), `Divider`
-(M3's line between two list rows: `SettingsList`, `ListRow` and the shortcuts each draw one), `Tabs`,
-`NavRail`, `Snackbar`.
+otherwise, and its field), `TextField`, `SearchBar`, `ChoiceMenu` (M3E's vertical menu, springing out of its button), `Segment`
+(a row's container in M3E's segmented list: `SettingsList`, `ListRow` and the shortcuts each draw
+one), `FocusRing` (what the keyboard is on), `Tabs`, `NavRail`, `Snackbar`.
 Colours are always the theme's roles (`Colors.qml` links the current scheme).
 
 ## Files

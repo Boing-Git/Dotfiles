@@ -3,10 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Droplet's settings: an on / off per feature, kept in ~/.local/state/droplet/settings.json
-// (Tree.qml shows them as the Settings circle, each a task that flips it). What every shell
-// shares comes from there: Screen time (scripts/parts/screentime.py on | off), the screen AI's model,
-// and the rest in Shared.qml (Settings app → All shells).
+// Droplet's settings, kept in ~/.local/state/droplet/settings.json (the Settings app's Droplet
+// page writes them). What every shell shares comes from there: Screen time (`dotfiles screentime
+// on | off`), the screen AI's model, and the rest in Shared.qml (Settings app → All shells).
 Singleton {
     id: root
 
@@ -41,15 +40,6 @@ Singleton {
         edge = e
         _write()
     }
-
-    // what the Settings circle lists
-    readonly property var all: [
-        { key: "assistant", label: "Ask the AI", icon: "auto_awesome" },
-        { key: "mascot", label: "Mascot", icon: "water_drop" },
-        { key: "screenTime", label: "Screen time", icon: "hourglass_top" },
-        { key: "automations", label: "Automations", icon: "bolt" },
-        { key: "screenAiClaude", label: "Screen AI: Claude", icon: "cloud" }
-    ]
 
     function toggle(key) {
         if (["assistant", "mascot", "automations", "dnd"].indexOf(key) >= 0) { Shared.set(key, !root[key]); return }

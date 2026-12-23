@@ -37,7 +37,7 @@ DEFAULTS = {
     "voice": "",                        # path to a piper .onnx voice; empty = no speech
     "sharedMove": "hyprctl",            # hyprctl (Hyprland moves the cursor) | virtual (absolute motion)
     "keepRuns": 20,
-    "dotfiles": "~/Dotfiles",          # its scripts/assistant: the shell's commands and knowledge
+    "dotfiles": "~/Dotfiles",          # its scripts/dotfiles: the shells' commands and knowledge
 }
 
 

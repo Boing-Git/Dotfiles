@@ -9,7 +9,7 @@ import "../variables.js" as Vars
 // tracker every shell shares (../scripts/parts/screentime.py). The inner ring has a pill per app,
 // longest first (a click opens it); the card in the middle says the one at the mark: today
 // and the last seven days, or the day in all when none is. The tile reads the numbers again;
-// Settings → Extras → Screen time stops the counting (every shell's switch) and hides this.
+// Settings → All shells → Screen time stops the counting (every shell's switch) and hides this.
 // ControlCenter.qml uses `control`.
 Item {
     id: st
@@ -60,7 +60,7 @@ Item {
             note: cls !== "" ? "Today" : st.usage.on ? "Today, in all" : "Not counting"
             title: cls !== "" ? st.nameOf(cls) + "  ·  " + st.pretty(st.today[cls]) : st.pretty(st.total)
             body: cls !== "" ? st.pretty(st.week(cls)) + " in the last 7 days. Click it to open it."
-                : st.apps.length === 0 ? (st.usage.on ? "Nothing yet today." : "Settings → Extras → Screen time starts it again.")
+                : st.apps.length === 0 ? (st.usage.on ? "Nothing yet today." : "Settings → All shells → Screen time starts it again.")
                 : st.apps.slice(0, 4).map(c => st.nameOf(c) + "  " + st.pretty(st.today[c])).join("\n")
         }
     }

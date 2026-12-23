@@ -21,7 +21,7 @@ First off, thank you for considering contributing to my dotfiles! Your help in m
 
 It would be incredibly helpful if you could try to follow these general guidelines when submitting code. Because this setup is highly modular, sticking to these patterns makes it much easier for me to maintain and update the modules down the road!
 
-* **File Structure:** It helps a lot to keep things modular. If you are adding a feature to Hyprland or Quickshell, it's best to place it in its respective module folder (e.g., `hypr/modules/` or `quickshell/components/`) rather than combining it all into one large file.
+* **File Structure:** It helps a lot to keep things modular. If you are adding a feature to Hyprland or Quickshell, it's best to place it in its respective module folder (e.g., `hypr/modules/` or `quickshell/controlcenter/`) rather than combining it all into one large file. What more than one shell uses goes in `shared/`, another program's config in `config/` (the README's Repository Structure shows the rest).
 * **Coding Style:** Try to match the existing indentation, formatting, and syntax conventions of the file you are editing.
 * **Comments:** It's super helpful to include comments! Try to follow the same style of block comments or inline explanations found in the rest of the repository so things remain easy to read.
 * **Theming Engine:** If your changes involve the UI, please try to hook them into the existing `Material 3 Expressive` dynamic theming engine instead of hardcoding colors. This ensures your additions switch themes seamlessly!

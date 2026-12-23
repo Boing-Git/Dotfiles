@@ -37,8 +37,8 @@ What it uses when it's there: `gtk-launch` (apps by their desktop entry), `xdg-o
 ## In these dotfiles
 
 Dial-E's Automations control, Puffy's launcher (`/run`), Droplet's Automations circle, and the
-AI in all three ("run game night", "make an automation that…"), each behind a switch in its
-Extras / Settings. They run `scripts/parts/automate.py` from this folder, so a change here is live at
+AI in all three ("run game night", "make an automation that…"), behind one switch (Settings →
+All shells → Automations). They run `scripts/parts/automate.py` from this folder, so a change here is live at
 once, with no rebuild.
 
 ## Development

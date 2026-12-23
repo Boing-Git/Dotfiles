@@ -9,7 +9,7 @@ import "motion.js" as Motion
 // Your words go to ../scripts/parts/ask.py (Ollama, with the desktop's commands as
 // its tools); what it does drips out of the bar as a second drop that opens into the answer
 // card. Esc, a click outside or pushing the bar back up sends it all back into the edge.
-// The Settings circle's "Ask the AI" switches it off (shell.qml doesn't load it then).
+// Settings app → All shells → Ask the AI switches it off (shell.qml doesn't load it then).
 //
 //   qs -p <this folder> ipc call assistant toggle         open / close (Super + A)
 //   qs -p <this folder> ipc call assistant ask "<text>"   ask without typing

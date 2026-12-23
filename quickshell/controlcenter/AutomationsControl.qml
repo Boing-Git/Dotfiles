@@ -11,7 +11,7 @@ import "../variables.js" as Vars
 // in the middle says the one at the mark: its steps, or how far a run has got. The tile reads
 // the files again. The last pill, Make one, opens Ask with "make an automation that " begun;
 // or put a file in the folder.
-// Settings → Extras → Automations hides it. ControlCenter.qml uses `control`.
+// Settings → All shells → Automations hides it. ControlCenter.qml uses `control`.
 Item {
     id: auto
 

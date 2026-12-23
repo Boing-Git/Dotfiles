@@ -513,7 +513,7 @@ WlSessionLockSurface {
         onWheel: surface.lock.poke()
     }
 
-    // ── Dial-E, a hamster in the lock's wheel ── (Settings → Extras → Mascots) inside the
+    // ── Dial-E, a hamster in the lock's wheel ── (Settings → All shells → Mascot) inside the
     // password ring, its feet on the ring's inner edge (never on the ring). The ring turns a
     // notch per letter and it runs with it, a step or two each; a wrong password's rattle
     // throws it about. It looks at you, and away (up and aside) while the password is typed;

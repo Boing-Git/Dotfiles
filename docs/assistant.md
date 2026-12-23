@@ -7,18 +7,19 @@ Downloads", "dark mode", "next song", "how long was I in Firefox today") and pre
 - **Dial-E**: the **Ask** control of the control center. With it at the mark, just type: the
   words go on the curved bar between the rings. The card in the middle says the steps and the
   answer; the inner ring has the questions asked before and a few to try (Yes / No there for
-  a step that asks first). Settings → Extras → Ask the AI.
+  a step that asks first).
 - **Puffy**: the launcher's **/ask** mode (also in its `/` menu). Enter on "Ask: …"; the
-  answer and each step come in as the launcher's own rows. Settings → Extras.
+  answer and each step come in as the launcher's own rows.
 - **Droplet**: pull a drop down out of the middle of the **top edge**. It stretches, pinches
   off and spreads into a bar; what it did drips out of the bar as a card; Esc, a click outside
-  or pushing the bar back up sends it home. Settings circle → Ask the AI.
+  or pushing the bar back up sends it home.
 
-All three run the same `scripts/parts/ask.py`.
+All three run the same `scripts/parts/ask.py`, and one switch hides it in all of them: Settings →
+All shells → Ask the AI.
 
 ## What it can do, and only that
 
-`scripts/parts/tools.py` is the whole list (30 commands). The model can call nothing else,
+`scripts/parts/tools.py` is the whole list (35 commands). The model can call nothing else,
 and every command runs as a plain argument list, never through a shell. What it knows of this
 desktop (where everything is, which tool to use first, how to write an automation) is
 `scripts/parts/context.md`, read into every question: edit it to teach it more.
@@ -37,7 +38,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
   from then on, and stay after a reload.
 - **Anything in the dotfiles**: Hyprland's whole config, matugen's templates, the shells, every
   app's config. It finds (by words, in names and lines), reads, and changes one exact piece at
-  a time; only files inside the dotfiles, and never its own (`scripts/assistant/`) or `.git`.
+  a time; only files inside the dotfiles, and never its own (`scripts/parts/`, `scripts/dotfiles`) or `.git`.
   Each change keeps the file as it was (`~/.local/state/dots-assistant/backups/`, "undo that"
   puts it back). A Hyprland change reloads Hyprland, and is put back by itself if Hyprland
   reports a new config error; a matugen template change makes the theme again; a Nix change
@@ -59,8 +60,8 @@ desktop (where everything is, which tool to use first, how to write an automatio
 - **Power**: lock and suspend at once; log out, restart and shut down ask you first (Yes / No
   on the card).
 
-From a terminal: `scripts/parts/tools.py list`, `tools.py call volume '{"action":"get"}'`,
-`scripts/parts/ask.py "make the gaps bigger"`.
+From a terminal: `dotfiles ask "make the gaps bigger"`, `dotfiles tools list`,
+`dotfiles tools call volume '{"action":"get"}'`.
 
 ## Turn on the AI
 
@@ -88,11 +89,13 @@ server). Without Ollama the bar opens and says it can't reach the AI.
 
 `scripts/parts/screentime.py` (started at login) counts how long each app has the focus, per day,
 not while you're away (2 minutes without input) or asleep; `screen_time` is one of the AI's
-commands. Each shell shows it: Dial-E's Screen time control, Puffy's Settings → Extras,
-Droplet's Screen time circle (and its Apps' places fill from it). One switch for every shell
-(`screentime.py on | off`, or any shell's Screen time setting). Kept in
+commands. It has an app of its own (`scripts/screentime`), a page in the Settings app (All
+shells → Screen time), and a place in the shells: Dial-E's Screen time control, Droplet's Screen
+time circle (and its Apps' places fill from it). One switch for every shell (Settings → All
+shells → Screen time, or `dotfiles screentime on | off`). Kept in
 `~/.local/state/screentime/<date>.json`; nothing leaves the machine.
 
 ## Not yet
 
-Notes (skipped for now); voice.
+Notes (skipped for now). A voice of its own: until then dictation (Super + Shift + V) types what
+you say into its bar.

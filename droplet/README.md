@@ -98,12 +98,13 @@ do another.
 - **Wallpapers**: big rounded squares, six at a time; type part of a name to find one.
 - **Screenshot**: Dial-E's screenshot tool (`dial-e` links to Dial-E's folder): the screen
   holds still, you move and resize a box, or take the whole screen, then take it: it's
-  copied, and its thumbnail waits in the corner (tap: annotate in Satty; drag it into an app;
-  leave it 5 s: saved). Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
+  copied and saved at once. (With Dial-E's *Show peek* on, Settings app → Dial-E, its thumbnail
+  waits in the corner first: tap it to annotate in Satty, drag it into an app, or leave it 5 s
+  and it's saved.) Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
   on the box's edge, each with its key under it; Droplet's circles vanish before the picture.
 - **Settings**: opens the dotfiles' Settings app at Droplet's page (Super + , too, in every
-  shell). Every setting is there: Droplet's switches and its edge, Hyprland's layout, the
-  shortcuts, every shell's motion.
+  shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
+  shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
 - **Power**: lock, suspend, log out, restart, shut down. Each asks once more.
 
 Circles show a dot on their rim when they're on (connected, playing, in use), and a
@@ -120,6 +121,15 @@ second line under their name (the network, the level, the artist).
   click on the volume's drop mutes. The brightness shows through `qs ipc call brightness up |
   down | set 40` (a DDC monitor can't say when it was changed); `volume` and `brightness`
   answer the same calls as Dial-E's.
+- **The AI** (`Assistant.qml`, Super + A): pull a drop down out of the middle of the top edge. It
+  stretches, pinches off and spreads into the bar you type in; what it did drips out of the bar
+  as a card (docs/assistant.md).
+- **The lock** (`Lock.qml`, Super + L): the time, and under it a drop per letter, joined like
+  water. A wrong password makes them drip away; the right one runs them together and it opens.
+- **Sounds**: a small one for what you do (open, join, a step along a slider, thrown away). How
+  loud, or off: Settings app → All shells → Action sounds.
+- **Reduce motion** (All shells too): nothing bounces, wobbles or drifts, in any shell; circles
+  settle straight into place.
 - **Desktop widgets** (Puffy's, through the `puffy` link: `puffy/desktop/DesktopWidgets.qml`):
   the clock, calendar, media player, system vitals and music visualizer, the same in every
   shell. Settings app → Widgets switches each on and styles it; drag one anywhere and it stays.
@@ -142,11 +152,18 @@ It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` t
 - `Bubble.qml`: a circle (a drop: its springs, wobble, drift, cover, dot, label, and the
   liquid to its parent).
 - `Goo.qml`: the liquid between two circles (a neck that thins and pinches off, or a thread).
-- `Slider.qml`: the curved slider and seekbar; `Settings.qml`: Droplet's settings
-  (~/.local/state/droplet/settings.json, watched).
-- `Osd.qml`: the volume and brightness OSDs; `Music.qml` (+ `music.js` and `Cava.qml`, links to `../shared`, which Dial-E's album art uses too): the music the Media circle stretches
-  with; `ShotDrops.qml`: the screenshot tool's buttons; `places.js`: your apps' places. Tests:
-  `scripts/tests/droplet-*.test.js`.
+- `Slider.qml`: the curved slider and seekbar; `SearchArc.qml`: the search bar bent round the
+  circles.
+- `Settings.qml`: Droplet's own settings (~/.local/state/droplet/settings.json, watched), with
+  what every shell shares from `Shared.qml`; `motion.js`: every spring, which Settings app →
+  Droplet → Motion shapes.
+- `Osd.qml`: the volume and brightness OSDs; `NotifyDrop.qml`: an arriving notification;
+  `Assistant.qml`: the AI; `Lock.qml`: the lock.
+- `Music.qml`: the music the Media circle stretches with; `ShotDrops.qml`: the screenshot tool's
+  buttons; `places.js`: your apps' places. Tests: `scripts/tests/droplet-*.test.js`.
+- Links to `../shared` (its README says what each is): `Shared`, `Mascot`, `Sounds`, `SpringValue`,
+  `SmoothText`, `SymbolIcon`, `FocusRing`, `GameMode`, `Cava` + `music.js`, `CanvasOverview`,
+  `m3shapes.js`.
 - `dial-e`: a link to Dial-E's folder, for its screenshot tool (quickshell/screenshot, with
   `drops: true`). It loads Dial-E's Prefs with it, so its look follows Dial-E's settings.
 - `puffy`: a link to Puffy's folder, for its desktop widgets (Dial-E has the same link).

@@ -4,8 +4,8 @@
 #   services.screenpilot = { enable = true; user = "boing"; };
 #
 # The keys (STOP is Super + Escape) are Hyprland's, in hypr/modules/keybinds.lua like every other
-# shortcut (the settings app changes them), not here. The Claude/local switch in each shell's
-# Extras changes the backend at runtime; `backend` below is only where it starts.
+# shortcut (the settings app changes them), not here. The Claude/local switch in Settings → All
+# shells changes the backend at runtime; `backend` below is only where it starts.
 { config, lib, pkgs, ... }:
 let
   cfg = config.services.screenpilot;

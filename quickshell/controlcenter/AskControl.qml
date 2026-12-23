@@ -11,7 +11,7 @@ import "../variables.js" as Vars
 // own commands; the card in the middle says what it did, step by step, then its answer.
 // The inner ring has a pill per question asked before (ask it again) and a few to try; a
 // step that asks first (log out, restart, shut down) puts Yes and No there instead.
-// Settings → Extras → Ask the AI hides it. ControlCenter.qml uses `control`.
+// Settings → All shells → Ask the AI hides it. ControlCenter.qml uses `control`.
 Item {
     id: ask
 

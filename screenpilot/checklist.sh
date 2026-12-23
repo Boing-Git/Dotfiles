@@ -41,7 +41,7 @@ check "Speech: the selection" "Select some text anywhere, then press Super + Shi
 echo; echo "── ASK ──"
 check "ASK by keybind" "Super + Shift + A, type a question about what's on screen, Enter: an answer card top-right, spoken."
 check "ASK by command" "The answer fits what is on your screen." "screenpilot ask 'what app has the focus, and what is it showing?'"
-check "Backend switch" "Flip Settings → Extras → Screen AI: Claude in your shell, then:" "screenpilot backend"
+check "Backend switch" "Flip Settings → All shells → Screen AI uses Claude, then:" "screenpilot backend"
 
 echo; echo "── sandbox mode ──"
 screenpilot mode sandbox >/dev/null

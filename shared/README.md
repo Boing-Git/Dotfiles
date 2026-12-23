@@ -1,23 +1,42 @@
 # shared
 
-QML used by more than one shell, linked into each (a shell can't import above its own folder):
+What more than one shell uses, one copy of each, and the apps that run beside any shell.
 
-- `Mascot.qml`: the shells' mascots (Dial-E, Puffy, Droplet). Linked as
-  `quickshell/primitive/Mascot.qml`, `droplet/Mascot.qml`, `puffy/mascot/Mascot.qml`.
-- `SpringValue.qml`: a number that moves like a spring. Droplet's (`droplet/SpringValue.qml`) and
-  Puffy's mascot's; Dial-E has its own, which follows its Bounce setting.
-- `CanvasOverview.qml`: the Infinite layout's zoom out (`qs ipc call canvas toggle`). Linked as
-  `quickshell/`, `puffy/` and `droplet/CanvasOverview.qml`, each listed in its qmldir.
-- `Shared.qml`: the settings every shell shares (Settings app → All shells: Do not disturb, the
-  font, the music's stretch, the AI, automations, the mascot), in `~/.local/state/dotfiles-shared.json`.
-- `SmoothText.qml` and `SymbolIcon.qml`: every shell's words and icons (Material Symbols Rounded),
-  drawn smooth at any size.
+A shell can't import above its own folder, so each links what it needs next to the QML that uses
+it. Edit the files here; every shell picks the change up.
+
+## Linked into the shells
+
+| File | What it is | Linked in |
+|---|---|---|
+| `Shared.qml` | the settings every shell shares (Settings app → All shells): Do not disturb, the font, the music's stretch, Reduce motion, the action sounds, the AI, automations, the mascot, OmniAction's menu, the lock screen's time and date. Kept in `~/.local/state/dotfiles-shared.json` | every shell, Settings |
+| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | every shell, Settings |
+| `SmoothText.qml`, `SymbolIcon.qml` | words and icons (Material Symbols Rounded), smooth at any size | every shell, Settings |
+| `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |
+| `SpringValue.qml` | a number that moves like a spring | Droplet, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
+| `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
+| `Cava.qml`, `music.js` | what's playing, as cava hears it, and a shape stretched by it | every shell |
+| `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Settings |
+| `GameMode.qml` | Hyprland's game mode, one switch for every shell | Dial-E, Droplet |
+| `WifiNets.qml`, `BtDevices.qml` | the Wi-Fi networks and Bluetooth devices, and what picking one does | Settings, Puffy's control centre |
+| `settings/FocusRing.qml` | the ring round what the keyboard is on | Dial-E, Droplet |
+
+A QML file linked into a folder for the first time also goes in that folder's `qmldir`, or it
+isn't found.
 
 Puffy's desktop widgets are in every shell too: Dial-E and Droplet reach them through a `puffy`
 link (`puffy/desktop/DesktopWidgets.qml`), and the Settings app's Widgets page sets them.
 
-Edit them here; every shell picks the change up.
+## Apps of their own
 
-- `settings/`: the dotfiles' settings app (Hyprland, the theme, the shells and the apps, each with
-  its settings and motion). Not linked into the shells: it runs as its own Quickshell instance,
-  which each shell opens through `scripts/settings` / `scripts/motion` (see `settings/README.md`).
+Each runs as its own Quickshell instance, whichever shell runs, or none, and can't take a shell
+down. All but Settings take their look from it through a `settings` link.
+
+| Folder | What it does | Opened by |
+|---|---|---|
+| `settings/` | every setting of the desktop: Hyprland, the theme, the shells, the system and the apps ([its README](settings/README.md)) | `scripts/settings [place]`, Super + , |
+| `nixos/` | NixOS Manager: build and update the flake in `~/Nixos`, packages, options, Discover, Home Manager, generations, unused apps | `scripts/nixos [page]` |
+| `screentime/` | how long each app had you today | `scripts/screentime` |
+| `emoji/` | pick an emoji and it's copied | `scripts/emoji`, Super + . |
+| `clipboard/` | pick something you copied and it's copied again | `scripts/clipboard`, Super + V |
+| `omniaction/` | what to do with the file you copied, as a ring round the pointer | Super + X (`scripts/parts/omniaction.py`) |
