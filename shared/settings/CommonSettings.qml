@@ -26,6 +26,8 @@ Item {
         { id: "claude", group: "Every shell", label: "Screen AI uses Claude", help: "screenpilot (Super + Shift + A) sends its screenshots to Anthropic. Off: the local model, nothing leaves this computer.", type: "bool", value: claude },
         { id: "dnd", group: "Every shell", label: "Do not disturb", help: "New notifications don't pop out: they wait in the control center.", type: "bool", value: Shared.dnd, default: false },
         { id: "assistant", group: "Every shell", label: "Ask the AI", help: "The AI in every shell (Super + A): ask it a question, or for a change such as “bigger gaps”.", type: "bool", value: Shared.assistant, default: true },
+        { id: "aiGlow", group: "Every shell", label: "AI glow", help: "A light runs round whatever the AI is working in, and goes out with its answer.", type: "choice", value: Shared.aiGlow, default: "google",
+          options: ["google", "theme", "off"], optionLabels: ["Google colours", "Theme colours", "Off"] },
         { id: "automations", group: "Every shell", label: "Automations", help: "Runs of steps you keep (open Steam and Spotify, play…), in every shell. Ask the AI to make one.", type: "bool", value: Shared.automations, default: true },
         { id: "mascot", group: "Every shell", label: "Mascot", help: "Each shell's mascot, hiding in plain sight.", type: "bool", value: Shared.mascot, default: true },
         { id: "lockTime", group: "Lock screen", label: "Time", help: "The time on every shell's lock screen. Dial-E shows it as its ring of beads, so this one is Droplet's and Puffy's.", type: "choice",
@@ -62,7 +64,7 @@ Item {
 
     function set(id, value) {
         if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
-        if (["dnd", "reduceMotion", "assistant", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
+        if (["dnd", "reduceMotion", "assistant", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
             return
         }

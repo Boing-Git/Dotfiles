@@ -201,6 +201,8 @@ ShellRoot {
         go("ask")
         rest.stop()
         query = text
+        // (so Enter asks the AI)
+        Qt.callLater(focusSearch)
     }
     onPlaceChanged: if (place !== "ask") { rest.stop(); query = ""; rail.searchText = "" }
 

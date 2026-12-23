@@ -1,0 +1,18 @@
+{
+  "id": "ai-glow",
+  "name": "AI glow",
+  "shells": [],
+  "kind": "feature",
+  "icon": "flare",
+  "say": "A light runs round whatever the AI is working in, and goes out once with its answer. In Google's colours, the theme's, or off.",
+  "words": "gemini gradient colours thinking light border",
+  "settings": "shells/settings/AI glow",
+  "files": [
+    "shared/AiGlow.qml",
+    "shared/shaders/aiglow.frag"
+  ],
+  "see": [
+    "ask-ai",
+    "screen-ai"
+  ]
+}

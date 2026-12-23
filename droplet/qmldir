@@ -21,3 +21,4 @@ singleton Shared 1.0 Shared.qml
 singleton Sounds 1.0 Sounds.qml
 SmoothText 1.0 SmoothText.qml
 SymbolIcon 1.0 SymbolIcon.qml
+AiGlow 1.0 AiGlow.qml

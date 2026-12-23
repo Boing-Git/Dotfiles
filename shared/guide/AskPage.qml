@@ -76,15 +76,23 @@ Page {
 
     // ── the AI's row, its answer and what it came from ──
     ListRow {
+        id: aiRow
         visible: page.q !== "" && app.canAsk && !page.shown
         icon: "auto_awesome"
         label: page.busy ? "Asking the local AI…" : "Ask the local AI"
         help: page.busy ? "A few seconds." : "“" + page.q + "”, answered from what Guide knows"
         clickable: !page.busy
         onClicked: page.askAI()
+        Layout.topMargin: page.busy ? 12 : 0
+        Layout.bottomMargin: page.busy ? 12 : 0
+        AiGlow { parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.busy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
     }
     Rectangle {
         visible: page.shown
+        onVisibleChanged: if (visible) answerGlow.greet()
+        AiGlow { id: answerGlow; anchors.fill: parent; z: -1; radius: parent.radius; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+        Layout.topMargin: 12
+        Layout.bottomMargin: 12
         Layout.fillWidth: true
         implicitHeight: answer.implicitHeight + 48
         radius: Look.cornerExtraLarge

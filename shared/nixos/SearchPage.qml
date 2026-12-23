@@ -125,7 +125,11 @@ Page {
     }
 
     ListRow {
+        id: aiRow
         visible: page.q !== "" && !page.aiShown
+        Layout.topMargin: page.aiBusy ? 12 : 0
+        Layout.bottomMargin: page.aiBusy ? 12 : 0
+        AiGlow { parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.aiBusy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
         icon: "auto_awesome"
         label: page.aiBusy ? "Asking the local AI…" : "Ask the local AI"
         help: page.aiBusy ? "It looks through your options and nixpkgs for “" + page.aiFor + "”. A few seconds."

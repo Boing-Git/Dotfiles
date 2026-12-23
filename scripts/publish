@@ -107,6 +107,8 @@ def build(key):
             copy(SETTINGS / name, dst / name)
         if "Sounds.qml" in files:
             copy(SETTINGS / "sounds", dst / "sounds")
+        if "AiGlow.qml" in files:
+            copy(SETTINGS / "shaders", dst / "shaders")
         keep = [l for l in (SETTINGS / "qmldir").read_text().splitlines() if l.split() and l.split()[-1] in files]
         (dst / "qmldir").write_text("\n".join(keep) + "\n")
         for f in t["files"]:

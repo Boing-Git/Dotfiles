@@ -14,6 +14,7 @@ Singleton {
     readonly property bool reduceMotion: store.reduceMotion   // nothing bounces, spins or drifts (SpringValue, each shell's loops)
     readonly property real sounds: store.sounds               // how loud an action's sound is, 0..1 (Sounds.qml)
     readonly property bool assistant: store.assistant         // Ask the AI
+    readonly property string aiGlow: store.aiGlow             // the light round the AI at work (AiGlow.qml): "google", "theme", "off"
     readonly property bool automations: store.automations
     readonly property bool mascot: store.mascot
     readonly property bool omniOpen: store.omniOpen           // OmniAction (Super + X) offers Open, Open with, Satty
@@ -46,6 +47,7 @@ Singleton {
             property bool reduceMotion: false
             property real sounds: 0.5
             property bool assistant: true
+            property string aiGlow: "google"
             property bool automations: true
             property bool mascot: true
             property bool omniOpen: true

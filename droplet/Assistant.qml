@@ -217,6 +217,19 @@ Scope {
             snapAt: 2.2
         }
 
+        // the light that means the AI (shared/AiGlow.qml): a lap as the bar opens, then round it for
+        // as long as Droplet thinks
+        AiGlow {
+            id: aiGlow
+            anchors.fill: bar
+            radius: bar.radius
+            thinking: (root.busy || root.waking) && spread.value > 0.9
+            theme: [Colors.primary, Colors.tertiary, Colors.secondary]
+            readonly property bool ready: root.phase === "open" && spread.value > 0.9
+            onReadyChanged: if (ready) greet()
+            opacity: ready ? 1 : 0
+        }
+
         Rectangle {
             id: bar
             x: dx.value - width / 2
@@ -227,14 +240,9 @@ Scope {
             color: Colors.surface_container_high
             visible: dy.value > -root.dropR * 1.5
             clip: true
-            border.width: root.busy || root.waking ? 2 : 1
+            border.width: 1
+            border.color: Colors.outline_variant
             antialiasing: true
-
-            // while it thinks, its rim runs through the theme's accents
-            property int hue: 0
-            border.color: root.busy || root.waking ? [Colors.primary, Colors.tertiary, Colors.secondary][hue] : Colors.outline_variant
-            Behavior on border.color { ColorAnimation { duration: 700 } }
-            Timer { running: root.busy || root.waking; repeat: true; interval: 700; onTriggered: bar.hue = (bar.hue + 1) % 3 }
 
             // Droplet itself (the AI is Droplet): it watches the letters, looks up and bobs while it
             // thinks, is glad at an answer and sad at an error. Mascot off: a spinning spark

@@ -451,6 +451,7 @@ ShellRoot {
                     onVisibleChanged: corner.report()
                     onYChanged: corner.report()
                     onHeightChanged: corner.report()
+                    AiGlow { anchors.fill: parent; radius: 16; reach: root.pad - 2; thinking: root.working; theme: [root.primary, root.tertiary, root.secondary] }
                     Surface {
                         anchors.fill: parent
                         radius: 16
@@ -719,6 +720,8 @@ ShellRoot {
             y: root.pad
             width: 640
             height: 56
+            AiGlow { id: promptGlow; anchors.fill: parent; radius: 28; reach: root.pad - 2; theme: [root.primary, root.tertiary, root.secondary] }
+            onOpenChanged: if (open) promptGlow.greet()
             Surface {
                 anchors.fill: parent
                 radius: 28
