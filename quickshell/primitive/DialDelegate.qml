@@ -155,6 +155,9 @@ Item {
         // the mouse owns this opening only if it's on the dial now (it clicked the corner)
         pointerOwned = open && mouse.containsMouse
         if (snapping) return
+
+        // (a pop-up comes and goes by itself)
+        if (glassKind !== "popup") Sounds.play(open ? "open" : "close")
         if (open) {
             closeAnim.stop()
             forceActiveFocus()       // take the keys (see "keyboard" below)
@@ -354,6 +357,7 @@ Item {
     readonly property real hoverRadius: Math.hypot(mouse.mouseX - pivotX, mouse.mouseY - pivotY)
 
     signal activated()          // clicked while open
+    function pick() { Sounds.play("tap"); activated() }
     signal scrolled(int dir)    // one wheel notch: -1 or +1
     signal typed(string text)   // a letter/number/symbol was typed while open (e.g. to start a search)
     signal secondaryActivated() // right-clicked or Delete pressed while open (e.g. forget a device)
@@ -383,7 +387,7 @@ Item {
         case Qt.Key_Down: case Qt.Key_Right: case Qt.Key_Tab:
             root.scrolled(1); break
         case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space:
-            root.activated(); if (root.closeOnEnter) root.open = false; break
+            root.pick(); if (root.closeOnEnter) root.open = false; break
         case Qt.Key_Escape: {
             // decided before escaped() runs, so a handler that leaves a mode doesn't also close
             const close = root.closeOnEscape
@@ -546,7 +550,7 @@ Item {
             if (dragging) return     // a drag isn't a click
             if (mouse.button === Qt.RightButton) { if (wasOpen) root.secondaryActivated(); return }
             if (!wasOpen) { root.open = true; return }   // corner click (or one while it grows): only open, never activate
-            root.activated()
+            root.pick()
             if (root.autoClose) root.open = false
         }
 

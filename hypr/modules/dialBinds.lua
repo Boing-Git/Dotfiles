@@ -9,7 +9,8 @@ bind("DialWallpaperBind", hl.dsp.exec_cmd(dial .. "wallpaper toggle"), { descrip
 bind("DialAppsBind", hl.dsp.exec_cmd(dial .. "apps toggle"), { description = "App Launcher Dial" })
 bind("DialCenterBind", hl.dsp.exec_cmd(dial .. "center toggle"), { description = "Control Center Dial" })
 bind("DialPowerBind", hl.dsp.exec_cmd(dial .. "power toggle"), { description = "Power Menu Dial" })
-bind("DialScreenshotBind", hl.dsp.exec_cmd(dial .. "screenshot open"), { description = "Screenshot Tool" })
+-- the shell's screenshot tool, or with no shell the whole screen in Satty (scripts/screenshot)
+bind("DialScreenshotBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/screenshot"), { description = "Screenshot Tool" })
 bind("DialLockBind", hl.dsp.exec_cmd(dial .. "lock lock"), { description = "Lock Screen" })
 -- the Settings app (shared/settings), at the page of whichever shell runs
 bind("SettingsBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/settings \"$(~/Dotfiles/scripts/shell current)\""), { description = "Settings" })

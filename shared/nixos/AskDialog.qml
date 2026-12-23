@@ -3,14 +3,17 @@ import QtQuick.Layouts
 import "settings"
 
 // M3's basic dialog, to the token (28 px corners, surface container high, 24 px in, headline
-// small, body medium, text buttons at the end): what a job will do, asked before it runs. You
-// type its phrase ("temporary rebuild") to say yes; a root job also asks for the password the
-// first time (it stays in memory only while the window is open). A job with `run` is the app's
-// own (taking a package out): no password.
+// small, body medium, text buttons at the end): what a job will do, asked before it runs. A job
+// with a phrase ("temporary rebuild") is said yes to by typing it; a root job (`what`) also asks
+// for the password the first time (it stays in memory only while the window is open). A job with
+// `run` is the app's own (taking a package out, a Discover card): no password, and with no phrase
+// its button is the yes. `verb` names that button, `icon` / `image` head the dialog, and a job
+// with neither `run` nor `what` only tells you something (Close).
 Item {
     id: dlg
     readonly property var job: app.ask
-    readonly property bool needPassword: !!job && !job.run && app.password === ""
+    readonly property bool canDo: !!job && (!!job.run || !!job.what)
+    readonly property bool needPassword: !!job && !!job.what && app.password === ""
     readonly property string phrase: job ? job.phrase || "" : ""
     readonly property bool said: phrase === "" || sayIt.typed.trim().toLowerCase() === phrase
     readonly property bool ready: said && (!needPassword || pwd.typed !== "")
@@ -22,12 +25,14 @@ Item {
         sayIt.clear()
         // a wrong password brings the dialog back: the phrase was said already
         if (app.wrongPassword) Qt.callLater(pwd.focusInput)
-        else Qt.callLater(job.phrase ? sayIt.focusInput : pwd.focusInput)
+        else if (job.phrase) Qt.callLater(sayIt.focusInput)
+        else if (needPassword) Qt.callLater(pwd.focusInput)
+        else Qt.callLater(() => card.forceActiveFocus())    // Enter says yes, Escape no
     }
 
     function cancel() { app.ask = null; app.wrongPassword = false }
     function confirm() {
-        if (!ready && !app.wrongPassword || needPassword && pwd.typed === "") return
+        if (!canDo || !ready && !app.wrongPassword || needPassword && pwd.typed === "") return
         if (needPassword) app.password = pwd.typed
         const j = app.ask
         app.ask = null
@@ -56,7 +61,23 @@ Item {
             y: 24
             width: parent.width - 48
             spacing: 16
-            Icon { Layout.alignment: Qt.AlignHCenter; name: dlg.job && dlg.job.run ? "delete" : dlg.needPassword ? "lock" : "deployed_code_update"; size: 24; color: Colors.secondary }
+            Icon {
+                visible: !(dlg.job && dlg.job.image)
+                Layout.alignment: Qt.AlignHCenter
+                name: !dlg.job ? "" : dlg.job.icon || (dlg.job.run ? "delete" : dlg.needPassword ? "lock" : "deployed_code_update")
+                size: 24
+                color: Colors.secondary
+            }
+            // an app's own icon, at the icon's 24 px (M3's dialog icon)
+            Image {
+                visible: !!(dlg.job && dlg.job.image)
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 24
+                Layout.preferredHeight: 24
+                source: dlg.job && dlg.job.image ? dlg.job.image : ""
+                sourceSize: Qt.size(48, 48)
+                smooth: true
+            }
             Txt { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; role: "headlineSmall"; wrapMode: Text.Wrap; text: dlg.job ? dlg.job.title : "" }
             Txt {
                 Layout.fillWidth: true
@@ -86,10 +107,12 @@ Item {
             Row {
                 Layout.alignment: Qt.AlignRight
                 spacing: 8
-                Button { variant: "text"; text: "Cancel"; onClicked: dlg.cancel() }
-                Button { variant: "text"; text: dlg.job ? dlg.job.title : ""; enabled: (dlg.said || app.wrongPassword) && (!dlg.needPassword || pwd.typed !== ""); onClicked: dlg.confirm() }
+                Button { variant: "text"; text: dlg.canDo ? "Cancel" : "Close"; onClicked: dlg.cancel() }
+                Button { visible: dlg.canDo; variant: "text"; text: dlg.job ? dlg.job.verb || dlg.job.title : ""; enabled: (dlg.said || app.wrongPassword) && (!dlg.needPassword || pwd.typed !== ""); onClicked: dlg.confirm() }
             }
         }
         Keys.onEscapePressed: dlg.cancel()
+        Keys.onReturnPressed: dlg.canDo ? dlg.confirm() : dlg.cancel()
+        Keys.onEnterPressed: dlg.canDo ? dlg.confirm() : dlg.cancel()
     }
 }

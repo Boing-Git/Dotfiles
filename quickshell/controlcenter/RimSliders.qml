@@ -69,6 +69,7 @@ Item {
 
     function set(i, v) {
         v = Math.max(0, Math.min(1, v))
+        if (Math.round(v / cfg.rimNotch) !== Math.round(value(i) / cfg.rimNotch)) Sounds.tick(Prefs.tickGain)
         if (i === 0) v0 = v; else v1 = v
         userHold.restart()
         changed = i

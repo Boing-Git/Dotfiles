@@ -54,7 +54,7 @@ QtObject {
     readonly property var defaultSpatial: C.springCurve(springs.defaultSpatial)
     // what springs out of the button that opened it (a menu): M3E's expressive fast spatial, the
     // one bounce in this calm tool
-    readonly property var pop: C.springCurve(springs.expressiveFastSpatial)
+    readonly property var pop: C.springCurve(Shared.reduceMotion ? springs.fastSpatial : springs.expressiveFastSpatial)
     readonly property int fast: effects.duration
     readonly property int medium: spatial.duration
 

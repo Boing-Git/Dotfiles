@@ -14,6 +14,7 @@ Item {
     property string query: ""
     // the omniformis launcher (shell.qml's `omni`)
     property string omni: ""
+    readonly property alias items: src.items
     signal failed(string text)
 
     property var variables: ({})
@@ -115,7 +116,7 @@ Item {
             id: col
             width: Math.min(scroll.width, 880)
             x: (scroll.width - width) / 2
-            spacing: 0
+            spacing: 2
 
             Txt {
                 Layout.fillWidth: true
@@ -123,7 +124,7 @@ Item {
                 Layout.bottomMargin: 8
                 role: "bodyMedium"
                 wrapMode: Text.Wrap
-                text: "hypr/modules/keybinds.lua, through omniformis. Click a shortcut and press the new keys: Esc keeps the old ones, Backspace turns it off. Hyprland reloads with each change."
+                text: "Click a shortcut and press the new keys: Esc keeps the old ones, Backspace turns it off. Hyprland reloads with each change. Saved in hypr/modules/keybinds.lua."
                 color: Colors.on_surface_variant
             }
 
@@ -133,16 +134,8 @@ Item {
                     id: group
                     required property string modelData
                     Layout.fillWidth: true
-                    spacing: 0
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 16
-                        Layout.topMargin: 16
-                        Layout.bottomMargin: 4
-                        role: "titleSmall"
-                        text: group.modelData
-                        color: Colors.primary
-                    }
+                    spacing: 2
+                    Heading { text: group.modelData }
                     Repeater {
                         model: page.shown.filter(i => i.category === group.modelData)
                         // one shortcut: an M3 list item (56 / 72 px), its keys at the end
@@ -158,14 +151,17 @@ Item {
                             Layout.fillWidth: true
                             implicitHeight: Math.max(note.visible ? 72 : 56, words.implicitHeight + 16)
                             opacity: it.active || live ? 1 : 0.6
-                            readonly property bool listRow: true   // the line above the next row (Divider.qml)
+                            readonly property bool listRow: true   // (Segment.qml)
+                            activeFocusOnTab: visible
+                            Keys.onReturnPressed: if (!row.live) page.record(row.it.id)
+                            Keys.onEnterPressed: if (!row.live) page.record(row.it.id)
+                            Keys.onSpacePressed: if (!row.live) page.record(row.it.id)
+                            Accessible.role: Accessible.Button
+                            Accessible.name: page.descriptionOf(row.it.id)
+                            Accessible.onPressAction: if (!row.live) page.record(row.it.id)
+                            Accessible.description: row.note
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Look.cornerLarge
-                                color: row.live ? Colors.secondary_container : Colors.on_surface
-                                opacity: row.live ? 1 : press.pressed ? Look.pressed : press.containsMouse ? Look.hover : 0
-                            }
+                            Segment { mouse: press; picked: row.live }
                             MouseArea {
                                 id: press
                                 anchors.fill: parent
@@ -213,7 +209,6 @@ Item {
                                     }
                                 }
                             }
-                            Divider {}
                         }
                     }
                 }

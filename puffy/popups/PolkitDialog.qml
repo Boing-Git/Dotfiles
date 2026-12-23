@@ -204,9 +204,9 @@ Item {
                     }
 
                     QsText {
-                        text: "Authentication Required"
+                        text: "Authentication required"
                         font.family: Vars.fontFamily
-                        font.pixelSize: 20
+                        font.pixelSize: 24
                         setWeight: 700
                         color: Theme.on_surface
                     }

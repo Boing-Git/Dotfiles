@@ -35,6 +35,7 @@ if grep -qi "nixos" /etc/os-release; then
     mkdir -p ~/.local/bin
     curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
     chmod +x ~/.local/bin/omniformis
+    ln -sf ~/Dotfiles/scripts/dotfiles ~/.local/bin/dotfiles     # every part of the dotfiles: dotfiles <command>
     
     echo "Adding ~/.local/bin to Fish PATH..."
     if command -v fish >/dev/null 2>&1; then
@@ -131,8 +132,11 @@ elif grep -qi "arch" /etc/os-release; then
     sudo systemctl enable libvirtd
     
     echo "Applying Custom Hacks and Derivations..."
-    # Antigravity Scaled Desktop File
     mkdir -p ~/.local/share/applications
+    # the Dotfiles' own apps (Settings, Screen Time, NixOS Manager, Emoji, Clipboard): launchers
+    # find them, and Screen Time names them, through these
+    for f in ~/Dotfiles/shared/*/dotfiles-*.desktop; do [ -e "$f" ] && ln -sfn "$f" ~/.local/share/applications/; done
+    # Antigravity Scaled Desktop File
     if [ -f /usr/share/applications/antigravity.desktop ]; then
         cp /usr/share/applications/antigravity.desktop ~/.local/share/applications/antigravity-scaled.desktop
         sed -i 's/^Name=Antigravity/Name=Antigravity (Scaled)/' ~/.local/share/applications/antigravity-scaled.desktop
@@ -257,6 +261,7 @@ EOF
     mkdir -p ~/.local/bin
     curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
     chmod +x ~/.local/bin/omniformis
+    ln -sf ~/Dotfiles/scripts/dotfiles ~/.local/bin/dotfiles     # every part of the dotfiles: dotfiles <command>
     
     echo "Adding ~/.local/bin to Fish PATH..."
     if command -v fish >/dev/null 2>&1; then

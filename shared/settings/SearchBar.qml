@@ -6,6 +6,8 @@ Rectangle {
     id: bar
     property alias text: input.text
     property string placeholder: "Search"
+    signal accepted()                   // Enter
+    function focusInput() { input.forceActiveFocus() }
     implicitWidth: 360
     implicitHeight: 56
     radius: height / 2
@@ -26,6 +28,9 @@ Rectangle {
     }
     TextInput {
         id: input
+        activeFocusOnTab: true
+        Accessible.role: Accessible.EditableText
+        Accessible.name: bar.placeholder
         x: 16 + 24 + 16
         width: parent.width - x - (clear.visible ? 48 : 16)
         anchors.verticalCenter: parent.verticalCenter
@@ -38,6 +43,7 @@ Rectangle {
         selectedTextColor: Colors.on_primary
         clip: true
         Keys.onEscapePressed: text = ""
+        onAccepted: bar.accepted()
         Txt {
             visible: input.text === ""
             anchors.verticalCenter: parent.verticalCenter

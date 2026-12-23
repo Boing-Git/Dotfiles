@@ -219,7 +219,7 @@ def menu(files, have=shutil.which, apps=apps_for, prefs=None, phones=kde_devices
         if have("kdeconnect-cli"):
             to += [{"id": "kdeconnect:" + i, "label": name, "icon": "phone_android"} for i, name in phones()]
         if have("curl"):
-            to.append({"id": "upload", "label": "Upload link", "icon": "link"})
+            to.append({"id": "upload", "label": "Public link (0x0.st)", "icon": "link"})
         items.append({"id": "share", "label": "Share", "icon": "share", "children": to})
     items.append({"id": "copy-path", "label": "Copy path" if len(files) == 1 else "Copy paths", "icon": "content_copy"})
     items.append({"id": "copy-name", "label": "Copy name" if len(files) == 1 else "Copy names", "icon": "text_fields"})

@@ -64,7 +64,7 @@ QtObject {
     // ── the size chip ("1280 × 720") on the rectangle's top edge (M3 plain tooltip colours) ──
     property real chipHeight: 28
     property real chipPadding: 12
-    property real chipFontSize: 13       // M3 labelLarge-ish
+    property real chipFontSize: 14       // M3 labelLarge
     property real chipGap: 8
 
     // ── the floating toolbar (floating-toolbar.ts) ──
@@ -99,6 +99,8 @@ QtObject {
 
     // the shot's thumbnail in the bottom-right corner: its longest side, how far from the
     // screen's edges, and ms it waits before the shot is saved (the pointer on it holds it)
+    // off: no thumbnail; the shot is copied and saved straight away
+    property bool showPeek: false
     property real peekSize: 200
     property real peekMargin: 24
     property int peekTime: 5000

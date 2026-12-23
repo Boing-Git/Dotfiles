@@ -136,7 +136,7 @@ Rectangle {
                             readOnly: panel.builtin
                             color: Colors.on_surface
                             font.family: Look.mono
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             selectByMouse: true
                             onEditingFinished: {
                                 const v = parseFloat(text)

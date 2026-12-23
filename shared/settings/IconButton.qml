@@ -14,6 +14,7 @@ Item {
     // a standard one on something other than a surface (a snackbar): its own content colour
     property color tint: "transparent"
     signal clicked()
+    onClicked: Sounds.play("tap")
 
     readonly property bool on: toggle && selected
     readonly property real side: size === "xs" ? 32 : 40
@@ -46,7 +47,7 @@ Item {
         anchors.fill: parent
         radius: shape.radius
         color: root.content
-        opacity: !root.enabled ? 0 : mouse.pressed ? Look.pressed : mouse.containsMouse || root.activeFocus ? Look.hover : 0
+        opacity: !root.enabled ? 0 : mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : mouse.containsMouse ? Look.hover : 0
         Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
     Icon {
@@ -67,6 +68,11 @@ Item {
     }
     Keys.onSpacePressed: root.clicked()
     Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    FocusRing { corner: shape.radius }
+    Accessible.role: Accessible.Button
+    Accessible.name: root.tip || root.icon
+    Accessible.onPressAction: root.clicked()
 
     // the plain tooltip, under it after a moment's hover (M3: inverse surface, body small)
     Rectangle {

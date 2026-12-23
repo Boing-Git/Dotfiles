@@ -7,6 +7,15 @@ Open tasks first, then done ones. Each task: what you asked, then where it stand
 OPEN
 ----
 
+hand-over (2026-12-24, for whoever goes on, e.g. Claude in the cloud)
+  Puffy is left out for now, by request. Still to do: task 3's pass; task 51's look by eye (Screen
+  Time with data, Settings' Motion pages, NixOS Discover); docs (shared/README.md,
+  shared/settings/README.md: Segment instead of Divider, Search everything; droplet/README.md;
+  quickshell/CLAUDE.md: Sounds, ShapeBurst, Reduce motion); `dotfiles publish` for nixos,
+  screentime, emoji, clipboard; `graphify update .`; task 49 waits for an OK.
+  The shells need Hyprland and a screen: look at them on the PC. Tests that run anywhere:
+  scripts/tests/*.test.js (node), *.test.py (python3), *.test.sh (bash).
+
 task 3: one shared settings collection, consistency pass        [HALF DONE]
   Asked: put all of Dial-E's and Puffy's settings into one shared collection used by every shell
   (Hyprland, Quickshell, cava, fastfetch); Puffy must not be killed and relaunched to change a
@@ -22,18 +31,141 @@ task 3: one shared settings collection, consistency pass        [HALF DONE]
     - control center fits its content; its settings window moved into the Settings app;
       Puffy is never relaunched for a setting or theme; reload button gone; the video's bugs
       fixed; every panel works from the keyboard (2026-12-03)
-  Left: the ux-expert / lively-ux consistency pass, and the standardising questions.
+  Left (questions answered 2026-12-15): the consistency pass over Dial-E and Droplet by eye.
+  Seen so far: Droplet's joined Volume circle keeps its old % while its slider moves; the
+  notification card's 1 px outline and fixed 160 ms fade; the search arc is 44 px (M3E 56); the
+  assistant's Yes / Cancel have no state layer or keyboard focus.
 
-task 10: a sound for every action        [MAX EFFORT]
-  Asked: every action should have a sound, e.g. dragging an app from the launcher onto a
-  workspace plays a sound with small effects round the M3 shape. Do this everywhere it's missing.
-  Needs from you: which actions should make a sound.
+task 10: a sound for every action        [BUILT 2026-12-24, listen to it]
+  Sounds.play / Sounds.tick (shared/Sounds.qml, files made by shared/sounds/make.py), in Dial-E,
+  Droplet and the app windows (Puffy left out on purpose); a ring and dots run out of the M3 shape
+  something lands in (quickshell/primitive/ShapeBurst.qml). Loudness: Settings → All shells →
+  Action sounds. Tested in the hidden rig; only measured, never heard: tune them in make.py.
 
 task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md → Versions)
   Rule written. The renaming on GitHub (v3 → v0.40 and so on) waits for your OK.
 
+task 51: the whole dotfiles against the charles skills and M3E (2026-12-16: checked, safe fixes made)
+  Asked: test the entire Dotfiles folder against every charles skill and m3e-ui.
+  Checked by script, all ~245 QML files of Puffy, Droplet, Dial-E and shared (links counted once):
+  colours, corners, type sizes, easing, state layers, button words, sentence case, keyboard.
+  Clean: no hex colours anywhere (every colour is a role); 34 of 39 odd corners are full round.
+  Fixed (each file one atomic write; Droplet reloaded clean; all parse):
+  - pressed state layers at M2's 12% → M3E's 10% (the overview, Dial-E's onboarding)
+  - type: the overview's chip 13 → 14 (label large); onboarding's headline 26 → 24 and body
+    15 → 16, the sizes their own comments named
+  - corners off M3E's scale: calendar widget, greeter card, Droplet's notification card
+    24 → 28; Dial-E's About 36 → 32; Puffy's play button 18 → 16
+  - Settings' curve pad: a knot grew linearly → the fast spatial curve
+  - sentence case: Puffy's slider menu (Copy value…), the polkit dialog, the lyrics note, the
+    greeter's switcher, whose "Confirm" now says what it does: "Switch"
+  For you to decide (not changed):
+  - keyboard: 84 clickable areas in 50 files have no keyboard path (Puffy 37, shared 30,
+    Dial-E 12, Droplet 5). Settings, NixOS Manager and Screen Time get it from two shared
+    pieces (ListRow, NavRail), the app audit's finding 2. Bars and pills are mouse-first.
+  - Droplet's text is 13 / 15 / 17 px (Apple's sizes), not M3's 12 / 14 / 16; Puffy's titles are
+    18 / 20. Changing them restyles the shell.
+  - 42 easings aren't M3E's (Droplet 19, the overview 11, mascot 3, Settings 3, Puffy's shake 6),
+    mostly fades and looping pulses, where they're harmless; the shake's overshoot is meant.
+  - the greeter's USER / SESSION overlines are all caps (M3 has no overline)
+  - Droplet's log warns about a dead `import "Variables"` in puffy/desktop/WallpaperOverlay.qml
+    (Puffy's only): one line to delete
+  Not checked: what a script can't see (contrast, spacing by eye, each flow's empty and error
+  states). That needs screenshots of each shell, one at a time in the rig.
+
+task 53: NixOS Manager's AI and endless Discover; apps out of the shells; one CLI; fix the rest (2026-12-16)
+  Asked: Discover keeps recommending (theme settings too) and never runs out: every option and
+  app; ask the local AI to do something and it finds the options and apps that do it; leave the
+  wallpaper switcher in the shells and separate the rest; fix everything from the last report;
+  the Python file separated; one CLI for everything with each part's code kept separate.
+  Steps (each one leaves every shell and app working; the next session starts at the first [ ]):
+  [x] 1 scripts/parts/nixos.py → scripts/parts/nixos/, one file per job (the test still passes)
+  [x] 2 audit fixes: Remove checks the package's name; option docs lose images and HTML;
+        keyboard + screen-reader names in ListRow, NavRail, Button, IconButton, Chip, cards
+  [x] 3 Discover: a Theme group; after the picks, every option you can turn on and every app,
+        A to Z, loading more as you scroll
+        (browse + values in scripts/parts/nixos/discover.py, options.py; Page.nearEnd; tested in the rig)
+  [x] 4 ask the local AI (qwen3:8b on Ollama) from the sidebar search: it finds options (with
+        values) and apps for what you asked; each one asks before it's set or added
+        (scripts/parts/nixos/ai.py; Enter or the first row in Search; tested in the rig)
+  [x] 5 one CLI: `dotfiles <anything>` runs every script and omniformis (linked into ~/.local/bin)
+        (scripts/dotfiles: parts, scripts/*, omniformis, lyrics; ~/.local/bin/dotfiles; install.sh; test)
+  [x] 6 apps of their own: emoji picker, clipboard history, screenshot tool; the keys open them
+        (shared/emoji, shared/clipboard + scripts; Super + . and Super + V open them in any shell or
+        none; scripts/screenshot: the shell's tool, else Satty; slurp isn't installed, so the area
+        key in binds.lua can't work; Puffy's clipboard delete no longer runs copied $(…))
+  [x] 7 the rest of task 51 (2026-12-16):
+        - type: 25 text sizes onto M3's scale (13→12, 15→14, 17/18→16, 10→11, 20→22; the polkit
+          dialog's title 24); not text, kept: icon glyphs, the emoji, the lock and greeter clocks
+        - Dial-E's three sizes whose comments named an M3 role they missed (13 → 14)
+        - curves: 21 OutCubic/OutQuad/InQuad → M3's standard (0.2, 0, 0, 1) and, for the lock's
+          falling drop, emphasized accelerate; kept: loops, the error shake, and OutBack pops
+          (their ~10 % overshoot is M3E's expressive fast spatial already)
+        - the greeter's USER / SESSION → "User" / "Session" (title small); the dead import is gone
+        - keyboard in the Settings app: dropdowns, button groups, theme cards, the shell page's
+          rows and menu, Hyprland's curve menu, shortcut rows; the choice menu hands focus back
+  [ ] 8 keyboard still missing (left for you to decide): the overview's window tiles (it needs
+        arrow keys between windows, a keyboard model of its own); Dial-E's IconButton primitive,
+        About and Onboarding; Puffy's panels outside keynav.js (Wi-Fi, Bluetooth menus…)
+
+
 DONE
 ----
+
+task 50: NixOS Manager (2026-12-16, in progress; each step below works on its own)
+  Asked: rename to NixOS Manager; hide the NixOS Manual entry; Discover in Options and Apps tabs,
+  A to Z by default with a sort menu; the whole card a button that asks with buttons (no typing);
+  a big centred shape with the words under it; apps show their own icon; a search bar in the
+  sidebar that searches the whole app; an M3E check (/m3e-ui, the m3e MCP) and /charles-app-audit.
+  Steps: [x] rename + manual hidden  [x] Discover tabs/sort/cards/dialog  [x] global search
+         [x] M3E pass  [x] app audit (report given; nothing changed until you pick)
+  App audit: 3 Low findings. Remove works by line number (a packages.nix changed while the app is
+  open could lose the wrong line); rows and rail items can't be reached by keyboard; option docs
+  render Markdown, so an image in one would load from the web. Fine: the password (stdin to sudo,
+  never stored), what can be written (options must exist, values escaped, writes atomic).
+  M3E pass: Discover cards are M3 cards (12 px corners, 16 px in, state layers); the disk bar is
+  M3E's linear progress (gap, stop dot); search bars pinned (Packages, Options); Generations
+  lead with a status icon, not a radio button; short rail labels when narrow; one Rebuild on
+  the Build page.
+  Done so far (tested in the hidden rig on a copy of ~/Nixos): the launcher says NixOS Manager;
+  shared/nixos/nixos-manual.desktop (Hidden=true, linked into ~/.local/share/applications) takes
+  "NixOS Manual" out of every launcher, `nixos-help` still opens it; Discover's Options and Apps
+  tabs, A to Z / Z to A / By topic / On first; a card asks Cancel or Turn on / Add / Turn off;
+  apps show their icon from your icon theme (Papirus), terminal tools an M3E shape; the sidebar's
+  "Search everything" finds pages, Discover cards, options and packages and opens each where it
+  lives (a round search button when the rail is narrow).
+
+task 54: lock, sleep, screenshot, screen time, NixOS app (2026-12-16)
+  [x] 1 no sleep when idle: hypridle no longer suspends after 20 min, so windows (an agent, a
+        build) keep working however long the lock is up; sleep only by asking. hypridle's
+        `hyprctl dispatch dpms off|on` was old syntax Hyprland 0.57 refuses (the screen never went
+        off): now hl.dsp.dpms({ action = … }) (hypridle restarted, parses; the off itself unseen)
+  [x] 2 no screenshot thumbnail: the shot is copied and saved at once (ScreenshotSettings.showPeek,
+        off; Settings → Advanced brings the thumbnail back); tested in the rig
+  [x] 3 Screen time: Today / 7 days / 30 days, a bar per day, about how much a day (from the
+        first day counted), more or less than the period before, the apps over the period
+  [x] 4 NixOS app, Clear all: Options takes out every setting the app wrote; Packages takes out
+        what the app added (it remembers from now on, ~/.local/state/dotfiles-nixos/added.json;
+        your own lines stay). Both ask for "clear all" first. Tested in the rig on a copy
+  [x] 5 Discover: a search bar in Options and Apps (the picks, and the endless part through
+        `browse … WORDS`); the loading text no longer sits on the placeholder rows (Skeleton clips)
+  [x] 6 the effect in the picture's colours came out grey for every .jpg wallpaper: the drawing is
+        saved as a JPEG and ImageMagick wrote it in grey (it passed through grey); -type TrueColor
+        in scripts/wallpaper's draw. Old drawings redraw by themselves (the script is newer)
+
+task 52: should the CLI be Rust? and features usable outside the shells
+  Asked: whether to convert the CLI to Rust; separate features like screen time so they work
+  without a dotfiles shell.
+  Rust: no (measured 2026-12-16): Python starts in 20 ms; `screentime json` 42 ms, `nixos
+  packages` 114 ms, `nixos search` 386 ms (reading its cache), and the slow parts wait on nix for
+  seconds. omniformis is already Rust where start-up matters (keybinds, 3 ms).
+  Done: Screen Time is its own app (scripts/screentime, "Screen Time" in the launcher,
+  shared/screentime); it shows each app's name and icon.
+  Already work without a shell: screen time's tracker (Hyprland starts it), dictation, wallpaper
+  and its effects, the local AI, automations, NixOS Manager, Settings.
+  Still inside each shell (would each need an app of its own): clipboard history, emoji picker,
+  the screenshot tool, the wallpaper switcher. Waits for which ones you want.
+
 
 task 41: an M3E app for managing NixOS (2026-12-16)
   scripts/nixos (or "NixOS" in the launcher): Build & update (rebuild now / next boot / try,
@@ -200,3 +332,68 @@ task 41: the album art as the desktop background, like iOS's lock screen (2026-1
   wallpaper): the cover big in the middle on itself blurred. Tap again, or the song changing or
   stopping, and your wallpaper is back (`scripts/wallpaper art URL`). Puffy's media island
   keeps its tap for flipping the cover.
+
+task 55: Home Manager page, omniformis in the dotfiles CLI, tools as their own repos (2026-12-17)
+  [x] 1 NixOS Manager: a Home Manager page (home packages, programs and services it runs, the
+        files it links, home options set here)
+  [x] 2 omniformis merged into `dotfiles`: its commands straight from `dotfiles <command>`
+  [x] 3 `dotfiles publish <tool>`: a self-contained copy of a tool (the Settings components it
+        uses vendored in) pushed to github.com/Boing-Git/<repo>, public; Dotfiles stays the source
+  [x] 4 repos made and pushed: NixOS Manager, Screen Time, Emoji, Clipboard, screenpilot
+
+task 56: NixOS Manager, a hidden job comes back (2026-12-17)
+  [x] Hide shrinks the job sheet into a pill where it stood (the bottom edge): the job and running /
+      done / failed; click or Enter grows it back; × once it's done (shared/nixos/JobSheet.qml).
+      Tested in the rig with a harness. The repo copy (Boing-Git/nixos-manager) isn't updated yet:
+      `dotfiles publish nixos`
+
+task 57: the whole dotfiles audited with ux-expert and the charles skills, and fixed (2026-12-17)
+  [x] ux-expert law 9: "Hide is not close" (a hidden job shrinks into a handle that shows its state)
+  [x] Droplet: `power toggle` opens Power even when it's past the first page (droplet/shell.qml)
+  [x] Task manager: × asks, "End it" sends TERM, "Force quit" (KILL) only after that (TasksPage.qml)
+  [x] Alt+Super+\ resizes to 55 × 70 % again (in Lua: 0.57's hyprctl resizeactive did nothing)
+  [x] Settings has a launcher entry; install.sh links every shared/*/dotfiles-*.desktop
+  [x] Screen time: Steam games by name, "49 min", "20% less", "0 min" for nothing, no stubs
+      before counting began (Settings, Dial-E, Droplet)
+  [x] Droplet wallpapers: "No wallpapers yet" / "Reading your wallpapers…" / "No wallpaper called that"
+  [x] Widgets and Puffy/Hyprland help in plain words: "Show hour marks" (was minute ticks), the
+      anchor rows named (Pin to the wallpaper's shape → Point on the shape → Part that sits on it)
+  [x] Hyprland follow_mouse 3 says "Separate" (it said "Click": a click doesn't move the keys there)
+  [x] "Search in <page>"; page notes say "Saved in <file>." instead of a path and "through omniformis"
+  [x] Wi-Fi page with no adapter: the switch greys out, no empty "Networks"
+  [x] Clipboard: Clear all (at the end, two clicks; the decoded pictures go too)
+  [x] Animations: "Length" (Hyprland's speed: more is slower); the tree shows whole names
+  [x] Motion previews: the hint wraps instead of being cut off
+  [x] Dial-E's loading indicator on M3E's timings again (4666 / 4550 ms, as Puffy's)
+  [x] Puffy's launcher sums: no answer for 2x3 or 2^3 instead of a wrong one
+  [x] OmniAction: "Public link (0x0.st)" (was "Upload link": it goes to a public host)
+  [x] NixOS Discover says "Click"; Widgets qmldir fixed; steam.py's dead hyprctl key gone
+  [x] The AI's confirm (log out, restart, shut down) says what it does: "Restart" / "Cancel", not
+      Yes / No (ask.py sends the verb; Droplet and Dial-E show it)
+  [x] NixOS Generations: "Try again" when the list can't be read
+  [x] Copy that said nothing (unslop): no "Select … for hyprland" help, no raw choice list in
+      Low-spec's help, Game mode's help fits (it was cut off), "Animation style" → "Style", the
+      animation tree's help only where it adds something, "Saved in …/Custom.lua" (was
+      "AnimateStyle custom · …"), "Apps today", NixOS "Temporary rebuild" → [Try it], Generations
+      hides Clean up when the list failed (it said "0 of 0 go")
+  [x] Design laws: a NixOS job ends saying what happened and what's next ("Your config is running
+      now.", "Generation 118 is running now, and starts by default.") instead of "Done."; "Code
+      editor" and "File manager" with no subtitle repeating them
+  [x] Design principles: menu values end on the toggles' line (they stopped 19 px short); the
+      animation leaf's title 22 px like the style's (it was 24, a sixth size and bigger than its
+      parent); a slider's drag bubble uses even-width digits
+  [x] Checked and fine: no secrets (gitleaks over all history, uncommitted and untracked files: only
+      2 planted test tokens in a vendored skill's eval fixture); the AI runs on local Ollama;
+      theme contrast (WCAG 8.4-14:1, APCA body 89, help 72, outlines 39-42); 40 px icon buttons;
+      the launcher's eval only sees digits and operators
+  [ ] Your call: one "Reduce motion" on All shells (only Puffy has one; Dial-E has Bounce 0)
+  [ ] Your call: Dial-E's standard fast spatial spring is 0.38 damping (3 bounces) under "quick
+      moves that shouldn't bounce" (since a10a291)
+  [ ] Your call (unslop, design laws): drop the inset dividers between settings rows (Divider.qml,
+      every list in Settings, NixOS and Clipboard); groups sit as far apart as rows (32 px each),
+      so only the green headings show them: M3E segmented groups would fix both. And the same
+      icon on every row (Packages, Clipboard)
+  [ ] Your call: Settings searches one page at a time; NixOS has "Search everything"
+  [ ] Left: the shells' Wi-Fi tiles still switch with no adapter; SpringValue, M3Shapes and
+      DateStatusIcon stay forked (each fork carries a shell's own feature)
+  [ ] Not published: `dotfiles publish nixos` (JobSheet, Discover) and clipboard; graphify not updated

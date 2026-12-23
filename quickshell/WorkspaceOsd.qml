@@ -193,6 +193,7 @@ PanelWindow {
 
             // never glides: it follows Hyprland, and a drag settles where you let go
             momentum: 0
+            silent: !dial.open
         }
 
         // ── the ring of workspaces ── listIndex 0 is workspace 1, and it never loops

@@ -426,6 +426,7 @@ Scope {
             readonly property int page: Math.min(head.node.page || win.most, fit || win.most)
             property int scrollAt: 0
             property int scrollTotal: 0
+            property string want: ""    // the circle toggleAt looks for, while it blooms
             function kids() {
                 const n = head.node
                 const all = query === "" ? n.children() : n.search ? n.search(query) : named(n.children(), query)
@@ -433,6 +434,9 @@ Scope {
                 scrollTotal = list.length
                 const room = list.length - page
                 if (room <= 0) return all
+                // a circle asked for by name (the power key's "Power") opens at its own page
+                const w = want === "" ? -1 : list.findIndex(k => k.label === want)
+                if (w >= 0) scrollAt = w
                 scrollAt = Math.max(0, Math.min(room, scrollAt))
                 const at = scrollAt
                 // (scrolling changes nothing outside the shell: it is no task, and runs in the demo too)
@@ -455,6 +459,7 @@ Scope {
             function scrollTo(i) {
                 const next = Math.max(0, Math.min(scrollTotal - page, i))
                 if (scrollTotal <= page || next === scrollAt) return
+                Sounds.tick()
                 scrollAt = next
                 look(true)
             }
@@ -635,6 +640,7 @@ Scope {
             function moveFocus(d) {
                 const n = cands.length + (slider ? 1 : 0)
                 if (n === 0) return
+                Sounds.tick()
                 if (focusAt < 0) focusAt = d > 0 ? 0 : Math.max(0, cands.length - 1)
                 else if (d > 0 && focusAt === cands.length - 1 && scrollAt + page < scrollTotal) scrollTo(scrollAt + 1)
                 else if (d < 0 && focusAt === 0 && scrollAt > 0) scrollTo(scrollAt - 1)
@@ -653,11 +659,13 @@ Scope {
                 const there = chain.length === path.length + 1 && path.every((l, i) => chain[i + 1].node.label === l)
                 if (phase === "open" && !finished && there) { collapse(); return }
                 if (phase === "rest") popOut()
-                else if (phase === "open" && !finished) backTo(0)
+                else if (phase === "open" && !finished) { Sounds.play("open"); backTo(0) }
                 else return
                 keyed = true
                 for (const l of path) {
-                    const c = cands.find(c => c.node.label === l)
+                    let c = cands.find(c => c.node.label === l)
+                    // past the page on show: bloom again at the page it's on
+                    if (!c && scrollTotal > page) { want = l; bloom(); want = ""; c = cands.find(c => c.node.label === l) }
                     if (!c) break
                     connect(c)
                 }
@@ -676,6 +684,7 @@ Scope {
 
             // the drop came free of the edge at (x, y): it is the seed now, and it opens
             function openAt(x, y) {
+                Sounds.play("open")
                 anchor = Qt.point(Math.max(win.edge, Math.min(width - win.edge, x)), Math.max(win.edge, Math.min(height - win.edge, y)))
                 finished = false
                 spent = false
@@ -706,6 +715,7 @@ Scope {
             function connect(b) {
                 if (b.node.leaf && !b.node.away) {
                     b.node.run()
+                    Sounds.play("tap")
                     b.flash()
                     b.hot = false
                     say(Tree.last)
@@ -723,7 +733,8 @@ Scope {
                 b.pulse()
                 chain = chain.concat([b])
                 query = ""
-                if (b.node.leaf) { finish(); return }
+                if (b.node.leaf) { finish(); Sounds.play("drop"); return }
+                Sounds.play("open")
                 bloom()
                 if (held) grab(b)
             }
@@ -732,6 +743,7 @@ Scope {
             // (the keys go back onto the circle they came from)
             function backTo(i) {
                 if (i >= chain.length - 1) return
+                Sounds.play("close")
                 const from = chain[i + 1].node.label
                 drop()
                 clearCands()
@@ -755,6 +767,7 @@ Scope {
             // far end, then the seed into the edge
             function collapse() {
                 if (phase !== "open") return
+                if (!finished) Sounds.play("close")   // (a finished chain is let go by itself)
                 closer.stop()
                 lighter.stop()
                 floating = false
@@ -884,7 +897,7 @@ Scope {
                 anchors.fill: parent
                 color: Colors.scrim
                 opacity: web.phase === "open" ? win.dim : web.phase === "pull" ? win.dim * Math.min(1, seed.out / win.pullOut) * 0.6 : 0
-                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
             }
 
             // ── the liquid ── under the circles
@@ -990,8 +1003,8 @@ Scope {
                 color: telling ? Colors.tertiary_container : Colors.surface_container_high
                 opacity: shown ? 1 : 0
                 visible: opacity > 0
-                Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-                Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on y { NumberAnimation { duration: 300; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
+                Behavior on width { NumberAnimation { duration: 260; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
                 Behavior on opacity { NumberAnimation { duration: 160 } }
                 Behavior on color { ColorAnimation { duration: 180 } }
                 SmoothText {
@@ -1216,5 +1229,5 @@ Scope {
     }
 
     // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
-    CanvasOverview { roles: Colors }
+    CanvasOverview { roles: Colors; calm: Shared.reduceMotion; sounds: Sounds }
 }

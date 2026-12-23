@@ -61,7 +61,7 @@ Item {
     function event(e) {
         if (e.type === "tool")
             steps = steps.concat([(e.ok ? "✓ " : "✗ ") + e.name.replace(/_/g, " ").replace(/^./, c => c.toUpperCase())])
-        else if (e.type === "answer" || e.type === "error") { answer = e.text; answered(e.type === "answer") }
+        else if (e.type === "answer" || e.type === "error") { answer = e.text; answered(e.type === "answer"); Sounds.play(e.type === "answer" ? "drop" : "wrong") }
         else if (e.type === "confirm") confirmStep = e
     }
     property Process _asker: Process {
@@ -161,8 +161,8 @@ Item {
 
         // no inner ring (the card's words take its place), but Yes / No while a step waits
         devices: () => ask.confirmStep ? [
-            { label: "Yes", icon: "check", shape: "Circle", on: false, status: "none", activate: () => ask.confirm(true) },
-            { label: "No", icon: "close", shape: "Circle", on: false, status: "none", activate: () => ask.confirm(false) }
+            { label: ask.confirmStep.yes || "Yes", icon: "check", shape: "Circle", on: false, status: "none", activate: () => ask.confirm(true) },
+            { label: "Cancel", icon: "close", shape: "Circle", on: false, status: "none", activate: () => ask.confirm(false) }
         ] : []
     })
 }

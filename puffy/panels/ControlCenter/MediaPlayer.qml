@@ -479,7 +479,7 @@ Rectangle {
                     QsText {
                         text: mprisPlayer ? (mprisPlayer.trackTitle || (mprisPlayer.metadata ? mprisPlayer.metadata["xesam:title"] : null) || mprisPlayer.identity || "Unknown Title") : "No Media Playing"
                         font.family: Vars.fontFamily
-                        font.pixelSize: 18
+                        font.pixelSize: 16
                         setWeight: 700
                         color: Theme.on_surface
                         elide: Text.ElideRight
@@ -562,7 +562,7 @@ Rectangle {
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
                         Layout.minimumWidth: 52
-                        radius: 18
+                        radius: 16      // M3E large
                         antialiasing: true
                         color: Theme.primary
 
@@ -906,7 +906,7 @@ Rectangle {
 
                 QsText {
                     width: parent.width
-                    text: "[ Unsynced Lyrics ]"
+                    text: "[ Unsynced lyrics ]"
                     font.family: Vars.fontFamily
                     font.pixelSize: 14
                     color: Theme.on_surface_variant

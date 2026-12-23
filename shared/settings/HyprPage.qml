@@ -106,7 +106,7 @@ Item {
                     elide: Text.ElideRight
                     role: "bodyMedium"
                     text: Hypr.custom
-                        ? (Hypr.startedFrom ? "Started from " + Look.pretty(Hypr.startedFrom) + " · saved as AnimateStyle custom" : "AnimateStyle custom · hypr/modules/animations/Custom.lua")
+                        ? (Hypr.startedFrom ? "Started from " + Look.pretty(Hypr.startedFrom) + ". " : "") + "Saved in hypr/modules/animations/Custom.lua"
                         : "Change anything and it becomes your Custom style"
                     color: Colors.on_surface_variant
                 }
@@ -197,11 +197,13 @@ Item {
                                 border.width: row.own ? 0 : 1.5
                                 border.color: Colors.outline
                             }
+                            // the name gets the whole width (deep rows had too little beside the
+                            // curve); the curve goes beside its own line, the curve · time
                             Column {
+                                id: words
                                 anchors.left: dot.right
                                 anchors.leftMargin: 10
-                                anchors.right: spark.left
-                                anchors.rightMargin: 6
+                                anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 Txt {
                                     role: "bodyLarge"
@@ -211,9 +213,10 @@ Item {
                                     color: row.picked ? Colors.on_secondary_container : row.own ? Colors.on_surface : Colors.on_surface_variant
                                 }
                                 Txt {
+                                    id: meta
                                     role: "bodySmall"
                                     font.family: Look.mono
-                                    width: parent.width
+                                    width: parent.width - (row.e.enabled ? spark.width + 6 : 0)   // (off: no curve beside it)
                                     elide: Text.ElideRight
                                     text: !row.e.enabled ? "off" + (row.own ? "" : " · from " + (row.e.from || "Hyprland"))
                                         : row.own ? row.e.curve + (Hypr.curveOf(row.e.curve) && Hypr.curveOf(row.e.curve).type === "spring" ? "" : " · " + Look.ms(row.e.speed / 10))
@@ -224,7 +227,7 @@ Item {
                             Spark {
                                 id: spark
                                 anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
+                                y: words.y + meta.y + (meta.height - height) / 2
                                 run: row.e.enabled ? page.leafRun(row.name) : null
                                 muted: !row.own
                                 width: 50; height: 22
@@ -266,7 +269,7 @@ Item {
                             spacing: 10
                             Txt {
                                 visible: !page.compact
-                                role: "headlineSmall"
+                                role: "titleLarge"
                                 text: page.info ? page.info.label : ""
                                 color: Colors.on_surface
                             }
@@ -276,17 +279,26 @@ Item {
                                 visible: page.compact
                                 implicitWidth: pickRow.implicitWidth + 24
                                 implicitHeight: 40
+                                function openMenu() { leafMenu.open(leafPick, C.LEAVES.map(l => l.name), C.LEAVES.map(l => "\u2003".repeat(C.depth(l.name)) + l.label), Hypr.leaf, n => Hypr.select(n)) }
+                                activeFocusOnTab: visible
+                                Keys.onReturnPressed: leafPick.openMenu()
+                                Keys.onEnterPressed: leafPick.openMenu()
+                                Keys.onSpacePressed: leafPick.openMenu()
+                                Accessible.role: Accessible.ComboBox
+                                Accessible.name: page.info ? page.info.label : ""
+                                Accessible.onPressAction: leafPick.openMenu()
+                                FocusRing { corner: 20 }
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: height / 2
                                     color: Colors.on_surface
-                                    opacity: pickHit.pressed ? Look.pressed : pickHit.containsMouse ? Look.hover : 0
+                                    opacity: pickHit.pressed ? Look.pressed : leafPick.activeFocus ? Look.focus : pickHit.containsMouse ? Look.hover : 0
                                 }
                                 Row {
                                     id: pickRow
                                     anchors.centerIn: parent
                                     spacing: 4
-                                    Txt { anchors.verticalCenter: parent.verticalCenter; role: "headlineSmall"; text: page.info ? page.info.label : "" }
+                                    Txt { anchors.verticalCenter: parent.verticalCenter; role: "titleLarge"; text: page.info ? page.info.label : "" }
                                     Icon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_drop_down"; size: 24; color: Colors.on_surface_variant }
                                 }
                                 MouseArea {
@@ -294,8 +306,7 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: leafMenu.open(leafPick, C.LEAVES.map(l => l.name),
-                                        C.LEAVES.map(l => "\u2003".repeat(C.depth(l.name)) + l.label), Hypr.leaf, n => Hypr.select(n))
+                                    onClicked: leafPick.openMenu()
                                 }
                             }
                             Rectangle {
@@ -318,6 +329,7 @@ Item {
                             role: "bodyMedium"
                             Layout.fillWidth: true
                             text: page.info ? page.info.help : ""
+                            visible: text !== ""
                             wrapMode: Text.Wrap
                             color: Colors.on_surface_variant
                         }
@@ -376,7 +388,7 @@ Item {
                                 Layout.fillWidth: true
                                 readonly property var cv: Hypr.curveOf(page.eff.curve)
                                 visible: page.eff.enabled && !!cv && cv.type !== "spring"
-                                label: "Speed"
+                                label: "Length"      // (Hyprland calls it speed, but more is slower)
                                 hint: "in tenths of a second: " + Look.ms(page.eff.speed / 10)
                                 value: page.eff.speed
                                 from: 0.5; to: 20; min: 0.01; max: 100
@@ -389,7 +401,7 @@ Item {
                                 Layout.fillWidth: true
                                 readonly property var cv: Hypr.curveOf(page.eff.curve)
                                 visible: page.eff.enabled && !!cv && cv.type === "spring"
-                                text: "A spring keeps its own time (speed doesn't apply): this one settles in " + Look.ms(page.heroRun.settle) + "."
+                                text: "A spring keeps its own time (the length doesn't apply): this one settles in " + Look.ms(page.heroRun.settle) + "."
                                 wrapMode: Text.Wrap
                                 color: Colors.on_surface_variant
                             }

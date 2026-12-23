@@ -39,7 +39,7 @@ Item {
     // what's playing, as cava hears it (Cava.qml), while the dial is open on it and it plays:
     // the art stretches with it
     readonly property var levels: cava.levels
-    Cava { id: cava; running: media.active && media.playing && Shared.musicStretch > 0 && !GameMode.on }
+    Cava { id: cava; running: media.active && media.playing && Shared.musicStretch > 0 && !Shared.reduceMotion && !GameMode.on }
     readonly property string title: player && player.trackTitle ? player.trackTitle : "Nothing playing"
     readonly property string artist: player && player.trackArtist ? player.trackArtist : ""
     readonly property string art: player && player.trackArtUrl ? player.trackArtUrl : ""
@@ -155,7 +155,7 @@ Item {
                         from: 0; to: 360
                         duration: media.cfg.artSpinDuration
                         loops: Animation.Infinite
-                        running: media.active && media.cfg.artSpin
+                        running: media.active && media.cfg.artSpin && !Shared.reduceMotion
                         paused: running && !media.playing
                     }
 

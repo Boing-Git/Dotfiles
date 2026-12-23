@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Emoji
+GenericName=Emoji picker
+Comment=Pick an emoji and it's copied
+Exec=/home/boing/Dotfiles/scripts/emoji
+Icon=face-smile
+Categories=Utility;
+Keywords=emoji;smiley;picker;
+StartupWMClass=dotfiles.emoji

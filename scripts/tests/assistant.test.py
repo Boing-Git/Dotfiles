@@ -64,7 +64,7 @@ assert seen[1]["messages"][-1]["content"].startswith("Error:")
 # restarting the computer stops and asks; nothing runs
 replies[:] = [tool_call("power", {"action": "reboot"})]
 ev = run("restart", url)
-assert ev[-1] == {"type": "confirm", "name": "power", "args": {"action": "reboot"}, "question": "Restart the computer?"}, ev
+assert ev[-1] == {"type": "confirm", "name": "power", "args": {"action": "reboot"}, "question": "Restart the computer?", "yes": "Restart"}, ev
 
 # an unknown tool is an error for the model
 replies[:] = [tool_call("rm_rf", {}), {"role": "assistant", "content": "Sorry."}]

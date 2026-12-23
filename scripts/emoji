@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Emoji: pick one and it's copied (shared/emoji),
+# whichever shell runs, or none. Opens it; run again while it's open, it closes.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/emoji"
+qs ipc -p "$app" call emoji toggle >/dev/null 2>&1 && exit 0
+# QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

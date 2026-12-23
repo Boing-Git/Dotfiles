@@ -173,7 +173,7 @@ in
         default = osCfg.hyprland.settings or {
         Browser = "zen-beta";
         Term = "wezterm";
-        Editor = "antigravity";
+        Editor = "antigravity-ide";
         Files = "nautilus";
         SysInfo = "btop";
         GameMode = false;

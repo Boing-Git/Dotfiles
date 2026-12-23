@@ -24,6 +24,9 @@ Singleton {
 
     signal arrived(var notification)
 
+    // its sound, as it pops out (an app that plays its own says so with suppress-sound)
+    function chime(n) { if (!n.hints || !n.hints["suppress-sound"]) Sounds.play("notify") }
+
     NotificationServer {
         id: server
 

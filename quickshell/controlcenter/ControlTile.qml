@@ -51,7 +51,7 @@ Item {
     property real jiggleDeg: 4
     property real jiggleLift: 1
     property int jigglePeriod: 50
-    property real jiggleAmount: jiggling && !lifted ? 1 : 0
+    property real jiggleAmount: jiggling && !lifted && !Shared.reduceMotion ? 1 : 0
     Behavior on jiggleAmount { NumberAnimation { duration: Vars.expressiveDefaultEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveDefaultEffects.bezier } }
     property real jigglePhase: 0
     NumberAnimation on jigglePhase {
@@ -144,7 +144,7 @@ Item {
                 from: 0; to: 360
                 duration: Math.max(1, cfg.tileSpin)
                 loops: Animation.Infinite
-                running: selected && cfg.tileSpin > 0 && !root.pie
+                running: selected && cfg.tileSpin > 0 && !root.pie && !Shared.reduceMotion
             }
 
             // M3E FAB menu: items are container colours, the selected one primary

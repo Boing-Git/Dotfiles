@@ -60,7 +60,7 @@ Item {
     property real drift: 2.6
     property real driftPhase: 0
     readonly property real beat: (homeX * 0.013 + homeY * 0.007) % (Math.PI * 2)
-    readonly property bool drifting: started && !grabbed && role !== "gone" && role !== "seed"
+    readonly property bool drifting: started && !grabbed && role !== "gone" && role !== "seed" && !Shared.reduceMotion
     NumberAnimation on driftPhase {
         from: 0; to: Math.PI * 2
         duration: 5200
@@ -83,7 +83,7 @@ Item {
         dampingRatio: Motion.springs.wobble.dampingRatio
         epsilon: 0.002
     }
-    function jiggle(amount) { wob.kick(amount * Math.sqrt(wob.stiffness)) }
+    function jiggle(amount) { if (!Shared.reduceMotion) wob.kick(amount * Math.sqrt(wob.stiffness)) }
 
     // landing squashes it; a touch, joining the chain and the chain being done each push it
     onArrivedChanged: if (arrived) jiggle(-0.2)
@@ -232,7 +232,7 @@ Item {
         duration: root.spinTime
         loops: Animation.Infinite
         running: true
-        paused: !root.music
+        paused: !root.music || Shared.reduceMotion
     }
     readonly property real turn: music ? spin : 0
 
@@ -285,7 +285,7 @@ Item {
 
         // connected, a thread stays (px thick; a finished chain's swells)
         thread: root.role === "done" ? 13 : root.role === "chain" ? 9 : 0
-        Behavior on thread { SpringAnimation { spring: 4.5; damping: 0.3; epsilon: 0.05 } }
+        Behavior on thread { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.05 } }
     }
 
     // the ring
@@ -312,8 +312,8 @@ Item {
         }
         ParallelAnimation {
             id: ring
-            NumberAnimation { target: ringItem; property: "scale"; from: 1; to: 2.1; duration: 460; easing.type: Easing.OutCubic }
-            NumberAnimation { target: ringItem; property: "opacity"; from: 0.55; to: 0; duration: 460; easing.type: Easing.OutCubic }
+            NumberAnimation { target: ringItem; property: "scale"; from: 1; to: 2.1; duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
+            NumberAnimation { target: ringItem; property: "opacity"; from: 0.55; to: 0; duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
         }
     }
 
@@ -461,7 +461,7 @@ Item {
             border.width: 2.5
             border.color: Colors.surface_container
             scale: shown ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
         }
     }
 
@@ -480,7 +480,7 @@ Item {
         radius: Math.min(height / 2, 13)
         color: Settings.frosted(Colors.surface_container)
         opacity: root.arrived && root.role !== "gone" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         Column {
             id: words
             anchors.centerIn: parent

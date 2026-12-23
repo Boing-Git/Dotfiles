@@ -31,7 +31,8 @@ import "m3shapes.js" as M3
 //
 // With `interactive` it has a mouse of its own: a click pokes it, resting the pointer on it
 // pets it, and with `draggable` it can be picked up (`held`): it says grabbed(), dragTo(p) (p
-// in its parent: the host decides where it may go) and dropped(vx, vy) (px / s).
+// in its parent: the host decides where it may go) and dropped(vx, vy) (px / s). Pass `sounds: Sounds`
+// for a poke and a drop to be heard.
 //
 // Hidden in it (CLAUDE.md, Spoilers): poke it five times quickly and it gets cross; pet it and
 // it loves you; fling it and it gets dizzy; say its name to it; wake it in the small hours and
@@ -68,9 +69,9 @@ Item {
     property real run: 0
     readonly property bool running: Math.abs(run) > 0.05
 
-    // reduced motion (Dial-E: Bounce 0, Prefs.calm): no wobble, no swing, nothing idles. A
-    // property, so Puffy and Droplet can use this same file (they link it) without Dial-E's Prefs
-    property bool calm: false
+    // reduced motion (every shell's switch; Dial-E passes Prefs.calm: its Bounce 0 too): no
+    // wobble, no swing, nothing idles
+    property bool calm: Shared.reduceMotion
     readonly property real s: Math.min(width, height)
 
     // ── how it feels ── "", "happy", "sad", "angry", "love" or "dizzy", for a moment
@@ -656,6 +657,7 @@ Item {
     // thrown hard, it's dizzy
     property bool interactive: false
     property bool draggable: false
+    property var sounds: null
     property bool held: false
     // the pointer is on it / the button is down on it: a host that closes when the pointer
     // leaves it should wait meanwhile (a press here takes the hover from what's underneath)
@@ -703,10 +705,12 @@ Item {
                 root.held = false
                 const speed = Date.now() - lastT > 80 ? 0 : Math.hypot(vx, vy)
                 root.react(speed > 1500 ? "dizzy" : "land")
+                root.sounds?.play(speed > 1500 ? "away" : "drop")
                 root.dropped(vx, vy)
                 return
             }
             root.react("poke")
+            root.sounds?.play("tap")
             root._pokes++
             pokeWindow.restart()
             if (root._pokes >= 5) { root._pokes = 0; root.feel("angry", 3500) }

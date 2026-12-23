@@ -74,6 +74,7 @@ Item {
             const p = spotPoint(ws)
             landed = ws
             ghost.land(p.x, p.y)
+            burst.land(p.x, p.y, size * inhaleScale, Workspaces.shapeOf(ws))
             Hints.used("app")
             launchOn(ws, app)
             return
@@ -81,6 +82,7 @@ Item {
         if (tile >= 0) {
             const c = dial.tileCenter(dial.tileAt(x - dial.x, y - dial.y))
             ghost.land(dial.x + c.x, dial.y + c.y)
+            burst.land(dial.x + c.x, dial.y + c.y, ghostSize, ghostHotShape)
             Hints.used("app")
             reorder(appIndex, tile)
             return
@@ -223,6 +225,14 @@ Item {
         // M3E: an inverse surface, as a tooltip / snackbar
         color: Roles.inverse_surface
         textColor: Roles.inverse_on_surface
+    }
+
+    // the shape it lands in answers: a ring and dots run out of it
+    ShapeBurst {
+        id: burst
+        anchors.fill: parent
+        color: Roles.primary
+        z: 2
     }
 
     // ── the held app ── its icon on a primary shape that follows the cursor

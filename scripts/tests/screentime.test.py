@@ -31,7 +31,10 @@ with tempfile.TemporaryDirectory() as d:
     conn.sendall(b"workspace>>1\nactivewindow>>firefox,Some page\n")
     time.sleep(1.0)
     conn.sendall(b"activewindow>>kitty,~\n")
-    time.sleep(0.5)
+    (d / "state" / "screentime").chmod(0o500)  # a write that fails (a full disk) doesn't end the counting
+    time.sleep(0.3)
+    (d / "state" / "screentime").chmod(0o700)
+    time.sleep(0.2)
     run("idle")                       # away: nothing counts
     time.sleep(0.6)
     run("active")
@@ -51,5 +54,16 @@ with tempfile.TemporaryDirectory() as d:
     out = json.loads(run("json", "3").stdout)
     assert out["on"] is True and len(out["days"]) == 3 and out["days"][0]["apps"]["firefox"] == apps["firefox"]
     assert "firefox" in run("today").stdout
+
+    # a Steam game's window class gets the game's name from the manifest in its library
+    home, lib = d / "home", d / "games"
+    (home / ".local/share/Steam/steamapps").mkdir(parents=True)
+    (lib / "steamapps").mkdir(parents=True)
+    (home / ".local/share/Steam/steamapps/libraryfolders.vdf").write_text(f'"libraryfolders" {{ "1" {{ "path" "{lib}" }} }}')
+    (lib / "steamapps/appmanifest_42.acf").write_text('"AppState" { "appid" "42" "name" "Test Game" }')
+    today = d / "state" / "screentime" / f"{datetime.date.today().isoformat()}.json"
+    today.write_text(json.dumps(dict(apps, steam_app_42=5, steam_app_7=3)))
+    out = subprocess.run([sys.executable, SCRIPT, "screentime", "json", "1"], env=dict(env, HOME=str(home)), capture_output=True, text=True)
+    assert json.loads(out.stdout)["names"] == {"steam_app_42": "Test Game", "steam_app_7": "Steam game (7)"}, out
 
 print("screentime: all passed")

@@ -266,7 +266,7 @@ PanelWindow {
             Layout.alignment: Qt.AlignHCenter
             text: Math.round(gauge.clampedPercent) + "%"
             font.family: Vars.fontFamily
-            font.pixelSize: 18
+            font.pixelSize: 16
             setWeight: 800
             color: gauge.accent
             Behavior on color { ColorAnimation { duration: Vars.animationDuration } }

@@ -19,6 +19,7 @@ import datetime
 import fcntl
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -46,11 +47,15 @@ def load(day):
 
 
 def save(day, apps):
-    # a temp file renamed over the real one: never a half-written day
-    STATE.mkdir(parents=True, exist_ok=True)
-    tmp = day_file(day).with_suffix(".tmp")
-    tmp.write_text(json.dumps({k: round(v, 1) for k, v in sorted(apps.items(), key=lambda a: -a[1])}, indent=1))
-    tmp.replace(day_file(day))
+    # a temp file renamed over the real one: never a half-written day. A full disk doesn't end the
+    # counting: the next write has it all
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        tmp = day_file(day).with_suffix(".tmp")
+        tmp.write_text(json.dumps({k: round(v, 1) for k, v in sorted(apps.items(), key=lambda a: -a[1])}, indent=1))
+        tmp.replace(day_file(day))
+    except OSError as e:
+        print(f"screentime: not saved: {e}", file=sys.stderr)
 
 
 def event_socket():
@@ -136,6 +141,31 @@ def days(n):
             for i in range(n)]
 
 
+def steam_names(classes):
+    """A Steam game's window is steam_app_<id>: its name, from that game's manifest in whichever
+    Steam library has it (libraryfolders.vdf lists them). One that can't be found (on a drive
+    that isn't mounted, or uninstalled) is "Steam game (<id>)"."""
+    ids = sorted({c[len("steam_app_"):] for c in classes if c.startswith("steam_app_")})
+    if not ids:
+        return {}
+    roots = [Path.home() / p for p in (".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/data/Steam")]
+    libs = list(roots)
+    for r in roots:
+        vdf = r / "steamapps" / "libraryfolders.vdf"
+        if vdf.is_file():
+            libs += [Path(p) for p in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text(errors="ignore"))]
+    names = {}
+    for i in ids:
+        names["steam_app_" + i] = f"Steam game ({i})"
+        for lib in libs:
+            acf = lib / "steamapps" / f"appmanifest_{i}.acf"
+            found = acf.is_file() and re.search(r'"name"\s+"([^"]+)"', acf.read_text(errors="ignore"))
+            if found:
+                names["steam_app_" + i] = found.group(1)
+                break
+    return names
+
+
 def pretty(seconds):
     m = int(seconds // 60)
     return f"{m // 60} h {m % 60} min" if m >= 60 else f"{m} min" if m >= 1 else "< 1 min"
@@ -146,7 +176,8 @@ def main(argv):
     if cmd == "daemon":
         return daemon()
     if cmd == "json":
-        print(json.dumps({"on": not OFF.exists(), "days": days(int(argv[1]) if len(argv) > 1 else 7)}))
+        d = days(int(argv[1]) if len(argv) > 1 else 7)
+        print(json.dumps({"on": not OFF.exists(), "days": d, "names": steam_names({c for day in d for c in day["apps"]})}))
         return 0
     if cmd == "today":
         apps = days(1)[0]["apps"]

@@ -11,6 +11,7 @@ Item {
     property string variant: "filled"      // filled | tonal | outlined | text
     property string size: "s"              // xs | s | m
     signal clicked()
+    onClicked: Sounds.play("tap")
 
     readonly property var spec: size === "xs" ? { h: 32, pad: 12, icon: 20, gap: 4, pressedR: Look.cornerSmall, role: "labelLarge" }
         : size === "m" ? { h: 56, pad: 24, icon: 24, gap: 8, pressedR: Look.cornerMedium, role: "titleMedium" }
@@ -42,7 +43,7 @@ Item {
         anchors.fill: parent
         radius: shape.radius
         color: root.content
-        opacity: !root.enabled ? 0 : mouse.pressed ? Look.pressed : mouse.containsMouse || root.activeFocus ? Look.hover : 0
+        opacity: !root.enabled ? 0 : mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : mouse.containsMouse ? Look.hover : 0
         Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
     Row {
@@ -75,4 +76,9 @@ Item {
     }
     Keys.onSpacePressed: root.clicked()
     Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    FocusRing { corner: shape.radius }
+    Accessible.role: Accessible.Button
+    Accessible.name: root.text || root.icon
+    Accessible.onPressAction: root.clicked()
 }

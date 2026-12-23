@@ -18,6 +18,9 @@ QtObject {
     property real stiffness: 380
     property real dampingRatio: 0.8
 
+    // the damping it really runs with: with Reduce motion no spring may pass its target
+    readonly property real _damping: Shared.reduceMotion ? Math.max(1, dampingRatio) : dampingRatio
+
     // close enough to stop (in the value's own units)
     property real epsilon: 0.01
     readonly property bool running: _frames.running
@@ -37,7 +40,7 @@ QtObject {
     property FrameAnimation _frames: FrameAnimation {
         onTriggered: {
             const k = root.stiffness
-            const c = 2 * root.dampingRatio * Math.sqrt(k)
+            const c = 2 * root._damping * Math.sqrt(k)
 
             // small fixed steps, so stiff springs stay steady even on a slow frame
             const dt = Math.min(frameTime, 0.1)

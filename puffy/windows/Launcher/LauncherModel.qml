@@ -158,7 +158,8 @@ Item {
     }
 
     function deleteClipboardItem(id, fullLine) {
-        cliphistDeleteProc.command = ["bash", "-c", "cliphist delete <<< " + JSON.stringify(fullLine)];
+        // the line goes in as an argument, never as code: a copied "$(…)" must not run when it's deleted
+        cliphistDeleteProc.command = ["bash", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "_", fullLine];
         cliphistDeleteProc.running = true;
     }
 
@@ -545,7 +546,8 @@ Item {
             var expr = text.substring(1).trim();
             if (expr.length > 0) {
                 try {
-                    var safeExpr = expr.replace(/[^0-9+\-*/().%\s]/g, "");
+                    // only sums: anything else (2x3, 2^3) gets no answer rather than a wrong one
+                    var safeExpr = /^[0-9+\-*/().%\s]+$/.test(expr) ? expr : "";
                     if (safeExpr.length > 0) {
                         var result = eval(safeExpr);
                         if (result !== undefined && !isNaN(result)) {

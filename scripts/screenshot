@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The screenshot tool: the running shell's own (freeze, pick an area, copy or edit) when it has
+# one, else the whole screen in Satty, to crop, draw on, copy or save: the key works with no shell.
+# (`qs ipc call` says "Target not found." and still exits 0, so the target is looked for first.)
+d=$(dirname "$(readlink -f "$0")")
+if "$d/shell" ipc show 2>/dev/null | grep -qx "target screenshot"; then
+    exec "$d/shell" ipc call screenshot open
+fi
+grim - | satty --filename -

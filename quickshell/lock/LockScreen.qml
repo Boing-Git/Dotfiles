@@ -136,6 +136,7 @@ Scope {
     // `fromSize`: px the sheet starts from at the power dial's spot (0: from the corner)
     function lock(fromSize) {
         if (keep.locked) { poke(); return }
+        Sounds.play("off")
         keep.origin = Dials.spotOf("power")
         handover = Math.max(0, fromSize || 0)
         _clearState()
@@ -196,6 +197,7 @@ Scope {
 
     // ── unlocking ──
     function _unlocked() {
+        Sounds.play("on")
         checking = false
         unlocking = true
         awake = true
@@ -378,6 +380,7 @@ Scope {
     // the password was wrong: the ring rattles like a safe's dial that won't open, then
     // spins back to the start
     function _wrong(text) {
+        Sounds.play("wrong")
         checking = false
         wrong = true
         note = text
@@ -405,6 +408,7 @@ Scope {
     function _broken() {
         checking = false
         note = "Couldn't check the password"
+        Sounds.play("wrong")
         rattle.kick(Vars.kickFor(cfg.stepDeg * 0.3, Vars.shakeSpring))
     }
 

@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""publish: a tool of the Dotfiles as a repo of its own, on GitHub (github.com/<you>/<repo>, public).
+Dotfiles stays the source: each repo is a copy made from it, with the Settings app's components the
+tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
+the tool here and publish again; the repo gets one commit per publish.
+
+    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | screenpilot | all
+                                     (--dry: build the copy in ~/.cache/dotfiles-publish only)
+
+A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DOTS = Path(__file__).resolve().parents[1]
+OUT = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "dotfiles-publish"
+SETTINGS = DOTS / "shared/settings"
+OWNER = os.environ.get("PUBLISH_OWNER", "Boing-Git")
+
+# the CLI and its package, for the tools with a Python helper
+CLI = ["scripts/dotfiles", "scripts/parts/__init__.py"]
+TOOLS = {
+    "nixos": dict(repo="nixos-manager", app="shared/nixos", name="NixOS Manager",
+                  about="Your NixOS flake in a Material 3 Expressive app: build and update, packages, every option your config has, Home Manager, Discover, the local AI, generations, unused apps.",
+                  files=CLI + ["scripts/nixos", "scripts/parts/nixos", "scripts/parts/ask.py", "scripts/parts/tools.py",
+                               "scripts/parts/context.md", "scripts/tests/nixos.test.py"],
+                  run="scripts/nixos [system|packages|options|discover|home|generations|unused]",
+                  needs="Quickshell, Python 3, nix with flakes, a NixOS flake in ~/Nixos (NIXOS_FLAKE to change it); Ollama with qwen3:8b for the AI"),
+    "screentime": dict(repo="screen-time", app="shared/screentime", name="Screen Time",
+                       about="How long each app had your attention, per day, on Hyprland: today, the last 7 and 30 days.",
+                       files=CLI + ["scripts/screentime", "scripts/parts/screentime.py", "scripts/tests/screentime.test.py"],
+                       run="scripts/screentime   (and at login: scripts/dotfiles screentime daemon)",
+                       needs="Quickshell, Python 3, Hyprland (the daemon follows its focused window)"),
+    "emoji": dict(repo="emoji-picker", app="shared/emoji", name="Emoji",
+                  about="An emoji picker for Wayland: search by name, alias or tag; pick one and it's copied.",
+                  files=["scripts/emoji"], run="scripts/emoji   (run it again to close it)",
+                  needs="Quickshell, wl-clipboard"),
+    "clipboard": dict(repo="clipboard-history", app="shared/clipboard", name="Clipboard",
+                      about="Your clipboard history (cliphist) in a window: search, copy again, take out; pictures as thumbnails.",
+                      files=["scripts/clipboard"], run="scripts/clipboard   (run it again to close it)",
+                      needs="Quickshell, cliphist (storing your copies: wl-paste --watch cliphist store), wl-clipboard"),
+    "screenpilot": dict(repo="screenpilot", root="screenpilot", name="screenpilot", readme=False,
+                        about="A local AI that sees the screen and acts on it, with an overlay that asks before anything risky."),
+}
+COMMON = ["LICENSE"]
+SECRET = re.compile(r"gh[opsu]_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|[\w.+-]+@gmail\.com")
+SKIP = shutil.ignore_patterns("__pycache__", "target", "*.pyc", ".pytest_cache", "result")
+
+
+def types():
+    """the Settings components by name (qmldir), and every .js beside them"""
+    t = {}
+    for l in (SETTINGS / "qmldir").read_text().splitlines():
+        p = l.split()
+        if p and p[0] != "singleton" and len(p) == 3:
+            t[p[0]] = p[2]
+        elif len(p) == 4 and p[0] == "singleton":
+            t[p[1]] = p[3]
+    for f in SETTINGS.glob("*.js"):
+        t[f.name] = f.name
+    return t
+
+
+def used(texts):
+    """the Settings files that texts use, and what those use in turn"""
+    t = types()
+    need, todo = set(), list(texts)
+    while todo:
+        text = todo.pop()
+        for name, file in t.items():
+            if file not in need and re.search(r"(?<![\w.])" + re.escape(name) + r"(?!\w)", text):
+                need.add(file)
+                todo.append((SETTINGS / file).read_text())
+    return need
+
+
+def copy(src, dst):
+    if src.is_dir():
+        shutil.copytree(src, dst, symlinks=False, ignore=SKIP, dirs_exist_ok=True)
+    else:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)        # follows links: the copy holds the file itself
+
+
+def build(key):
+    t = TOOLS[key]
+    out = OUT / t["repo"]
+    out.mkdir(parents=True, exist_ok=True)
+    for f in out.iterdir():           # all but the history: a file taken out here goes there too
+        if f.name != ".git":
+            shutil.rmtree(f) if f.is_dir() and not f.is_symlink() else f.unlink()
+    if "root" in t:
+        for f in (DOTS / t["root"]).iterdir():
+            copy(f, out / f.name)
+    else:
+        app = DOTS / t["app"]
+        for f in app.iterdir():
+            if f.name != "settings":
+                copy(f, out / t["app"] / f.name)
+        files = used(f.read_text() for f in app.rglob("*") if f.suffix in (".qml", ".js") and "settings" not in f.relative_to(app).parts)
+        dst = out / t["app"] / "settings"
+        for name in sorted(files):
+            copy(SETTINGS / name, dst / name)
+        if "Sounds.qml" in files:
+            copy(SETTINGS / "sounds", dst / "sounds")
+        keep = [l for l in (SETTINGS / "qmldir").read_text().splitlines() if l.split() and l.split()[-1] in files]
+        (dst / "qmldir").write_text("\n".join(keep) + "\n")
+        for f in t["files"]:
+            copy(DOTS / f, out / f)
+    for f in COMMON:
+        if not (out / f).exists():
+            copy(DOTS / f, out / f)
+    if t.get("readme", True):
+        (out / "README.md").write_text(readme(t))
+    return out
+
+
+def readme(t):
+    return f"""# {t['name']}
+
+{t['about']}
+
+```
+{t['run']}
+```
+
+Needs: {t['needs']}, and the Material Symbols Rounded font for the icons. Its look is Material 3
+Expressive; the colours are in `{t['app']}/settings/Colors.qml` (link it to a matugen output to follow
+your wallpaper). Its sounds are at half volume: `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json`
+turns them off. The `.desktop` file in `{t['app']}/` points at the script by an absolute path: change it
+to where you put this.
+
+This repo is a copy of `{t['app']}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made
+by its `dotfiles publish`: changes are made there, so open issues and pull requests there.
+"""
+
+
+def secrets(out):
+    bad = []
+    for f in out.rglob("*"):
+        if f.is_file() and ".git" not in f.relative_to(out).parts:
+            try:
+                if SECRET.search(f.read_text(errors="ignore")):
+                    bad.append(str(f.relative_to(out)))
+            except OSError:
+                pass
+    return bad
+
+
+def git(out, *a, check=True):
+    return subprocess.run(["git", "-C", str(out), *a], check=check, capture_output=True, text=True)
+
+
+def publish(key, dry):
+    t = TOOLS[key]
+    out = OUT / t["repo"]
+    slug = f"{OWNER}/{t['repo']}"
+    exists = subprocess.run(["gh", "repo", "view", slug], capture_output=True).returncode == 0 if not dry else False
+    if not (out / ".git").exists():
+        if exists:
+            subprocess.run(["git", "clone", "-q", f"https://github.com/{slug}", str(out)], check=True)
+        else:
+            out.mkdir(parents=True, exist_ok=True)
+            git(out, "init", "-q", "-b", "main")
+    build(key)
+    bad = secrets(out)
+    if bad:
+        print(f"{key}: something like a secret in {', '.join(bad)}: not published", file=sys.stderr)
+        return 1
+    if dry:
+        print(f"{key}: built in {out}")
+        return 0
+    git(out, "add", "-A")
+    if git(out, "diff", "--cached", "--quiet", check=False).returncode:
+        sha = subprocess.run(["git", "-C", str(DOTS), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        git(out, "commit", "-q", "-m", f"From Dotfiles ({sha}, with its uncommitted changes)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+    if exists:
+        git(out, "push", "-q", "origin", "main")
+    else:
+        subprocess.run(["gh", "repo", "create", slug, "--public", "--description", t["about"],
+                        "--source", str(out), "--remote", "origin", "--push"], check=True)
+    print(f"{key}: https://github.com/{slug}")
+    return 0
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if a != "--dry"]
+    if len(args) != 1 or (args[0] not in TOOLS and args[0] != "all"):
+        sys.exit(__doc__)
+    keys = list(TOOLS) if args[0] == "all" else args
+    sys.exit(max(publish(k, "--dry" in sys.argv) for k in keys))

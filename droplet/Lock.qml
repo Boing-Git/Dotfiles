@@ -36,6 +36,7 @@ Scope {
 
     function lock() {
         if (locked) return
+        Sounds.play("off")
         password = ""; checking = false; wrong = false; opening = false; note = ""
         locked = true
         remember(true)
@@ -65,15 +66,17 @@ Scope {
         onCompleted: result => {
             root.checking = false
             if (result === PamResult.Success) {
+                Sounds.play("on")
                 root.opening = true
                 openTimer.restart()
             } else {
                 root.note = result === PamResult.MaxTries ? "Too many tries, wait a moment" : "Wrong password"
+                Sounds.play("wrong")
                 root.wrong = true
                 dripTimer.restart()
             }
         }
-        onError: { root.checking = false; root.note = "Couldn't check the password: try again" }
+        onError: { root.checking = false; root.note = "Couldn't check the password: try again"; Sounds.play("wrong") }
     }
 
     // the drops drip away, then the row is empty for the next try
@@ -190,7 +193,7 @@ Scope {
                         SequentialAnimation {
                             id: drip
                             PauseAnimation { duration: drop.index * 45 }
-                            NumberAnimation { target: fall; property: "y"; to: 240; duration: 520; easing.type: Easing.InQuad }
+                            NumberAnimation { target: fall; property: "y"; to: 240; duration: 520; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1] }
                         }
                         Connections {
                             target: root
@@ -255,6 +258,7 @@ Scope {
                 y: keeperY.value + moved.y
                 interactive: true
                 draggable: true
+                sounds: Sounds
                 onDragTo: p => { moved = Qt.point(p.x - width / 2 - keeperX.value, p.y - height / 2 - keeperY.value) }
                 onPressedChanged: if (pressed) { idle = false; idleClock.restart() }
                 kind: "droplet"

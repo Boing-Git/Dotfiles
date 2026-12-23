@@ -15,6 +15,9 @@ import "schema.js" as S
 //   scripts/motion [hyprland | dial-e | ...]       the same, at a Motion tab
 //   qs ipc -p <this folder> call settings open <place[/tab]>     once it runs
 //   MOTION_DRY=1 …                                 send and write nothing (tests)
+//
+// The sidebar's search looks through every page at once, as NixOS Manager's does; the one in the
+// top bar narrows the page you're on.
 ShellRoot {
     id: app
     // Puffy's own identity, so its Quick page here shares its QSettings (~/.config/boing/quickshell.conf)
@@ -35,7 +38,7 @@ ShellRoot {
         { header: "System" },
         { id: "wifi", label: "Wi-Fi", icon: "wifi", tabs: [{ id: "settings", label: "Networks" }] },
         { id: "bluetooth", label: "Bluetooth", icon: "bluetooth", tabs: [{ id: "settings", label: "Devices" }] },
-        { id: "tasks", label: "Task manager", icon: "monitor_heart", tabs: [{ id: "settings", label: "Processes" }] },
+        { id: "tasks", label: "Task manager", short: "Tasks", icon: "monitor_heart", tabs: [{ id: "settings", label: "Processes" }] },
         { id: "about", label: "About", icon: "computer", tabs: [{ id: "about", label: "About" }] },
         { header: "Apps" },
         { id: "terminal", label: "Terminal", icon: "terminal", app: "terminal", tabs: [{ id: "settings", label: "Settings" }] },
@@ -75,8 +78,52 @@ ShellRoot {
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
     // the search box narrows the settings page you're on
     property string query: ""
-    onPlaceChanged: query = ""
-    readonly property bool searchable: tab === "settings"
+    onPlaceChanged: { query = ""; if (place !== "search") { rest.stop(); find = ""; rail.searchText = "" } }
+    readonly property bool searchable: tab === "settings" || (place === "search" && !rail.expanded)
+
+    // ── search everything ── typing opens the results, emptying the rail's bar goes back where you
+    // were (with the rail narrow the bar is the top one, and stays: you're typing in it)
+    property string find: ""
+    property string before: "hyprland"
+    Timer { id: rest; interval: 150; property string text: ""; onTriggered: app.find = text }   // (once typing rests: the rows are made anew)
+    function searchFor(text) {
+        rest.text = text
+        rest.restart()
+        if (text !== "" && place !== "search") { before = place; place = "search" }
+        else if (text === "" && place === "search" && rail.expanded) place = before
+    }
+    // every page, shortcut and setting as one list: a setting changes right there (its id carries
+    // whose it is), a page or a shortcut opens
+    function sourceOf(at) {
+        return { hyprland: hyprSrc, shells: commonSrc, "dial-e": dialSrc, puffy: puffySrc, widgets: puffySrc, droplet: dropletSrc }[at]
+            || apps.itemAt(apps.model.findIndex(p => p.id === at)).src
+    }
+    readonly property var everything: {
+        if (place !== "search") return []
+        const out = []
+        for (const p of places) for (const t of p.tabs || [])
+            out.push({ id: "|" + p.id + "/" + t.id, type: "link", group: "Pages", label: p.label + (p.tabs.length > 1 ? "  ·  " + t.label : "") })
+        for (const b of keysPage.items)
+            out.push({ id: "|shortcuts/settings/" + b.description, type: "link", group: "Shortcuts", label: b.description, help: b.category + "  ·  " + (keysPage.chips(b.value).join(" + ") || "Off") })
+        const add = (at, list) => {
+            const name = placeOf(at).label
+            for (const i of list) out.push(Object.assign({}, i, { id: at + "|" + i.id, needs: i.needs && at + "|" + i.needs, group: i.group === name ? name : name + "  ·  " + i.group }))
+        }
+        add("hyprland", hyprSrc.items)
+        add("shells", commonSrc.items)
+        add("widgets", puffySrc.items.filter(i => i.widget))
+        add("dial-e", dialSrc.items)
+        add("puffy", puffySrc.items.filter(i => !i.widget))
+        add("droplet", dropletSrc.items)
+        for (const p of apps.model) add(p.id, sourceOf(p.id).items)
+        return out
+    }
+    function useResult(id, value) {
+        const cut = id.indexOf("|"), key = id.slice(cut + 1)
+        if (cut > 0) { sourceOf(id.slice(0, cut)).set(key, value); return }
+        go(key)
+        search.text = key.split("/").slice(2).join("/")
+    }
 
     // ── where each place's settings come from ──
     readonly property string omni: 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" "$@"'
@@ -140,14 +187,18 @@ ShellRoot {
             spacing: 0
 
             NavRail {
+                id: rail
                 Layout.fillHeight: true
                 Layout.preferredWidth: implicitWidth
                 model: app.places
                 current: app.place
                 // expanded only where the pages still have room beside it
                 expanded: app.railOpen && win.width >= 1000
+                searchHint: "Search everything"
                 onPicked: id => app.place = id
                 onMenuClicked: app.railOpen = !app.railOpen
+                onSearched: text => app.searchFor(text)
+                onSearchClicked: { if (app.place !== "search") { app.before = app.place; app.place = "search" } search.focusInput() }
             }
 
             ColumnLayout {
@@ -165,7 +216,7 @@ ShellRoot {
                         anchors.leftMargin: 4
                         anchors.verticalCenter: parent.verticalCenter
                         role: "titleLarge"
-                        text: app.placeInfo ? app.placeInfo.label + (Shells.running === app.place ? "  ·  running" : "") : ""
+                        text: app.placeInfo ? app.placeInfo.label + (Shells.running === app.place ? "  ·  running" : "") : "Search"
                     }
                     SearchBar {
                         id: search
@@ -174,8 +225,8 @@ ShellRoot {
                         anchors.rightMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(360, parent.width * 0.4)
-                        placeholder: width >= 320 ? (app.place === "shortcuts" ? "Search the shortcuts" : "Search " + (app.placeInfo ? app.placeInfo.label : "") + "'s settings") : "Search"
-                        onTextChanged: app.query = text
+                        placeholder: app.place === "search" ? "Search everything" : width < 320 ? "Search" : app.place === "shortcuts" ? "Search the shortcuts" : "Search in " + (app.placeInfo ? app.placeInfo.label : "")
+                        onTextChanged: app.place === "search" ? app.searchFor(text) : app.query = text
                         Connections { target: app; function onPlaceChanged() { search.text = "" } }
                     }
                     Row {
@@ -237,10 +288,19 @@ ShellRoot {
                         anchors.fill: parent
                         visible: app.page === "hyprland/settings"
                         items: hyprSrc.items; error: hyprSrc.error; loading: hyprSrc.loading; query: app.query
-                        note: "hypr/modules/variables.lua, through omniformis: Hyprland reloads with each change."
+                        note: "Saved in hypr/modules/variables.lua. Hyprland reloads with each change."
                         onChanged: (id, v) => hyprSrc.set(id, v)
                     }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.place === "search"
+                        results: true
+                        items: app.everything
+                        query: app.find
+                        onChanged: (id, v) => app.useResult(id, v)
+                    }
                     ShortcutsPage {
+                        id: keysPage
                         anchors.fill: parent
                         visible: app.page === "shortcuts/settings"
                         omni: app.omni
@@ -260,7 +320,7 @@ ShellRoot {
                         visible: app.page === "puffy/settings"
                         items: puffySrc.items.filter(i => !i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
                         note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: its settings stay here, but it can't be switched to for now. " : "")
-                            + "puffy/theme/variables.js, through omniformis: Puffy picks each change up as it's written. The desktop widgets are on the Widgets page."
+                            + "Saved in puffy/theme/variables.js. Puffy picks each change up as it's written. The desktop widgets are on the Widgets page."
                         onChanged: (id, v) => puffySrc.set(id, v)
                     }
                     SettingsList {
@@ -286,17 +346,19 @@ ShellRoot {
                     }
                     // the apps: each one's settings in its own config file
                     Repeater {
+                        id: apps
                         model: app.places.filter(p => !!p.app)
                         Item {
                             id: appPage
                             required property var modelData
+                            readonly property alias src: fileSrc
                             anchors.fill: parent
                             visible: app.page === modelData.id + "/settings"
                             FileSettings { id: fileSrc; app: appPage.modelData.app; onFailed: t => snack.show(t, "error") }
                             SettingsList {
                                 anchors.fill: parent
                                 items: fileSrc.items; error: fileSrc.error; query: app.query
-                                note: fileSrc.info.name + ": " + fileSrc.info.file + ". " + fileSrc.info.note
+                                note: "Saved in " + fileSrc.info.file + ". " + fileSrc.info.note
                                 onChanged: (id, v) => fileSrc.set(id, v)
                             }
                         }

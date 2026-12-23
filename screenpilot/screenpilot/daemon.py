@@ -668,7 +668,8 @@ class Daemon:
                     self._send(writer, {"type": "error", "text": f"stopped ({self.reason})"}
                                if task.cancelled() else task.result())
                     return
-                if gone.result() == b"":
+                # it hung up: an end, or a reset when it left with events unread (Ctrl+C mid-run)
+                if gone.exception() is not None or gone.result() == b"":
                     if self.cfg["stopOnClientDisconnect"]:
                         self.stop("the client that started it went away")
                     return

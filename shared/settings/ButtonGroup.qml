@@ -11,6 +11,7 @@ Item {
     property string current: ""
     property bool mono: false
     signal picked(string id)
+    onPicked: Sounds.play("tap")
 
     implicitHeight: 40
     implicitWidth: row.implicitWidth
@@ -36,6 +37,16 @@ Item {
                 readonly property color ink: on ? Colors.on_secondary : Colors.on_secondary_container
                 height: group.height
                 width: Math.max(58, content.implicitWidth + 32)
+                activeFocusOnTab: visible
+                Keys.onReturnPressed: group.picked(b.modelData.id)
+                Keys.onEnterPressed: group.picked(b.modelData.id)
+                Keys.onSpacePressed: group.picked(b.modelData.id)
+                Accessible.role: Accessible.RadioButton
+                Accessible.name: b.modelData.label
+                Accessible.onPressAction: group.picked(b.modelData.id)
+                Accessible.checkable: true
+                Accessible.checked: b.on
+                FocusRing { corner: b.on ? b.full : b.inner }
 
                 Rectangle {
                     id: shape
@@ -54,7 +65,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     color: b.ink
-                    opacity: hit.pressed ? Look.pressed : hit.containsMouse ? Look.hover : 0
+                    opacity: hit.pressed ? Look.pressed : b.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
                     topLeftRadius: shape.topLeftRadius
                     bottomLeftRadius: shape.bottomLeftRadius
                     topRightRadius: shape.topRightRadius

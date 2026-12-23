@@ -29,9 +29,11 @@ Item {
     property bool shown: false
     // the keys moved the highlight (moving the pointer takes it back)
     property bool keyed: false
+    property Item _from: null           // the button that opened it: the keyboard goes back there
 
     function open(item, opts, labs, cur, pick, sw) {
         const p = item.mapToItem(menu, 0, 0)
+        _from = item
         options = opts
         labels = labs || []
         current = cur
@@ -52,10 +54,11 @@ Item {
     function close() {
         if (!shown) return
         shown = false
+        if (_from && _from.activeFocusOnTab) _from.forceActiveFocus()
         grow.stop()
         shrink.restart()
     }
-    function pickAt(i) { const f = _pick; close(); if (f && i >= 0 && i < options.length) f(options[i]) }
+    function pickAt(i) { Sounds.play("tap"); const f = _pick; close(); if (f && i >= 0 && i < options.length) f(options[i]) }
     function labelOf(i) { return labels && labels[i] !== undefined ? labels[i] : String(options[i]) }
 
     MouseArea { anchors.fill: parent; enabled: menu.shown; onClicked: menu.close(); onWheel: wheel => wheel.accepted = true }

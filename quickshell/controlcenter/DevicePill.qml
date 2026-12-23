@@ -38,7 +38,7 @@ Item {
 
     // a pill that can be dragged wiggles while Edit is on, each a little out of step
     readonly property bool jiggling: !!dial.arranging && !!entry && !!entry.drag && !lifted
-    property real jiggleAmount: jiggling ? 1 : 0
+    property real jiggleAmount: jiggling && !Shared.reduceMotion ? 1 : 0
     Behavior on jiggleAmount { NumberAnimation { duration: Vars.expressiveDefaultEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveDefaultEffects.bezier } }
     property real jigglePhase: 0
     NumberAnimation on jigglePhase {
@@ -277,7 +277,7 @@ Item {
                         from: cfg.pillIconShapeTurn; to: cfg.pillIconShapeTurn + 360
                         duration: Math.max(1, cfg.pillIconSpin)
                         loops: Animation.Infinite
-                        running: selected && cfg.pillIconSpin > 0
+                        running: selected && cfg.pillIconSpin > 0 && !Shared.reduceMotion
                     }
                 }
 

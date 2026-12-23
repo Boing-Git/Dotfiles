@@ -10,6 +10,7 @@ Item {
     property var model: []
     property string current: ""
     signal picked(string id)
+    onPicked: Sounds.play("tap")
 
     implicitHeight: 48
     readonly property int index: Math.max(0, model.findIndex(t => t.id === current))
@@ -27,12 +28,20 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool on: tabs.current === modelData.id
+                activeFocusOnTab: true
+                Keys.onReturnPressed: tabs.picked(modelData.id)
+                Keys.onEnterPressed: tabs.picked(modelData.id)
+                Keys.onSpacePressed: tabs.picked(modelData.id)
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.label
+                Accessible.selected: on
+                Accessible.onPressAction: tabs.picked(modelData.id)
                 width: tabs.tabW
                 height: tabs.height
                 Rectangle {
                     anchors.fill: parent
                     color: tab.on ? Colors.primary : Colors.on_surface
-                    opacity: hit.pressed ? Look.pressed : hit.containsMouse ? Look.hover : 0
+                    opacity: hit.pressed ? Look.pressed : tab.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
                 }
                 Txt {
                     id: label
@@ -42,6 +51,7 @@ Item {
                     color: tab.on ? Colors.primary : Colors.on_surface_variant
                 }
                 MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.picked(tab.modelData.id) }
+                FocusRing { corner: Look.cornerSmall }
             }
         }
     }

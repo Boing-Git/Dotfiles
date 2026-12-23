@@ -45,7 +45,7 @@ QtObject {
     property real noteSize: 11                  // M3 labelSmall
     property real titleSize: 16                 // M3 titleMedium
     property int titleWeight: 700
-    property real bodySize: 13                  // M3 bodyMedium
+    property real bodySize: 14                  // M3 bodyMedium
 
     // gap between the shape and the first arc of words, and from one arc to the next
     property real textGap: 22

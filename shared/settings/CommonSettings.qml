@@ -34,10 +34,13 @@ Item {
           value: Shared.lockDate, default: "long", options: ["long", "short", "numbers", "off"], optionLabels: ["Wednesday 16 December", "Wed 16 Dec", "16/12/2026", "Off"] },
         { id: "omniOpen", group: "OmniAction (Super + X)", label: "Open", help: "The copied file's menu offers Open, Open with and Annotate in Satty.", type: "bool", value: Shared.omniOpen, default: true },
         { id: "omniShare", group: "OmniAction (Super + X)", label: "Share", help: "The copied file's menu offers Share: LocalSend to a phone on this Wi-Fi, Telegram, KDE Connect, or an upload link (that one puts the file on 0x0.st, for anyone with the link).", type: "bool", value: Shared.omniShare, default: true },
+        { id: "reduceMotion", group: "Look", label: "Reduce motion", help: "Nothing bounces, spins or drifts in any shell: it settles straight into place. Windows have their own switch (Hyprland → Animations).", type: "bool", value: Shared.reduceMotion, default: false },
         { id: "textFont", group: "Look", label: "Text font", help: "The font of every shell's words.", type: "choice", value: Shared.textFont, default: "Google Sans Flex",
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
         { id: "musicStretch", group: "Look", label: "Music stretch", help: "How far the loudest music stretches the album art in every shell (the highest pitch at 12 o'clock, the lowest at 6). 0: the music leaves it still.", type: "number",
           value: Shared.musicStretch, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
+        { id: "sounds", group: "Sound", label: "Action sounds", help: "How loud Dial-E, Droplet and these windows answer what you do: open, pick, switch, drop, throw away, lock, take a screenshot. A notification sounds too. 0: silent.", type: "number",
+          value: Math.round(Shared.sounds * 100), default: 50, min: 0, max: 100, step: 5, unit: "%" },
         { id: "eq", group: "Equalizer", label: "Equalizer", help: "Five bands in front of all the sound, on whichever output plays it. Off: the sound as it comes.", type: "bool", value: eq.on },
         { id: "eqPreset", group: "Equalizer", needs: "eq", label: "Preset", help: "Sets the five bands below; moving one of them makes it Custom.", type: "choice", value: eq.preset,
           options: ["flat", "bass", "treble", "vocal", "loudness", "custom"], optionLabels: ["Flat", "Bass", "Treble", "Vocal", "Loudness", "Custom"] }
@@ -58,8 +61,14 @@ Item {
     }
 
     function set(id, value) {
-        if (["dnd", "assistant", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
+        if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
+        if (["dnd", "reduceMotion", "assistant", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
+            return
+        }
+        if (id === "sounds") {
+            if (dry) console.info("settings (dry): shared sounds " + value / 100)
+            else { Shared.set("sounds", value / 100); Sounds.play("tap") }   // (so you hear how loud)
             return
         }
         if (id === "eq") { eq = Object.assign({}, eq, { on: value }); eqRun([value ? "on" : "off"]); return }

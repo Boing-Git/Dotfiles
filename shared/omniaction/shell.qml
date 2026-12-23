@@ -32,21 +32,26 @@ ShellRoot {
     property var opened: null
     readonly property var items: opened ? opened.children : (menu.items || [])
     property int current: -1
+    Component.onCompleted: Sounds.play("open")
 
     function act(item) {
         if (!item) return
+        Sounds.play(item.children ? "open" : "tap")
         if (item.children) { opened = item; current = -1; return }
         Quickshell.execDetached(["python3", script, "omniaction", "run", item.id].concat(menu.files || []))
         Qt.exit(0)
     }
     function back() {
-        if (opened) { opened = null; current = -1 }
-        else Qt.exit(0)
+        if (!opened) { leave(); return }
+        Sounds.play("close")
+        opened = null
+        current = -1
     }
+    function leave() { Sounds.play("close"); Qt.exit(0) }
 
     IpcHandler {
         target: "omni"
-        function quit(): void { Qt.exit(0) }
+        function quit(): void { root.leave() }
     }
 
     PanelWindow {
@@ -93,7 +98,7 @@ ShellRoot {
                 const h = at(mouse)
                 if (h.where === "hub") root.back()
                 else if (h.where === "ring") root.act(root.items[h.i])
-                else Qt.exit(0)
+                else root.leave()
             }
         }
 

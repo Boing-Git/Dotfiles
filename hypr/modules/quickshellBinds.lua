@@ -10,6 +10,7 @@ bind("QsControlCenterBind", hl.dsp.global("quickshell:control_center"), { descri
 bind("QsPowerMenuBind", hl.dsp.global("quickshell:power_menu"), { description = "Power Menu" })
 bind("QsOverviewBind", hl.dsp.global("quickshell:overview"), { description = "Overview" })
 bind("QsGameLibraryBind", hl.dsp.global("quickshell:game_library"), { description = "Game Library" })
-bind("QsEmojiPickerBind", hl.dsp.global("quickshell:emoji_picker"), { description = "Emoji Picker" })
-bind("QsClipboardBind", hl.dsp.global("quickshell:clipboard"), { description = "Clipboard" })
+-- apps of their own (shared/emoji, shared/clipboard): they open whichever shell runs, or none
+bind("QsEmojiPickerBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/emoji"), { description = "Emoji Picker" })
+bind("QsClipboardBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/clipboard"), { description = "Clipboard" })
 bind("QsCheatSheetBind", hl.dsp.global("quickshell:cheat_sheet"), { description = "Keybind Cheat Sheet" })

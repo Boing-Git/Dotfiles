@@ -1020,6 +1020,8 @@ TOOLS = {
                {"action": p("string", "ask about the screen, or act on it", ["ask", "act"]), "text": p("string", "the question or the task, in full")}, ["action", "text"], True),
 }
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
+# the yes button's words for those questions (a shortcut's: "Run it"): what happens, never a bare Yes
+YES = {"logout": "Log out", "reboot": "Restart", "shutdown": "Shut down", "act": "Let it"}
 
 
 # shortcuts that end the session, the shell or the power, so they ask like power does

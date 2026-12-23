@@ -274,7 +274,7 @@ GridView {
                         text: "GIF"
                         font.family: Vars.fontFamily
                         font.bold: true
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         color: Theme.on_primary
                     }
                 }

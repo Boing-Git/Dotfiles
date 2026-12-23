@@ -9,13 +9,23 @@ Page {
     id: page
     note: "Search nixpkgs, then add what you want. It goes into your config and installs at the next build."
     property var installed: []
+    property bool loading: true
     property var results: []
     property bool searching: false
     property string query: ""
     property string target: "system"
-    function load() { app.call(["packages"], j => { if (j.error) app.say(j.error, "error"); else page.installed = j }) }
-    Component.onCompleted: load()
+    function load() { app.call(["packages"], j => { page.loading = false; if (j.error) app.say(j.error, "error"); else page.installed = j }) }
+    Component.onCompleted: { load(); take() }
     Connections { target: app; function onRevisionChanged() { page.load() } }
+    Connections { target: app; function onSeedChanged() { page.take() } }
+    // the sidebar's search (or a Discover card) sent you here with a package's name
+    function take() {
+        const s = app.seed
+        if (!s || s.place !== "packages") return
+        app.seed = null
+        bar.text = s.query || ""
+        if (s.target) page.target = s.target
+    }
 
     Timer { id: wait; interval: 300; onTriggered: page.search() }
     property int asked: 0
@@ -40,13 +50,13 @@ Page {
         })
     }
 
-    RowLayout {
+    // pinned over the list it searches (M3's search bar)
+    header: RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
         Layout.bottomMargin: 8
         spacing: 16
         SearchBar {
+            id: bar
             Layout.fillWidth: true
             placeholder: "Search nixpkgs"
             onTextChanged: { page.query = text; wait.restart() }
@@ -83,10 +93,10 @@ Page {
             id: hit
             required property var modelData
             readonly property bool have: modelData[page.target]
-            icon: "package_2"
+            appIcon: modelData.attr
             label: modelData.attr + (modelData.version ? "  " + modelData.version : "")
             help: modelData.description
-            Chip { visible: hit.have; text: "In your list"; icon: "check"; selected: true }
+            Chip { clickable: false; visible: hit.have; text: "In your list"; icon: "check"; selected: true }
             Button {
                 visible: !hit.have
                 variant: "tonal"
@@ -97,22 +107,49 @@ Page {
         }
     }
 
-    // ── what your lists install ──
+    // ── what your lists install ── (first what this app added, since it started to remember:
+    // Clear all takes those out at once; your own lines stay)
+    readonly property var added: installed.filter(p => p.added)
+    function clearAdded() {
+        app.ask = { title: "Remove what the app added", verb: "Remove all", phrase: "clear all",
+            body: "Takes " + page.added.map(p => p.name).join(", ") + " out of your lists. Packages you wrote in yourself stay. They're uninstalled at the next rebuild.",
+            run: () => app.call(["clear", "packages"], j => {
+                if (j.error) { app.say(j.error, "error"); return }
+                if (j.removed.length) app.changed("removed " + j.removed.join(", "))
+                app.say("Took out " + j.removed.length + (j.removed.length === 1 ? " package" : " packages")
+                    + (j.kept.length ? ". " + j.kept.join(", ") + " share a line with others: take them out by hand." : ". Rebuild to uninstall them."), j.kept.length ? "error" : "ok")
+                app.revision++
+            }) }
+    }
+    Skeleton { visible: page.loading && page.query === ""; Layout.fillWidth: true; Layout.preferredHeight: 400 }
     Repeater {
-        model: page.query === "" ? [{ kind: "system", title: "For everyone" }, { kind: "home", title: "Just for you (Home Manager)" }] : []
+        model: page.query !== "" || page.loading ? [] : (page.added.length ? [{ kind: "added", title: "Added in this app" }] : [])
+            .concat([{ kind: "system", title: "For everyone" }, { kind: "home", title: "Just for you (Home Manager)" }])
         ColumnLayout {
             id: group
             required property var modelData
-            readonly property var rows: page.installed.filter(p => p.kind === modelData.kind).sort((a, b) => a.name.localeCompare(b.name))
+            readonly property var rows: (modelData.kind === "added" ? page.added : page.installed.filter(p => p.kind === modelData.kind))
+                .slice().sort((a, b) => a.name.localeCompare(b.name))
             Layout.fillWidth: true
-            spacing: 0
-            Heading { text: group.modelData.title + "  ·  " + group.rows.length }
+            spacing: 2
+            RowLayout {
+                Layout.fillWidth: true
+                Heading { text: group.modelData.title + "  ·  " + group.rows.length }
+                Button {
+                    visible: group.modelData.kind === "added"
+                    Layout.topMargin: 12
+                    variant: "text"
+                    icon: "clear_all"
+                    text: "Clear all"
+                    onClicked: page.clearAdded()
+                }
+            }
             Repeater {
                 model: group.rows
                 ListRow {
                     id: inst
                     required property var modelData
-                    icon: modelData.note.startsWith("from") ? "cloud_download" : modelData.note ? "construction" : "package_2"
+                    appIcon: modelData.name
                     label: modelData.name
                     help: (modelData.note ? modelData.note + " · " : "") + modelData.file + ":" + modelData.line
                     IconButton {

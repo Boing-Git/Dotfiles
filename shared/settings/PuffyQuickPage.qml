@@ -103,14 +103,12 @@ Page {
     ListRow {
         label: "Global style"
         help: "Solid panels, translucent ones over Hyprland's blur, or liquid glass"
-    }
-    ButtonGroup {
-        Layout.leftMargin: 16
-        Layout.bottomMargin: 8
-        model: [{ id: "solid", label: "Solid", icon: "layers_clear" }, { id: "translucent", label: "Translucent", icon: "layers" },
-                { id: "liquid", label: "Liquid glass", icon: "water_drop" }]
-        current: page.look
-        onPicked: id => page.setLook(id)
+        under: ButtonGroup {
+            model: [{ id: "solid", label: "Solid", icon: "layers_clear" }, { id: "translucent", label: "Translucent", icon: "layers" },
+                    { id: "liquid", label: "Liquid glass", icon: "water_drop" }]
+            current: page.look
+            onPicked: id => page.setLook(id)
+        }
     }
 
     Heading { text: "Wallpaper" }
@@ -163,7 +161,6 @@ Page {
         color: Colors.on_surface_variant
     }
     Button {
-        Layout.leftMargin: 16
         Layout.topMargin: 8
         text: "Save the current look as a preset"
         icon: "bookmark_add"

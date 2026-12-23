@@ -38,10 +38,10 @@ Item {
     // (bindings that use it follow the app list, which loads in the background)
     readonly property int appCount: DesktopEntries.applications.values.length
     function entryOf(cls) { return appCount >= 0 ? DesktopEntries.heuristicLookup(cls) : null }
-    function nameOf(cls) { const e = entryOf(cls); return e ? e.name : cls }
+    function nameOf(cls) { const e = entryOf(cls); return e ? e.name : (usage.names || {})[cls] || cls }
     function pretty(s) {
         const m = Math.floor(s / 60)
-        return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m >= 1 ? m + " min" : "< 1 min"
+        return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m >= 1 ? m + " min" : s > 0 ? "< 1 min" : "0 min"
     }
 
     readonly property string atMark: active ? (apps[dial.innerIndex] || "") : ""

@@ -70,7 +70,7 @@ Page {
         model: bt.found
         ListRow {
             required property var modelData
-            icon: "devices_other"
+            icon: bt.icon(modelData)
             label: modelData.name || "Unknown device"
             help: bt.status(modelData)
             clickable: !modelData.pairing

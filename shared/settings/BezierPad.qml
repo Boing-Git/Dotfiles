@@ -100,7 +100,7 @@ Item {
             border.width: 3
             border.color: Colors.surface_container
             visible: !root.readOnly
-            Behavior on width { NumberAnimation { duration: Look.fast } }
+            Behavior on width { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
             MouseArea {
                 id: hm
                 anchors.fill: parent

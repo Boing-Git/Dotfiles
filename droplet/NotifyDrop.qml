@@ -78,6 +78,7 @@ PanelWindow {
             drop.toX = at.x
             drop.toY = at.y
         }
+        DialE.Notifs.chime(n)
         holdTimer.restart()
     }
     function goAway() {
@@ -100,6 +101,7 @@ PanelWindow {
     function use(button) {
         const n = shown
         if (!n) return
+        Sounds.play(button === Qt.RightButton ? "away" : "tap")
         if (drop) drop.flash()
         if (button === Qt.RightButton) DialE.Notifs.dismiss(n)
         else DialE.Notifs.open(n)
@@ -150,7 +152,7 @@ PanelWindow {
         height: words.implicitHeight + 28
         x: at.x + pop.inX * reach - width / 2
         y: at.y + pop.inY * reach - height / 2
-        radius: 24
+        radius: 28                  // M3E extra large
         color: Colors.surface_container_high
         border.width: 1
         border.color: Colors.outline_variant
@@ -158,7 +160,7 @@ PanelWindow {
         scale: pop.shown ? 1 : 0
         opacity: pop.shown ? 1 : 0
         transformOrigin: pop.side === "right" ? Item.Right : pop.side === "left" ? Item.Left : pop.side === "top" ? Item.Top : Item.Bottom
-        Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.3; epsilon: 0.005 } }
+        Behavior on scale { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.005 } }
         Behavior on opacity { NumberAnimation { duration: 160 } }
 
         Column {
@@ -180,7 +182,7 @@ PanelWindow {
                 text: pop.info.summary || ""
                 visible: text !== ""
                 elide: Text.ElideRight
-                font.pixelSize: 15
+                font.pixelSize: 14
                 font.weight: 700
                 color: Colors.on_surface
             }
@@ -191,7 +193,7 @@ PanelWindow {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
-                font.pixelSize: 13
+                font.pixelSize: 12
                 color: Colors.on_surface_variant
             }
         }

@@ -59,6 +59,12 @@ Item {
     // "drag" while held; "land" while the icon flies into its new spot (or tile); "fling"
     // while it's thrown off; "back" while it flies back to its pill (dropped nowhere)
     property string phase: ""
+    onPhaseChanged: {
+        if (phase === "fling") Sounds.play("away")
+        if (phase !== "land") return
+        Sounds.play("drop")
+        burst.land(landPoint.x, landPoint.y, cfg.ghostSize, cfg.ghostHotShape)
+    }
 
     // what's held: the dial's name (kind "dial"), its icon, and the pill it came from
     property string dialName: ""
@@ -614,6 +620,15 @@ Item {
             font.weight: 600
             color: Roles.inverse_on_surface
         }
+    }
+
+    // what it lands in answers: a ring and dots run out of it (and out of a tile that is flipped:
+    // ControlCenter)
+    readonly property alias burst: burst
+    ShapeBurst {
+        id: burst
+        anchors.fill: parent
+        color: Roles.primary
     }
 
     // ── the held icon ── springs after the cursor, leans into the way it moves, morphs

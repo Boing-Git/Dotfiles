@@ -9,7 +9,9 @@ SearchBar 1.0 SearchBar.qml
 SymbolIcon 1.0 SymbolIcon.qml
 SmoothText 1.0 SmoothText.qml
 ShapeMorph 1.0 ShapeMorph.qml
+ShapeBurst 1.0 ShapeBurst.qml
 IconButton 1.0 IconButton.qml
+FocusRing 1.0 FocusRing.qml
 singleton Prefs 1.0 Prefs.qml
 DragGhost 1.0 DragGhost.qml
 HintPill 1.0 HintPill.qml
@@ -21,3 +23,4 @@ singleton Advanced 1.0 Advanced.qml
 Mascot 1.0 Mascot.qml
 singleton GameMode 1.0 GameMode.qml
 singleton Shared 1.0 Shared.qml
+singleton Sounds 1.0 Sounds.qml

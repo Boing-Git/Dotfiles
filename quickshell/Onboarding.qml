@@ -12,8 +12,9 @@ import "variables.js" as Vars
 //
 //   qs -p <this folder> ipc call hints tour     (hints tourStep 3, hints tourEnd)
 //
-// It never takes the keyboard (it comes up by itself on the first run, maybe while you
-// type): the buttons, or a click on the dimmed screen, move it on.
+// The buttons, or a click on the dimmed screen, move it on. A replay takes the keys too:
+// Enter or → goes on, ← back, Esc ends it, Tab reaches the buttons. The first run leaves
+// them alone (it comes up by itself, maybe while you type).
 PanelWindow {
     id: win
     // the screen the shell lives on (Dials.screen): when the monitor goes away and comes
@@ -26,12 +27,14 @@ PanelWindow {
     visible: shown || scrim.opacity > 0.01
     WlrLayershell.namespace: "dial-onboarding"
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: shown && !firstRun ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: Region {
         width: win.shown ? win.width : 0
         height: win.shown ? win.height : 0
     }
 
     property bool shown: false
+    property bool firstRun: false
     property int step: 0
 
     Component.onCompleted: Dials.onboarding = win
@@ -40,7 +43,7 @@ PanelWindow {
     Timer {
         interval: 2500
         running: true
-        onTriggered: if (Hints.wants("tour")) win.begin()
+        onTriggered: if (Hints.wants("tour")) { win.firstRun = true; win.begin() }
     }
 
     // ── the steps ── a welcome, one per dial (in the spots they live on now), hands-on
@@ -73,7 +76,7 @@ PanelWindow {
         })
         list.push({
             title: "Hands on",
-            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help. Everything else these dotfiles do is in the Welcome app (Settings → About → Welcome).",
+            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help. Everything else these dotfiles do is in their README (Dotfiles/README.md).",
             dial: ""
         })
         steps = list
@@ -85,7 +88,7 @@ PanelWindow {
         step = 0
         shown = true
     }
-    function finish() { shown = false }
+    function finish() { shown = false; firstRun = false }
     function next() { if (step >= steps.length - 1) finish(); else step++ }
     function back() { if (step > 0) step-- }
 
@@ -113,8 +116,12 @@ PanelWindow {
         const d = Dials.dials[current.dial]
         if (d && d.peek) d.peek(1100)
     }
-    onStepChanged: if (shown) peekCurrent()
-    onShownChanged: if (shown) peekCurrent()
+    function arrive() { peekCurrent(); content.forceActiveFocus() }
+    onStepChanged: if (shown) arrive()
+    onShownChanged: if (shown) arrive()
+    Shortcut { sequence: "Right"; onActivated: if (win.step < win.steps.length - 1) win.next() }
+    Shortcut { sequence: "Left"; onActivated: win.back() }
+    Shortcut { sequence: "Escape"; onActivated: win.finish() }
     Timer {
         interval: 1600
         repeat: true
@@ -139,6 +146,9 @@ PanelWindow {
     Item {
         id: content
         anchors.fill: parent
+        Keys.onReturnPressed: win.next()
+        Keys.onEnterPressed: win.next()
+        Keys.onSpacePressed: win.next()
 
         // the scrim: the screen behind dims, so the card and the marker stand out
         Rectangle {
@@ -170,7 +180,7 @@ PanelWindow {
             Behavior on y { NumberAnimation { duration: Prefs.defaultSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.defaultSpatial.bezier } }
             SequentialAnimation on scale {
                 loops: Animation.Infinite
-                running: marker.visible
+                running: marker.visible && !Prefs.calm
                 NumberAnimation { to: 1.1; duration: Vars.expressiveSlowEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveSlowEffects.bezier }
                 NumberAnimation { to: 1; duration: Vars.expressiveSlowEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveSlowEffects.bezier }
             }
@@ -282,7 +292,7 @@ PanelWindow {
                         SmoothText {
                             anchors.centerIn: parent
                             text: win.step + 1
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             font.weight: 800
                             color: Roles.on_primary_container
                         }
@@ -299,7 +309,7 @@ PanelWindow {
                 SmoothText {
                     width: parent.width
                     text: win.current.title
-                    font.pixelSize: 26            // M3 headlineSmall
+                    font.pixelSize: 24            // M3 headlineSmall
                     font.weight: 800
                     color: Roles.on_surface
                     wrapMode: Text.WordWrap
@@ -307,7 +317,7 @@ PanelWindow {
                 SmoothText {
                     width: parent.width
                     text: win.current.body
-                    font.pixelSize: 15            // M3 bodyLarge
+                    font.pixelSize: 16            // M3 bodyLarge
                     lineHeight: 1.25
                     color: Roles.on_surface_variant
                     wrapMode: Text.WordWrap
@@ -332,7 +342,7 @@ PanelWindow {
                 // the buttons: Skip (text), Back (outlined), Next / Done (filled)
                 Item {
                     width: parent.width
-                    height: 44
+                    height: 40
 
                     TourButton {
                         anchors.left: parent.left
@@ -361,30 +371,41 @@ PanelWindow {
         }
     }
 
-    // an M3E button: a pill that squares up a little while pressed, with a state layer
+    // an M3E small button (40 px, 16 beside the label): a pill that squares up to 8 while
+    // pressed, with a state layer
     component TourButton: Item {
         id: btn
         property string label: ""
         property string kind: "filled"
         signal clicked()
-        width: text.implicitWidth + 48
-        height: 44
+        onClicked: Sounds.play("tap")
+        width: text.implicitWidth + 32
+        height: 40
+        activeFocusOnTab: true
+        Keys.onSpacePressed: clicked()
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: clicked()
+        FocusRing { corner: face.radius; border.color: Roles.secondary }
 
         Rectangle {
+            id: face
             anchors.fill: parent
-            radius: area.pressed ? 12 : height / 2
+            radius: area.pressed ? 8 : height / 2
             antialiasing: true
             color: btn.kind === "filled" ? Roles.primary : "transparent"
             border.width: btn.kind === "outlined" ? 1 : 0
             border.color: Roles.outline
             Behavior on radius { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
 
-            // the state layer: hover 8%, pressed 12% of the text colour
+            // the state layer: hover 8%, pressed or focused 10% of the text colour (M3E)
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: text.color
-                opacity: area.pressed ? 0.12 : area.containsMouse ? 0.08 : 0
+                opacity: area.pressed || btn.activeFocus ? 0.10 : area.containsMouse ? 0.08 : 0
                 Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             }
         }

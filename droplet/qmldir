@@ -17,5 +17,6 @@ NotifyDrop 1.0 NotifyDrop.qml
 SearchArc 1.0 SearchArc.qml
 singleton GameMode 1.0 GameMode.qml
 singleton Shared 1.0 Shared.qml
+singleton Sounds 1.0 Sounds.qml
 SmoothText 1.0 SmoothText.qml
 SymbolIcon 1.0 SymbolIcon.qml

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=Desktop settings
+Comment=Every setting of the shells, Hyprland and the apps
+Exec=/home/boing/Dotfiles/scripts/settings
+Icon=preferences-system
+Categories=Settings;Utility;
+Keywords=settings;preferences;shell;hyprland;theme;shortcuts;
+StartupWMClass=dotfiles.settings

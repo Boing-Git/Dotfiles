@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import QtQuick.Effects
 import ".."
 import QtCore
-import "Variables"
 import "../theme"
 
 PanelWindow {

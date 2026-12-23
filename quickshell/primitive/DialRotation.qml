@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 import "../variables.js" as Vars
 
 // A dial's rotation: wheel input, momentum and snapping. No visuals.
@@ -31,27 +30,10 @@ QtObject {
     // ── tick sound ── one tick each time the dial passes an item, so a fast spin
     // rattles. How loud each one is comes from Prefs.tickGain (the Ticks, Tick volume and
     // Soft ticks settings): quieter the faster they come, and while music plays.
-    readonly property string _tickFile: Qt.resolvedUrl("../sounds/tick.mp3").toString().replace(/^file:\/\//, "")
-    property real _lastTick: 0
-    property int _nextPlayer: 0
-
-    // a few players, so ticks close together can overlap instead of cutting each other off
-    property list<Process> _players: [ Process {}, Process {}, Process {}, Process {} ]
+    onPosChanged: if (!silent) Sounds.tick(Prefs.tickGain)
 
     // true: no tick sound (e.g. while the dial is closed and only follows a value)
     property bool silent: false
-
-    onPosChanged: {
-        if (silent) return
-        const now = Date.now()
-        if (now - _lastTick < 25) return          // at most ~40 ticks a second
-        const gain = Prefs.tickGain(now - _lastTick)
-        _lastTick = now
-        if (gain <= 0) return
-        const p = _players[_nextPlayer]
-        _nextPlayer = (_nextPlayer + 1) % _players.length
-        p.exec(["pw-play", "--volume", String(Math.round(gain * 1000) / 1000), _tickFile])
-    }
 
     readonly property real friction: Math.max(0, Math.min(momentum, 0.995))
 

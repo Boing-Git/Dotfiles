@@ -3,6 +3,7 @@ singleton Look 1.0 Look.qml
 singleton Hypr 1.0 Hypr.qml
 singleton Shells 1.0 Shells.qml
 singleton Shared 1.0 Shared.qml
+singleton Sounds 1.0 Sounds.qml
 Icon 1.0 Icon.qml
 Toggle 1.0 Toggle.qml
 Slide 1.0 Slide.qml
@@ -42,7 +43,7 @@ CommonSettings 1.0 CommonSettings.qml
 Page 1.0 Page.qml
 Heading 1.0 Heading.qml
 ListRow 1.0 ListRow.qml
-Divider 1.0 Divider.qml
+Segment 1.0 Segment.qml
 Swatch 1.0 Swatch.qml
 Skeleton 1.0 Skeleton.qml
 WifiPage 1.0 WifiPage.qml
@@ -55,3 +56,4 @@ WifiNets 1.0 WifiNets.qml
 BtDevices 1.0 BtDevices.qml
 SmoothText 1.0 SmoothText.qml
 SymbolIcon 1.0 SymbolIcon.qml
+FocusRing 1.0 FocusRing.qml

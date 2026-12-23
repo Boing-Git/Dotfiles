@@ -295,7 +295,7 @@ Item {
 
                             QsText {
                                 text: root.dateString[index]
-                                font.pixelSize: 18 // Increased font size
+                                font.pixelSize: 16
                                 setWeight: 800 // Bold
                                 color: Theme.on_surface
                                 opacity: 1.0 // Fully opaque as requested

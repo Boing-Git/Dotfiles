@@ -156,13 +156,16 @@ bind("WindowResizeBind", hl.dsp.window.resize(), { mouse = true })
 -- Alignment and Toggles
 bind("WindowCenterBind", hl.dsp.window.center())
 
--- Resize to 55% x 70% and center. hl.dispatch() only accepts dispatcher objects,
--- not ("name", "args") strings, so the percentage resize goes through hyprctl.
--- If this does nothing on your build, replace it with a pixel size:
---   hl.dsp.window.resize({ x = 1056, y = 756, relative = false })
-bind("WindowCenterResizeBind", hl.dsp.exec_cmd(
-    "hyprctl dispatch resizeactive exact 55% 70% ; hyprctl dispatch centerwindow 1"
-))
+-- Resize to 55% x 70% of the monitor and center. Lua's resize takes pixels, so the
+-- percentage is worked out here (0.57's hyprctl dispatch only runs Lua: the old
+-- "resizeactive exact 55% 70%" did nothing)
+bind("WindowCenterResizeBind", function()
+    local m = hl.get_active_monitor()
+    if not m then return end
+    local s = (m.scale or 0) > 0 and m.scale or 1
+    hl.dispatch(hl.dsp.window.resize({ x = math.floor(m.width / s * 0.55), y = math.floor(m.height / s * 0.70), relative = false }))
+    hl.dispatch(hl.dsp.window.center())
+end)
 
 bind("WindowPinBind", hl.dsp.window.pin())
 bind("WindowFullscreenBind", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))

@@ -7,7 +7,8 @@ import "variables.js" as Vars
 
 // About: the dotfiles' three shells as their mascots, side by side on a card of liquid glass.
 // The one that runs (Dial-E, here) is full size, the others at Unpicked size, and all three
-// watch the pointer. Click another one, then again, to switch to its shell (scripts/shell).
+// watch the pointer. Click another one, then again, to switch to its shell (scripts/shell);
+// with the keys: Tab or the arrows go to it, Enter clicks it, Esc closes.
 // Each mascot keeps a secret (the spoilers section at the end of quickshell/CLAUDE.md).
 // Open: the About pill in the control center's Dials control, or qs ipc call about open.
 PanelWindow {
@@ -35,6 +36,7 @@ PanelWindow {
         shown = true
     }
     function close() { shown = false }
+    onShownChanged: Sounds.play(shown ? "open" : "close")
     Component.onCompleted: Dials.about = win
 
     // ── the shells ── as scripts/shell names them, each with its line and its secret's words
@@ -88,7 +90,15 @@ PanelWindow {
         onClicked: win.close()
     }
     Shortcut { sequence: "Escape"; enabled: win.shown; onActivated: win.close() }
-    Item { focus: win.shown; Keys.onEscapePressed: win.close() }
+    Shortcut { sequence: "Right"; enabled: win.shown; onActivated: keys.step(true) }
+    Shortcut { sequence: "Left"; enabled: win.shown; onActivated: keys.step(false) }
+
+    // it holds the keys until they go to a mascot, so no ring shows when the mouse opened it
+    Item {
+        id: keys
+        focus: win.shown
+        function step(on) { (Window.activeFocusItem || keys).nextItemInFocusChain(on).forceActiveFocus() }
+    }
 
     // what the card's glass sees, only while it's up
     LiquidBackdrop {
@@ -103,7 +113,7 @@ PanelWindow {
         width: 760
         height: 440
         anchors.centerIn: parent
-        radius: 36
+        radius: 32                  // M3E extra large increased
         color: cardGlass.active ? "transparent" : Roles.surface_container_high
         opacity: win.shown ? 1 : 0
         scale: win.shown ? 1 : 0.92
@@ -130,7 +140,7 @@ PanelWindow {
             x: 36
             y: 28
             text: "Your shells"
-            font.pixelSize: 15
+            font.pixelSize: 14
             font.weight: 700
             color: Roles.on_surface_variant
         }
@@ -149,6 +159,30 @@ PanelWindow {
                     readonly property bool runs: modelData.name === win.running
                     width: 210
                     height: 250
+
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: click()
+                    Keys.onReturnPressed: click()
+                    Keys.onEnterPressed: click()
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.title + (runs ? ", running" : "")
+                    Accessible.onPressAction: click()
+                    FocusRing { corner: 28; border.color: Roles.secondary }
+
+                    // a poke; on another shell a second one switches to it
+                    function click() {
+                        Sounds.play("tap")
+                        mascot.poke()
+                        if (runs && modelData.name === "dial-e") {
+                            win.taps++
+                            tapWindow.restart()
+                            if (win.taps >= 7) { win.taps = 0; mascot.cheer(); win.story = modelData.story }
+                            return
+                        }
+                        if (runs) return
+                        if (win.armed === modelData.name) win.switchTo(modelData.name)
+                        else win.armed = modelData.name
+                    }
 
                     // the running one full size, the others at Unpicked size, on a spring
                     SpringValue {
@@ -186,21 +220,20 @@ PanelWindow {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 182
                         text: slot.modelData.title
-                        font.pixelSize: 20
+                        font.pixelSize: 22
                         font.weight: 800
                         color: slot.runs ? Roles.primary : Roles.on_surface
                     }
                     SmoothText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 212
-                        text: slot.runs ? "running" : win.armed === slot.modelData.name ? "click again to switch" : ""
+                        text: slot.runs ? "running" : win.armed === slot.modelData.name ? "once more to switch" : ""
                         font.pixelSize: 12
                         font.weight: 600
                         color: slot.runs ? Roles.on_surface_variant : Roles.primary
                     }
 
-                    // click: poke (a second click on another shell switches to it); hold
-                    // Puffy until it's fully puffed, or pull Droplet down to pour it: its secret
+                    // hold Puffy until it's fully puffed, or pull Droplet down to pour it: its secret
                     MouseArea {
                         anchors.fill: mascot
                         property real pressedAt: 0
@@ -221,16 +254,7 @@ PanelWindow {
                             holdTimer.stop()
                             mascot.puffTo(0)
                             if (secret || Date.now() - pressedAt > 450 || Math.hypot(mouse.x - from.x, mouse.y - from.y) > 12) return
-                            mascot.poke()
-                            if (slot.runs && slot.modelData.name === "dial-e") {
-                                win.taps++
-                                tapWindow.restart()
-                                if (win.taps >= 7) { win.taps = 0; mascot.cheer(); win.story = slot.modelData.story }
-                                return
-                            }
-                            if (slot.runs) return
-                            if (win.armed === slot.modelData.name) win.switchTo(slot.modelData.name)
-                            else win.armed = slot.modelData.name
+                            slot.click()
                         }
                         Timer {
                             id: holdTimer

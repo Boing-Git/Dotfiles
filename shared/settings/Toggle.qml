@@ -7,6 +7,7 @@ Item {
     id: root
     property bool checked: false
     signal toggled(bool value)
+    onToggled: value => Sounds.play(value ? "on" : "off")
 
     implicitWidth: 52
     implicitHeight: 32
@@ -33,7 +34,7 @@ Item {
         x: root.cx - 20
         anchors.verticalCenter: parent.verticalCenter
         color: root.checked ? Colors.primary : Colors.on_surface
-        opacity: mouse.pressed ? Look.pressed : root.hot ? Look.hover : 0
+        opacity: mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : root.hot ? Look.hover : 0
         Behavior on x { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
     }
     Rectangle {
@@ -58,4 +59,10 @@ Item {
         onClicked: root.toggled(!root.checked)
     }
     Keys.onSpacePressed: root.toggled(!root.checked)
+    Keys.onReturnPressed: root.toggled(!root.checked)
+    FocusRing { corner: parent.height / 2 }
+    Accessible.role: Accessible.CheckBox
+    Accessible.checkable: true
+    Accessible.checked: root.checked
+    Accessible.onToggleAction: root.toggled(!root.checked)
 }

@@ -124,9 +124,9 @@ return {
      QsOverviewBind = "$MM + TAB",
      -- Open the game library
      QsGameLibraryBind = "$MM + $QM + G",
-     -- Open the emoji picker
+     -- Open the emoji picker (its own app: any shell, or none)
      QsEmojiPickerBind = "$MM + period",
-     -- Open the clipboard history
+     -- Open the clipboard history (its own app: any shell, or none)
      QsClipboardBind = "$MM + V",
      -- Open the keybind cheat sheet
      QsCheatSheetBind = "$MM + $QM + K",
@@ -146,7 +146,7 @@ return {
     DialCenterBind = "$MM + C",
     -- Toggle the power menu dial
     DialPowerBind = "$MM + $TM + P",
-    -- Open the dial's screenshot tool (freeze, pick an area, copy / edit in Satty)
+    -- Open the shell's screenshot tool (freeze, pick an area, copy / edit in Satty); no shell: Satty
     DialScreenshotBind = "$MM + $TM + S",
     -- Lock the screen (the dial shell's lock: it grows out of the power dial's corner)
     DialLockBind = "$MM + L",

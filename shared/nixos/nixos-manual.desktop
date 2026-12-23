@@ -1,0 +1,9 @@
+[Desktop Entry]
+# Hides NixOS's own "NixOS Manual" from every launcher (it sits beside NixOS Manager and reads
+# almost the same). Linked into ~/.local/share/applications, where it wins over the system's
+# copy. The manual itself stays: nixos-help opens it.
+Type=Application
+Name=NixOS Manual
+Exec=nixos-help
+NoDisplay=true
+Hidden=true

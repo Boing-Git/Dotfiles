@@ -136,12 +136,14 @@ Item {
         shape: "4SidedCookie",
         shapeSelected: "6SidedCookie",
         on: !!bt.adapter && bt.adapter.enabled,
+        badges: !!bt.adapter,
         toggle: () => { if (bt.adapter) bt.adapter.enabled = !bt.adapter.enabled },
 
         // the Scan pill, then the devices: connected first, then paired, then new ones.
         // Click: connect / disconnect, or pair a new one. Right-click / Delete: forget.
         devices: () => {
-            if (!bt.adapter || !bt.adapter.enabled) return []
+            if (!bt.adapter) return [{ label: "No adapter", icon: "bluetooth_disabled", shape: "Circle", on: false, status: "none", activate: () => {} }]
+            if (!bt.adapter.enabled) return []
             const scan = {
                 label: bt.scanOn ? "Scanning…" : "Scan",
                 icon: bt.scanOn ? "bluetooth_searching" : "search",

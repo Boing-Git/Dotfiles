@@ -36,16 +36,26 @@ Item {
     property real hoverOpacity: 0.08
     property real pressedOpacity: 0.1
 
-    // a short name for it (e.g. for a tooltip)
+    // a short name for it (e.g. for a tooltip, and what a screen reader says)
     property string label: ""
 
     readonly property bool hovered: mouse.containsMouse
     readonly property bool pressed: mouse.pressed
 
     signal clicked()
+    onClicked: Sounds.play("tap")
 
     implicitWidth: size
     implicitHeight: size
+
+    // Tab reaches it, Enter or Space presses it
+    activeFocusOnTab: true
+    Keys.onSpacePressed: root.clicked()
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    Accessible.role: Accessible.Button
+    Accessible.name: root.label || root.icon
+    Accessible.onPressAction: root.clicked()
 
     // the corner on an M3E fast spatial spring, so a quick press still overshoots a little
     SpringValue {
@@ -58,6 +68,7 @@ Item {
     }
 
     Rectangle {
+        id: face
         anchors.fill: parent
         radius: Math.max(0, Math.min(Math.min(width, height) / 2, corner.value))
         color: root.containerColor
@@ -70,7 +81,7 @@ Item {
             radius: parent.radius
             antialiasing: true
             color: root.contentColor
-            opacity: root.pressed ? root.pressedOpacity : root.hovered ? root.hoverOpacity : 0
+            opacity: root.pressed || root.activeFocus ? root.pressedOpacity : root.hovered ? root.hoverOpacity : 0
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
         }
     }
@@ -82,6 +93,8 @@ Item {
         filled: root.filled
         color: root.contentColor
     }
+
+    FocusRing { corner: face.radius; border.color: root.contentColor }
 
     MouseArea {
         id: mouse

@@ -221,6 +221,7 @@ PanelWindow {
             id: spin
             stepDeg: 3          // degrees between ticks; try 2 for denser, 5 for sparser
             momentum: 0         // one tick per notch; a volume knob shouldn't glide
+            silent: !dial.open  // (closed, it only follows the volume)
 
             // the tick the knob is turning to because the volume changed somewhere
             // else (keys, wpctl); -1 while the user is the one turning it

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# NixOS: the app for your NixOS flake (shared/nixos): build and update it, packages, options,
-# generations, unused apps. Opens it, or brings the open one to the page asked for.
+# NixOS Manager: the app for your NixOS flake (shared/nixos): build and update it, packages,
+# options, Discover, Home Manager, generations, unused apps. Opens it, or brings the open one to the page asked for.
 #
-#   nixos [page]      system | packages | options | generations | unused
+#   nixos [page]      system | packages | options | discover | home | generations | unused
 #
 # Its own Quickshell instance, beside whichever shell runs, like the Settings app.
 set -u
@@ -15,5 +15,7 @@ if qs ipc -p "$app" call nixos open "$page" >/dev/null 2>&1; then
     exit 0
 fi
 
+# your icon theme (Papirus has icons for apps you haven't installed: Discover's cards show them)
+theme=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
 # QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
-NIXOS_PAGE="$page" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1
+NIXOS_PAGE="$page" QS_ICON_THEME="${theme:-hicolor}" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

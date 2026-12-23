@@ -251,6 +251,7 @@ DialDelegate {
         preload: dial.preload
         momentum: dial.scrollMomentum
         energy: dial.scrollEnergy
+        silent: !dial.open
         bandColor: dial.reelColor
         checkBackroundColor: Roles.primary
         checkIconColor: Roles.on_primary         // M3E: content on a primary fill

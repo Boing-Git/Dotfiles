@@ -54,11 +54,11 @@ Item {
         while (t.length > 1 && fm.advanceWidth(t) > room) t = t.slice(1)
         return t
     }
-    FontMetrics { id: fm; font.pixelSize: 15; font.weight: 600 }
+    FontMetrics { id: fm; font.pixelSize: 14; font.weight: 600 }
 
     // the band, drawing itself from where the words start
     property real reveal: shown ? 1 : 0
-    Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer

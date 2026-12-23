@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import "settings"
 
 // Unused apps: what your package lists install that you haven't used lately. Apps by their
@@ -45,7 +44,7 @@ Page {
             readonly property var rows: (page.info.apps || []).filter(a => a.app === modelData.app)
             visible: rows.length > 0
             Layout.fillWidth: true
-            spacing: 0
+            spacing: 2
             Heading { text: group.modelData.title + "  ·  " + group.rows.length }
             Txt {
                 visible: group.modelData.help !== ""
@@ -62,8 +61,7 @@ Page {
                 ListRow {
                     id: row
                     required property var modelData
-                    icon: row.modelData.app ? "apps" : "terminal"
-                    image: !row.modelData.icon ? "" : row.modelData.icon.startsWith("/") ? "file://" + row.modelData.icon : Quickshell.iconPath(row.modelData.icon, true)
+                    appIcon: modelData.icon || modelData.name
                     label: row.modelData.name
                     help: page.when(row.modelData.last) + (row.modelData.commands.length && !row.modelData.app ? " · " + row.modelData.commands.join(", ") : "") + " · " + row.modelData.file
                     Button {

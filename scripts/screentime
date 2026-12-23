@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Screen Time: how long each app had you today, in a window of its own (shared/screentime),
+# whichever shell runs, or none. Opens it, or brings the open one forward.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/screentime"
+
+if qs ipc -p "$app" call screentime open >/dev/null 2>&1; then
+    hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\.screentime)$" }))' >/dev/null 2>&1 || true
+    exit 0
+fi
+
+# your icon theme, for each app's icon
+theme=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
+# QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+QS_ICON_THEME="${theme:-hicolor}" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

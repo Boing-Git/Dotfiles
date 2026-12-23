@@ -230,8 +230,9 @@ QtObject {
     // Bounce 0: nothing overshoots anywhere, not only the dials opening. Every spring
     // (SpringValue) settles without passing its target, the moves that run on a curve take
     // the calm one, and the flourishes that are overshoot by nature (the wiggle when a ring
-    // rests on a tile, the loading indicator's springy morph) go quiet
-    readonly property bool calm: openBounce === 0
+    // rests on a tile, the loading indicator's springy morph) go quiet. Every shell's Reduce
+    // motion does the same, and stops what loops (tiles and art turning, waves travelling)
+    readonly property bool calm: openBounce === 0 || Shared.reduceMotion
 
     // the two spatial moves every Behavior uses (size, position, rotation): M3E's expressive
     // curves, or with Bounce 0 the same moves with no overshoot (variables.js)

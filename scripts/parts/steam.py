@@ -99,8 +99,7 @@ def get_steam_games():
                             apps.append({
                                 "id": appid,
                                 "name": name,
-                                "banner": banner_path,
-                                "command": f"hyprctl dispatch exec '[workspace unset] steam -silent -applaunch {appid}'"
+                                "banner": banner_path
                             })
                 except Exception as e:
                     print(f"Error parsing {file}: {e}", file=sys.stderr)

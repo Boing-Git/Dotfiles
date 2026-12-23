@@ -18,7 +18,7 @@ import "../variables.js" as Vars
 //   qs -p <this folder> ipc call screenshot open   (round the mouse; `middle`: the screen's middle)
 //
 // keys: Enter / Ctrl+C take · F whole screen · arrows move it
-// (Shift: 10 px) · Esc closes
+// (Shift: 10 px) · Esc closes · Tab goes through the toolbar's buttons
 //
 // ★ settings: screenshot/ScreenshotSettings.qml ★
 PanelWindow {
@@ -189,6 +189,7 @@ PanelWindow {
         beforeWhole = Qt.rect(0, 0, 0, 0)
         phase = "select"
         shown = 1
+        Sounds.play("open")
         box.growFrom(cx, cy, onWindow ? Qt.rect(l, t, r - l, b - t) : Qt.rect(x, y, w, h))
         keys.forceActiveFocus()
     }
@@ -201,6 +202,7 @@ PanelWindow {
     // closes without a shot
     function close() {
         if (phase !== "select") return
+        Sounds.play("close")
         shown = 0
         snackText = ""
         phase = "done"
@@ -242,6 +244,7 @@ PanelWindow {
 
         // the camera flash over the shot, then everything fades away but the thumbnail
         flash.restart()
+        Sounds.play("shot")
         shown = 0
         phase = "done"
     }
@@ -250,7 +253,7 @@ PanelWindow {
     Process {
         id: worker
         onExited: code => {
-            if (code === 0) { peek.show(); return }
+            if (code === 0) { if (tool.cfg.showPeek) peek.show(); else peek.save(); return }
             tool.snackText = "Couldn't take the screenshot"
             snackTimer.restart()
         }
@@ -388,6 +391,9 @@ PanelWindow {
         id: bar
         width: toolbar.width + tool.cfg.toolbarOffset / 2 + fab.width
         height: tool.cfg.toolbarHeight
+
+        // with Tab on a button, the other keys still move the rectangle, close, …
+        Keys.forwardTo: keys
 
         readonly property real off: tool.cfg.toolbarOffset
         readonly property rect r: box.sel
@@ -670,6 +676,7 @@ PanelWindow {
     Rectangle {
         id: snackbar
         readonly property bool up: tool.phase === "done" && tool.snackText !== "" && snackTimer.running
+        onUpChanged: if (up) Sounds.play("wrong")
         height: tool.cfg.snackbarHeight
         width: Math.min(tool.screenW - 32, snackRow.implicitWidth + 32)
         x: (tool.screenW - width) / 2

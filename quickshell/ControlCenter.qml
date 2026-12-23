@@ -407,7 +407,13 @@ PanelWindow {
             else if (overVolume) volume.toggleMute()
             else if (overBrightness) { /* nothing to switch: scroll it */ }
             else if (overInner) { if (subItems.length > 0) subItems[ring2.wrap(spin2.heading)].activate() }
-            else controls[selectedControl].toggle()
+            else {
+                const c = controls[selectedControl], at = tileCenter(spin.pos)
+                c.toggle()
+
+                // (a slice of the band has no shape of its own for it to run out of)
+                if (Prefs.shapeStyle !== "pie") arranger.burst.at(dial.x + at.x, dial.y + at.y, settings.selectedTileSize, c.shapeSelected)
+            }
             dial.open = true
         }
 
@@ -415,7 +421,7 @@ PanelWindow {
         onSecondaryActivated: {
             if (!overInner && hovered) return
             const it = subItems[ring2.wrap(spin2.heading)]
-            if (it && it.secondary) it.secondary()
+            if (it && it.secondary) { Sounds.play("away"); it.secondary() }
         }
 
         // ── timeline: follow the control, or seek it ──
@@ -1310,6 +1316,7 @@ PanelWindow {
             // its own mouse: poke, pet, and pick it up to move it along the edge
             interactive: true
             draggable: true
+            sounds: Sounds
             onGrabbed: { dozing.dozed = false; dozing.restart() }
             onDragTo: p => {
                 const a = Math.atan2(p.y - dial.centerY, p.x - dial.centerX) * 180 / Math.PI

@@ -123,7 +123,7 @@ PanelWindow {
 
     // the wave travels while music plays; it lies flat (and nothing repaints) otherwise
     readonly property bool waving: (Prefs.cornerVolume === "music" || Prefs.cornerVolume === "both")
-        && Prefs.musicPlaying && hasVolume && !busy && level > 0
+        && Prefs.musicPlaying && hasVolume && !busy && level > 0 && !Shared.reduceMotion
     property real wavePhase: 0
     NumberAnimation on wavePhase {
         from: 0; to: Math.PI * 2

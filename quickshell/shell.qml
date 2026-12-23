@@ -176,5 +176,5 @@ PanelWindow{
     }
 
     // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
-    CanvasOverview { roles: Roles }
+    CanvasOverview { roles: Roles; calm: Prefs.calm; sounds: Sounds }
 }

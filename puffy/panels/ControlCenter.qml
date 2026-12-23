@@ -347,7 +347,7 @@ Item {
                         QsText { 
                             text: (typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "") ? "" : "Control Center"; 
                             font.family: Vars.fontFamily; 
-                            font.pixelSize: 18; 
+                            font.pixelSize: 16; 
                             setWeight: Font.Bold; 
                             color: Theme.on_surface;
                             visible: text !== ""
@@ -364,7 +364,7 @@ Item {
                         QsText {
                             text: root.systemUptime
                             font.family: Vars.fontFamily
-                            font.pixelSize: 18
+                            font.pixelSize: 16
                             setWeight: Font.Medium
                             color: Theme.primary
                             visible: root.systemUptime !== ""

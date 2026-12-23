@@ -33,7 +33,7 @@ None of these files use singletons or global config. Everything is set through p
 
 - **Quickshell** on **Qt 6.6 or newer**.
 - **`variables.js`** in the folder above `primitive/`: the primitives read their M3E motion (curves, springs, `useSprings`), snap and sound settings from it (`import "../variables.js" as Vars`). `DialBand` uses `Shape.CurveRenderer`; `DialRotation` and `SpringValue` use `FrameAnimation`.
-- **Tick sound (optional):** `DialRotation` plays `sounds/tick.mp3` (in the folder above `primitive/`) with `pw-play` (PipeWire) each time the dial passes an item. Turn it off with `tickSoundEnabled = false` in `variables.js`. This is the only external program the primitives run.
+- **Sounds (optional):** `Sounds` (a link, as the `sounds/` folder beside it) plays its files with `pw-play` (PipeWire): a tick each time a `DialRotation` passes an item, and one sound as a dial opens or closes, something is picked, dropped or thrown off. `ticks = "off"` in `variables.js` stops the ticks; Settings app → All shells → Action sounds at 0 stops the rest. This is the only external program the primitives run.
 
 ## Installing
 
@@ -143,7 +143,8 @@ DialDelegate  ── the corner itself: hot corner, opening, background, input
 | `CrossfadeImage` | `Item` | yes | Image that fades between sources |
 | `SpringValue` | `QtObject` | no | A number that moves like an M3E spring (used by `DialDelegate` and `DialRotation`) |
 | `SearchBar` | `Item` | yes | A curved search bar on a dial's rim, with typed letters laid along it (they flip to read upright on a dial along the top) |
-| `IconButton` | `Item` | yes | An M3 Expressive icon button: round, squaring up while pressed, with the M3 state layer |
+| `IconButton` | `Item` | yes | An M3 Expressive icon button: round, squaring up while pressed, with the M3 state layer; Tab reaches it (a focus ring), Enter and Space press it |
+| `ShapeBurst` | `Item` | yes | What an M3 shape does as something lands in it: its outline runs out as a ring, with eight dots |
 
 ---
 
@@ -322,7 +323,7 @@ It is a `QtObject`, not an `Item`, so it has no position or size and you can dec
 
 ### Tick sound
 
-Each time `pos` changes, a short tick plays (at most ~40 a second, overlapping), so a fast spin rattles. Settings live in `variables.js`: `tickSoundEnabled`, `tickVolume`. Needs `pw-play`.
+Each time `pos` changes, a short tick plays (at most ~40 a second, overlapping), so a fast spin rattles. Settings live in `variables.js`: `ticks`, `tickVolume`. `silent: true` keeps one ring quiet. Needs `pw-play`.
 
 ### Direction
 
@@ -778,4 +779,4 @@ To open a dial from a keybind, add an `IpcHandler` (from `Quickshell.Io`) that s
 | Delegate never gets `listIndex` | It must be **declared** on the delegate's root: `property int listIndex`. |
 | Keys do nothing while the dial is open | The window doesn't have the keyboard. Set `WlrLayershell.keyboardFocus` (see [Keyboard](#keyboard)). |
 | A `SpringValue` stops following its binding | Something assigned `to` in JavaScript. Use `snap()` instead. |
-| No tick sound | `pw-play` missing, `sounds/tick.mp3` missing, or `tickSoundEnabled` is `false`. |
+| No tick sound | `pw-play` missing, the `sounds` link beside `Sounds.qml` broken, or `ticks` is `"off"`. |

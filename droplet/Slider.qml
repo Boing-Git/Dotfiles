@@ -69,12 +69,12 @@ Item {
     // the level as drawn: a jump that isn't a drag (a click, a key, the wheel, a change from
     // outside) glides there, on a spring that overshoots a touch
     property real shown: value
-    Behavior on shown { enabled: !root.hot && root.rate === 0; SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
+    Behavior on shown { enabled: !root.hot && root.rate === 0; SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.32; epsilon: 0.002 } }
 
     // 0 → 1 as it comes out (the band draws itself from its start), back to 0 as it goes
     property real reveal: 0
     Component.onCompleted: reveal = 1
-    Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+    Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
     anchors.fill: parent
 
@@ -135,17 +135,25 @@ Item {
         if (ticks > 0) v = Math.round(v * ticks) / ticks
         value = v
         touched = Date.now()
+        tick()
         if (!throttle.running) { node.set(v); throttle.start() }
         else throttle.pending = true
     }
     // let go on it: set where it is now
     function commit() {
         touched = Date.now()
+        tick()
         throttle.stop()
         throttle.pending = false
         node.set(value)
         hot = false
         handle.kick()
+    }
+    // moved by hand: a tick for every step it passes
+    property int notch: -1
+    function tick() {
+        const n = Math.round(value * (ticks || 1 / (node.step || 0.05)))
+        if (n !== notch) { notch = n; Sounds.tick() }
     }
     Timer {
         id: throttle
@@ -218,7 +226,7 @@ Item {
         running: root.rate > 0 && !root.hot
         onTriggered: root.value = Math.min(1, root.value + frameTime * root.rate)
     }
-    property real wave: seek && (hot || flowing.running || rate > 0) ? waveHeight : 0
+    property real wave: seek && !Shared.reduceMotion && (hot || flowing.running || rate > 0) ? waveHeight : 0
     Behavior on wave { NumberAnimation { duration: 500; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     property real phase: 0
     NumberAnimation on phase {
@@ -343,14 +351,14 @@ Item {
         antialiasing: true
         color: Colors.primary
         opacity: root.reveal
-        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         scale: 1 + bump
         property real bump: 0
-        function kick() { pop.restart() }
+        function kick() { if (!Shared.reduceMotion) pop.restart() }
         SequentialAnimation on bump {
             id: pop
             running: false
-            NumberAnimation { to: 0.18; duration: 90; easing.type: Easing.OutCubic }
+            NumberAnimation { to: 0.18; duration: 90; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
             NumberAnimation { to: 0; duration: 320; easing.type: Easing.OutBack }
         }
     }
@@ -369,13 +377,13 @@ Item {
         color: Colors.inverse_surface
         scale: up ? 1 : 0.4
         opacity: up ? 1 : 0
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
         Behavior on opacity { NumberAnimation { duration: 140 } }
         SmoothText {
             id: number
             anchors.centerIn: parent
             text: root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100)
-            font.pixelSize: 13
+            font.pixelSize: 12
             font.weight: 700
             color: Colors.inverse_on_surface
         }

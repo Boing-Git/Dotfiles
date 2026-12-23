@@ -48,6 +48,7 @@ query() { awww query 2>/dev/null | sed -e "s|image: $dir/[a-z-]*/|image: /|" -e 
 
 # draw IMAGE EFFECT COLOURS OUT: IMAGE covering the biggest screen, drawn in EFFECT (black ink on
 # white, in greys), then in COLOURS: the picture's own on the ink with paper between, or ink on paper
+# (TrueColor: the JPEG writer otherwise keeps the grey the drawing passed through, colours and all)
 draw() {
     local size w h p fx gray look
     size=$(awww query 2>/dev/null | grep -o '[0-9]\+x[0-9]\+' | sort -t x -k1,1n | tail -n1)
@@ -75,7 +76,7 @@ draw() {
         look=(\( mpr:pic -modulate 95,140 \) -compose Screen -composite \( mpr:pic -fill "$paper" -colorize 80% \) -compose Multiply -composite)
     fi
     magick "$1" -auto-orient -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" -write mpr:pic \
-        -colorspace Gray "${gray[@]}" -colorspace sRGB "${look[@]}" "$4"
+        -colorspace Gray "${gray[@]}" -colorspace sRGB "${look[@]}" -type TrueColor "$4"
 }
 
 show() {

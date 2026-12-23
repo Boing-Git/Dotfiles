@@ -60,7 +60,9 @@ test("Hyprland's settings: choices read out of the help, ranges, words for the n
         { key: "gaps_in", category: "Decoration", type: "number", value: 5, enums: [], help: "Set the gap size between windows (inner)" },
         { key: "Browser", category: "General", type: "string", value: "zen", enums: [], help: "Set the browser" },
         { key: "vrr", category: "Misc", type: "number", value: 0, enums: [], help: "Set variable refresh rate" },
-        { key: "AnimateStyle", category: "Animation Style", type: "string", value: "custom", enums: ["expressive", "custom"], help: "Select style" }
+        { key: "AnimateStyle", category: "Animation Style", type: "string", value: "custom", enums: ["expressive", "custom"], help: "Select style" },
+        { key: "Layout", category: "General", type: "string", value: "B", enums: [], help: 'Select layout for hyprland ("A", "B"). B: the second one' },
+        { key: "LowSpec", category: "General", type: "string", value: "auto", enums: [], help: 'For old hardware ("auto", "on", "off")' }
     ])
     const by = id => items.find(i => i.id === id)
     assert.strictEqual(JSON.stringify(by("MasterOrientation").options), '["left","right","top"]')
@@ -70,6 +72,8 @@ test("Hyprland's settings: choices read out of the help, ranges, words for the n
     assert.strictEqual(by("Browser").help, "", "help that only repeats the name goes")
     assert.strictEqual(by("vrr").type, "choice")
     assert.strictEqual(by("AnimateStyle").group, "Animation style")
+    assert.strictEqual(by("Layout").help, "B: the second one", "the generic \"Select … for hyprland\" goes")
+    assert.strictEqual(by("LowSpec").help, "For old hardware", "a named choice's list leaves its help too")
 })
 
 test("Puffy's settings: its own titles, choices and ranges; state and internals left out", () => {
@@ -89,7 +93,7 @@ test("the desktop widgets: a group each, its switch first, its name not repeated
     const items = S.puffyItems(vars)
     assert.strictEqual(JSON.stringify(items.map(i => i.id).sort()), JSON.stringify(Object.keys(vars).filter(k => k !== "gameMode").sort()))   // Hyprland's Game mode sets it
     assert.strictEqual(JSON.stringify(items.filter(i => i.widget).map(i => i.group + ": " + i.label)),
-        JSON.stringify(["Clock: Show the clock", "Clock: Anchor point", "Calendar: Show the calendar", "Media player: Shape"]))
+        JSON.stringify(["Clock: Show the clock", "Clock: Part that sits on it", "Calendar: Show the calendar", "Media player: Shape"]))
     assert.strictEqual(items.find(i => i.id === "mediaPlayerExpandOverlaps").widget, false)   // the control center's own
 })
 

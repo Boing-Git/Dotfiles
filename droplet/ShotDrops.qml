@@ -57,7 +57,7 @@ Item {
     }
 
     opacity: tool ? tool.shown * (tool.selecting ? 0.4 : 1) : 0
-    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
     // the necks under every drop
     Item { id: links; anchors.fill: parent }
@@ -91,7 +91,8 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     onContainsMouseChanged: b.hot = containsMouse
-                    onClicked: { b.flash(); root.run(b.modelData) }
+                    // (closing and taking have the tool's own sounds)
+                    onClicked: { if (b.modelData === "whole") Sounds.play("tap"); b.flash(); root.run(b.modelData) }
                 }
             }
         }

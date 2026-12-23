@@ -205,7 +205,7 @@ Item {
         text: root.dayAbbrev
         font.family: Vars.fontFamily
         setWeight: 700
-        font.pixelSize: 10
+        font.pixelSize: 11
         color: Theme.secondary
     }
 

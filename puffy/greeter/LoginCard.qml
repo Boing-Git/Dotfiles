@@ -6,14 +6,14 @@ import Quickshell.Services.Greetd
 import Quickshell.Widgets
 import Quickshell.Io
 import QtQuick.Effects
-import "theme/variables.js" as Vars
+import "variables/variables.js" as Vars
 import "."
 
 Rectangle {
     id: root
     width: 400
     height: 600
-    radius: 24
+    radius: 28          // M3E extra large
     antialiasing: true
     color: Theme.surface
     anchors.centerIn: parent
@@ -229,7 +229,7 @@ Rectangle {
             QsText {
                 text: activeUser
                 font.family: Vars.fontFamily
-                font.pixelSize: 18
+                font.pixelSize: 16
                 setWeight: 700
                 color: root.textPrimary
             }
@@ -445,7 +445,7 @@ Rectangle {
                     text: "\ue5d2"
                 }
                 QsText {
-                    text: "Click to switch User and Session"
+                    text: "Switch user or session"
                     font.family: Vars.fontFamily
                     font.pixelSize: 12
                     color: root.textDim
@@ -493,9 +493,9 @@ Rectangle {
             }
 
             QsText {
-                text: "Switch User & Session"
+                text: "Switch user and session"
                 font.family: Vars.fontFamily
-                font.pixelSize: 18
+                font.pixelSize: 16
                 setWeight: 600
                 color: root.textPrimary
                 Layout.fillWidth: true
@@ -504,11 +504,11 @@ Rectangle {
 
         // ── User selection ──
         QsText {
-            text: "USER"
+            text: "User"            // M3 titleSmall: a heading in sentence case (M3 has no overline)
             font.family: Vars.fontFamily
-            font.pixelSize: 11
-            setWeight: 700
-            font.letterSpacing: 2
+            font.pixelSize: 14
+            setWeight: 500
+            font.letterSpacing: 0.1
             color: root.textDim
         }
 
@@ -571,11 +571,11 @@ Rectangle {
 
         // ── Session selection ──
         QsText {
-            text: "SESSION"
+            text: "Session"            // M3 titleSmall: a heading in sentence case (M3 has no overline)
             font.family: Vars.fontFamily
-            font.pixelSize: 11
-            setWeight: 700
-            font.letterSpacing: 2
+            font.pixelSize: 14
+            setWeight: 500
+            font.letterSpacing: 0.1
             color: root.textDim
         }
 
@@ -643,7 +643,7 @@ Rectangle {
             }
         }
 
-        // ── Confirm button ──
+        // ── Switch button: closes the switcher, signs in as the user picked ──
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 48
@@ -653,7 +653,7 @@ Rectangle {
 
             QsText {
                 anchors.centerIn: parent
-                text: "Confirm"
+                text: "Switch"
                 font.family: Vars.fontFamily
                 font.pixelSize: 14
                 setWeight: 600

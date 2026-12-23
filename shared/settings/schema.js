@@ -31,15 +31,15 @@ const HYPR_RANGES = {
 }
 const HYPR_CHOICES = {
     vrr: { options: [0, 1, 2], labels: ["Off", "On", "Fullscreen"] },
-    follow_mouse: { options: [0, 1, 2, 3], labels: ["Off", "Always", "Loose", "Click"] },
+    follow_mouse: { options: [0, 1, 2, 3], labels: ["Off", "Always", "Loose", "Separate"] },
     force_default_wallpaper: { options: [-1, 0, 1, 2], labels: ["Random", "Off", "1", "2"] },
     gesture_direction: { options: ["vertical", "horizontal", "both", "all", "none"] },
     LowSpec: { options: ["auto", "on", "off"] }
 }
 const HYPR_LABELS = {
     MM: "Main modifier", SM: "Second modifier", TM: "Third modifier", QM: "Fourth modifier",
-    AnimateStyle: "Animation style", SysInfo: "System info app", Term: "Terminal", kb_options: "Keyboard options",
-    KeyboardLayout: "Keyboard layout", LowSpec: "Low-spec mode", GameMode: "Game mode", vrr: "Variable refresh rate",
+    AnimateStyle: "Style", SysInfo: "System info app", Term: "Terminal", kb_options: "Keyboard options",
+    Editor: "Code editor", Files: "File manager", KeyboardLayout: "Keyboard layout", LowSpec: "Low-spec mode", GameMode: "Game mode", vrr: "Variable refresh rate",
     env_qt_scale_factor: "Qt scale factor", env_xcursor_size: "X cursor size", env_hyprcursor_size: "Hyprland cursor size",
     groupBar: "Group bar", vimkeys: "Vim keys", windowOpacity: "Window rule opacity", liquidGlass: "Liquid glass",
     liquidGlassPreset: "Liquid glass preset", xwayland_force_zero_scaling: "XWayland: no scaling",
@@ -47,6 +47,10 @@ const HYPR_LABELS = {
     session_lock_xray: "Lock grows over the desktop", disable_hyprland_logo: "Hide Hyprland's logo",
     enableSingleWindowGaps: "Gaps round a single window", enableSpecialWorkspaceGaps: "Gaps on the special workspace",
     singleWindowGapsOut: "Single window's outer gap", touchpad_natural_scroll: "Touchpad natural scroll"
+}
+// help the Lua comment says at more length than a row has room for
+const HYPR_HELP = {
+    GameMode: "Frees up the GPU and CPU for games: no blur, shadows, rounding, gaps or window animations, opaque windows, and the desktop widgets stopped. It also turns off quiet mode (lower CPU and GPU power)."
 }
 
 // "Select layout (\"Scrolling\", \"Dwindle\")": the choices written into the help, and the help without them
@@ -56,7 +60,7 @@ function choicesIn(help) {
     return { options: m[1].split(",").map(s => s.trim().replace(/^"|"$/g, "")), help: String(help).replace(m[0], "").replace(/\s+([.,:;])/g, "$1").replace(/\s{2,}/g, " ").trim() }
 }
 function helpText(help) {
-    const h = String(help || "").replace(/^Set (the )?/, "").replace(/^Enable /, "")
+    const h = String(help || "").replace(/^Select [^.]*? for hyprland\.?\s*/i, "").replace(/^Set (the )?/, "").replace(/^Enable /, "")
     return h ? h.charAt(0).toUpperCase() + h.slice(1) : ""
 }
 
@@ -72,14 +76,14 @@ function hyprItems(list) {
         const it = { id: x.key, label: HYPR_LABELS[x.key] || pretty(x.key), group: sentence(x.category || "General"), value: x.value, help: helpText(x.help) }
         const named = HYPR_CHOICES[x.key], written = choicesIn(x.help)
         if (x.type === "bool") it.type = "bool"
-        else if (named) { it.type = "choice"; it.options = named.options; it.optionLabels = named.labels }
+        else if (named) { it.type = "choice"; it.options = named.options; it.optionLabels = named.labels; if (written) it.help = helpText(written.help) }
         else if (x.enums && x.enums.length) { it.type = "choice"; it.options = x.enums; if (written) it.help = helpText(written.help) }
         else if (written) { it.type = "choice"; it.options = written.options; it.help = helpText(written.help) }
         else if (x.type === "number") { it.type = "number"; ranged(it, HYPR_RANGES[x.key]) }
         else it.type = "text"
         if (it.type === "choice" && it.options.indexOf(it.value) < 0 && it.value !== undefined) it.options = it.options.concat([it.value])
         if (it.type === "choice" && !it.optionLabels) it.optionLabels = it.options.map(o => typeof o === "string" ? pretty(o) : String(o))
-        it.help = useful(it.help, it.label)
+        it.help = useful(HYPR_HELP[x.key] || it.help, it.label)
         return it
     })
 }
@@ -106,8 +110,8 @@ const PUFFY_TITLES = {
     "clockShape": "Desktop clock outline shape",
     "clockDateShape": "Clock pill date badge shape",
     "clockDateBadgeColor": "Clock pill date badge color",
-    "clockShowTicks": "Show minute ticks",
-    "clockShowCenterDot": "Show center dot pivot",
+    "clockShowTicks": "Show hour marks",
+    "clockShowCenterDot": "Show the centre dot",
     "clockShowDate": "Show orbiting date",
     "clockSecondHandStyle": "Second hand style",
     "clockHandThickness": "Clock hand thickness",
@@ -126,8 +130,8 @@ const PUFFY_TITLES = {
     "mediaPlayerOrientation": "Orientation",
     "mediaPlayerLyricsExpansion": "Lyrics direction",
     "mediaPlayerLyricsAutoScroll": "Auto scroll",
-    "mediaPlayerExpandOverlaps": "Overlay mode (No layout push)",
-    "desktopMediaPlayerAnchorExpandFix": "Lock anchor position on expand",
+    "mediaPlayerExpandOverlaps": "Grow over the tiles below",
+    "desktopMediaPlayerAnchorExpandFix": "Keep its place when it grows",
     "desktopAudioVisualizerShape": "Audio visualizer bar shape",
     "desktopAudioVisualizerShapeMode": "Audio visualizer bar shape mode",
     "desktopAudioVisualizerColorMode": "Audio visualizer color mode",
@@ -145,7 +149,6 @@ const PUFFY_TITLES = {
     "desktopAudioVisualizerRadius": "Audio visualizer radius / movement",
     "desktopAudioVisualizerPresets": "Audio visualizer layout presets",
     "gameMode": "Game mode optimization",
-    "reduceMotion": "Reduce motion",
     "reduceTransparency": "Reduce transparency",
     "animationDuration": "Master animation duration",
     "flickDeceleration": "Scroll deceleration rate",
@@ -192,26 +195,27 @@ const PUFFY_TITLES = {
 
 const PUFFY_HELP = {
     "controlCenterGrid": "How many tiles the control centre holds: columns × rows. Tiles that no longer fit go back to the ones to add.",
-    "clockShowTicks": "Display hour dial tick marks around the perimeter of the analog clock widget.",
-    "clockShowCenterDot": "Render the prominent decorative center pin dot on the analog clock hands.",
-    "clockShape": "Select the Material 3 expressive silhouette shape for the desktop clock container.",
-    "clockDateShape": "Select the Material 3 shape for the date badge in the panel clock pill.",
-    "clockDateBadgeColor": "Choose the theme color used to fill the date and month badges in the panel clock pill.",
-    "wallpaperMaskShape": "Select the geometric clipping cutout shape applied to the wallpaper background.",
-    "wallpaperMaskScale": "Scale zoom factor for the wallpaper cutout mask geometry.",
-    "wallpaperMaskColor": "Solid tint background color visible around the perimeter of the masked wallpaper.",
-    "wallpaperMaskEnabled": "Toggle the expressive Material 3 clipping mask over the desktop wallpaper.",
-    "wallpaperMaskOffsetX": "Horizontal X-axis pixel shift for positioning the wallpaper clipping mask.",
-    "wallpaperMaskOffsetY": "Vertical Y-axis pixel shift for positioning the wallpaper clipping mask.",
-    "mediaPlayerShape": "Select the Material 3 cutout shape contour for the desktop audio player widget.",
-    "mediaPlayerArtScale": "Scale zoom factor for album artwork displayed inside the desktop audio player.",
-    "mediaPlayerArtOffsetX": "Horizontal X-axis pixel shift for positioning the album artwork.",
-    "mediaPlayerArtOffsetY": "Vertical Y-axis pixel shift for positioning the album artwork.",
-    "mediaPlayerWaveThickness": "Thickness of the wavy timeline stroke inside the media player widget.",
+    "clockShowTicks": "Twelve marks round the clock's edge, one for each hour.",
+    "clockShowCenterDot": "The dot the hands turn on.",
+    "clockShape": "The shape of the desktop clock.",
+    "clockDateShape": "The shape behind the date in the clock pill.",
+    "clockDateBadgeColor": "The colour of the date and month badges in the clock pill.",
+    "wallpaperMaskShape": "The shape the wallpaper is shown in.",
+    "wallpaperMaskScale": "How big the shape is.",
+    "wallpaperMaskColor": "The colour around the shape.",
+    "wallpaperMaskEnabled": "Shows the wallpaper inside a shape, with a plain colour around it.",
+    "wallpaperMaskOffsetX": "Moves the shape left or right.",
+    "wallpaperMaskOffsetY": "Moves the shape up or down.",
+    "mediaPlayerShape": "The shape the album art is cut to.",
+    "mediaPlayerArtScale": "How far the album art is zoomed in.",
+    "mediaPlayerArtOffsetX": "Moves the album art left or right.",
+    "mediaPlayerArtOffsetY": "Moves the album art up or down.",
+    "mediaPlayerWaveThickness": "How thick the wavy progress line is.",
     "mediaPlayerOrientation": "Choose between a Horizontal or Vertical layout for the Media Player.",
     "mediaPlayerLyricsExpansion": "Direction in which the media player expands to show lyrics.",
     "mediaPlayerLyricsAutoScroll": "Enable automatic scrolling and active line highlighting for synchronized lyrics.",
-    "desktopMediaPlayerAnchorExpandFix": "Prevent desktop media player anchor from shifting position when expanded.",
+    "desktopMediaPlayerAnchorExpandFix": "When the player is pinned to the wallpaper's shape, it keeps its place as it grows to show lyrics.",
+    "mediaPlayerExpandOverlaps": "When the player grows to show lyrics, it covers the tiles below instead of pushing them down.",
     "desktopAudioVisualizerShape": "The shape of each individual bar itself (what each little glyph looks like) — not where the bars are positioned. Only used when Bar Shape Mode is Single. Has no effect in Lines mode, which has no per-bar shapes.",
     "desktopAudioVisualizerShapeMode": "Single uses the one Bar Shape for every bar; All Shapes cycles every bar through the full set of M3 shapes instead. Has no effect in Lines mode.",
     "desktopAudioVisualizerColorMode": "Theme uses the shell's own accent gradient, warming toward louder bars. Custom paints every bar a single flat color. Gradient fills each shape with a two-color blend.",
@@ -229,48 +233,47 @@ const PUFFY_HELP = {
     "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, how far a shape gets pushed out of its cell on a loud beat — turn it up for a more energetic matrix, down to keep it settled. Has no effect in Linear or Lines mode.",
     "desktopAudioVisualizerPresets": "Save the current shape, layout, size, spacing and radius as a named preset, and reapply or delete saved ones.",
     "gameMode": "The Quickshell half of Game Mode — hides every desktop widget (clock, calendar, media player, system vitals, audio visualizer) and fully stops their polling and subprocesses instead of just pausing their animations, drops panel and card corners to lighter 4x anti-aliasing, and turns off translucency. Toggling the main Game Mode switch (under System & Apps) sets this automatically and restarts the shell to apply it; this one only exists to flip it on its own, without touching Hyprland's side.",
-    "reduceMotion": "Skips the shell's corner-rounding and shape-morph animations instead of playing them, for anyone motion-sensitive or who just wants the UI to snap instantly. Unlike Game Mode, nothing is hidden and nothing stops polling — only the animated transitions themselves are removed.",
     "reduceTransparency": "Forces card, panel and widget backgrounds fully opaque instead of blending them against whatever's behind them, for readability on busy wallpapers or just a flatter, higher-contrast look. Overrides the Global Style choice back to opaque without changing which one is selected (Solid / Translucent). Does not currently affect the separate Hyprland Liquid Glass plugin.",
-    "animationDuration": "Master transition duration in milliseconds for interface micro-animations.",
-    "flickDeceleration": "Friction rate applied when coasting through scrollable UI flick views.",
-    "maximumFlickVelocity": "Maximum speed velocity clamp for touch and mouse scroll swiping.",
-    "blurAmount": "Gaussian background blur radius applied behind translucent shell elements and windows.",
-    "panelOpacity": "Global opacity level for main background panels and floating windows.",
-    "componentOpacity": "Global opacity level for interactive components and lists inside panels.",
-    "radiusAmount": "Master multiplication ratio applied to window and container corner roundings.",
-    "cornerPower": "Adjusts corner curvature (2.0 = standard circle, >2.0 = squircle/super-ellipse).",
-    "fontWeight": "Variable font weight or static font weight matching (100 to 900).",
-    "fontItalic": "Enable italic font style for the primary interface typography.",
-    "fontRounding": "Variable font rounding axis (ROND) for softer typography contours.",
-    "fontGrading": "Variable font grading axis (GRAD) for modifying visual weight without affecting text flow.",
-    "fontBaselineEnabled": "Make font weight, grade, and round settings act as a global additive baseline, preserving semantic boldness.",
-    "pillPosition": "Select the edge of the display monitor where the shell control bar is docked.",
-    "clockPillMode": "Configure clock pill behavior: Always Visible (reserves exclusive screen margin so windows stay clear), Dodge Windows (visible on empty screen, automatically hides when windows overlap/push it like in KDE), or Auto Hide (reveals on hover).",
-    "panelStyle": "Choose between Floating, Attached (flush), or Framed shell bar geometry.",
-    "gaps_in": "Spacing distance in pixels between adjacent tiled windows on the workspace.",
-    "gaps_out": "Spacing distance in pixels between tiled windows and the outer display monitor screen edge.",
-    "border_size": "Thickness in pixels of the colored focus outline ring surrounding windows.",
-    "rounding": "Radius in pixels for window frame corner curves.",
-    "rounding_power": "Super-ellipse curvature exponent controlling squished rounded corner smoothness.",
-    "active_opacity": "Translucency alpha level applied to currently focused active application windows.",
-    "inactive_opacity": "Translucency alpha level applied to background unfocused application windows.",
-    "follow_mouse": "Determine whether input focus automatically changes to the window directly beneath the pointer.",
-    "sensitivity": "Hardware input multiplier scaling pointer movement speed and sensitivity.",
-    "touchpad_natural_scroll": "Invert vertical scroll direction on touchpads to mimic direct touch dragging.",
-    "force_default_wallpaper": "Control display of standard anime backgrounds when starting the Hyprland compositor.",
-    "gesture_direction": "Direction axes monitored when swiping with multi-touch workspace transitions.",
-    "AnimateStyle": "Active motion choreography flavor defining easing mechanics and window transitions.",
+    "animationDuration": "How long the shell's small animations take, in milliseconds.",
+    "flickDeceleration": "How quickly a list slows down after you flick it.",
+    "maximumFlickVelocity": "The fastest a list scrolls after a flick.",
+    "blurAmount": "How much is blurred behind see-through panels and windows.",
+    "panelOpacity": "How solid the panels and floating windows are.",
+    "componentOpacity": "How solid the buttons and lists inside panels are.",
+    "radiusAmount": "Scales every rounded corner: higher is rounder.",
+    "cornerPower": "The shape of each corner: 2 is a quarter circle, higher is smoother and squarer.",
+    "fontWeight": "How bold the text is, from 100 (thin) to 900 (black).",
+    "fontItalic": "Sets the shell's text in italics.",
+    "fontRounding": "Rounds the letters' corners (only fonts made for it change).",
+    "fontGrading": "Makes text heavier or lighter without changing its width, so lines don't move (only fonts made for it change).",
+    "fontBaselineEnabled": "Adds the weight, grade and rounding to each text's own instead of replacing it, so bold stays bolder than the rest.",
+    "pillPosition": "The screen edge the panel sits on.",
+    "clockPillMode": "Always visible keeps a strip of the screen for it, so windows stay clear. Dodge windows shows it on an empty screen and hides it when a window reaches it. Auto hide shows it when you point at it.",
+    "panelStyle": "Floating stands off the screen's edge, Attached sits flush against it, Framed also runs a frame round the screen.",
+    "gaps_in": "The gap between windows.",
+    "gaps_out": "The gap between windows and the screen's edge.",
+    "border_size": "How thick the coloured outline round windows is.",
+    "rounding": "How round windows' corners are.",
+    "rounding_power": "The shape of windows' corners: 2 is a quarter circle, higher is smoother and squarer.",
+    "active_opacity": "How solid the window you're using is.",
+    "inactive_opacity": "How solid the other windows are.",
+    "follow_mouse": "Which window you type into. Off: the one you click. Always: the one under the pointer. Loose: scrolling follows the pointer, typing waits for a click. Separate: neither moving nor clicking changes it.",
+    "sensitivity": "Pointer speed: below 0 is slower, above 0 is faster.",
+    "touchpad_natural_scroll": "Content follows your fingers on the touchpad, as on a phone.",
+    "force_default_wallpaper": "Hyprland's own wallpaper, seen before yours loads. Off and 1 hide its anime pictures.",
+    "gesture_direction": "Which way you swipe on the touchpad to change workspace.",
+    "AnimateStyle": "The style of the window animations.",
     "Layout": "Tiling layout algorithm arranging windows (Dwindle, Master, Scrolling, Monocle, or Infinite: windows float on a canvas you pan).",
-    "radiusSmall": "Configure the small rounding radius applied to minor UI components.",
-    "radiusMedium": "Configure the medium rounding radius applied to standard UI components.",
-    "radiusLarge": "Configure the large rounding radius applied to prominent UI containers.",
-    "radiusExtraLarge": "Configure the extra-large rounding radius applied to major interface elements.",
-    "spacingSmall": "Configure the small spacing gap between closely related elements.",
-    "spacingMedium": "Configure the medium spacing gap between standard elements.",
-    "spacingLarge": "Configure the large spacing gap between distinct sections.",
-    "paddingSmall": "Configure the small internal padding for minor UI components.",
-    "paddingMedium": "Configure the medium internal padding for standard UI components.",
-    "paddingLarge": "Configure the large internal padding for major UI containers."
+    "radiusSmall": "The corner radius of small parts.",
+    "radiusMedium": "The corner radius of standard parts.",
+    "radiusLarge": "The corner radius of large containers.",
+    "radiusExtraLarge": "The corner radius of the biggest surfaces.",
+    "spacingSmall": "The gap between things that belong together.",
+    "spacingMedium": "The gap between neighbouring things.",
+    "spacingLarge": "The gap between sections.",
+    "paddingSmall": "The space inside small parts.",
+    "paddingMedium": "The space inside standard parts.",
+    "paddingLarge": "The space inside large containers."
 }
 
 const SHAPES = ["Circle", "Square", "Slanted", "Arch", "Flag", "Arrow", "Semicircle", "Oval", "Pill", "Triangle", "Diamond", "Clamshell", "Pentagon", "Gem", "VerySunny", "Sunny", "4SidedCookie", "6SidedCookie", "7SidedCookie", "9SidedCookie", "12SidedCookie", "GhostIsh", "4LeafClover", "8LeafClover", "Burst", "SoftBurst", "Boom", "SoftBoom", "Flower", "Puffy", "PuffyDiamond", "PixelCircle", "PixelTriangle", "Bun", "Heart"]
@@ -288,6 +291,12 @@ const PUFFY_CHOICES = {
     desktopAudioVisualizerLayout: ["Linear", "Circular", "Grid", "Lines"], desktopAudioVisualizerLineArrangement: ["Row", "Shape"],
     desktopAudioVisualizerShapeMode: ["Single", "All Shapes"], desktopAudioVisualizerColorMode: ["Theme", "Custom", "Gradient"],
     desktopAudioVisualizerLineDirection: ["Left to Right", "Right to Left", "Top to Bottom", "Bottom to Top"]
+}
+// a widget pinned to a point of the wallpaper's shape (its ids end in these)
+const ANCHOR_TEXT = {
+    AnchorEnabled: ["Pin to the wallpaper's shape", "Puts the widget on a point of the wallpaper's shape, so it moves when the shape does."],
+    AnchorCurve: ["Point on the shape", "Which of the shape's points it sits on, counted round from the first."],
+    AnchorPoint: ["Part that sits on it", "Which part of the widget sits on the point: a corner, the middle of an edge, or its centre."]
 }
 const ANCHORS = ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"]
 function puffyRange(key) {
@@ -308,7 +317,7 @@ function puffyRange(key) {
     return null
 }
 function puffyGroup(key) {
-    if (key === "reduceMotion" || key === "reduceTransparency") return "Accessibility"
+    if (key === "reduceTransparency") return "Accessibility"
     if (key === "clockPillMode" || key === "controlCenterGrid" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
     if (/^(desktop|clock|media|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
     if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "liquidGlassPreset"].indexOf(key) >= 0) return "Theme"
@@ -329,13 +338,13 @@ function widgetGroup(key) {
 }
 const WIDGETS = ["Clock", "Calendar", "Media player", "Music visualizer", "System vitals"]
 // a widget's anchor switch, then what it moves (sort is stable: the rest keep their order)
-const ANCHOR_ORDER = id => ["AnchorEnabled", "AnchorPoint", "AnchorCurve"].findIndex(k => id.endsWith(k)) + 1
+const ANCHOR_ORDER = id => ["AnchorEnabled", "AnchorCurve", "AnchorPoint"].findIndex(k => id.endsWith(k)) + 1
 const WIDGET_SWITCH = /^desktop(Clock|Calender|MediaPlayer|SystemVitals|AudioVisualizer)Enabled$/
 const WIDGET_NAME = /^(desktop )?(clock|calender|media player|system vitals|audio visualizer)( widget)? /i
 // not settings: history, internals, M3's reference curves (Motion has Puffy's curves), the preset
-// store, the brightness Puffy keeps (state, not a choice), and its copy of Game mode (Hyprland's
-// Game mode sets it, with Hyprland's own)
-const PUFFY_SKIP = /^(_|notificationHistory|historyUpdated|historyChanged|m3|desktopAudioVisualizerPresets$|currentBrightness$|gameMode$)/
+// store, the brightness Puffy keeps (state, not a choice), and its copies of Game mode (Hyprland's
+// Game mode sets it, with Hyprland's own) and of Reduce motion (All shells sets it)
+const PUFFY_SKIP = /^(_|notificationHistory|historyUpdated|historyChanged|m3|desktopAudioVisualizerPresets$|currentBrightness$|gameMode$|reduceMotion$)/
 
 // (omniformis gives { key: value }; pairs work too)
 function puffyItems(vars) {
@@ -344,7 +353,8 @@ function puffyItems(vars) {
         const key = p[0], value = p[1]
         if (PUFFY_SKIP.test(key) || typeof value === "object") continue
         const widget = widgetGroup(key)
-        const it = { id: key, label: PUFFY_TITLES[key] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", value: value, help: PUFFY_HELP[key] || "" }
+        const a = ANCHOR_TEXT[(/Anchor(Enabled|Curve|Point)$/.exec(key) || [""])[0]] || []
+        const it = { id: key, label: PUFFY_TITLES[key] || a[0] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", value: value, help: PUFFY_HELP[key] || a[1] || "" }
         const choices = PUFFY_CHOICES[key] || (/AnchorPoint$/.test(key) ? ANCHORS : null)
         if (typeof value === "boolean") it.type = "bool"
         else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }

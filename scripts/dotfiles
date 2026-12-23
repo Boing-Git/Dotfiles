@@ -1,27 +1,65 @@
 #!/usr/bin/env python3
-"""dotfiles: every Python part of the dotfiles, as one command (each part is scripts/parts/<part>.py).
+"""dotfiles: the whole dotfiles as one command. Each part keeps its own code: the Python parts are
+scripts/parts/<part>.py, every other command is its own script in scripts/, and omniformis and the
+lyrics fetcher are their own programs.
 
-    dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
+    dotfiles nixos [open [PAGE]]                  the NixOS app (shared/nixos), at PAGE
+    dotfiles nixos info|search|ask|set|run ...    its helper (~/Nixos): JSON out
+    dotfiles screentime [open]                    the Screen Time app
     dotfiles screentime daemon|json|today|...     how long each app is used (every shell)
+    dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
     dotfiles ask "make the gaps bigger"           the shells' local AI (--warm, --yes NAME JSON)
     dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and screenpilot) may run
     dotfiles automate list|run|check|save ...     automations kept in ~/.config/automations
     dotfiles steam                                Steam's games, for the launchers
-    dotfiles nixos info|packages|search|options|set|run ...   the NixOS app's helper (~/Nixos)
     dotfiles wallpaper-colors FOLDER CACHE        each wallpaper's colours (Dial-E's library)
     dotfiles comment-spacing [--check]            Dial-E's comment spacing, fixed or checked
+    dotfiles theme|hypr|bezier|qs|canvas ...      omniformis's commands (scripts/omniformis): themes,
+                                                  Hyprland's variables, curves, Quickshell, the canvas
+    dotfiles kill|launch|credits                  (also `dotfiles omniformis ...`; its reload is
+                                                  `dotfiles omniformis reload`: scripts/reload.sh wins)
+    dotfiles lyrics ...                           song lyrics (scripts/lyrics_tool)
+    dotfiles SCRIPT ARGS...                       any script in scripts/, its name without .sh:
 """
 import importlib
+import os
+import shutil
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 
 PARTS = {"omniaction": "omniaction", "screentime": "screentime", "ask": "ask", "tools": "tools",
          "automate": "automate", "steam": "steam", "wallpaper-colors": "wallpaper_colors",
          "comment-spacing": "comment_spacing", "nixos": "nixos"}
+PROGRAMS = {"omniformis": "omniformis", "lyrics": "lyrics-fetcher"}     # built from their folders here
+# omniformis's own commands, straight from `dotfiles` (a part or a script of the same name wins)
+OMNIFORMIS = {"theme", "qs", "bezier", "hypr", "canvas", "credits", "kill", "launch", "reload"}
+
+
+def script(name):
+    """scripts/NAME or scripts/NAME.sh, if it's a command (executable)"""
+    for f in (HERE / name, HERE / (name + ".sh")):
+        if f.name != "dotfiles" and f.is_file() and os.access(f, os.X_OK):
+            return f
+    return None
+
+
+def scripts():
+    return sorted({f.name.removesuffix(".sh") for f in HERE.iterdir() if script(f.name.removesuffix(".sh"))})
+
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2 or sys.argv[1] not in PARTS:
-        sys.exit(__doc__)
-    sys.exit(importlib.import_module("parts." + PARTS[sys.argv[1]]).main(sys.argv[2:]))
+    name, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
+    if name in PARTS and script(name) and args[:1] in ([], ["open"]):
+        os.execv(script(name), [name, *args[1:]])        # an app that has a part too: nixos, screentime
+    if name in PARTS:
+        sys.exit(importlib.import_module("parts." + PARTS[name]).main(args))
+    if script(name):
+        os.execv(script(name), [name, *args])
+    if name in PROGRAMS and shutil.which(PROGRAMS[name]):
+        os.execvp(PROGRAMS[name], [PROGRAMS[name], *args])
+    if name in OMNIFORMIS and shutil.which("omniformis"):
+        os.execvp("omniformis", ["omniformis", name, *args])
+    sys.exit(__doc__ + "    " + ", ".join(scripts()))

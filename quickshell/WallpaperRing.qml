@@ -28,6 +28,7 @@ Item {
     property int preload: 5
     property int snapDuration: Vars.snapDuration
     property alias momentum: rotation.momentum
+    property alias silent: rotation.silent
     property alias energy: rotation.energy
     required property var bandColor
     required property var holeColor

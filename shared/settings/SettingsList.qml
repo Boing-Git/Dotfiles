@@ -5,9 +5,10 @@ import QtQuick.Layouts
 // variant). Each setting has one control: a switch for on / off (the whole row flips it),
 // a connected button group for up to four choices, a menu for more, a slider for a number with a range,
 // a text field for anything else. A setting that has a default and isn't at it gets a "back to
-// the default" button. `query` narrows the page to the settings whose name or help match.
+// the default" button. `query` narrows the page to the settings with all its words in their name,
+// help or group.
 //   items: [{ id, label, help, group, type, value, default, options, optionLabels, min, max,
-//             step, decimals, unit }]
+//             step, decimals, unit }]      (type "link": a row that opens something, `changed` too)
 Item {
     id: page
     property var items: []
@@ -15,15 +16,22 @@ Item {
     property string note: ""
     property string query: ""
     property bool loading: false
+    // search results over every page's items: only the best matches get a row, made as you type
+    property bool results: false
+    readonly property int most: 60
     signal changed(string id, var value)
 
     // the search only shows and hides rows that are made once (making hundreds of rows again on
     // every key was what made it slow): what matches, by id, and the groups with something in them
     // (every page is made at once: only the one on screen searches)
-    readonly property var shown: {
-        const q = visible ? query.trim().toLowerCase() : ""
-        return q ? items.filter(i => (i.label + " " + (i.help || "") + " " + i.id + " " + i.group).toLowerCase().indexOf(q) >= 0) : items
+    readonly property var matching: {
+        const words = visible ? query.trim().toLowerCase().split(/\s+/).filter(w => w) : []
+        if (!words.length) return results ? [] : items
+        const has = s => words.every(w => s.toLowerCase().indexOf(w) >= 0)
+        const hits = items.filter(i => has(i.label + " " + (i.help || "") + " " + i.id + " " + i.group))
+        return results ? hits.filter(i => has(i.label)).concat(hits.filter(i => !has(i.label))) : hits
     }
+    readonly property var shown: results ? matching.slice(0, most) : matching
     readonly property var shownIds: {
         const out = {}
         for (const i of shown) out[i.id] = true
@@ -37,7 +45,7 @@ Item {
     readonly property var groups: groupsOf(shown)
     // rows are made again only when the settings themselves change (which, in which group), never
     // for a new value: that destroyed a slider while it was dragged. A row reads its item by id.
-    readonly property string layout: JSON.stringify(items.map(i => [i.group, i.id]))
+    readonly property string layout: JSON.stringify((results ? shown : items).map(i => [i.group, i.id]))
     readonly property var allGroups: groupsOf(JSON.parse(layout).map(p => ({ group: p[0] })))
     readonly property var byId: {
         const out = {}
@@ -64,7 +72,7 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         role: "bodyLarge"
-        text: page.error || "Nothing here matches “" + page.query + "”"
+        text: page.error || (page.query.trim() ? "Nothing here matches “" + page.query + "”" : "Type to search every page at once")
         color: page.error ? Colors.error : Colors.on_surface_variant
     }
 
@@ -81,7 +89,7 @@ Item {
             id: col
             width: Math.min(scroll.width, 880)
             x: (scroll.width - width) / 2
-            spacing: 0
+            spacing: 2          // between a segmented list's rows
 
             Txt {
                 visible: page.note !== ""
@@ -101,16 +109,8 @@ Item {
                     required property string modelData
                     visible: page.groups.indexOf(modelData) >= 0
                     Layout.fillWidth: true
-                    spacing: 0
-                    Txt {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 16
-                        Layout.topMargin: 16
-                        Layout.bottomMargin: 4
-                        role: "titleSmall"
-                        text: group.modelData
-                        color: Colors.primary
-                    }
+                    spacing: 2
+                    Heading { text: group.modelData }
                     Repeater {
                         model: JSON.parse(page.layout).filter(p => p[0] === group.modelData).map(p => p[1])
                         // one setting: an M3 list item, 56 / 72 / 88 px by how much it says
@@ -123,32 +123,39 @@ Item {
                             readonly property bool grouped: it.type === "choice" && !many
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined
                             readonly property bool typed: it.type === "text" || (it.type === "number" && !sliding)
+                            readonly property bool opens: it.type === "link"
                             readonly property bool atDefault: it.default === undefined || page.same(it.value, it.default)
-                            readonly property bool listRow: true   // the line above the next row (Divider.qml)
+                            readonly property bool listRow: true   // (Segment.qml)
                             // `needs`: the switch this setting belongs to; while that's off the row
                             // is greyed out and takes nothing, so nothing seems to do nothing
                             readonly property bool off: page.isOff(it)
                             enabled: !off
-                            // M3E's list item: 56 px for one line, 72 for two, its words centred
+                            // M3E's list item: 56 px for one line, 72 for two, 88 for three, its words centred
                             // with what's at its end; a control under the words sits 8 px under them
-                            readonly property real head: Math.max(it.help ? 72 : 56, words.implicitHeight + 16)
+                            readonly property real head: Math.max(it.help ? 72 : 56, words.implicitHeight + 24)
                             Layout.fillWidth: true
                             implicitHeight: below.visible ? below.y + below.implicitHeight + 16 : head
+                            activeFocusOnTab: opens
+                            function act() {
+                                Sounds.play(opens ? "tap" : it.value ? "off" : "on")
+                                page.changed(it.id, opens || !it.value)
+                            }
+                            Keys.onReturnPressed: if (opens) act()
+                            Keys.onEnterPressed: if (opens) act()
+                            Keys.onSpacePressed: if (opens) act()
+                            Accessible.role: opens ? Accessible.Button : Accessible.ListItem
+                            Accessible.name: it.label
+                            Accessible.description: it.help || ""
 
                             // the whole row flips an on / off
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Look.cornerLarge
-                                color: Colors.on_surface
-                                opacity: row.it.type === "bool" ? (flip.pressed ? Look.pressed : flip.containsMouse ? Look.hover : 0) : 0
-                            }
+                            Segment { mouse: flip }
                             MouseArea {
                                 id: flip
                                 anchors.fill: parent
-                                enabled: row.it.type === "bool"
+                                enabled: row.it.type === "bool" || row.opens
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: page.changed(row.it.id, !row.it.value)
+                                onClicked: row.act()
                             }
 
                             Column {
@@ -175,7 +182,8 @@ Item {
                             Row {
                                 id: trailing
                                 anchors.right: parent.right
-                                anchors.rightMargin: 16
+                                // a menu's caret ends on the toggles' line: its pill's 12 px and the glyph's own 6 px hang past it
+                                anchors.rightMargin: row.many ? -2 : 16
                                 y: words.y + (words.implicitHeight - height) / 2
                                 opacity: words.opacity
                                 spacing: 4
@@ -193,6 +201,7 @@ Item {
                                     opacity: 1   // the row dims it (not twice)
                                     onToggled: v => page.changed(row.it.id, v)
                                 }
+                                Icon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
                                 // many choices: the value, opening the menu
                                 Rectangle {
                                     id: dropdown
@@ -202,11 +211,20 @@ Item {
                                     height: 40
                                     radius: 20
                                     color: "transparent"
+                                    function openMenu() { menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v), row.it.swatches) }
+                                    activeFocusOnTab: visible
+                                    Keys.onReturnPressed: dropdown.openMenu()
+                                    Keys.onEnterPressed: dropdown.openMenu()
+                                    Keys.onSpacePressed: dropdown.openMenu()
+                                    Accessible.role: Accessible.ComboBox
+                                    Accessible.name: row.it.label
+                                    Accessible.onPressAction: dropdown.openMenu()
+                                    FocusRing { corner: 20 }
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: parent.radius
                                         color: Colors.primary
-                                        opacity: ddHit.pressed ? Look.pressed : ddHit.containsMouse ? Look.hover : 0
+                                        opacity: ddHit.pressed ? Look.pressed : dropdown.activeFocus ? Look.focus : ddHit.containsMouse ? Look.hover : 0
                                     }
                                     Row {
                                         id: ddRow
@@ -221,7 +239,7 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v), row.it.swatches)
+                                        onClicked: dropdown.openMenu()
                                     }
                                 }
                             }
@@ -277,10 +295,18 @@ Item {
                                     }
                                 }
                             }
-                            Divider {}
                         }
                     }
                 }
+            }
+
+            Txt {
+                visible: page.matching.length > page.shown.length
+                Layout.fillWidth: true
+                Layout.margins: 16
+                role: "bodyMedium"
+                text: "The first " + page.most + " of " + page.matching.length + ": type more to narrow it."
+                color: Colors.on_surface_variant
             }
         }
     }

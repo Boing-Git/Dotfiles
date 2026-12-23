@@ -61,7 +61,7 @@ PanelWindow {
     readonly property real bodyLineGap: 18
     readonly property int bodyLines: 2
     readonly property real bodyMaxDeg: 96
-    readonly property real bodySize: 13             // M3 bodyMedium
+    readonly property real bodySize: 14             // M3 bodyMedium
 
     // the app's picture in the middle: its size (a share of the dial's)
     readonly property real tileRatio: 0.24
@@ -126,6 +126,7 @@ PanelWindow {
             if (from > 0) dial.openFrom(from); else dial.open = true
         }
         hold(urgent ? holdTime * 3 : holdTime)
+        Notifs.chime(n)
     }
 
     // (re)starts the time it stays out, and the arc that shows it
@@ -207,7 +208,7 @@ PanelWindow {
 
         // a click does what the notification is for; right-click / Delete dismisses it
         onActivated: { if (win.current) Notifs.open(win.current); else dial.open = false }
-        onSecondaryActivated: if (win.current) Notifs.dismiss(win.current)
+        onSecondaryActivated: if (win.current) { Sounds.play("away"); Notifs.dismiss(win.current) }
 
         // ── sizes ── all from the dial's size
         readonly property real ringRadius: expandedSize * win.ringRatio

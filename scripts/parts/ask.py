@@ -47,9 +47,10 @@ def emit(**event):
     print(json.dumps(event), flush=True)
 
 
-# one round with the model: the conversation so far and the tools in, its message out
-def chat(messages):
-    body = json.dumps({"model": MODEL, "messages": messages, "tools": tools.ollama_tools(),
+# one round with the model: the conversation so far and the tools in, its message out. With
+# a JSON schema instead (the NixOS app's search), no tools: the reply is JSON in that shape
+def chat(messages, schema=None):
+    body = json.dumps({"model": MODEL, "messages": messages, **({"format": schema} if schema else {"tools": tools.ollama_tools()}),
                        "stream": False, "think": False, "options": {"temperature": 0.2, "num_ctx": CONTEXT}}).encode()
     req = urllib.request.Request(URL + "/api/chat", body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=180) as r:
@@ -121,7 +122,7 @@ def ask(prompt):
             kind, result = tools.call(name, args)
             if kind == "confirm":
                 # stops here: the user says yes in the overlay, which runs it with --yes
-                emit(type="confirm", name=name, args=args, question=result)
+                emit(type="confirm", name=name, args=args, question=result, yes=tools.YES.get(args.get("action"), "Run it"))
                 return 0
             emit(type="tool", name=name, args=args, ok=kind == "ok", result=result)
             messages.append({"role": "tool", "tool_name": name,

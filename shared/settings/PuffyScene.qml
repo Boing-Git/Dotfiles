@@ -66,7 +66,7 @@ Item {
             text: "12:30"
             color: Colors.on_surface
             font.family: Look.font
-            font.pixelSize: 17
+            font.pixelSize: 16
             font.weight: Font.DemiBold
             opacity: Math.max(0, 1 - rowsIn.value * 1.6)
         }

@@ -40,9 +40,11 @@ Page {
     }
 
     Txt { visible: page.error !== ""; Layout.fillWidth: true; Layout.margins: 16; role: "bodyMedium"; color: Colors.error; text: page.error }
+    Button { visible: page.error !== ""; variant: "tonal"; icon: "refresh"; text: "Try again"; onClicked: list.running = true }
 
-    Heading { text: "Clean up" }
+    Heading { visible: page.error === ""; text: "Clean up" }
     ListRow {
+        visible: page.error === ""
         icon: "cleaning_services"
         label: "Keep the newest " + page.keep
         help: Math.max(0, page.gens.length - page.keep) + " of " + page.gens.length + " go, with every file only they used, and their boot menu entries"
@@ -60,54 +62,52 @@ Page {
         }
     }
 
-    Heading { text: "Kept  ·  " + page.gens.length }
+    Heading { visible: page.error === ""; text: "Kept  ·  " + page.gens.length }
     Repeater {
         model: page.gens
-        ColumnLayout {
+        ListRow {
             id: gen
             required property var modelData
             readonly property int n: modelData.generation
-            Layout.fillWidth: true
-            spacing: 0
-            ListRow {
-                icon: gen.modelData.current ? "radio_button_checked" : "radio_button_unchecked"
-                iconFilled: gen.modelData.current
-                picked: gen.modelData.current
-                label: "Generation " + gen.n + (gen.modelData.current ? "  ·  running" : "")
-                help: gen.modelData.date + " · NixOS " + gen.modelData.nixosVersion + " · Linux " + gen.modelData.kernelVersion
-                IconButton {
-                    icon: page.diffOf === gen.n ? "expand_less" : "difference"
-                    tip: "What changed from the one before"
-                    onClicked: page.showDiff(gen.n)
-                }
-                Button {
-                    visible: !gen.modelData.current
-                    variant: "outlined"
-                    text: "Switch to it"
-                    enabled: !app.busy
-                    onClicked: app.start("rollback", String(gen.n), "Switch to generation " + gen.n,
-                        "Makes generation " + gen.n + " (" + gen.modelData.date + ") the running one and the boot default. Newer ones stay, so you can switch forward again.")
-                }
+            // what it is, not a control: the one running, or one to go back to
+            icon: modelData.current ? "check_circle" : "history"
+            iconFilled: modelData.current
+            picked: modelData.current
+            label: "Generation " + n + (modelData.current ? "  ·  running" : "")
+            help: modelData.date + " · NixOS " + modelData.nixosVersion + " · Linux " + modelData.kernelVersion
+            IconButton {
+                icon: page.diffOf === gen.n ? "expand_less" : "difference"
+                tip: "What changed from the one before"
+                onClicked: page.showDiff(gen.n)
             }
-            Txt {
-                visible: page.diffOf === gen.n && (page.diffing || page.diff.length === 0)
-                Layout.leftMargin: 56
-                Layout.bottomMargin: 8
-                role: "bodyMedium"
-                color: Colors.on_surface_variant
-                text: page.diffing ? "Comparing…" : "No package changed."
+            Button {
+                visible: !gen.modelData.current
+                variant: "outlined"
+                text: "Switch to it"
+                enabled: !app.busy
+                onClicked: app.start("rollback", String(gen.n), "Switch to generation " + gen.n,
+                    "Makes generation " + gen.n + " (" + gen.modelData.date + ") the running one and the boot default. Newer ones stay, so you can switch forward again.")
             }
-            Repeater {
-                model: page.diffOf === gen.n ? page.diff : []
+            under: ColumnLayout {
+                visible: page.diffOf === gen.n
+                Layout.fillWidth: true
+                spacing: 0
                 Txt {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 56
-                    Layout.rightMargin: 16
+                    visible: page.diffing || page.diff.length === 0
                     role: "bodyMedium"
-                    elide: Text.ElideRight
-                    text: modelData.name + "  " + modelData.change
-                    color: /ε → ∅|→ ∅/.test(modelData.change) ? Colors.error : /∅ →/.test(modelData.change) ? Colors.primary : Colors.on_surface_variant
+                    color: Colors.on_surface_variant
+                    text: page.diffing ? "Comparing…" : "No package changed."
+                }
+                Repeater {
+                    model: page.diffOf === gen.n ? page.diff : []
+                    Txt {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        role: "bodyMedium"
+                        elide: Text.ElideRight
+                        text: modelData.name + "  " + modelData.change
+                        color: /ε → ∅|→ ∅/.test(modelData.change) ? Colors.error : /∅ →/.test(modelData.change) ? Colors.primary : Colors.on_surface_variant
+                    }
                 }
             }
         }

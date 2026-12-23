@@ -600,6 +600,7 @@ WlSessionLockSurface {
         // its own mouse: poke, pet, and pick it up to move it round the inside of the ring
         interactive: true
         draggable: true
+        sounds: Sounds
         onPressedChanged: if (pressed) { surface.lock.poke(); keys.forceActiveFocus() }
         onDragTo: p => { dragDeg = allowed(Math.atan2(p.y - face.y - face.cy, p.x - face.x - face.cx) * 180 / Math.PI) }
         onDropped: (vx, vy) => {

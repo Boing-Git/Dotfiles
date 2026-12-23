@@ -101,6 +101,21 @@ class ProtocolTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.005)
         self.assertEqual(self.d.state, "halted")
 
+    async def test_client_going_away_with_events_unread_stops_too(self):
+        # a client that hangs up before reading what the run sent it (Ctrl+C on the CLI mid-run)
+        # resets the connection instead of ending it: that is going away too
+        self.d.cfg["stopOnClientDisconnect"] = True
+        r, w = await self.send(b'{"cmd": "act", "text": "slow"}\n')
+        while not self.d.input.held:
+            await asyncio.sleep(0.005)
+        self.d.broadcast({"type": "status", "text": "never read"})
+        w.close()
+        for _ in range(40):
+            if self.d.state == "halted":
+                break
+            await asyncio.sleep(0.005)
+        self.assertEqual(self.d.state, "halted")
+
 
 if __name__ == "__main__":
     unittest.main()

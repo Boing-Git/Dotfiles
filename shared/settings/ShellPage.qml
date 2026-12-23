@@ -102,6 +102,15 @@ Item {
                     readonly property bool fromOrig: !page.same(v, page.val(modelData.id, "orig"))
                     width: ListView.view.width
                     height: 72
+                    activeFocusOnTab: visible
+                    Keys.onReturnPressed: page.picked = trow.modelData.id
+                    Keys.onEnterPressed: page.picked = trow.modelData.id
+                    Keys.onSpacePressed: page.picked = trow.modelData.id
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: trow.modelData.label
+                    Accessible.onPressAction: page.picked = trow.modelData.id
+                    Accessible.selected: trow.isPicked
+                    FocusRing { corner: 36 }
                     Rectangle {
                         anchors.fill: parent
                         radius: height / 2
@@ -111,7 +120,7 @@ Item {
                             anchors.fill: parent
                             radius: parent.radius
                             color: trow.isPicked ? Colors.on_secondary_container : Colors.on_surface
-                            opacity: tm.pressed ? Look.pressed : tm.containsMouse ? Look.hover : 0
+                            opacity: tm.pressed ? Look.pressed : trow.activeFocus ? Look.focus : tm.containsMouse ? Look.hover : 0
                         }
                     }
                     Column {
@@ -204,11 +213,20 @@ Item {
                                 visible: page.compact
                                 implicitWidth: tokenRow.implicitWidth + 24
                                 implicitHeight: 40
+                                function openMenu() { tokenMenu.open(tokenPick, page.tokens.map(t => t.id), page.tokens.map(t => t.group + " · " + t.label), page.token ? page.token.id : "", id => page.picked = id) }
+                                activeFocusOnTab: visible
+                                Keys.onReturnPressed: tokenPick.openMenu()
+                                Keys.onEnterPressed: tokenPick.openMenu()
+                                Keys.onSpacePressed: tokenPick.openMenu()
+                                Accessible.role: Accessible.ComboBox
+                                Accessible.name: page.token ? page.token.label : ""
+                                Accessible.onPressAction: tokenPick.openMenu()
+                                FocusRing { corner: 20 }
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: height / 2
                                     color: Colors.on_surface
-                                    opacity: tokenHit.pressed ? Look.pressed : tokenHit.containsMouse ? Look.hover : 0
+                                    opacity: tokenHit.pressed ? Look.pressed : tokenPick.activeFocus ? Look.focus : tokenHit.containsMouse ? Look.hover : 0
                                 }
                                 Row {
                                     id: tokenRow
@@ -222,8 +240,7 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: tokenMenu.open(tokenPick, page.tokens.map(t => t.id), page.tokens.map(t => t.group + " · " + t.label),
-                                        page.token ? page.token.id : "", id => page.picked = id)
+                                    onClicked: tokenPick.openMenu()
                                 }
                             }
                         }
@@ -378,7 +395,7 @@ Item {
                                 anchors.margins: 10
                                 anchors.bottomMargin: 8
                                 text: scene.item ? scene.item.hint : ""
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap      // (grows up over the scene: never cut off)
                                 color: Colors.on_surface_variant
                             }
                         }

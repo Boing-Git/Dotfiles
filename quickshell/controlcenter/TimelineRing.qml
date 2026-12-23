@@ -65,7 +65,7 @@ Item {
 
     // how tall the wave is (px); calmer while the control isn't animated, and flat while
     // scrubbing when the style sets `scrubFlatten` (a flat line is easier to aim along)
-    property real waveAmp: !waveAllowed || Prefs.trackStyle === "straight" || (scrubbing && st("scrubFlatten", false)) ? 0
+    property real waveAmp: !waveAllowed || Prefs.trackStyle === "straight" || Shared.reduceMotion || (scrubbing && st("scrubFlatten", false)) ? 0
         : dial.tlAnimated ? st("waveHeight", 6) : st("pausedWaveHeight", 0)
 
     // the wave grows and flattens on the slow effects spring; with Vars.useSprings off,
@@ -100,7 +100,7 @@ Item {
         from: 0; to: Math.PI * 2
         duration: root.st("waveSpeed", 1800)
         loops: Animation.Infinite
-        running: root.dial.open && root.dial.hasTimeline && root.dial.tlAnimated
+        running: root.dial.open && root.dial.hasTimeline && root.dial.tlAnimated && !Shared.reduceMotion
     }
 
     // how far (degrees) from the gem the line stays hidden. With side buttons: past them,
@@ -226,7 +226,7 @@ Item {
         from: 0; to: 360
         duration: Math.max(1, root.st("gemSpin", 0))
         loops: Animation.Infinite
-        running: root.dial.open && root.dial.hasTimeline && root.st("gemSpin", 0) > 0
+        running: root.dial.open && root.dial.hasTimeline && root.st("gemSpin", 0) > 0 && !Shared.reduceMotion
         paused: running && !root.dial.tlAnimated
     }
 

@@ -24,6 +24,7 @@ Item {
     readonly property int steps: log || step <= 0 ? 0 : Math.round((to - from) / step)
     readonly property bool discrete: steps > 0 && steps <= 20
     signal moved(real value)
+    onMoved: v => { if (v !== value) Sounds.tick() }
 
     implicitWidth: 320
     // (no label: just the slider and its field, under a list item's own headline)
@@ -176,7 +177,7 @@ Item {
             x: Math.max(-8, Math.min(track.width - width + 8, track.hx - width / 2))
             y: -height - 4
             color: Colors.inverse_surface
-            Txt { id: bubble; anchors.centerIn: parent; role: "labelLarge"; text: root.show(root.value) + (root.unit ? " " + root.unit : ""); color: Colors.inverse_on_surface }
+            Txt { id: bubble; anchors.centerIn: parent; role: "labelLarge"; font.features: ({ "tnum": 1 }); text: root.show(root.value) + (root.unit ? " " + root.unit : ""); color: Colors.inverse_on_surface }
         }
         MouseArea {
             id: drag

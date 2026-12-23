@@ -97,6 +97,7 @@ PanelWindow {
     // thing) the slim bar, as the keys go on. The mouse on it keeps it full
     function press(k) {
         if (busy) return
+        Sounds.tick()
         if (out && kind === k) setSlim(!area.containsMouse)
         else show(k)
         hideTimer.restart()
@@ -138,8 +139,8 @@ PanelWindow {
     // how far the slim bar has slid in past the edge
     property real sunk: sinking ? slimOut + slimThick + 20 : 0
     // (bouncy springs: it overshoots and settles, as Droplet's drops do)
-    Behavior on sunk { SpringAnimation { spring: 5; damping: 0.22; epsilon: 0.5 } }
-    Behavior on flat { SpringAnimation { spring: 5; damping: 0.24; epsilon: 0.005 } }
+    Behavior on sunk { SpringAnimation { spring: 5; damping: Shared.reduceMotion ? 0.5 : 0.22; epsilon: 0.5 } }
+    Behavior on flat { SpringAnimation { spring: 5; damping: Shared.reduceMotion ? 0.5 : 0.24; epsilon: 0.005 } }
     Timer {
         id: hideTimer
         interval: osd.hold
@@ -283,7 +284,7 @@ PanelWindow {
             if (!isNaN(v)) { sliding = true; b.hot = true; own.restart(); b.slide(v); return }
             // a click on the volume's drop: mute
             const d = osd.drop
-            if (d && osd.kind === "volume" && Math.hypot(mouse.x - d.cx, mouse.y - d.cy) <= d.r + 6) { d.flash(); osd.mute() }
+            if (d && osd.kind === "volume" && Math.hypot(mouse.x - d.cx, mouse.y - d.cy) <= d.r + 6) { Sounds.play("tap"); d.flash(); osd.mute() }
         }
         onPositionChanged: mouse => {
             if (!sliding || !osd.band) return

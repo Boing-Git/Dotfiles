@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Time
+GenericName=App usage
+Comment=How long each app had you today
+Exec=/home/boing/Dotfiles/scripts/screentime
+Icon=preferences-system-time
+Categories=Utility;
+Keywords=screen;time;usage;apps;today;
+StartupWMClass=dotfiles.screentime

@@ -92,8 +92,8 @@ Scope {
         if (e.type === "tool")
             steps = steps.concat([{ icon: e.ok ? "check" : "error", ok: e.ok,
                                     text: pretty(e.name) + (e.ok ? "" : ": " + e.result) }])
-        else if (e.type === "answer") { answerOk = true; answer = e.text }
-        else if (e.type === "error") { answerOk = false; answer = e.text }
+        else if (e.type === "answer") { answerOk = true; answer = e.text; Sounds.play("drop") }
+        else if (e.type === "error") { answerOk = false; answer = e.text; Sounds.play("wrong") }
         else if (e.type === "confirm") confirmStep = e
     }
 
@@ -280,7 +280,7 @@ Scope {
                 opacity: root.phase === "open" && spread.value > 0.85 ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 140 } }
                 enabled: root.phase === "open"
-                font.pixelSize: 18
+                font.pixelSize: 16
                 color: Colors.on_surface
                 selectionColor: Colors.primary
                 selectedTextColor: Colors.on_primary
@@ -350,7 +350,7 @@ Scope {
                     width: content.width
                     text: root.answer
                     wrapMode: Text.Wrap
-                    font.pixelSize: 17
+                    font.pixelSize: 16
                     color: Colors.on_surface
                 }
 
@@ -358,11 +358,11 @@ Scope {
                 Column {
                     visible: root.confirmStep !== null
                     spacing: 12
-                    SmoothText { text: root.confirmStep ? root.confirmStep.question : ""; font.pixelSize: 17; font.weight: 600; color: Colors.on_surface }
+                    SmoothText { text: root.confirmStep ? root.confirmStep.question : ""; font.pixelSize: 16; font.weight: 600; color: Colors.on_surface }
                     Row {
                         spacing: 10
                         Repeater {
-                            model: [{ label: "Yes", yes: true }, { label: "No", yes: false }]
+                            model: [{ label: root.confirmStep && root.confirmStep.yes || "Yes", yes: true }, { label: "Cancel", yes: false }]
                             Rectangle {
                                 required property var modelData
                                 width: label.implicitWidth + 36
@@ -374,7 +374,7 @@ Scope {
                                     id: label
                                     anchors.centerIn: parent
                                     text: parent.modelData.label
-                                    font.pixelSize: 15; font.weight: 600
+                                    font.pixelSize: 14; font.weight: 600
                                     color: parent.modelData.yes ? (yesMouse.containsMouse ? Colors.on_error : Colors.on_error_container)
                                                                 : (yesMouse.containsMouse ? Colors.on_secondary : Colors.on_secondary_container)
                                 }
@@ -419,7 +419,8 @@ Scope {
 
     // a new bar is an empty one, with the keys; opening it wakes the model
     onPhaseChanged: {
-        if (phase === "open") { input.text = ""; steps = []; answer = ""; confirmStep = null; input.forceActiveFocus(); wake() }
+        if (phase === "closing") Sounds.play("close")
+        if (phase === "open") { Sounds.play("open"); input.text = ""; steps = []; answer = ""; confirmStep = null; input.forceActiveFocus(); wake() }
     }
 
     // ── waking the AI ── assistant.py --warm loads the model into the graphics card as the

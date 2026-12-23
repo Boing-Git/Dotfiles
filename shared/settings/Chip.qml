@@ -10,14 +10,16 @@ Item {
     property string icon
     property bool selected: false
     property bool mono: false
+    property bool clickable: true        // false: a label ("On", "In your list"), no Tab stop
     signal clicked()
+    onClicked: Sounds.play("tap")
 
     readonly property color content: selected ? Colors.on_secondary_container : Colors.on_surface_variant
     readonly property bool lead: icon !== "" || selected
     implicitHeight: 32
     implicitWidth: row.implicitWidth + (lead ? 8 : 16) + 16
     opacity: enabled ? 1 : Look.disabled
-    activeFocusOnTab: enabled
+    activeFocusOnTab: enabled && clickable
 
     Rectangle {
         anchors.fill: parent
@@ -31,7 +33,7 @@ Item {
         anchors.fill: parent
         radius: Look.cornerSmall
         color: root.content
-        opacity: mouse.pressed ? Look.pressed : mouse.containsMouse || root.activeFocus ? Look.hover : 0
+        opacity: mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : mouse.containsMouse ? Look.hover : 0
         Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
     Row {
@@ -57,10 +59,16 @@ Item {
     MouseArea {
         id: mouse
         anchors.fill: parent
-        enabled: root.enabled
+        enabled: root.enabled && root.clickable
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
     Keys.onSpacePressed: root.clicked()
+    Keys.onReturnPressed: root.clicked()
+    Keys.onEnterPressed: root.clicked()
+    FocusRing { corner: Look.cornerSmall }
+    Accessible.role: root.clickable ? Accessible.Button : Accessible.StaticText
+    Accessible.name: root.text
+    Accessible.onPressAction: if (root.clickable) root.clicked()
 }

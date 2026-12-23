@@ -132,7 +132,7 @@ Slider {
                         }
                         QsText {
                             Layout.fillWidth: true
-                            text: "Copy Value"
+                            text: "Copy value"
                             color: parent.parent.highlighted ? Theme.primary : Theme.on_surface
                             font.family: Vars.fontFamily
                             font.pixelSize: 14
@@ -167,7 +167,7 @@ Slider {
                         }
                         QsText {
                             Layout.fillWidth: true
-                            text: "Paste Value"
+                            text: "Paste value"
                             color: parent.enabled ? (parent.parent.highlighted ? Theme.primary : Theme.on_surface) : Theme.outline
                             font.family: Vars.fontFamily
                             font.pixelSize: 14
@@ -213,7 +213,7 @@ Slider {
                         }
                         QsText {
                             Layout.fillWidth: true
-                            text: "Reset Value"
+                            text: "Reset value"
                             color: parent.parent.highlighted ? Theme.error : Theme.on_surface
                             font.family: Vars.fontFamily
                             font.pixelSize: 14

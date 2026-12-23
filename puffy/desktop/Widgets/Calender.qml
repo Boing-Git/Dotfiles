@@ -50,7 +50,7 @@ Item {
         id: bg
         anchors.fill: parent
         color: Vars.tColor(Theme.surface_container_high, Vars.panelOpacity)
-        radius: 24
+        radius: 28                  // M3E extra large
         antialiasing: true
         
         opacity: Vars.isTranslucent() ? 0.85 : 1.0
@@ -74,7 +74,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: root.monthNames[root.currentMonth] + " " + root.currentYear
                     color: Theme.on_surface
-                    font.pixelSize: 18
+                    font.pixelSize: 16
                     font.bold: true
                 }
 

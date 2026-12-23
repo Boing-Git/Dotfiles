@@ -19,8 +19,17 @@ Page {
     property bool reading: false
     property bool saving: false
 
-    Component.onCompleted: { loadMine(); search() }
+    Component.onCompleted: { loadMine(); search(); take() }
     Connections { target: app; function onRevisionChanged() { page.loadMine(); if (page.open) page.read(page.open) } }
+    Connections { target: app; function onSeedChanged() { page.take() } }
+    // the sidebar's search sent you here: to one option, or to its words
+    function take() {
+        const s = app.seed
+        if (!s || s.place !== "options") return
+        app.seed = null
+        if (s.option) page.read(s.option)
+        else { page.open = ""; bar.text = s.query || "" }
+    }
     function loadMine() { app.call(["options"], j => { if (!j.error) page.mine = j }) }
 
     Timer { id: wait; interval: 300; onTriggered: page.search() }
@@ -75,13 +84,11 @@ Page {
         return s.length > 160 ? s.slice(0, 157) + "…" : s
     }
 
-    // ── the list ──
-    SearchBar {
+    // ── the list ── (its search bar pinned over it)
+    header: SearchBar {
         id: bar
         visible: page.open === ""
         Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
         Layout.bottomMargin: 8
         placeholder: "Search options, e.g. printing, bluetooth, firewall"
         onTextChanged: { page.query = text; wait.restart() }
@@ -89,8 +96,6 @@ Page {
     Flow {
         visible: page.open === "" && page.query === ""
         Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
         Layout.bottomMargin: 8
         spacing: 8
         Repeater {
@@ -98,7 +103,26 @@ Page {
             Chip { required property string modelData; text: modelData; onClicked: bar.text = modelData }
         }
     }
-    Heading { visible: page.open === "" && page.query === "" && page.mine.length > 0; text: "Set in this app" }
+    RowLayout {
+        visible: page.open === "" && page.query === "" && page.mine.length > 0
+        Layout.fillWidth: true
+        Heading { text: "Set in this app  ·  " + page.mine.length }
+        // every setting the app wrote comes out at once (asked first: type the phrase)
+        Button {
+            Layout.topMargin: 12
+            variant: "text"
+            icon: "clear_all"
+            text: "Clear all"
+            onClicked: app.ask = { title: "Clear all settings", verb: "Clear all", phrase: "clear all",
+                body: "Takes out all " + page.mine.length + " settings this app wrote (hosts/<host>/nixos-app.nix). Your own files decide them again at the next rebuild.",
+                run: () => app.call(["clear", "options"], j => {
+                    if (j.error) { app.say(j.error, "error"); return }
+                    app.changed("cleared " + j.unset.length + " settings")
+                    app.say("Took out " + j.unset.length + " settings. Rebuild to go back to your files' values.", "ok")
+                    app.revision++
+                }) }
+        }
+    }
     Txt {
         visible: page.open === "" && page.query === "" && page.mine.length === 0
         Layout.fillWidth: true
@@ -127,7 +151,7 @@ Page {
             help: (modelData.mine ? "set here: " + modelData.mine + " · " : "") + page.firstLine(modelData.description)
             clickable: true
             onClicked: page.read(modelData.name)
-            Chip { visible: row.modelData.scope === "home"; text: "Home Manager" }
+            Chip { clickable: false; visible: row.modelData.scope === "home"; text: "Home Manager" }
             Icon { anchors.verticalCenter: parent.verticalCenter; name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
         }
     }
@@ -147,7 +171,7 @@ Page {
         readonly property var d: page.detail
         visible: page.open !== "" && !page.reading && !!d
         Layout.fillWidth: true
-        spacing: 0
+        spacing: 2
         // the type without "null or": what the editor is
         readonly property string base: d ? d.type.replace(/^null or /, "") : ""
         readonly property var choices: {
@@ -206,31 +230,34 @@ Page {
                 onClicked: page.menu.open(this, one.choices, one.choices, one.value, v => page.set(JSON.stringify(v), false))
             }
         }
-        RowLayout {
+        ListRow {
             visible: (one.kind === "number" || one.kind === "text" || one.kind === "nix") && one.d.settable
-            Layout.fillWidth: true
-            Layout.margins: 16
-            spacing: 12
-            TextField {
-                id: field
+            icon: "edit"
+            label: one.kind === "nix" ? "A Nix value" : one.kind === "number" ? "A number" : "Text"
+            help: one.kind === "nix" ? "Written as it is, e.g. [ \"a\" \"b\" ] or { x = 1; }. The config is checked before it's kept." : "Takes effect at the next build"
+            under: RowLayout {
                 Layout.fillWidth: true
-                mono: one.kind !== "text"
-                label: one.kind === "nix" ? "A Nix value (" + one.base + ")" : one.kind === "number" ? "A number" : "Text"
-                supporting: one.kind === "nix" ? "Written as it is, e.g. [ \"a\" \"b\" ] or { x = 1; }. The config is checked before it's kept." : ""
-                text: one.value === null || one.value === undefined ? "" : one.kind === "text" ? String(one.value) : one.kind === "number" ? String(one.value) : ""
-                onSubmitted: setBtn.clicked()
-            }
-            Button {
-                id: setBtn
-                text: page.saving ? "Checking…" : "Set"
-                enabled: !page.saving && field.typed !== ""
-                onClicked: {
-                    if (one.kind === "number") {
-                        const v = Number(field.typed)
-                        if (isNaN(v)) { app.say("That isn't a number", "error"); return }
-                        page.set(JSON.stringify(v), false)
-                    } else if (one.kind === "text") page.set(JSON.stringify(field.typed), false)
-                    else page.set(field.typed, true)
+                spacing: 8
+                TextField {
+                    id: field
+                    Layout.fillWidth: true
+                    mono: one.kind !== "text"
+                    label: one.base
+                    text: one.value === null || one.value === undefined ? "" : one.kind === "text" ? String(one.value) : one.kind === "number" ? String(one.value) : ""
+                    onSubmitted: setBtn.clicked()
+                }
+                Button {
+                    id: setBtn
+                    text: page.saving ? "Checking…" : "Set"
+                    enabled: !page.saving && field.typed !== ""
+                    onClicked: {
+                        if (one.kind === "number") {
+                            const v = Number(field.typed)
+                            if (isNaN(v)) { app.say("That isn't a number", "error"); return }
+                            page.set(JSON.stringify(v), false)
+                        } else if (one.kind === "text") page.set(JSON.stringify(field.typed), false)
+                        else page.set(field.typed, true)
+                    }
                 }
             }
         }

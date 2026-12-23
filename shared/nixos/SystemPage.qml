@@ -18,8 +18,6 @@ Page {
     // ── how this computer is: the version, the build it runs, how full /nix is ──
     Rectangle {
         Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
         Layout.bottomMargin: 8
         implicitHeight: hero.implicitHeight + 48
         radius: Look.cornerExtraLarge
@@ -50,21 +48,20 @@ Page {
                     opacity: 0.8
                     text: app.busy ? "Working on it…" : app.pending.length ? app.pending.length + (app.pending.length === 1 ? " change waits" : " changes wait") + " for a rebuild" : "Running what your config says"
                 }
-                // how full the disk /nix is on: builds need room
-                Item { implicitHeight: 12 }
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 8
-                    radius: 4
-                    color: Qt.rgba(Colors.on_primary_container.r, Colors.on_primary_container.g, Colors.on_primary_container.b, 0.16)
+                // how full the disk /nix is on (builds need room): M3E's linear progress, 4 px
+                // thick, the used part in primary, a 4 px gap, the secondary-container track and
+                // its 4 px stop dot (error past 90 %)
+                Item {
+                    id: disk
+                    readonly property real used: page.info.disk ? page.info.disk.used / page.info.disk.total : 0
+                    readonly property color ink: used > 0.9 ? Colors.error : Colors.primary
                     visible: !!page.info.disk
-                    Rectangle {
-                        readonly property real used: page.info.disk ? page.info.disk.used / page.info.disk.total : 0
-                        width: parent.width * used
-                        height: parent.height
-                        radius: 4
-                        color: used > 0.9 ? Colors.error : Colors.primary
-                    }
+                    Layout.fillWidth: true
+                    Layout.topMargin: 12
+                    implicitHeight: 4
+                    Rectangle { width: Math.max(4, parent.width * disk.used - 2); height: 4; radius: 2; color: disk.ink }
+                    Rectangle { x: parent.width * disk.used + 2; width: Math.max(0, parent.width - x); height: 4; radius: 2; color: Colors.secondary_container }
+                    Rectangle { x: parent.width - 4; width: 4; height: 4; radius: 2; color: disk.ink }
                 }
                 Txt {
                     visible: !!page.info.disk
@@ -111,7 +108,7 @@ Page {
         help: "Switches to it now, but restarting brings back what you had (nixos-rebuild test)"
         Button {
             variant: "outlined"
-            text: "Temporary rebuild"
+            text: "Try it"
             enabled: !app.busy
             onClicked: app.start("test", "", "Temporary rebuild", "Switches to your config now without making it the boot default: restarting brings back what you had.")
         }

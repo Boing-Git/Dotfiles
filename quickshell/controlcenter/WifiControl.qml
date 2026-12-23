@@ -8,6 +8,9 @@ QtObject {
 
     required property var dial
 
+    // null when there's no Wi-Fi adapter
+    readonly property var adapter: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
+
     // Wi-Fi only lists the connected network until it scans: scan while the
     // dial is open on this control
     readonly property bool active: dial.open && !!dial.currentControl && dial.currentControl.key === "wifi"
@@ -40,7 +43,7 @@ QtObject {
     // best as the Wi-Fi symbol; the signal strength is on each network's pill and the date
     // badge)
     readonly property string tileIcon: {
-        if (!Networking.wifiEnabled) return ""
+        if (!adapter || !Networking.wifiEnabled) return ""
         for (const d of Networking.devices.values) {
             if (d.type !== DeviceType.Wifi) continue
             for (const n of d.networks.values)
@@ -64,11 +67,13 @@ QtObject {
         icon: wifi.tileIcon,
         shape: "VerySunny",
         shapeSelected: "Sunny",
-        on: Networking.wifiEnabled,
-        toggle: () => { Networking.wifiEnabled = !Networking.wifiEnabled },
+        on: !!wifi.adapter && Networking.wifiEnabled,
+        badges: !!wifi.adapter,
+        toggle: () => { if (wifi.adapter) Networking.wifiEnabled = !Networking.wifiEnabled },
 
         // the networks the adapters can see: connected first, then strongest
         devices: () => {
+            if (!wifi.adapter) return [{ label: "No adapter", icon: "wifi_off", shape: "Circle", on: false, status: "none", activate: () => {} }]
             const out = []
             for (const d of Networking.devices.values) {
                 if (d.type !== DeviceType.Wifi) continue

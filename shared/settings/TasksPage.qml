@@ -43,7 +43,7 @@ Page {
     property var procs: []
     Process {
         id: psProc
-        command: ["sh", "-c", page.sortBy === "gpu" ? "nvidia-smi" : "ps -axo pid,comm,%cpu,%mem --sort=-%" + page.sortBy + " | head -n 16"]
+        command: ["sh", "-c", page.sortBy === "gpu" ? "nvidia-smi" : "ps -axo pid,%cpu,%mem,args --sort=-%" + page.sortBy + " | grep -v -e '--sort=-%' | head -n 16"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = []
@@ -54,8 +54,10 @@ Page {
                         const t = Math.max(p.indexOf("C"), p.indexOf("G"), p.indexOf("C+G"))
                         if (t > 0 && p.length > t + 2) out.push({ pid: p[t - 1], name: p[t + 1].split("/").pop(), use: p[p.length - 2] + " of GPU memory" })
                     } else if (p.length >= 4 && /^\d+$/.test(p[0])) {
-                        const mem = p.pop(), c = p.pop(), pid = p.shift()
-                        out.push({ pid: pid, name: p.join(" "), use: c + "% CPU   ·   " + mem + "% memory" })
+                        // the program's own name from its path (ps's short name is cut at 15
+                        // letters, and a Nix wrapper's is ".zen-wrapped": zen)
+                        const name = p[3].split("/").pop().replace(/^\./, "").replace(/-wrapped$/, "")
+                        out.push({ pid: p[0], name: name, use: p[1] + "% CPU   ·   " + p[2] + "% memory" })
                     }
                 }
                 page.procs = out
@@ -68,6 +70,12 @@ Page {
     }
     onSortByChanged: psProc.running = true
     Process { id: killer; onExited: psProc.running = true }
+    // ending a process takes two clicks: × asks, "End it" sends TERM (it can save and quit); one
+    // still listed after that gets "Force quit" (KILL) the next time. Kept here, not in the rows:
+    // they're made again with every refresh
+    property string asking: ""
+    property var termed: []
+    Timer { id: stopAsking; interval: 4000; onTriggered: page.asking = "" }
 
     Timer {
         interval: 2000
@@ -129,7 +137,6 @@ Page {
 
     Heading { text: "Processes" }
     ButtonGroup {
-        Layout.leftMargin: 16
         Layout.bottomMargin: 8
         model: [{ id: "cpu", label: "CPU" }, { id: "mem", label: "Memory" }, { id: "gpu", label: "GPU" }]
         current: page.sortBy
@@ -139,10 +146,27 @@ Page {
         model: page.shown
         ListRow {
             required property var modelData
-            icon: "settings_applications"
+            readonly property var entry: DesktopEntries.applications.values.length >= 0 ? DesktopEntries.heuristicLookup(modelData.name) : null
+            appIcon: entry && entry.icon ? entry.icon : modelData.name
             label: modelData.name
             help: "PID " + modelData.pid + "   ·   " + modelData.use
-            IconButton { icon: "close"; tip: "End it (kill -9)"; onClicked: page.write(killer, ["kill", "-9", modelData.pid]) }
+            IconButton {
+                visible: page.asking !== modelData.pid
+                icon: "close"; tip: "End it"
+                onClicked: { page.asking = modelData.pid; stopAsking.restart() }
+            }
+            Button {
+                readonly property bool force: page.termed.indexOf(modelData.pid) >= 0
+                visible: page.asking === modelData.pid
+                variant: "text"
+                text: force ? "Force quit" : "End it"
+                onClicked: {
+                    const hard = force      // (read first: adding it to `termed` flips `force`)
+                    page.asking = ""
+                    if (!hard) page.termed = page.termed.concat([modelData.pid])
+                    page.write(killer, hard ? ["kill", "-9", modelData.pid] : ["kill", modelData.pid])
+                }
+            }
         }
     }
 
@@ -151,7 +175,6 @@ Page {
         model: page.autostart
         ListRow {
             required property var modelData
-            icon: "rocket_launch"
             label: modelData.cmd
             help: modelData.on ? "" : "Off"
             clickable: true
@@ -161,8 +184,6 @@ Page {
     }
     RowLayout {
         Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
         Layout.topMargin: 8
         spacing: 8
         TextField { id: newCmd; Layout.fillWidth: true; label: "Add a command"; onSubmitted: t => { page.addAuto(t); newCmd.clear() } }

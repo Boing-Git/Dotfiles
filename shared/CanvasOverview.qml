@@ -15,6 +15,7 @@ import Quickshell.Hyprland
 //   the background   drag: slides the picture (nothing real moves)   scroll: zooms the picture
 //                    right-drag: moves the canvas, every real window together
 //   the title bar    drag: moves the panel
+//   the keys         arrows: the window that way   Tab: the next one   Enter: go to it   Delete: close it
 //   Esc, a click outside the panel, or the bind again: closes it
 //
 //   qs ipc call canvas toggle     (Super + Tab, through scripts/shell ipc)
@@ -29,6 +30,11 @@ Scope {
 
     // the shell's M3 colour roles (an object with surface_container, primary, ... as colours)
     property var roles: null
+    // Reduce motion: the springs settle with no overshoot
+    property bool calm: false
+    // the shell's Sounds (none: it's silent)
+    property var sounds: null
+    onOpenChanged: sounds?.play(open ? "open" : "close")
     function role(name, fallback) { return roles && roles[name] !== undefined ? roles[name] : fallback }
     readonly property color cScrim: role("scrim", "#000000")
     readonly property color cPanel: role("surface_container", "#211f26")
@@ -61,6 +67,7 @@ Scope {
 
     function toggle() { open ? close() : show() }
     function show() {
+        if (!open) current = ""
         Hyprland.refreshToplevels()
         Hyprland.refreshMonitors()
         relist.restart()   // Hyprland answers a moment later
@@ -86,7 +93,49 @@ Scope {
         Hyprland.dispatch('hl.dsp.window.move({ window = "address:' + w.address + '", x = ' + Math.round(x)
             + ', y = ' + Math.round(y) + ', relative = false })')
     }
+    function goTo(w) {
+        sounds?.play("tap")
+        shower.exec([Quickshell.env("HOME") + "/.local/bin/omniformis", "canvas", "show", w.address])
+        close()
+    }
+
+    // ── the keys ── the window they are on, by its address (the tiles are made anew after every
+    // change); "" until a key is used, and again once the mouse moves
+    property string current: ""
+    property point mouseAt: Qt.point(-1, -1)
+    function mouseMoved(p) {
+        if (mouseAt.x >= 0 && Math.hypot(p.x - mouseAt.x, p.y - mouseAt.y) > 3) current = ""
+        mouseAt = p
+    }
+    // the nearest window that way: the distance ahead plus twice the drift aside
+    function neighbour(wins, from, dx, dy) {
+        let best = null, least = Infinity
+        for (const w of wins) {
+            const x = w.x + w.w / 2 - from.x - from.w / 2, y = w.y + w.h / 2 - from.y - from.h / 2
+            const ahead = x * dx + y * dy, far = ahead + 2 * Math.abs(x * dy + y * dx)
+            if (ahead > 0 && far < least) { best = w; least = far }
+        }
+        return best
+    }
+    // (Tab goes through them all, the last used first: arrows can't reach one right under another)
+    function press(key) {
+        const byUse = wins.slice().sort((a, b) => a.focus - b.focus)
+        const i = byUse.findIndex(w => w.address === current), at = byUse[Math.max(0, i)]
+        const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key]
+        const next = d => byUse[(Math.max(0, i) + d + byUse.length) % byUse.length]
+        if (key === Qt.Key_Escape) close()
+        else if (!at) return false
+        else if (way) current = (neighbour(wins, at, way[0], way[1]) || at).address
+        else if (key === Qt.Key_Tab) current = next(1).address
+        else if (key === Qt.Key_Backtab) current = next(-1).address
+        else if (i < 0) return false
+        else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) goTo(at)
+        else if (key === Qt.Key_Delete) { current = byUse.length > 1 ? next(1).address : ""; closeWindow(at) }
+        else return false
+        return true
+    }
     function closeWindow(w) {
+        sounds?.play("away")
         Hyprland.dispatch('hl.dsp.window.close({ window = "address:' + w.address + '" })')
         wins = wins.filter(o => o.address !== w.address)   // it leaves the overview as it goes
     }
@@ -94,7 +143,7 @@ Scope {
         for (const w of wins) moveWindow(w, w.x + dx, w.y + dy)
     }
     // after a change: read the windows again, as Hyprland made them
-    function settle() { relistLater.restart() }
+    function settle() { sounds?.play("drop"); relistLater.restart() }
     Timer { id: relistLater; interval: 60; onTriggered: root.show() }
 
     Timer {
@@ -165,8 +214,8 @@ Scope {
                 opacity: 0
                 focus: true
                 Component.onCompleted: { opacity = 0.45; forceActiveFocus() }
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Keys.onEscapePressed: root.close()
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+                Keys.onPressed: e => e.accepted = root.press(e.key)
                 MouseArea { anchors.fill: parent; onClicked: root.close() }
             }
 
@@ -183,8 +232,8 @@ Scope {
                 scale: 0.86
                 opacity: 0
                 Component.onCompleted: { scale = 1; opacity = 1 }
-                Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on scale { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
                 // the title bar: title, a count chip, the hints, close
                 Item {
@@ -219,7 +268,7 @@ Scope {
                                 anchors.centerIn: parent
                                 text: root.wins.length + (root.wins.length === 1 ? " window" : " windows")
                                 color: root.cOnChip
-                                font.pixelSize: 13
+                                font.pixelSize: 14          // M3 labelLarge, a chip's label
                                 font.weight: Font.Medium
                             }
                         }
@@ -229,7 +278,7 @@ Scope {
                         spacing: 16
                         visible: panel.width > 900
                         Repeater {
-                            model: [["drag", "pan_tool", "slide"], ["scroll", "zoom_in", "zoom"], ["right-drag", "open_with", "move the canvas"]]
+                            model: [["arrows", "keyboard", "pick a window"], ["drag", "pan_tool", "slide"], ["scroll", "zoom_in", "zoom"], ["right-drag", "open_with", "move the canvas"]]
                             Row {
                                 required property var modelData
                                 spacing: 6
@@ -246,17 +295,15 @@ Scope {
                         width: size; height: size
                         // an M3 icon button: round, squaring off a little while held
                         radius: shutArea.pressed ? size * 0.3 : size / 2
-                        color: hot ? "transparent" : "transparent"
-                        
-                        Behavior on radius { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
-                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                        // the state layer: 8% hover, 12% pressed
+                        color: "transparent"
+                        Behavior on radius { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
+                        // the state layer: 8% hover, 10% pressed (M3E)
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
                             color: shut.hot ? root.cOn : root.cOnVariant
-                            opacity: shutArea.pressed ? 0.12 : shutArea.containsMouse ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            opacity: shutArea.pressed ? 0.10 : shutArea.containsMouse ? 0.08 : 0
+                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                         }
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -339,6 +386,17 @@ Scope {
                         width: viewport.width
                         height: viewport.height
                         transformOrigin: Item.TopLeft
+                        // the window the keys are on is brought into the picture (it may be zoomed in)
+                        Connections {
+                            target: root
+                            function onCurrentChanged() {
+                                const w = root.wins.find(w => w.address === root.current), z = stage.scale, m = 12
+                                if (!w) return
+                                const x = (viewport.ox + w.x * viewport.fit) * z, y = (viewport.oy + w.y * viewport.fit) * z
+                                stage.x = Math.max(m - x, Math.min(viewport.width - m - x - w.w * viewport.fit * z, stage.x))
+                                stage.y = Math.max(m - y, Math.min(viewport.height - m - y - w.h * viewport.fit * z, stage.y))
+                            }
+                        }
                         // the canvas being right-dragged: every window shown moved
                         property real shiftX: 0
                         property real shiftY: 0
@@ -374,11 +432,15 @@ Scope {
                                 y: homeY
                                 width: modelData.w * viewport.fit
                                 height: modelData.h * viewport.fit
+                                Accessible.role: Accessible.Button
+                                Accessible.name: modelData.title || modelData.cls
+                                Accessible.focused: keyed
+                                Accessible.onPressAction: root.goTo(modelData)
                                 readonly property bool held: hover.drag.active || sizing
                                 // emphasis by size: hovered grows a little, held lifts more
                                 scale: held ? 1.04 : hover.pressed ? 0.97 : hot ? 1.02 : 1
                                 z: held ? 3 : hot ? 2 : 0
-                                Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
+                                Behavior on scale { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
 
                                 // lifted while held: a soft scrim shadow under it
                                 Rectangle {
@@ -389,7 +451,7 @@ Scope {
                                     radius: root.rWindow + 4
                                     color: root.cScrim
                                     opacity: thumb.held ? 0.35 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                                 }
 
                                 // the window: its live picture, clipped to the large shape. A window
@@ -448,16 +510,16 @@ Scope {
                                             onTriggered: { view.resting = true; Qt.callLater(() => view.resting = false) }
                                         }
                                     }
-                                    // the state layer: primary at 8% on hover, 12% held
+                                    // the state layer (M3E): primary at 8% on hover, 10% on the keys, 16% held
                                     Rectangle {
                                         anchors.fill: parent
                                         color: root.cPrimary
-                                        opacity: thumb.held ? 0.12 : thumb.hot ? 0.08 : 0
-                                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                        opacity: thumb.held ? 0.16 : thumb.keyed ? 0.1 : thumb.hot ? 0.08 : 0
+                                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                                     }
                                 }
                                 // the focus ring: primary, just outside the shape, only on what the
-                                // pointer is on (primary stays rare)
+                                // pointer or the keys are on (primary stays rare)
                                 Rectangle {
                                     anchors.fill: parent
                                     anchors.margins: -4 / stage.scale
@@ -466,7 +528,7 @@ Scope {
                                     border.color: root.cPrimary
                                     border.width: 3 / stage.scale
                                     opacity: thumb.hot || thumb.held ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                                 }
 
                                 // click: go to it; drag: the real window moves where it's let go
@@ -479,6 +541,7 @@ Scope {
                                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                                     drag.target: pressedButtons & Qt.MiddleButton ? null : thumb
                                     drag.threshold: 6
+                                    onPositionChanged: m => root.mouseMoved(mapToItem(null, m.x, m.y))
                                     onReleased: {
                                         if (thumb.x === thumb.homeX && thumb.y === thumb.homeY) return
                                         root.moveWindow(thumb.modelData, (thumb.x - viewport.ox) / viewport.fit,
@@ -488,13 +551,13 @@ Scope {
                                     onClicked: m => {
                                         if (m.button === Qt.MiddleButton) { root.closeWindow(thumb.modelData); return }
                                         if (thumb.x !== thumb.homeX || thumb.y !== thumb.homeY) return
-                                        shower.exec([Quickshell.env("HOME") + "/.local/bin/omniformis", "canvas", "show", thumb.modelData.address])
-                                        root.close()
+                                        root.goTo(thumb.modelData)
                                     }
                                 }
 
-                                // the controls show while the pointer is on the window (or on them)
-                                readonly property bool hot: hover.containsMouse || closer.hot || edgeHot > 0 || sizing
+                                // the controls show while the pointer is on the window (or on them), or the keys are
+                                readonly property bool keyed: root.current === modelData.address
+                                readonly property bool hot: root.current !== "" ? keyed : hover.containsMouse || closer.hot || edgeHot > 0 || sizing
                                 property int edgeHot: 0
 
                                 // close: a tonal button that turns error under the pointer
@@ -510,17 +573,17 @@ Scope {
                         z: 3
                         opacity: thumb.hot && !hover.drag.active ? 1 : 0
                         scale: opacity
-                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                        Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
-                        Behavior on radius { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
-                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                        // the state layer: 8% hover, 12% pressed
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+                        Behavior on scale { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
+                        Behavior on radius { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
+                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+                        // the state layer: 8% hover, 10% pressed (M3E)
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
                             color: closer.hot ? root.cOnError : root.cOnVariant
-                            opacity: closerArea.pressed ? 0.12 : closerArea.containsMouse ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                            opacity: closerArea.pressed ? 0.10 : closerArea.containsMouse ? 0.08 : 0
+                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                         }
                         SymbolIcon {
                             anchors.centerIn: parent
@@ -573,9 +636,9 @@ Scope {
                                             radius: Math.min(width, height) / 2
                                             color: root.cPrimary
                                             opacity: edge.lit ? 1 : 0
-                                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                            Behavior on width { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
-                                            Behavior on height { SpringAnimation { spring: 4.5; damping: 0.32; epsilon: 0.002 } }
+                                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+                                            Behavior on width { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
+                                            Behavior on height { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
                                         }
 
                                         property point from

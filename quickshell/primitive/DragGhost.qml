@@ -54,6 +54,7 @@ Item {
     // "" (put away) | "drag" | "land" | "back" | "fling"
     property string phase: ""
     readonly property bool active: phase !== ""
+    onPhaseChanged: if (phase === "land") Sounds.play("drop"); else if (phase === "fling") Sounds.play("away")
 
     // a flight ended: "land" | "back" | "fling" (it's put away just after)
     signal done(string phase)

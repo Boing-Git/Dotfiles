@@ -361,7 +361,7 @@ Item {
                 text: "Ask Droplet"
                 color: Colors.on_surface_variant
                 font.family: Look.font
-                font.pixelSize: 15
+                font.pixelSize: 14
                 opacity: Math.max(0, Math.min(1, (spread.value - 0.6) * 2.5))
             }
         }

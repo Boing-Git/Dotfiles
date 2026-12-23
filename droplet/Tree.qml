@@ -150,13 +150,13 @@ Singleton {
     }
     function pretty(s) {
         const m = Math.floor(s / 60)
-        return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m >= 1 ? m + " min" : "< 1 min"
+        return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60) + " min" : m >= 1 ? m + " min" : s > 0 ? "< 1 min" : "0 min"
     }
     // a window class ("firefox", "org.wezfurlong.wezterm") as the app it belongs to
     function entryOf(cls) { return DesktopEntries.heuristicLookup(cls) }
     function usageCircle(cls, seconds) {
-        const e = entryOf(cls)
-        return task(e ? e.name : cls, "apps", "Opening " + (e ? e.name : cls), () => { if (e) e.execute() },
+        const e = entryOf(cls), name = e ? e.name : (usage.names || {})[cls] || cls   // (a Steam game: its name)
+        return task(name, "apps", "Opening " + name, () => { if (e) e.execute() },
             { image: e ? Quickshell.iconPath(e.icon, true) : "", note: pretty(seconds), away: !!e })
     }
     function screenTime() {
@@ -181,9 +181,9 @@ Singleton {
 
     // ═════════════════════════════ control center ═════════════════════════════
     function control() {
-        const a = Bluetooth.defaultAdapter
+        const a = Bluetooth.defaultAdapter, wifiOn = !!wifiAdapter && Networking.wifiEnabled
         return [
-            group("Wi-Fi", Networking.wifiEnabled ? "wifi" : "wifi_off", wifi, { on: Networking.wifiEnabled, note: wifiNote() }),
+            group("Wi-Fi", wifiOn ? "wifi" : "wifi_off", wifi, { on: wifiOn, note: wifiNote() }),
             group("Bluetooth", a && a.enabled ? "bluetooth" : "bluetooth_disabled", bluetooth, { on: !!a && a.enabled, note: btNote() }),
             group("Volume", muted ? "volume_off" : "volume_up", volume, { note: muted ? "Muted" : Math.round(level * 100) + "%" }),
             group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
@@ -273,6 +273,7 @@ Singleton {
             }
         }
     }
+    readonly property var wifiAdapter: Networking.devices.values.find(d => d.type === DeviceType.Wifi) || null
     function networks() {
         const nets = []
         for (const d of Networking.devices.values) {
@@ -282,6 +283,7 @@ Singleton {
         return nets.sort((a, b) => (b.known - a.known) || (a.known ? a.name.localeCompare(b.name) : b.signalStrength - a.signalStrength))
     }
     function wifiNote() {
+        if (!wifiAdapter) return "No adapter"
         if (!Networking.wifiEnabled) return "Off"
         const n = networks().find(n => n.connected)
         return n ? n.name : "Not connected"
@@ -294,6 +296,7 @@ Singleton {
         return [WifiSecurityType.Sae, WifiSecurityType.Wpa2Psk, WifiSecurityType.WpaPsk, WifiSecurityType.StaticWep].indexOf(n.security) >= 0
     }
     function wifi() {
+        if (!wifiAdapter && !demo) return [task("No adapter", "wifi_off", "Nothing to do", () => {})]
         const on = Networking.wifiEnabled
         const out = [task(on ? "Turn off" : "Turn on", on ? "wifi_off" : "wifi", on ? "Wi-Fi is off" : "Wi-Fi is on",
             () => { Networking.wifiEnabled = !on })]
@@ -340,7 +343,8 @@ Singleton {
     // disconnects or is unpaired; a found one is paired
     function btNote() {
         const a = Bluetooth.defaultAdapter
-        if (!a || !a.enabled) return "Off"
+        if (!a) return "No adapter"
+        if (!a.enabled) return "Off"
         const d = Bluetooth.devices.values.find(d => d.connected)
         return d ? (d.name || d.deviceName) : "On"
     }
@@ -595,7 +599,10 @@ Singleton {
     function wallpapersFor(text) {
         const q = text.trim().toLowerCase()
         const hits = wallpaperFiles.filter(f => f.split("/").pop().toLowerCase().includes(q))
-        if (hits.length === 0) return [task("No wallpaper called that", "search_off", "Nothing to set", () => {})]
+        // (none found: a search that missed, the list still being read, or an empty folder)
+        if (hits.length === 0) return [q !== "" ? task("No wallpaper called that", "search_off", "Nothing to set", () => {})
+            : wallLister.running ? task("Reading your wallpapers…", "hourglass_top", "A moment", () => {})
+            : task("No wallpapers yet", "wallpaper", "Put pictures in ~/Pictures/Wallpapers", () => {})]
         return hits.map(f => {
             const name = f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
             // the picture (awww, growing from Droplet's edge), then the colours from it (theme-apply.sh)

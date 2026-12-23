@@ -16,8 +16,8 @@ Item {
         NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier }
     }
 
-    readonly property int globalRotationDuration: 2400
-    readonly property int cycleDuration: 4620
+    readonly property int globalRotationDuration: 4666   // M3E loading-indicator.ts (as Puffy's)
+    readonly property int cycleDuration: 4550            // its 7 shapes × 650 ms
     readonly property real segmentFraction: 1.0 / 7.0
     readonly property real morphFraction: 0.065495
 
