@@ -120,7 +120,7 @@ PanelWindow {
     // this shot, cropped (what's copied, dragged out, annotated or saved)
     property string shotPath: ""
     function savePath() {
-        return cfg.saveDir + "/" + cfg.namePrefix + Qt.formatDateTime(new Date(), cfg.dateFormat) + ".png"
+        return cfg.saveDir.replace(/^~(?=\/|$)/, Vars.home) + "/" + cfg.namePrefix + Qt.formatDateTime(new Date(), cfg.dateFormat) + ".png"
     }
 
     // the frozen picture's pixels per screen px (1, or e.g. 1.5 on a scaled monitor)

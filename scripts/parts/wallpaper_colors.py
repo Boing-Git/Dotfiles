@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Finds the main colour of every wallpaper in a folder and keeps them in a JSON
-# cache: { "/full/path.png": {color, palette, mtime}, ... }. Pictures already in the cache
+# cache: { "/full/path.png": {color, palette, mtime, v}, ... }. Pictures already in the cache
 # (and unchanged since) are skipped, so only new ones cost time.
 #
 #   dotfiles wallpaper-colors <folder> <cache.json>
@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tga", ".tiff", ".tif",
         ".pnm", ".pbm", ".pgm", ".ppm", ".pam", ".ff", ".farbfeld", ".webp", ".heic", ".heif"}
 WALLPAPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wallpaper")
+VERSION = 2     # of an entry: older ones are read again (1 got a 16-bit picture's colours wrong)
 
 def main_colour(path):
     try:
@@ -21,7 +22,8 @@ def main_colour(path):
         if path.lower().endswith((".heic", ".heif")):
             path = subprocess.run([WALLPAPER, "readable", path], capture_output=True, text=True, timeout=120).stdout.strip() or path
         out = subprocess.run(
-            ["magick", path + "[0]", "-resize", "64x64", "-colors", "5",
+            # (8 bits a channel: a 16-bit picture's colours would print as #RRRRGGGGBBBB)
+            ["magick", path + "[0]", "-resize", "64x64", "-colors", "5", "-depth", "8",
              "-format", "%c", "histogram:info:-"],
             capture_output=True, text=True, timeout=30).stdout
     except Exception:
@@ -64,11 +66,11 @@ def main(argv):
             files.append(p)
     todo = [p for p in files
             if not (p in cache and cache[p].get("mtime") == os.path.getmtime(p)
-                    and "palette" in cache[p])]          # older caches had no palette
+                    and cache[p].get("v") == VERSION)]
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         for p, c in zip(todo, pool.map(main_colour, todo)):
             if c:
-                cache[p] = {"color": c[0], "palette": c[1], "mtime": os.path.getmtime(p)}
+                cache[p] = {"color": c[0], "palette": c[1], "mtime": os.path.getmtime(p), "v": VERSION}
 
     # forget pictures that were deleted
     cache = {p: v for p, v in cache.items() if os.path.exists(p)}

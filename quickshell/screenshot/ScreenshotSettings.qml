@@ -19,8 +19,8 @@ QtObject {
     Component.onDestruction: Advanced.release(cfgRoot, "ScreenshotSettings")
 
     // ── where shots go ──
-    // saved shots (a thumbnail left alone, and Annotate), named like GNOME's: "Screenshot From 2026-11-12 18-04-33.png"
-    property string saveDir: "/home/boing/Pictures/Screenshots"
+    // saved shots (a thumbnail left alone, and Annotate; ~ is your home), named like GNOME's: "Screenshot From 2026-11-12 18-04-33.png"
+    property string saveDir: "~/Pictures/Screenshots"
     property string namePrefix: "Screenshot From "
     property string dateFormat: "yyyy-MM-dd HH-mm-ss"
 

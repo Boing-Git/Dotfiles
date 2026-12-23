@@ -11,6 +11,11 @@ Item {
     id: root
 
     property string folder: ""
+
+    // the folder read: that one, or the one above it while it isn't there (a new install has
+    // ~/Pictures/Wallpapers, which every shell reads, and no Wallpapers-Bank in it)
+    property bool missing: false
+    readonly property string reading: missing ? folder.replace(/\/[^\/]*$/, "") : folder
     property bool showHidden: false
     property string sortBy: "name"          // name | time | size | type | none
     property bool sortDescending: false
@@ -83,17 +88,20 @@ Item {
     // refresh the cache for this folder (only new pictures cost time)
     Process {
         id: colorScan
-        command: ["python3",
-                  Qt.resolvedUrl("../scripts/dotfiles").toString().replace(/^file:\/\//, ""), "wallpaper-colors",
-                  root.folder, root.colorCachePath]
+        command: ["python3", Vars.scriptsDir + "/dotfiles", "wallpaper-colors", root.reading, root.colorCachePath]
         onExited: colorCache.reload()
     }
-    onFolderChanged: if (folder !== "") colorScan.running = true
-    Component.onCompleted: if (folder !== "") colorScan.running = true
+    Process {
+        id: lookForFolder
+        command: ["test", "-d", root.folder]
+        onExited: code => { root.missing = code !== 0; colorScan.running = true }
+    }
+    onFolderChanged: if (folder !== "") lookForFolder.running = true
+    Component.onCompleted: if (folder !== "") lookForFolder.running = true
 
     FolderListModel {
         id: model
-        folder: root.folder === "" ? "" : "file://" + root.folder
+        folder: root.reading === "" ? "" : "file://" + root.reading
         caseSensitive: false          // name filters
         showDirs: false
         showHidden: root.showHidden

@@ -105,8 +105,7 @@ def dial_settings():
 # files: read here from the files themselves, the same way Advanced.qml does, so they are known
 # whether Dial-E runs or not. Saved changes live in Vars.advancedPath as { type: { key: value } }
 def advanced_path():
-    m = re.search(r'const advancedPath\s*=\s*"([^"]+)"', (DIAL_DIR / "variables.js").read_text())
-    return Path(m.group(1)) if m else STATE / "dial-quickshell" / "advanced.json"
+    return STATE / "dial-quickshell" / "advanced.json"
 
 
 # the settings files Advanced.qml reads, as (type, label, path), from its own `files` list

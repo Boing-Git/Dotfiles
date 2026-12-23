@@ -1,4 +1,5 @@
 .pragma library
+.import Quickshell as QS
 .import "motion.js" as Motion
 
 // Shell configuration, as a shared QML JavaScript library.
@@ -12,6 +13,13 @@
 // These are constants: edit this file and Quickshell reloads the shell.
 /** @param {number} v @param {number} lo @param {number} hi */
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+
+// ───────────────────────── folders ─────────────────────────
+// your home, whoever you are, and what every path below starts from
+const home = QS.Quickshell.env("HOME");
+const stateDir = home + "/.local/state/dial-quickshell";
+const cacheDir = home + "/.cache/dial-quickshell";
+const scriptsDir = home + "/Dotfiles/scripts";
 
 // ───────────────────────── enums ─────────────────────────
 /** What the dial is ordered by. */
@@ -28,7 +36,7 @@ const SortBy = Object.freeze({
 // ───────────────────────── wallpapers ─────────────────────────
 
 // folder scanned for wallpapers (not recursive: sub-folders are ignored)
-const wallpapersPath = "/home/boing/Pictures/Wallpapers/Wallpapers-Bank";
+const wallpapersPath = home + "/Pictures/Wallpapers/Wallpapers-Bank";
 
 // ── wallpaper categories ──
 // Name categories: a wallpaper is in a category when its file name contains any
@@ -50,7 +58,7 @@ const categoryKeywords = {
 };
 
 // where the main colour of every wallpaper is remembered between runs
-const colorCachePath = "/home/boing/.cache/dial-quickshell/colors.json";
+const colorCachePath = cacheDir + "/colors.json";
 
 // include dot-files such as ".hidden.png"
 const showHidden = false;
@@ -266,7 +274,7 @@ const liquidApple = {
 
 // where liquid glass keeps the wallpaper blurred ahead of time (ImageMagick, once per
 // wallpaper and Blur level)
-const liquidCachePath = "/home/boing/.cache/dial-quickshell/liquid";
+const liquidCachePath = cacheDir + "/liquid";
 
 // ───────────────────────── lock screen ─────────────────────────
 // (lock/: Super + L, the power dial's Lock, or `qs ipc call lock lock`; hypridle locks
@@ -277,11 +285,11 @@ const lockPamConfig = "system-auth";
 
 // where the lock notes that the session is locked, so a shell that crashed or restarted
 // while locked locks again the moment it starts (only within the same Hyprland session)
-const lockStatePath = "/home/boing/.local/state/dial-quickshell/locked";
+const lockStatePath = stateDir + "/locked";
 
 // where the lock keeps the wallpaper blurred ahead of time (ImageMagick, once per wallpaper),
 // so locking never waits for a blur
-const lockCachePath = "/home/boing/.cache/dial-quickshell/lock";
+const lockCachePath = cacheDir + "/lock";
 
 // What a new wallpaper's colours become (Prefs.themeScheme / themeSource): matugen's scheme
 // type, and which of the wallpaper's colours it starts from ("0".."3": the most common
@@ -290,9 +298,9 @@ const themeScheme = "scheme-tonal-spot";
 const themeSource = "0";
 
 // the one script every shell themes through (matugen, never prompting, one run at a time)
-const themeApplyScript = "/home/boing/Dotfiles/scripts/theme-apply.sh";
+const themeApplyScript = scriptsDir + "/theme-apply.sh";
 // and the one every shell shows a wallpaper through (awww, in the effect chosen in Settings → Theme)
-const wallpaperScript = "/home/boing/Dotfiles/scripts/wallpaper";
+const wallpaperScript = scriptsDir + "/wallpaper";
 
 // ── shuffle ──
 
@@ -310,7 +318,7 @@ const shuffleSeed = 1;
 // These are the starting spots: Edit in the control center's Dials control moves the
 // wallpaper, apps and power dials, and remembers where you put them (in
 // dialPositionsPath; delete that file, or run `qs ipc call dials reset`, to come back here).
-const dialPositionsPath = "/home/boing/.local/state/dial-quickshell/positions.json";
+const dialPositionsPath = stateDir + "/positions.json";
 
 // ── hints ── the shell teaches its drags the first few times you meet them: a short
 // line appears by the dial when Edit comes on, or when a pill is picked up (what you can
@@ -318,7 +326,7 @@ const dialPositionsPath = "/home/boing/.local/state/dial-quickshell/positions.js
 // again (remembered in hintsPath; delete it, or run `qs ipc call hints reset`, to see
 // them again). 0 turns the hints off
 const hintTimes = 0;
-const hintsPath = "/home/boing/.local/state/dial-quickshell/hints.json";
+const hintsPath = stateDir + "/hints.json";
 
 // how long a hint stays, ms (a drag's hint also goes when the drag ends)
 const hintHold = 5000;
@@ -330,11 +338,11 @@ const hintRemindDays = 30;
 
 // The order of the control center's outer-ring tiles (drag a tile along the ring while
 // Edit is on to change it). Delete the file to come back to the built-in order.
-const controlOrderPath = "/home/boing/.local/state/dial-quickshell/control-order.json";
+const controlOrderPath = stateDir + "/control-order.json";
 
 // where you put the mascots (dragged along the inside of their ring): the control center's and
 // the lock's spots, as a share of the way along the dial (MascotSpots.qml). Delete it for the defaults
-const mascotSpotsPath = "/home/boing/.local/state/dial-quickshell/mascot-spots.json";
+const mascotSpotsPath = stateDir + "/mascot-spots.json";
 
 // ── live settings ── the values below (and scrollMomentum, flickStrength, hintTimes,
 // osdEnabled, the sorting and the tick sound further up and down this file) can also be
@@ -342,29 +350,29 @@ const mascotSpotsPath = "/home/boing/.local/state/dial-quickshell/mascot-spots.j
 // `qs ipc call prefs set <key> <value>` (`prefs list` shows them all). A change made there
 // applies at once with no reload, is remembered in settingsPath and wins over this file;
 // `qs ipc call prefs reset <key>` comes back to the value here. See primitive/Prefs.qml.
-const settingsPath = "/home/boing/.local/state/dial-quickshell/settings.json";
+const settingsPath = stateDir + "/settings.json";
 
 // where Settings → Advanced keeps the values changed in the settings files (primitive/Advanced.qml)
-const advancedPath = "/home/boing/.local/state/dial-quickshell/advanced.json";
+const advancedPath = stateDir + "/advanced.json";
 
 // the Clipboard control (controlcenter/ClipboardControl.qml): how many of the newest copies
 // its ring lists, where the pins are kept (cliphist forgets its oldest past 750), and where a
 // copied picture is decoded to be shown
 const clipboard = {
     shown: 40,
-    pinsDir: "/home/boing/.local/state/dial-quickshell/clipboard-pins",
-    cacheDir: "/home/boing/.cache/dial-quickshell/clipboard"
+    pinsDir: stateDir + "/clipboard-pins",
+    cacheDir: cacheDir + "/clipboard"
 };
 
 // the switcher every shell starts through (Settings → Shell runs `<it> switch <name>`)
-const shellSwitcher = "/home/boing/Dotfiles/scripts/shell";
+const shellSwitcher = scriptsDir + "/shell";
 
 // the dotfiles' Settings app every shell opens (Settings → Settings): Hyprland, the shortcuts,
 // the theme, every shell's settings and motion, the apps (shared/settings), a window of its own
-const settingsApp = "/home/boing/Dotfiles/scripts/settings";
+const settingsApp = scriptsDir + "/settings";
 
 // the presets (Presets.qml): one JSON file each, so they can be copied in and out, or kept in git
-const presetsPath = "/home/boing/.config/dial-quickshell/presets";
+const presetsPath = home + "/.config/dial-quickshell/presets";
 
 // How far a dial overshoots as it opens, 0 (none) to 10, and how quickly it opens and
 // closes, 1 to 10. Bounce 2 / speed 6 is M3E's standard default spring (0.9 / 700): opening
@@ -436,12 +444,12 @@ const clockFormat = "12h";
 // The script that switches the colour scheme (the Theme group of the Settings control
 // runs it: `<script> <scheme> <dark | light>`). It is told not to kill and relaunch the
 // shell (DIAL_SHELL_RELOADS=1): the shell reloads itself and comes back where you were
-const themeScript = "/home/boing/.config/color-schemes/set-theme.sh";
+const themeScript = home + "/.config/color-schemes/set-theme.sh";
 
 // The order of the apps on the launcher's ring. New apps go to the end instead of in
 // between, so installing one never moves the others (pull a tile off the ring and drop it
 // on another to move it). Delete the file to come back to the alphabet.
-const appOrderPath = "/home/boing/.local/state/dial-quickshell/app-order.json";
+const appOrderPath = stateDir + "/app-order.json";
 
 // The PowerMenu Dial
 const powerMenuPosition = "topRight";
