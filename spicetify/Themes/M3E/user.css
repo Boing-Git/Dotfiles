@@ -4,7 +4,7 @@
    Encore classes are version-hashed (e-10451-*) so they are matched with
    [class*="…"] and the design-system tokens are overridden at the root.
 
-   Tokens from "Design language/src/tokens/defaults/":
+   Tokens from "docs/design-language/src/tokens/defaults/":
      shape.ts       4 · 8 · 12 · 16 · 20 · 28 · 32 · 48 · full
      motion.ts      expressive spatial springs (overshoot), effects (none)
      state.ts       hover .08 · focus .10 · pressed .10

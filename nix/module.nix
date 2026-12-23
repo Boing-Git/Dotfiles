@@ -498,17 +498,17 @@ EOF
           '';
         }
       ))
-      (mkIf cfg.wezterm.enable { "wezterm".source = ../wezterm; })
-      (mkIf cfg.fish.enable { "fish".source = ../fish; })
-      (mkIf cfg.btop.enable { "btop".source = ../btop; })
-      (mkIf cfg.cava.enable { "cava".source = ../cava; })
-      (mkIf cfg.nvim.enable { "nvim".source = ../nvim; })
+      (mkIf cfg.wezterm.enable { "wezterm".source = ../config/wezterm; })
+      (mkIf cfg.fish.enable { "fish".source = ../config/fish; })
+      (mkIf cfg.btop.enable { "btop".source = ../config/btop; })
+      (mkIf cfg.cava.enable { "cava".source = ../config/cava; })
+      (mkIf cfg.nvim.enable { "nvim".source = ../config/nvim; })
       (mkIf cfg.spicetify.enable { "spicetify".source = ../spicetify; })
-      (mkIf cfg.nvtop.enable { "nvtop".source = ../nvtop; })
-      (mkIf cfg.fastfetch.enable { "fastfetch".source = ../fastfetch; })
-      (mkIf cfg.qt5ct.enable { "qt5ct".source = ../qt5ct; })
-      (mkIf cfg.qt6ct.enable { "qt6ct".source = ../qt6ct; })
-      (mkIf cfg.nwg-look.enable { "nwg-look".source = ../nwg-look; })
+      (mkIf cfg.nvtop.enable { "nvtop".source = ../config/nvtop; })
+      (mkIf cfg.fastfetch.enable { "fastfetch".source = ../config/fastfetch; })
+      (mkIf cfg.qt5ct.enable { "qt5ct".source = ../config/qt5ct; })
+      (mkIf cfg.qt6ct.enable { "qt6ct".source = ../config/qt6ct; })
+      (mkIf cfg.nwg-look.enable { "nwg-look".source = ../config/nwg-look; })
       (mkIf cfg.starship.enable { "starship.toml".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.config/color-schemes/current/starship.toml"; })
       # color-schemes is NOT Nix-managed — it must be writable for matugen to generate theme files.
       # Static themes (gruvbox, etc.) are deployed by the install script instead.
@@ -520,7 +520,7 @@ EOF
         else
           { "matugen".source = ../matugen; }
       ))
-      (mkIf cfg.qtengine.enable { "qtengine".source = ../qtengine; })
+      (mkIf cfg.qtengine.enable { "qtengine".source = ../config/qtengine; })
     ];
   };
 }

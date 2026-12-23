@@ -1,6 +1,6 @@
 # M3E system tokens
 
-Values from androidx.compose.material3 (as pinned by `quickshell/Design language/src/tokens/defaults/`). When the package and this page disagree, the package wins.
+Values from androidx.compose.material3 (as pinned by `docs/design-language/src/tokens/defaults/`). When the package and this page disagree, the package wins.
 
 ## Colour roles
 

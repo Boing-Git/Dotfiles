@@ -48,8 +48,9 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
   A shell picks up a change to its own files by itself.
 - `scripts/`: the helpers (`shell` switches shells, `theme-apply.sh` themes from a
   wallpaper). `automate/`: the app that runs automations (`scripts/parts/automate.py`).
-- `wezterm/`, `nvim/`, `fish/`, `starship.toml`, `btop/`, `cava/`, `fastfetch/`,
-  `spicetify/`: those apps' own configs.
+- `config/`: other apps' own configs, one folder each (`config/wezterm/`, `config/nvim/`,
+  `config/fish/`, `config/btop/`, `config/cava/`, `config/fastfetch/`, `config/starship.toml`).
+  Spotify's theme is in `spicetify/`.
 - `nix/`, `flake.nix`: the system itself. A change there only applies after the user
   rebuilds NixOS: say so, never claim it is done.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Puts comments on the project's comment standard (CLAUDE.md), in every .qml / .js / .py /
-# .sh file of this project except the "Design language" folder:
+# Puts comments on the project's comment standard (quickshell/CLAUDE.md), in every .qml / .js /
+# .py / .sh file of Dial-E (quickshell/):
 #   - a comment sits directly above the thing it explains: no blank line below it
 #   - one blank line above it, between it and code it doesn't explain (none right after
 #     an opening `{` `[` `(` or a Python `:`, and none at the very top of a file)
@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "quickshell"
-SKIP_DIRS = {"Design language", ".git", "node_modules"}
+SKIP_DIRS = {".git", "node_modules"}
 EXTENSIONS = {".qml": "//", ".js": "//", ".py": "#", ".sh": "#"}
 
 

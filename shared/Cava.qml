@@ -2,10 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What's playing, as cava hears it (the dotfiles' cava/cava-raw.ini: 24 bars, the lowest pitch
-// first, 0..1), while `running`; [] otherwise. Without cava (not installed, no sound server) it
-// stays []. Droplet's Music.qml and Dial-E's album art (controlcenter/MediaPlayer.qml) read it;
-// one copy, linked next to each.
+// What's playing, as cava hears it (config/cava/cava-raw.ini: 24 bars, the lowest pitch first,
+// 0..1), while `running`; [] otherwise. Without cava (not installed, no sound server) it stays
+// []. Droplet's Music.qml and Dial-E's album art (controlcenter/MediaPlayer.qml) read it; one
+// copy, linked next to each.
 Scope {
     id: root
 
@@ -18,7 +18,7 @@ Scope {
 
     Process {
         running: root.running
-        command: ["cava", "-p", Quickshell.shellDir + "/../cava/cava-raw.ini"]
+        command: ["cava", "-p", Quickshell.shellDir + "/../config/cava/cava-raw.ini"]
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {

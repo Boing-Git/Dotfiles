@@ -63,7 +63,7 @@ by `scripts/tests/settings-schema.test.js`.
 
 ## Look
 
-Material 3 Expressive to the token (`quickshell/Design language/src/tokens/defaults`): `Look`
+Material 3 Expressive to the token (`docs/design-language/src/tokens/defaults`): `Look`
 (the type scale, the shape scale, state layers, M3E's standard springs as QML curves, and its
 expressive fast one for what springs out of a button), `Txt`
 (text in a type role), `Icon` (a Material Symbol as one vector shape, Dial-E's SymbolIcon way, so

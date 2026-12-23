@@ -1,5 +1,5 @@
 # a vendored React library (the M3E reference), not the dotfiles' own code
-quickshell/Design language/
+docs/design-language/
 # a link to Dial-E's folder (its screenshot tool): already in the graph as quickshell/
 droplet/dial-e/
 shared/settings/dial-e/

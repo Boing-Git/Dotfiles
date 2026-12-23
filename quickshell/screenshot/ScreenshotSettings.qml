@@ -6,8 +6,8 @@ import "../primitive"
 // go, the rectangle and its handles, the size chip, the M3E floating toolbar and its
 // buttons, and what happens after a shot.
 //
-// The look follows the Material 3 Expressive specs in "Design language/" (its tokens are
-// in Design language/src/tokens/defaults/: floating-toolbar.ts, icon-button.ts,
+// The look follows the Material 3 Expressive specs in "docs/design-language/" (its tokens are
+// in docs/design-language/src/tokens/defaults/: floating-toolbar.ts, icon-button.ts,
 // floating-action-button.ts, snackbar.ts, state.ts, shape.ts). The numbers below are
 // those tokens; change them to taste. Sizes are px unless it says otherwise.
 // ─────────────────────────────────────────────────────────────────────────────

@@ -509,7 +509,7 @@ const ONOFF = ["0", "1"]
 
 // The apps, each a place in Settings. Their files are in the dotfiles (linked into ~/.config).
 const APPS = {
-    terminal: { name: "WezTerm", file: "wezterm/wezterm.lua", note: "WezTerm reloads this file by itself.", settings: [
+    terminal: { name: "WezTerm", file: "config/wezterm/wezterm.lua", note: "WezTerm reloads this file by itself.", settings: [
         { id: "font", group: "Text", label: "Font", help: "The family WezTerm draws text in.", type: "text", at: { kind: "lua-font" } },
         { id: "font_size", group: "Text", label: "Font size", type: "number", min: 6, max: 32, step: 0.5, decimals: 1, unit: "pt", at: lua("font_size"), default: 12 },
         { id: "window_background_opacity", group: "Window", label: "Background opacity", help: "1: solid. Lower lets the desktop show through, blurred by Hyprland.", type: "number", min: 0, max: 1, step: 0.05, decimals: 2, at: lua("window_background_opacity"), default: 1 },
@@ -524,7 +524,7 @@ const APPS = {
         { id: "use_fancy_tab_bar", group: "Tabs", label: "Fancy tab bar", help: "Native-looking tabs. Off: the compact retro bar.", type: "bool", at: lua("use_fancy_tab_bar"), default: true },
         { id: "automatically_reload_config", group: "This file", label: "Reload when this file changes", type: "bool", at: lua("automatically_reload_config"), default: true }
     ] },
-    visualizer: { name: "cava", file: "cava/config", note: "cava reads this when it starts.", settings: [
+    visualizer: { name: "cava", file: "config/cava/config", note: "cava reads this when it starts.", settings: [
         { id: "framerate", group: "Drawing", label: "Frame rate", help: "Higher is smoother and costs more CPU.", type: "number", min: 1, max: 144, step: 1, unit: "fps", at: ini("general", "framerate"), default: 60 },
         { id: "bars", group: "Drawing", label: "Bars", help: "0: as many as fit.", type: "number", min: 0, max: 200, step: 1, at: ini("general", "bars"), default: 0 },
         { id: "bar_width", group: "Drawing", label: "Bar width", type: "number", min: 1, max: 20, step: 1, unit: "chars", at: ini("general", "bar_width"), default: 2 },
@@ -541,7 +541,7 @@ const APPS = {
         { id: "input_method", group: "Input", label: "Audio from", type: "choice", options: ["pulse", "pipewire", "alsa", "fifo", "portaudio", "jack"], at: ini("input", "method"), default: "pulse" },
         { id: "source", group: "Input", label: "Source", help: "auto: the default output's monitor.", type: "text", at: ini("input", "source"), default: "auto" }
     ] },
-    monitor: { name: "btop", file: "btop/btop.conf", note: "btop reads this when it starts, and writes it when you change settings inside it.", settings: [
+    monitor: { name: "btop", file: "config/btop/btop.conf", note: "btop reads this when it starts, and writes it when you change settings inside it.", settings: [
         { id: "color_theme", group: "Look", label: "Theme", help: "Default, TTY, or a theme's name.", type: "text", at: conf("color_theme"), default: "Default" },
         { id: "theme_background", group: "Look", label: "Theme background", help: "Off: the terminal's own background shows.", type: "bool", at: conf("theme_background"), default: true },
         { id: "truecolor", group: "Look", label: "24-bit colour", type: "bool", at: conf("truecolor"), default: true },
@@ -565,14 +565,14 @@ const APPS = {
         { id: "show_disks", group: "Memory and disks", label: "Disks", type: "bool", at: conf("show_disks"), default: true },
         { id: "only_physical", group: "Memory and disks", label: "Physical disks only", type: "bool", at: conf("only_physical"), default: true }
     ] },
-    fetch: { name: "fastfetch", file: "fastfetch/config.jsonc", note: "Read every time fastfetch runs.", settings: [
+    fetch: { name: "fastfetch", file: "config/fastfetch/config.jsonc", note: "Read every time fastfetch runs.", settings: [
         { id: "logo_type", group: "Logo", label: "Logo", type: "choice", options: ["auto", "builtin", "small", "file", "file-raw", "kitty", "sixel", "chafa", "none"], at: { kind: "jsonc", object: "logo", key: "type" }, default: "auto" },
         { id: "logo_source", group: "Logo", label: "From", help: "A logo's name, or a file for the file kinds.", type: "text", at: { kind: "jsonc", object: "logo", key: "source" } },
         { id: "logo_width", group: "Logo", label: "Width", type: "number", min: 1, max: 80, step: 1, unit: "chars", at: { kind: "jsonc", object: "logo", key: "width" } },
         { id: "logo_height", group: "Logo", label: "Height", type: "number", min: 1, max: 80, step: 1, unit: "lines", at: { kind: "jsonc", object: "logo", key: "height" } },
         { id: "display_color", group: "Text", label: "Key colour", help: "A colour name (cyan, magenta…) or an escape code.", type: "text", at: { kind: "jsonc", object: "display", key: "color" } }
     ] },
-    prompt: { name: "Starship", file: "starship.toml", note: "Read by every new prompt.", settings: [
+    prompt: { name: "Starship", file: "config/starship.toml", note: "Read by every new prompt.", settings: [
         { id: "add_newline", group: "Prompt", label: "A blank line before each prompt", type: "bool", at: { kind: "toml", key: "add_newline" }, default: true },
         { id: "command_timeout", group: "Prompt", label: "Command timeout", help: "How long a module's command may run before it's skipped.", type: "number", min: 100, max: 5000, step: 50, unit: "ms", at: { kind: "toml", key: "command_timeout" }, default: 500 },
         { id: "scan_timeout", group: "Prompt", label: "Scan timeout", help: "How long the folder may be scanned for what's in it.", type: "number", min: 10, max: 1000, step: 10, unit: "ms", at: { kind: "toml", key: "scan_timeout" }, default: 30 },

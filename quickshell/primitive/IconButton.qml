@@ -12,7 +12,7 @@ import "../variables.js" as Vars
 //       onClicked: ...
 //   }
 //
-// Sizes follow "Design language/src/tokens/defaults/icon-button.ts" (small: 40 px, icon
+// Sizes follow "docs/design-language/src/tokens/defaults/icon-button.ts" (small: 40 px, icon
 // 24, pressed corner 8; medium: 56 px, pressed corner 12).
 Item {
     id: root
@@ -32,7 +32,7 @@ Item {
     required property color containerColor
     required property color contentColor
 
-    // M3 state layer opacities (Design language/src/tokens/defaults/state.ts)
+    // M3 state layer opacities (docs/design-language/src/tokens/defaults/state.ts)
     property real hoverOpacity: 0.08
     property real pressedOpacity: 0.1
 

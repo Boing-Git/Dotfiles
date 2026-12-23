@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import "curves.js" as C
 
-// How Settings looks: Material 3 Expressive, to the token (quickshell/Design language/src/tokens/
+// How Settings looks: Material 3 Expressive, to the token (docs/design-language/src/tokens/
 // defaults, AndroidX Material 3's own values). Colours always come from Colors (the matugen roles
 // every shell uses); type, shapes, state layers and motion come from here.
 QtObject {

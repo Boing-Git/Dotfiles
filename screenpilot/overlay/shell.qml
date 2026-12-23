@@ -1,6 +1,6 @@
 // screenpilot's overlay: a Quickshell instance of its own, started and kept running by
 // screenpilotd (qs -p <this folder>), so it works with whichever shell is up. M3 Expressive to the
-// token (quickshell/Design language): sizes, corners, type, state layers, elevation and springs
+// token (docs/design-language): sizes, corners, type, state layers, elevation and springs
 // come from its token tables.
 //   STOP     top-right while the AI thinks, acts or waits: an error-coloured medium extended FAB
 //            holding M3E's morphing loading indicator while the AI works. A click runs
@@ -54,7 +54,7 @@ ShellRoot {
     readonly property bool working: phase === "thinking" || phase === "acting"
     readonly property string cli: Quickshell.env("SCREENPILOT_CLI") || "screenpilot"
 
-    // ── M3E tokens (quickshell/Design language/src/tokens/defaults), in px ──
+    // ── M3E tokens (docs/design-language/src/tokens/defaults), in px ──
     readonly property int margin: 16
     readonly property int pad: 12                 // room round the surfaces for their shadows
     readonly property int fabW: 204

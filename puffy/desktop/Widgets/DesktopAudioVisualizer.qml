@@ -137,7 +137,7 @@ PanelWindow {
     property string lastFrame: ""
 
     readonly property string generatedConfigPath: Quickshell.env("HOME") + "/.cache/quickshell/cava-raw-generated.ini"
-    readonly property string sourceConfigPath: Quickshell.env("HOME") + "/Dotfiles/cava/cava-raw.ini"
+    readonly property string sourceConfigPath: Quickshell.env("HOME") + "/Dotfiles/config/cava/cava-raw.ini"
 
     // True once cava has failed to keep running (not installed, or crashes on start) — shown as a
     // message instead of a flat, unexplained bar row.

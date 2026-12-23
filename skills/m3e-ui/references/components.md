@@ -1,6 +1,6 @@
 # M3E components: the numbers
 
-px = dp at scale 1. Where the project's design-language package has the component (`quickshell/Design language/src/tokens/defaults/<file>.ts`), its file is named and wins over this page.
+px = dp at scale 1. Where the project's design-language package has the component (`docs/design-language/src/tokens/defaults/<file>.ts`), its file is named and wins over this page.
 
 ## Buttons (button.ts)
 
@@ -73,7 +73,7 @@ Track 52 × 32, full corner, 2 px outline when off. Handle 16 off, 24 on, 28 pre
 
 - Bar: 56 tall, full corner, surface_container_high, leading search icon 24 at 16 px in, hint in bodyLarge on_surface_variant, typed text on_surface, trailing icons / avatar 30.
 - Search app bar (M3E): the search bar sits in the top app bar; the app bar is surface, and turns surface_container when content scrolls under it.
-- Placement: pinned (sticky) above what it searches; the list scrolls under it (see `quickshell/Design language/site/app/globals.css` `.bar`: position sticky, surface_container at 88%, a 1 px outline_variant hairline under it).
+- Placement: pinned (sticky) above what it searches; the list scrolls under it (see `docs/design-language/site/app/globals.css` `.bar`: position sticky, surface_container at 88%, a 1 px outline_variant hairline under it).
 - Docked search view (desktop): results drop from the bar in a surface_container_high container with extraLarge corners; full-screen search view on narrow windows.
 
 ## Lists

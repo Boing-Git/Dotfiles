@@ -44,4 +44,4 @@ Announced May 2025, shipped through Android 16 / Wear OS 6 and the Material 3 li
 - Settings-like surfaces (lists, toggles): standard springs, outline-variant separators at most, surface steps for grouping.
 - Theme from the wallpaper (matugen or equivalent) and test the UI at three hues (warm, cool, grey) because roles that look fine in blue can collapse in yellow.
 
-Sources: m3.material.io (Motion, Shape, Color roles), design.google "Expressive Material Design: Google research", the Material Shapes library, and the motion tokens in `Design language/src/tokens/defaults/motion.ts` if the project vendors them.
+Sources: m3.material.io (Motion, Shape, Color roles), design.google "Expressive Material Design: Google research", the Material Shapes library, and the motion tokens in `docs/design-language/src/tokens/defaults/motion.ts` if the project vendors them.

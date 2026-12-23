@@ -176,7 +176,7 @@ Item {
                         anchors.top: parent.top
 
                         // The control-centre pages' header (Primitives.PageHeader) with the search in
-                        // it, sticky as the design language's app bar (Design language/site, .bar):
+                        // it, sticky as the design language's app bar (docs/design-language/site, .bar):
                         // pinned by the pill's edge on its own surface while the grid scrolls under
                         // it, a hairline on its inner side once something is under it
                         WallpaperGrid {
