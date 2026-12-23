@@ -129,7 +129,8 @@ Page {
         visible: page.q !== "" && !page.aiShown
         Layout.topMargin: page.aiBusy ? 12 : 0
         Layout.bottomMargin: page.aiBusy ? 12 : 0
-        AiGlow { parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.aiBusy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+        AiGlow { id: rowGlow; parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.aiBusy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+        behind: AiGlow { of: rowGlow; anchors.fill: parent; radius: Look.cornerLarge }
         icon: "auto_awesome"
         label: page.aiBusy ? "Asking the local AI…" : "Ask the local AI"
         help: page.aiBusy ? "It looks through your options and nixpkgs for “" + page.aiFor + "”. A few seconds."

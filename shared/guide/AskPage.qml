@@ -85,7 +85,8 @@ Page {
         onClicked: page.askAI()
         Layout.topMargin: page.busy ? 12 : 0
         Layout.bottomMargin: page.busy ? 12 : 0
-        AiGlow { parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.busy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+        AiGlow { id: rowGlow; parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.busy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+        behind: AiGlow { of: rowGlow; anchors.fill: parent; radius: Look.cornerLarge }
     }
     Rectangle {
         visible: page.shown
@@ -97,6 +98,7 @@ Page {
         implicitHeight: answer.implicitHeight + 48
         radius: Look.cornerExtraLarge
         color: Colors.surface_container_high
+        AiGlow { of: answerGlow; strength: 0.4; anchors.fill: parent; radius: parent.radius }
         ColumnLayout {
             id: answer
             x: 24

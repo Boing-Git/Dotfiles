@@ -242,7 +242,7 @@ ShellRoot {
                         // (room round it for the AI's light)
                         readonly property real room: 12
 
-                        AiGlow { anchors.fill: picture; radius: picture.corner; thinking: app.busy === "ask"; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
+                        AiGlow { id: aiGlow; anchors.fill: picture; radius: picture.corner; thinking: app.busy === "ask"; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
                         Hills {
                             id: picture
                             anchors.centerIn: parent
@@ -350,6 +350,7 @@ ShellRoot {
                         Layout.fillWidth: true
                         label: app.busy === "ask" ? "The local AI is on it…" : "Describe it to the local AI"
                         readOnly: app.busy === "ask"
+                        behind: AiGlow { of: aiGlow; anchors.fill: parent; radius: Look.cornerExtraSmall }
                         onSubmitted: t => app.askAI(t)
                     }
                     SettingsList {

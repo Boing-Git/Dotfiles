@@ -15,6 +15,8 @@ Item {
     property bool mono: false
     // TextInput.Password for a secret
     property int echoMode: TextInput.Normal
+    // what's drawn on the field, under its words (AiGlow's colours)
+    property alias behind: back.data
     signal edited(string text)
     signal accepted(string text)
     // Enter only (accepted also fires when the field loses focus)
@@ -42,6 +44,7 @@ Item {
             color: Colors.on_surface
             opacity: hover.containsMouse && !input.activeFocus && !root.readOnly ? Look.hover : 0
         }
+        Item { id: back; anchors.fill: parent }
         // the active indicator
         Rectangle {
             anchors.bottom: parent.bottom

@@ -17,7 +17,7 @@ it. Edit the files here; every shell picks the change up.
 | `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
 | `Cava.qml`, `music.js` | what's playing, as cava hears it, and a shape stretched by it | every shell |
 | `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Settings |
-| `AiGlow.qml`, `shaders/` | the light round whatever the AI is working in, after Google's way with Gemini: a sharp front edge with a tail that spreads out runs round it while it thinks, laps it once with the answer, then goes out (All shells → AI glow) | Droplet, Settings, Guide, NixOS Manager; copied into the screen AI's overlay, which is packaged alone (`scripts/tests/aiglow.test.py` keeps the copies the same) |
+| `AiGlow.qml`, `shaders/` | the light round whatever the AI is working in, after Google's way with Gemini: a sharp front edge with a tail that spreads out runs round it while it thinks, laps it once with the answer, then goes out; dots in its colours fill part of the box (All shells → AI glow) | Droplet, Settings, Guide, NixOS Manager; copied into the screen AI's overlay, which is packaged alone (`scripts/tests/aiglow.test.py` keeps the copies the same) |
 | `GameMode.qml` | Hyprland's game mode, one switch for every shell | Dial-E, Droplet |
 | `WifiNets.qml`, `BtDevices.qml` | the Wi-Fi networks and Bluetooth devices, and what picking one does | Settings, Puffy's control centre |
 | `settings/FocusRing.qml` | the ring round what the keyboard is on | Dial-E, Droplet |

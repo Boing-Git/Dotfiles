@@ -244,6 +244,9 @@ Scope {
             border.color: Colors.outline_variant
             antialiasing: true
 
+            // the same light's colours in the bar, under the words
+            AiGlow { of: aiGlow; anchors.fill: parent; radius: parent.radius; opacity: aiGlow.opacity }
+
             // Droplet itself (the AI is Droplet): it watches the letters, looks up and bobs while it
             // thinks, is glad at an answer and sad at an error. Mascot off: a spinning spark
             Item {

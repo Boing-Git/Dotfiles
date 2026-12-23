@@ -14,6 +14,8 @@ layout(std140, binding = 0) uniform buf {
     float reach;     // how far the light gets, px
     vec2 size;       // this item, px: the box and `pad` on each side
     float pad;
+    float flow;      // seconds the dots have flowed
+    float inside;    // over 0: the dots in the box, this strong; 0: the light round it
     vec4 c0;
     vec4 c1;
     vec4 c2;
@@ -49,12 +51,43 @@ vec3 hue(float t) {
     return mix(a, b, smoothstep(0.0, 1.0, fract(t)));
 }
 
+// how strong the pool of dots is at q (-1..1 across the box)
+float poolAt(vec2 q) {
+    float at = 0.3 - 0.5 * cos(6.2831853 * head);
+    float wide = mix(0.75, 1.3, lit);
+    return exp(-(q.x - at) * (q.x - at) / (wide * wide) * 1.6) * mix(0.45, 1.0, smoothstep(-1.0, 1.0, q.y))
+        * mix(0.2, 1.0, smoothstep(-0.8, 0.0, q.x));
+}
+
 void main() {
     vec2 p = qt_TexCoord0 * size - size * 0.5;
     vec2 h = size * 0.5 - pad;
     float r = min(radius, min(h.x, h.y) - 0.01);
     vec2 q = abs(p) - h + r;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    if (inside > 0.0) {
+        // a pool of dots over about half the box, drifting from the middle to the right end and
+        // back once a lap, over a faint wash of the same colours. The left stays nearly bare, for
+        // the words. The dots aren't a grid: a slow current carries them along, bends their rows,
+        // and swells and thins them as its waves go through
+        float x = p.x / h.x, y = p.y / h.y;
+        const float cell = 8.0;
+        vec2 stream = vec2(flow * 1.3, 0.0);
+        vec2 at0 = floor(p / cell - stream);
+        float speck = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+            vec2 id = at0 + vec2(float(i), float(j));
+            vec2 c = (id + 0.5 + stream) * cell;
+            c += cell * 0.45 * vec2(sin(c.y * 0.11 + c.x * 0.017 + flow * 0.9),
+                                    sin(c.x * 0.043 - flow * 1.5 + 1.3 * sin(c.y * 0.05 + flow * 0.6)));
+            float swell = 0.62 + 0.38 * sin(c.x * 0.034 + c.y * 0.07 - flow * 2.0);
+            float size = 3.0 * poolAt(c / h) * swell;
+            speck = max(speck, smoothstep(0.6, -0.6, length(p - c) - size) * smoothstep(0.3, 0.9, size));
+        }
+        float a = max(0.16 * poolAt(vec2(x, y)), 0.7 * speck) * smoothstep(0.5, -1.0, d) * inside;
+        fragColor = vec4(hue(x * 0.3 + y * 0.06 - head) * a, a) * qt_Opacity;
+        return;
+    }
     float s = along(p, h, r);
 
     // behind the front edge: 0 at it, 1 a whole turn later

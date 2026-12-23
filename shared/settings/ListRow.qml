@@ -24,6 +24,8 @@ Item {
     default property alias trailing: end.data
     // what belongs to it, under its words in the same container (a password field, what changed)
     property alias under: foot.data
+    // what's drawn on its container, under its words (AiGlow's colours)
+    property alias behind: back.data
     signal clicked()
     onClicked: Sounds.play("tap")
     readonly property bool listRow: true   // (Segment.qml)
@@ -42,6 +44,7 @@ Item {
     implicitHeight: head + (foot.implicitHeight > 0 ? foot.implicitHeight + 12 : 0)
 
     Segment { mouse: hit; picked: row.picked; row: row.segmentOf }
+    Item { id: back; anchors.fill: parent }
     MouseArea {
         id: hit
         width: parent.width

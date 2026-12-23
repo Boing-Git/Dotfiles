@@ -38,6 +38,8 @@ waits for you (2026-12-24)
        add `AiGlow 1.0 AiGlow.qml` to its qmldir, then behind Ask's box (controlcenter/AskControl.qml):
          AiGlow { anchors.fill: <the box>; z: -1; radius: <its radius>; thinking: ask.busy
                   theme: [Roles.primary, Roles.tertiary, Roles.secondary] }
+       and in the box, the first thing in it, the dots under the words:
+         AiGlow { of: <the one above's id>; anchors.fill: parent; radius: parent.radius }
   - Dial-E's wallpaper dial also renders the boot splash (scripts/build-plymouth.sh), in a 240 px
     window that stayed in the middle of the screen for some 17 s in the hidden rig. If you see it on
     the real desktop too, it wants a window rule
@@ -74,7 +76,7 @@ task 62: a video with music for Reddit (2026-12-24)
 
 task 61: the AI glows, as Gemini does (2026-12-24)
   shared/AiGlow.qml, in Droplet's AI bar, Guide, NixOS Manager, Wallpaper Maker and the screen AI's
-  overlay. All shells → AI glow: Google's colours, the theme's, off. Dial-E's Ask is yours to add
+  overlay: a light round the box and dots in its colours over part of the inside. All shells → AI glow: the theme's Material colours, Google's, off. Dial-E's Ask is yours to add
   (its UI): the lines are in shared/AiGlow.qml's comment.
 
 task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)

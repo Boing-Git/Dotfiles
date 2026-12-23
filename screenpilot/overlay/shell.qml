@@ -451,11 +451,12 @@ ShellRoot {
                     onVisibleChanged: corner.report()
                     onYChanged: corner.report()
                     onHeightChanged: corner.report()
-                    AiGlow { anchors.fill: parent; radius: 16; reach: root.pad - 2; thinking: root.working; theme: [root.primary, root.tertiary, root.secondary] }
+                    AiGlow { id: stepGlow; anchors.fill: parent; radius: 16; reach: root.pad - 2; thinking: root.working; theme: [root.primary, root.tertiary, root.secondary] }
                     Surface {
                         anchors.fill: parent
                         radius: 16
                         color: root.surfaceHigh
+                        AiGlow { of: stepGlow; strength: 0.4; anchors.fill: parent; radius: 16 }
                         Symbol { x: 16; y: 14; size: 20; name: root.kindIcon(root.stepKind); color: root.primary }
                         Column {
                             id: stepCol
@@ -726,6 +727,7 @@ ShellRoot {
                 anchors.fill: parent
                 radius: 28
                 color: root.surfaceHigh
+                AiGlow { of: promptGlow; anchors.fill: parent; radius: 28 }
 
                 // the mode, Ask or Do: a tonal toggle (click it, or Tab)
                 Rectangle {

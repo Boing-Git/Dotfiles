@@ -8,8 +8,14 @@ import QtQuick
 //   AiGlow { anchors.fill: box; z: -1; radius: box.radius; thinking: asker.running
 //            theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
 //
-// It draws outside the box it fills, never over its words. Settings → All shells → AI glow picks
-// Google's four colours, the theme's, or none. Reduce motion: the rim lights and fades in place.
+// And inside the box, the first thing in it so its words stay on top, dots flowing in the same light's
+// colours over part of it:
+//
+//   AiGlow { of: theGlowAround; anchors.fill: parent; radius: box.radius }
+//
+// The light round it draws only outside the box. Settings → All shells → AI glow picks the
+// theme's Material roles, Google's four colours, or none. Reduce motion: it all lights and fades
+// in place.
 Item {
     id: glow
 
@@ -18,8 +24,13 @@ Item {
     property real reach: 26                // how far the light gets, px
     property real line: 2
     property var theme: []                 // the theme's three accents, for "theme"
-    property string look: Shared.aiGlow    // "google", "theme", "off"
+    property string look: Shared.aiGlow    // "theme", "google", "off"
     property bool still: Shared.reduceMotion
+
+    // the glow this one is the inside of (it follows that one's light), or null: the light round a box
+    property var of: null
+    property real strength: 1              // the dots': less in a card full of words
+    readonly property var from: of ?? glow
 
     readonly property var colours: look === "theme" && theme.length === 3 ? theme.concat([theme[1]])
         : ["#4285f4", "#ea4335", "#fbbc04", "#34a853"]
@@ -31,7 +42,7 @@ Item {
     property real head: 0
     property real lit: 0
     property real shown: 0
-    visible: on && shown > 0.004
+    visible: from.on && from.shown > 0.004
 
     onThinkingChanged: {
         if (!on) return
@@ -63,19 +74,22 @@ Item {
         y: -pad
         width: glow.width + 2 * pad
         height: glow.height + 2 * pad
-        opacity: glow.shown
+        opacity: glow.from.shown
         blending: true
-        property real pad: glow.reach + glow.line
-        property real head: glow.head
-        property real lit: glow.lit
+        property real pad: glow.of ? 0 : glow.reach + glow.line
+        property real inside: glow.of ? glow.strength : 0
+        property real flow: 0
+        NumberAnimation on flow { from: 0; to: 3600; duration: 3600000; loops: Animation.Infinite; running: !!glow.of && glow.visible && !glow.from.still }
+        property real head: glow.from.head
+        property real lit: glow.from.lit
         property real radius: glow.radius
         property real line: glow.line
         property real reach: glow.reach
         property size size: Qt.size(width, height)
-        property color c0: glow.colours[0]
-        property color c1: glow.colours[1]
-        property color c2: glow.colours[2]
-        property color c3: glow.colours[3]
+        property color c0: glow.from.colours[0]
+        property color c1: glow.from.colours[1]
+        property color c2: glow.from.colours[2]
+        property color c3: glow.from.colours[3]
         fragmentShader: Qt.resolvedUrl("shaders/aiglow.frag.qsb")
         onStatusChanged: if (status === ShaderEffect.Error) console.warn("AiGlow:", log)
     }

@@ -4,7 +4,7 @@
   "shells": [],
   "kind": "feature",
   "icon": "flare",
-  "say": "A light runs round whatever the AI is working in, and goes out once with its answer. In Google's colours, the theme's, or off.",
+  "say": "A light runs round whatever the AI is working in, and goes out once with its answer. Dots in the same colours fill part of the box. In your theme's colours, Google's, or off.",
   "words": "gemini gradient colours thinking light border",
   "settings": "shells/settings/AI glow",
   "files": [
