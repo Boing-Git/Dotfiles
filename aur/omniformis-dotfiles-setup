@@ -8,23 +8,44 @@ repo=${OMNIFORMIS_DOTFILES:-$HOME/Dotfiles}
 cfg=${XDG_CONFIG_HOME:-$HOME/.config}
 stamp=$(date +%Y%m%d-%H%M%S)
 
-if [ ! -d "$repo/.git" ]; then
-    git clone https://github.com/Boing-Git/Dotfiles "$repo"
-    cp "$repo/fastfetch/Arch.jsonc" "$repo/fastfetch/config.jsonc"
-fi
+[ -d "$repo/.git" ] || git clone https://github.com/Boing-Git/Dotfiles "$repo"
 mkdir -p "$cfg"
 
 link() { # link SRC DST
     [ "$(readlink -f "$2")" = "$(readlink -f "$1")" ] && return
-    if [ -e "$2" ] || [ -L "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
+    if [ -L "$2" ] && [ ! -e "$2" ]; then rm "$2"        # a dead link: nothing to keep
+    elif [ -e "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
     ln -s "$1" "$2"
 }
 
-for name in hypr quickshell matugen wezterm fish btop cava nvim spicetify nvtop fastfetch qt5ct qt6ct nwg-look qtengine; do
-    if [ -e "$repo/$name" ]; then link "$repo/$name" "$cfg/$name"; fi
+# the desktop's own folders, then the other programs' (config/)
+for dir in "$repo"/{hypr,quickshell,matugen,spicetify} "$repo"/config/*/; do
+    dir=${dir%/}
+    link "$dir" "$cfg/${dir##*/}"
 done
+# fastfetch's logo: the repo comes with NixOS's
+if [ "$(readlink "$repo/config/fastfetch/config.jsonc")" = Nixos.jsonc ]; then
+    ln -sfn Arch.jsonc "$repo/config/fastfetch/config.jsonc"
+fi
 
-# matugen writes the generated themes in here, so it is a copy of its own, never a link
-[ -e "$cfg/color-schemes" ] || cp -r "$repo/color-schemes" "$cfg/color-schemes"
+# matugen writes the generated themes in here, so it is a copy of its own, never a link. It
+# starts with Gruvbox: Material You's colours are made from the first wallpaper you choose
+if [ ! -e "$cfg/color-schemes" ]; then
+    cp -r "$repo/color-schemes" "$cfg/color-schemes"
+    ln -sf "$cfg"/color-schemes/gruvbox-medium/dark/* "$cfg/color-schemes/current/"
+fi
 link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
+
+# cava's theme: the repo's link names the author's home folder, and cava won't start without it
+[ -e "$repo/config/cava/themes/custom.ini" ] ||
+    ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"
+
+# `dotfiles` as a command, and the apps (Settings, Screen Time, Emoji, ...) in the launcher
+mkdir -p ~/.local/bin ~/.local/share/applications
+link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles
+for f in "$repo"/shared/*/dotfiles-*.desktop; do
+    app=~/.local/share/applications/${f##*/}
+    rm -f "$app"                                        # it can be a link into the repo
+    sed "s|/home/boing/Dotfiles|$repo|" "$f" > "$app"
+done
 echo "Done. Log in to Hyprland; switch shells with: $repo/scripts/shell switch <dial-e|puffy|droplet>"

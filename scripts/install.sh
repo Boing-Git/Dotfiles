@@ -6,7 +6,7 @@ if [ -d "$DIR" ]; then
   cd "$DIR" && git pull && cd - >/dev/null
 else
   echo "The directory ~/Dotfiles does not exist. Cloning repository..."
-  git clone https://github.com/Boing-Git/My-Dotfiles "$DIR"
+  git clone https://github.com/Boing-Git/Dotfiles "$DIR"
 fi
 
 if grep -qi "nixos" /etc/os-release; then
@@ -15,21 +15,16 @@ if grep -qi "nixos" /etc/os-release; then
     git clone https://github.com/Boing-Git/My-NixOs-Dotfiles ~/Nixos
     cd ~/Nixos
     
+    # Home Manager links the config folders at the rebuild below, except two that programs write
+    # into: Spicetify's, and the themes (matugen; a copy of its own, Gruvbox until the first
+    # wallpaper makes Material You's colours)
     echo "Installing dotfiles..."
     mkdir -p ~/.config
-    for item in ~/Dotfiles/* ~/Dotfiles/.* ; do
-        name=$(basename "$item")
-        if [[ "$name" == "." || "$name" == ".." || "$name" == ".git" || "$name" == "README.md" || "$name" == "CONTRIBUTING.md" || "$name" == "LICENSE" || "$name" == "install.sh" || "$name" == "RELEASE.md" || "$name" == "scripts" ]]; then
-            continue
-        fi
-        
-        if [ -d "$item" ]; then
-            mkdir -p ~/.config/"$name"
-            cp -rT "$item" ~/.config/"$name"
-        elif [ -f "$item" ]; then
-            cp "$item" ~/.config/"$name"
-        fi
-    done
+    if [ ! -e ~/.config/color-schemes ]; then
+        cp -r ~/Dotfiles/color-schemes ~/.config/color-schemes
+        ln -sf ~/.config/color-schemes/gruvbox-medium/dark/* ~/.config/color-schemes/current/
+    fi
+    [ -e ~/.config/spicetify ] || ln -sfn ~/Dotfiles/spicetify ~/.config/spicetify
 
     echo "Setting up omniformis CLI tool..."
     mkdir -p ~/.local/bin
@@ -44,8 +39,6 @@ if grep -qi "nixos" /etc/os-release; then
 
     cp /etc/nixos/hardware-configuration.nix ./
 
-    ln -sf ~/Dotfiles/fastfetch/Nixos.jsonc ~/Dotfiles/fastfetch/config.jsonc
-    
     sudo nixos-rebuild switch --flake .#nixos
 
 elif grep -qi "arch" /etc/os-release; then
@@ -108,22 +101,7 @@ elif grep -qi "arch" /etc/os-release; then
     fc-cache -fv
     
     echo "Installing dotfiles..."
-    
-    mkdir -p ~/.config
-    for item in ~/Dotfiles/* ~/Dotfiles/.* ; do
-        name=$(basename "$item")
-        # Skip parent directories, git folder, repo specific files, and scripts (which go to bin)
-        if [[ "$name" == "." || "$name" == ".." || "$name" == ".git" || "$name" == "README.md" || "$name" == "CONTRIBUTING.md" || "$name" == "LICENSE" || "$name" == "install.sh" || "$name" == "RELEASE.md" || "$name" == "scripts" ]]; then
-            continue
-        fi
-        
-        if [ -d "$item" ]; then
-            mkdir -p ~/.config/"$name"
-            cp -rT "$item" ~/.config/"$name"
-        elif [ -f "$item" ]; then
-            cp "$item" ~/.config/"$name"
-        fi
-    done
+    ~/Dotfiles/aur/omniformis-dotfiles-setup        # links them into ~/.config, adds the apps to the launcher
     
     echo "Running post-installation configurations..."
     
@@ -133,19 +111,12 @@ elif grep -qi "arch" /etc/os-release; then
     
     echo "Applying Custom Hacks and Derivations..."
     mkdir -p ~/.local/share/applications
-    # the Dotfiles' own apps (Settings, Screen Time, NixOS Manager, Emoji, Clipboard): launchers
-    # find them, and Screen Time names them, through these
-    for f in ~/Dotfiles/shared/*/dotfiles-*.desktop; do [ -e "$f" ] && ln -sfn "$f" ~/.local/share/applications/; done
     # Antigravity Scaled Desktop File
     if [ -f /usr/share/applications/antigravity.desktop ]; then
         cp /usr/share/applications/antigravity.desktop ~/.local/share/applications/antigravity-scaled.desktop
         sed -i 's/^Name=Antigravity/Name=Antigravity (Scaled)/' ~/.local/share/applications/antigravity-scaled.desktop
         sed -i 's|^Exec=antigravity|Exec=antigravity --force-device-scale-factor=2|g' ~/.local/share/applications/antigravity-scaled.desktop
     fi
-    
-    # Btop Symlink Hack
-    mkdir -p ~/.config
-    ln -sf ~/.local/share/caelestia/btop ~/.config/btop
     
     # Papirus Icon Cleanup
     sudo rm -rf /usr/share/icons/Papirus-Light
@@ -155,9 +126,8 @@ elif grep -qi "arch" /etc/os-release; then
         codium --install-extension $ext || true
     done
     
-    # VSCodium LSP Hack
-    mkdir -p ~/.config/quickshell/Pill
-    touch ~/.config/quickshell/Pill/.qmlls.ini
+    # the QML language server: Quickshell fills this file in while the shell runs
+    touch ~/Dotfiles/{quickshell,puffy,droplet}/.qmlls.ini
     
     echo "Configuring Spicetify..."
     rm -rf ~/.local/share/spotify-spicetify
@@ -261,7 +231,6 @@ EOF
     mkdir -p ~/.local/bin
     curl -L "https://github.com/Boing-Git/Dotfiles/releases/latest/download/omniformis" -o ~/.local/bin/omniformis
     chmod +x ~/.local/bin/omniformis
-    ln -sf ~/Dotfiles/scripts/dotfiles ~/.local/bin/dotfiles     # every part of the dotfiles: dotfiles <command>
     
     echo "Adding ~/.local/bin to Fish PATH..."
     if command -v fish >/dev/null 2>&1; then
@@ -277,9 +246,6 @@ EOF
     hyprpm update || true
     hyprpm add https://github.com/hyprnux/hyprglass || true
     hyprpm enable hyprglass || true
-    
-    cp  ~/Dotfiles/fastfetch/Arch.jsonc ~/.config/fastfetch/config.jsonc
-    cp  ~/Dotfiles/fastfetch/Logos/Arch.png ~/.config/fastfetch/Arch.png
     
     echo "Installation complete! Please reboot your system."
 

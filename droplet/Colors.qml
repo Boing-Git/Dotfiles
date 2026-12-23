@@ -1,1 +1,1 @@
-/home/boing/.config/color-schemes/current/quickTheme.qml
+../../.config/color-schemes/current/quickTheme.qml
