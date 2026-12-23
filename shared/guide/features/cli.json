@@ -1,0 +1,17 @@
+{
+  "id": "cli",
+  "name": "One command",
+  "shells": [],
+  "kind": "feature",
+  "icon": "terminal",
+  "say": "Everything here is also dotfiles in a terminal: ask the AI, set a theme, run an automation, read any setting. Under the hood lists them all.",
+  "words": "terminal command line omniformis script",
+  "files": [
+    "scripts/dotfiles",
+    "scripts/omniformis"
+  ],
+  "see": [
+    "automations",
+    "ask-ai"
+  ]
+}

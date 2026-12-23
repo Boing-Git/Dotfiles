@@ -1,0 +1,19 @@
+{
+  "id": "dial-e-presets",
+  "name": "Presets",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "bookmarks",
+  "say": "Saves everything about Dial-E, its settings, the dials' spots, the wallpaper and Hyprland's variables, under one name and puts it all back in a click. The last one can be undone.",
+  "words": "save profile backup restore",
+  "settings": "dial-e/settings/Apply a preset",
+  "files": [
+    "quickshell/Presets.qml"
+  ],
+  "see": [
+    "dial-e-looks",
+    "dial-e-arrange"
+  ]
+}

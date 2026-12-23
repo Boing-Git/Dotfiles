@@ -1,0 +1,30 @@
+{
+  "id": "droplet-chains",
+  "name": "Chains of drops",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "water_drop",
+  "say": "Press on the edge and pull a drop out. Drag it onto a circle and its circles bud out, then onto the next, until you reach a task: Control center → Wi-Fi → your network.",
+  "order": 1,
+  "words": "drag pull edge gesture circle",
+  "open": {
+    "ipc": [
+      "droplet",
+      "circles",
+      "toggle"
+    ]
+  },
+  "settings": "droplet/settings/Edge",
+  "files": [
+    "droplet/Tree.qml",
+    "droplet/Bubble.qml",
+    "droplet/shell.qml"
+  ],
+  "see": [
+    "droplet-search",
+    "droplet-control",
+    "droplet-shapes"
+  ]
+}

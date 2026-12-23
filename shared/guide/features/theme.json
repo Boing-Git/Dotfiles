@@ -1,0 +1,20 @@
+{
+  "id": "theme",
+  "name": "One theme for everything",
+  "shells": [],
+  "kind": "feature",
+  "icon": "format_paint",
+  "say": "The wallpaper's colours, or a fixed scheme, in the shells, the terminal, GTK and Qt apps, Neovim, Spotify and more, in light or dark.",
+  "order": 2,
+  "words": "colors colours dark light mode scheme gruvbox material you",
+  "settings": "theme",
+  "files": [
+    "scripts/theme-apply.sh",
+    "matugen",
+    "color-schemes"
+  ],
+  "see": [
+    "wallpaper-effects",
+    "puffy-schemes"
+  ]
+}

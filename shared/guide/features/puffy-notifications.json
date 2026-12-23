@@ -1,0 +1,25 @@
+{
+  "id": "puffy-notifications",
+  "name": "Notification center",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "notifications",
+  "say": "Every waiting notification as a card: swipe one away or click it, and the rest glide into place.",
+  "words": "notify message",
+  "open": {
+    "ipc": [
+      "puffy",
+      "center",
+      "toggle"
+    ]
+  },
+  "files": [
+    "puffy/panels/ControlCenter/Notifications.qml",
+    "puffy/popups/NotificationCard.qml"
+  ],
+  "see": [
+    "notifications"
+  ]
+}

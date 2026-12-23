@@ -1,0 +1,31 @@
+{
+  "id": "puffy-games",
+  "name": "Game library",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "sports_esports",
+  "say": "Your Steam games from every drive, by their banners.",
+  "words": "steam play",
+  "keys": [
+    "QsGameLibraryBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "panel",
+      "toggle",
+      "game_library"
+    ]
+  },
+  "settings": "puffy/settings/Game library",
+  "files": [
+    "puffy/windows/GameLibrary.qml",
+    "scripts/parts/steam.py"
+  ],
+  "see": [
+    "steam",
+    "game-mode"
+  ]
+}

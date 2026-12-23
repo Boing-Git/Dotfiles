@@ -1,0 +1,26 @@
+{
+  "id": "clipboard",
+  "name": "Clipboard",
+  "shells": [],
+  "kind": "app",
+  "icon": "content_paste",
+  "say": "What you copied lately, pictures too: pick one and it's copied again.",
+  "words": "copy paste history",
+  "app": "clipboard",
+  "keys": [
+    "QsClipboardBind"
+  ],
+  "open": {
+    "command": [
+      "clipboard"
+    ]
+  },
+  "files": [
+    "shared/clipboard",
+    "scripts/clip-store.sh"
+  ],
+  "see": [
+    "omniaction",
+    "emoji"
+  ]
+}

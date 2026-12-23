@@ -1,0 +1,21 @@
+{
+  "id": "dial-e-looks",
+  "name": "Looks",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "palette",
+  "say": "M3 Expressive, Apple Liquid or Sensu, a pie of slices after Piyush M.'s app: a preset sets shapes, colours, tracks and levels together, and each can be changed on its own.",
+  "words": "design style sensu pie apple theme",
+  "settings": "dial-e/settings/Design",
+  "files": [
+    "quickshell/Roles.qml",
+    "quickshell/controlcenter/slice.js",
+    "quickshell/variables.js"
+  ],
+  "see": [
+    "dial-e-glass",
+    "dial-e-presets"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "mascots",
+  "name": "Mascots",
+  "shells": [],
+  "kind": "feature",
+  "icon": "sentiment_very_satisfied",
+  "say": "Each shell has one: Dial-E's googly eyes, Puffy the pufferfish and a drop of water. They hide in plain sight, and they notice you.",
+  "words": "character cute",
+  "settings": "shells/settings/Mascot",
+  "files": [
+    "shared/Mascot.qml"
+  ]
+}

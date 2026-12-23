@@ -1,0 +1,28 @@
+{
+  "id": "dial-e-power",
+  "name": "Power dial",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "power_settings_new",
+  "say": "Lock, suspend, log out, restart and shut down on a dial of their own.",
+  "words": "turn off computer shut down reboot sleep",
+  "keys": [
+    "DialPowerBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "power",
+      "toggle"
+    ]
+  },
+  "files": [
+    "quickshell/PowerMenu.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-power.jpg",
+  "see": [
+    "dial-e-lock"
+  ]
+}

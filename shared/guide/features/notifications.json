@@ -1,0 +1,18 @@
+{
+  "id": "notifications",
+  "name": "Notifications",
+  "shells": [],
+  "kind": "feature",
+  "icon": "notifications",
+  "say": "Each shell shows them its own way, from the control center. Do not disturb keeps them waiting, except the urgent ones.",
+  "words": "notify message silence quiet dnd",
+  "settings": "shells/settings/Do not disturb",
+  "files": [
+    "quickshell/Notifs.qml",
+    "puffy/daemons/NotificationDaemon.qml"
+  ],
+  "see": [
+    "droplet-notifications",
+    "puffy-notifications"
+  ]
+}

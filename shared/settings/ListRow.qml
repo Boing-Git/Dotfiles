@@ -27,6 +27,7 @@ Item {
     signal clicked()
     onClicked: Sounds.play("tap")
     readonly property bool listRow: true   // (Segment.qml)
+    property Item segmentOf: row           // (its Segment's `row`)
 
     Layout.fillWidth: true
     activeFocusOnTab: clickable
@@ -40,7 +41,7 @@ Item {
     readonly property real head: Math.max(words.implicitHeight > 24 ? 72 : 56, words.implicitHeight + 24, image !== "" ? imageSize + 16 : 0)
     implicitHeight: head + (foot.implicitHeight > 0 ? foot.implicitHeight + 12 : 0)
 
-    Segment { mouse: hit; picked: row.picked }
+    Segment { mouse: hit; picked: row.picked; row: row.segmentOf }
     MouseArea {
         id: hit
         width: parent.width

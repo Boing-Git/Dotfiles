@@ -1,0 +1,18 @@
+{
+  "id": "reduce-motion",
+  "name": "Reduce motion",
+  "shells": [],
+  "kind": "feature",
+  "icon": "motion_photos_off",
+  "say": "Nothing bounces, spins or drifts in any shell: things settle straight into place. Windows have a switch of their own under Hyprland's animations.",
+  "words": "animations stop bouncing calm still windows dizzy accessibility",
+  "settings": "shells/settings/Reduce motion",
+  "files": [
+    "shared/Shared.qml",
+    "shared/SpringValue.qml"
+  ],
+  "see": [
+    "animations",
+    "low-spec"
+  ]
+}

@@ -14,3 +14,5 @@ bind("DialScreenshotBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/screenshot"), { d
 bind("DialLockBind", hl.dsp.exec_cmd(dial .. "lock lock"), { description = "Lock Screen" })
 -- the Settings app (shared/settings), at the page of whichever shell runs
 bind("SettingsBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/settings \"$(~/Dotfiles/scripts/shell current)\""), { description = "Settings" })
+-- the Guide app (shared/guide), whichever shell runs, or none
+bind("GuideBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/guide"), { description = "Guide" })

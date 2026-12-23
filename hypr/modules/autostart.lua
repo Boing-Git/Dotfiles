@@ -23,6 +23,8 @@ local vars = require("modules.variables")
     -- the equalizer (Settings → All shells), on again if it was on (scripts/equalizer)
     hl.exec_cmd("~/Dotfiles/scripts/equalizer restore")
     hl.exec_cmd("hypridle")
+    -- the Guide app, only when Settings → Guide → Open at the next login is on
+    hl.exec_cmd("~/Dotfiles/scripts/guide --login")
  end)
 
 -- A monitor that comes back (a DisplayPort monitor does after a suspend or a long sleep) got

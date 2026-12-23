@@ -41,6 +41,7 @@ ShellRoot {
         { id: "tasks", label: "Task manager", short: "Tasks", icon: "monitor_heart", tabs: [{ id: "settings", label: "Processes" }] },
         { id: "about", label: "About", icon: "computer", tabs: [{ id: "about", label: "About" }] },
         { header: "Apps" },
+        { id: "guide", label: "Guide", icon: "menu_book", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "terminal", label: "Terminal", icon: "terminal", app: "terminal", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "visualizer", label: "Visualizer", icon: "graphic_eq", app: "visualizer", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "monitor", label: "Monitor", icon: "monitoring", app: "monitor", tabs: [{ id: "settings", label: "Settings" }] },
@@ -65,7 +66,8 @@ ShellRoot {
     readonly property string tab: { const t = tabOf[place]; return t || (placeInfo && placeInfo.tabs.length ? placeInfo.tabs[0].id : "") }
     readonly property string page: place + "/" + tab
 
-    // "dial-e/motion", "hyprland" (its first tab), or the Motion editor's old names
+    // "dial-e/motion", "hyprland" (its first tab), or the Motion editor's old names; words after
+    // the tab narrow the page to them ("shells/settings/Reduce motion")
     function go(where) {
         let w = String(where || "")
         if (["dial-e", "puffy", "droplet"].indexOf(w) >= 0 && Quickshell.env("MOTION_PAGE") === w) w += "/motion"
@@ -73,6 +75,8 @@ ShellRoot {
         if (!p) return
         place = p.id
         if (parts[1] && p.tabs.find(t => t.id === parts[1])) { const m = Object.assign({}, tabOf); m[p.id] = parts[1]; kept.tabs = JSON.stringify(m) }
+        const words = parts.slice(2).join("/")
+        if (words) Qt.callLater(() => search.text = words)      // (a new place empties the search first)
     }
     function pickTab(id) { const m = Object.assign({}, tabOf); m[place] = id; kept.tabs = JSON.stringify(m) }
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
@@ -95,7 +99,7 @@ ShellRoot {
     // every page, shortcut and setting as one list: a setting changes right there (its id carries
     // whose it is), a page or a shortcut opens
     function sourceOf(at) {
-        return { hyprland: hyprSrc, shells: commonSrc, "dial-e": dialSrc, puffy: puffySrc, widgets: puffySrc, droplet: dropletSrc }[at]
+        return { hyprland: hyprSrc, shells: commonSrc, "dial-e": dialSrc, puffy: puffySrc, widgets: puffySrc, droplet: dropletSrc, guide: guideSrc }[at]
             || apps.itemAt(apps.model.findIndex(p => p.id === at)).src
     }
     readonly property var everything: {
@@ -115,6 +119,7 @@ ShellRoot {
         add("dial-e", dialSrc.items)
         add("puffy", puffySrc.items.filter(i => !i.widget))
         add("droplet", dropletSrc.items)
+        add("guide", guideSrc.items)
         for (const p of apps.model) add(p.id, sourceOf(p.id).items)
         return out
     }
@@ -122,7 +127,6 @@ ShellRoot {
         const cut = id.indexOf("|"), key = id.slice(cut + 1)
         if (cut > 0) { sourceOf(id.slice(0, cut)).set(key, value); return }
         go(key)
-        search.text = key.split("/").slice(2).join("/")
     }
 
     // ── where each place's settings come from ──
@@ -146,6 +150,7 @@ ShellRoot {
     DialSettings { id: dialSrc; onFailed: t => snack.show(t, "error") }
     DropletSettings { id: dropletSrc; onFailed: t => snack.show(t, "error") }
     CommonSettings { id: commonSrc; onFailed: t => snack.show(t, "error") }
+    GuideSettings { id: guideSrc; onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) }
 
     IpcHandler {
         target: "settings"
@@ -343,6 +348,13 @@ ShellRoot {
                         items: dropletSrc.items; error: dropletSrc.error; query: app.query
                         note: "Droplet's own: they change at once. What every shell shares is on the All shells page."
                         onChanged: (id, v) => dropletSrc.set(id, v)
+                    }
+                    SettingsList {
+                        anchors.fill: parent
+                        visible: app.page === "guide/settings"
+                        items: guideSrc.items; query: app.query
+                        note: "The app that explains these dotfiles: what's in them, every shortcut and setting, and how each part works."
+                        onChanged: (id, v) => guideSrc.set(id, v)
                     }
                     // the apps: each one's settings in its own config file
                     Repeater {

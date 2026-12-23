@@ -1,0 +1,18 @@
+{
+  "id": "animations",
+  "name": "Window animations",
+  "shells": [],
+  "kind": "feature",
+  "icon": "animation",
+  "say": "Every animation Hyprland has, with its curve drawn and a preview. Change its length, curve and style, try it on the desktop, and undo.",
+  "words": "motion speed bezier spring curve bounce",
+  "settings": "hyprland/animations",
+  "files": [
+    "shared/settings/HyprPage.qml",
+    "hypr/modules/animations.lua",
+    "hypr/modules/animations"
+  ],
+  "see": [
+    "reduce-motion"
+  ]
+}

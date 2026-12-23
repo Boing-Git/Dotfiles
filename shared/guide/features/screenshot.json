@@ -1,0 +1,32 @@
+{
+  "id": "screenshot",
+  "name": "Screenshot tool",
+  "shells": [
+    "dial-e",
+    "puffy",
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "screenshot_region",
+  "say": "The screen holds still while you move and resize a box, or take all of it. The picture is copied and saved at once.",
+  "order": 6,
+  "words": "capture print screen area satty annotate",
+  "keys": [
+    "DialScreenshotBind",
+    "ScreenshotBind",
+    "ScreenshotAreaAltBind"
+  ],
+  "open": {
+    "key": "DialScreenshotBind"
+  },
+  "settings": "dial-e/settings/screenshot",
+  "files": [
+    "quickshell/screenshot/ScreenshotTool.qml",
+    "quickshell/screenshot/ScreenshotSettings.qml",
+    "scripts/screenshot"
+  ],
+  "see": [
+    "omniaction",
+    "clipboard"
+  ]
+}

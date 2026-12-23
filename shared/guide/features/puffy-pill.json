@@ -1,0 +1,19 @@
+{
+  "id": "puffy-pill",
+  "name": "Clock pill",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "schedule",
+  "say": "The clock on the edge of the screen. It can always stay, slide away when a window needs the room, or hide until you point at the edge.",
+  "words": "bar time date hide",
+  "settings": "puffy/settings/Clock pill visibility",
+  "files": [
+    "puffy/panels/StatusBar.qml",
+    "puffy/panels/ClockStrut.qml"
+  ],
+  "see": [
+    "puffy-panels"
+  ]
+}

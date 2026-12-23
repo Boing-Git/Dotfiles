@@ -1,0 +1,25 @@
+{
+  "id": "special-workspaces",
+  "name": "Workspaces that slide in",
+  "shells": [],
+  "kind": "feature",
+  "icon": "layers",
+  "say": "Music, a scratchboard and system info each keep a workspace of their own that slides over what you're doing, and away again.",
+  "words": "special scratchpad music hide window",
+  "keys": [
+    "MusicWorkspaceBind",
+    "ScratchboardBind",
+    "ScratchboardMoveBind",
+    "SysInfoBind"
+  ],
+  "open": {
+    "key": "ScratchboardBind"
+  },
+  "files": [
+    "hypr/modules/binds.lua",
+    "hypr/modules/winrules.lua"
+  ],
+  "see": [
+    "layouts"
+  ]
+}

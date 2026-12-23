@@ -1,0 +1,31 @@
+{
+  "id": "puffy-overview",
+  "name": "Overview",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "grid_view",
+  "say": "Every workspace at once with its windows in it: click one to go there, or drag a window to another.",
+  "order": 4,
+  "words": "workspaces expose windows",
+  "keys": [
+    "QsOverviewBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "panel",
+      "toggle",
+      "overview"
+    ]
+  },
+  "settings": "puffy/settings/Overview",
+  "files": [
+    "puffy/windows/Overview.qml",
+    "puffy/windows/Overview"
+  ],
+  "see": [
+    "infinite-layout"
+  ]
+}

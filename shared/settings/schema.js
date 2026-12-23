@@ -104,6 +104,13 @@ function dialItems(list) {
     })
 }
 
+// an Advanced setting's name, from its property's. Media's "gem" is its play / pause button (the
+// album art has its own: Art …)
+function advancedLabel(type, key) {
+    const s = pretty(key)
+    return type === "MediaSettings" ? s.replace(/^Gem\b/, "Play button").replace(/\bgem\b/, "play button") : s
+}
+
 // ── Puffy (omniformis qs list --json: { key: value }) ── its titles and help are the ones
 // Puffy's old settings page used
 const PUFFY_TITLES = {

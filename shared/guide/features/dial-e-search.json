@@ -1,0 +1,19 @@
+{
+  "id": "dial-e-search",
+  "name": "Curved search",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "search",
+  "say": "Start typing on any dial and a search bar bends round its rim, with the results on the ring.",
+  "words": "find type",
+  "files": [
+    "quickshell/primitive/SearchBar.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-search.jpg",
+  "see": [
+    "dial-e-apps",
+    "dial-e-wallpapers"
+  ]
+}

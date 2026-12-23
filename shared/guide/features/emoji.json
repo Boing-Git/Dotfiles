@@ -1,0 +1,24 @@
+{
+  "id": "emoji",
+  "name": "Emoji",
+  "shells": [],
+  "kind": "app",
+  "icon": "mood",
+  "say": "Type a word, pick an emoji and it's copied.",
+  "words": "smiley picker symbol",
+  "app": "emoji",
+  "keys": [
+    "QsEmojiPickerBind"
+  ],
+  "open": {
+    "command": [
+      "emoji"
+    ]
+  },
+  "files": [
+    "shared/emoji"
+  ],
+  "see": [
+    "clipboard"
+  ]
+}

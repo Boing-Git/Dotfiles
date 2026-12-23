@@ -1,0 +1,19 @@
+{
+  "id": "music-stretch",
+  "name": "Music stretch",
+  "shells": [],
+  "kind": "feature",
+  "icon": "music_note",
+  "say": "Album art stretches with the song, each way round by its own pitch: the highest at 12 o'clock, the bass at 6.",
+  "words": "visualizer cava album cover",
+  "settings": "shells/settings/Music stretch",
+  "files": [
+    "shared/Cava.qml",
+    "shared/music.js"
+  ],
+  "see": [
+    "music-wallpaper",
+    "dial-e-media",
+    "droplet-media"
+  ]
+}

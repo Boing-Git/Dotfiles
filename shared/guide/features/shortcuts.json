@@ -1,0 +1,20 @@
+{
+  "id": "shortcuts",
+  "name": "Change any shortcut",
+  "shells": [],
+  "kind": "feature",
+  "icon": "keyboard",
+  "say": "Click a shortcut in Settings, press the new keys, done. Clashes are marked, and changing a main modifier moves every shortcut that uses it.",
+  "order": 4,
+  "words": "keybinds keys rebind hotkey",
+  "settings": "shortcuts",
+  "files": [
+    "hypr/modules/keybinds.lua",
+    "hypr/modules/keybind_engine.lua",
+    "shared/settings/ShortcutsPage.qml"
+  ],
+  "see": [
+    "colemak",
+    "layouts"
+  ]
+}

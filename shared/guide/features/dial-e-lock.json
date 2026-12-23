@@ -1,0 +1,29 @@
+{
+  "id": "dial-e-lock",
+  "name": "Lock screen",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "lock",
+  "say": "The lock grows out of the power dial's corner into one big dial with the time, and each letter of your password becomes a bead.",
+  "words": "password secure away",
+  "keys": [
+    "DialLockBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "lock",
+      "lock"
+    ]
+  },
+  "settings": "dial-e/settings/Lock",
+  "files": [
+    "quickshell/lock/LockScreen.qml",
+    "quickshell/lock/LockSurface.qml"
+  ],
+  "see": [
+    "lock-clock"
+  ]
+}

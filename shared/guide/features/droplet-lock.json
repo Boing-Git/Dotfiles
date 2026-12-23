@@ -1,0 +1,27 @@
+{
+  "id": "droplet-lock",
+  "name": "Lock screen",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "lock",
+  "say": "The time, and under it a drop for each letter you type, joined like water. A wrong password makes them drip away.",
+  "words": "password secure away",
+  "keys": [
+    "DialLockBind"
+  ],
+  "open": {
+    "ipc": [
+      "droplet",
+      "lock",
+      "lock"
+    ]
+  },
+  "files": [
+    "droplet/Lock.qml"
+  ],
+  "see": [
+    "lock-clock"
+  ]
+}

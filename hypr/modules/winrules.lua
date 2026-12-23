@@ -67,7 +67,8 @@ local float_classes = {
     "guifetch", "yad", "zenity", "wev", "org\\.gnome\\.FileRoller", "file-roller",
     "blueman-manager", "com\\.github\\.GradienceTeam\\.Gradience", "feh", "imv",
     "system-config-printer", "quickshell", "dotfiles\\.settings", "dotfiles\\.nixos",
-    "dotfiles\\.screentime", "dotfiles\\.emoji", "dotfiles\\.clipboard"
+    "dotfiles\\.screentime", "dotfiles\\.emoji", "dotfiles\\.clipboard",
+    "dotfiles\\.guide"
 }
 
 for _, app_class in ipairs(float_classes) do

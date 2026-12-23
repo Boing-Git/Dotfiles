@@ -1,0 +1,14 @@
+{
+  "id": "boot",
+  "name": "Boot animation",
+  "shells": [],
+  "kind": "feature",
+  "icon": "restart_alt",
+  "say": "The shell's own loading shape while the computer starts, so booting, logging in and the desktop move alike. The boot password gets a bead per letter.",
+  "words": "plymouth startup splash",
+  "files": [
+    "plymouth",
+    "scripts/build-plymouth.sh",
+    "docs/plymouth.md"
+  ]
+}

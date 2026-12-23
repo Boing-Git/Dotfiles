@@ -1,0 +1,17 @@
+{
+  "id": "music-wallpaper",
+  "name": "Album art as the wallpaper",
+  "shells": [],
+  "kind": "feature",
+  "icon": "album",
+  "say": "Tap the cover in your shell's player and it fills the desktop, changing with each song. When the music stops your wallpaper comes back.",
+  "words": "music background cover song",
+  "files": [
+    "scripts/wallpaper"
+  ],
+  "see": [
+    "dial-e-media",
+    "droplet-media",
+    "wallpaper-effects"
+  ]
+}

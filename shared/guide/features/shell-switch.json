@@ -1,0 +1,19 @@
+{
+  "id": "shell-switch",
+  "name": "Switch shells",
+  "shells": [],
+  "kind": "feature",
+  "icon": "swap_horiz",
+  "say": "Three shells over the same desktop. The new one starts before the old one goes, and if it can't start, nothing changes.",
+  "order": 1,
+  "words": "change dial-e puffy droplet",
+  "settings": "shells/settings/Shell",
+  "files": [
+    "scripts/shell"
+  ],
+  "see": [
+    "dial-e-dials",
+    "puffy-panels",
+    "droplet-chains"
+  ]
+}

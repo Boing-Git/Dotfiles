@@ -1,0 +1,21 @@
+{
+  "id": "dictation",
+  "name": "Dictation",
+  "shells": [],
+  "kind": "feature",
+  "icon": "mic",
+  "say": "Press its keys, talk, press them again, and what you said is typed where the cursor is. Your voice stays on this computer.",
+  "words": "voice speech type whisper microphone",
+  "keys": [
+    "DictateBind"
+  ],
+  "open": {
+    "key": "DictateBind"
+  },
+  "files": [
+    "scripts/dictate"
+  ],
+  "see": [
+    "ask-ai"
+  ]
+}

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Guide: what's in these dotfiles, how to use it and how it works (shared/guide),
+# whichever shell runs, or none. Opens it, or brings the open one forward.
+#
+#   guide [PAGE]     home, shells, apps, keys, map, hood, ask, feature/ID or ask/WORDS
+#   guide --login    at login: only if Settings → Guide → Open at the next login is on
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/guide"
+page="${1:-}"
+
+if [ "$page" = "--login" ]; then
+    grep -q '"login": true' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json" 2>/dev/null || exit 0
+    export GUIDE_LOGIN=1
+    page=
+fi
+
+if qs ipc -p "$app" call guide open "$page" >/dev/null 2>&1; then
+    hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\.guide)$" }))' >/dev/null 2>&1 || true
+    exit 0
+fi
+
+# your icon theme, for the apps' icons
+theme=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
+# QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+GUIDE_PAGE="$page" QS_ICON_THEME="${theme:-hicolor}" exec env -u QML_IMPORT_PATH qs -d -p "$app" >/dev/null 2>&1

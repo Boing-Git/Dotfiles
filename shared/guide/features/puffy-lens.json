@@ -1,0 +1,30 @@
+{
+  "id": "puffy-lens",
+  "name": "Circle to search",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "image_search",
+  "say": "Draw round something on the screen and look it up on the web.",
+  "words": "google lens image search",
+  "keys": [
+    "QsLensBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "panel",
+      "toggle",
+      "lens"
+    ]
+  },
+  "files": [
+    "scripts/lens.sh",
+    "puffy/shell.qml"
+  ],
+  "see": [
+    "screen-ai",
+    "screenshot"
+  ]
+}

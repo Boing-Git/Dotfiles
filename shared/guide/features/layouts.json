@@ -1,0 +1,18 @@
+{
+  "id": "layouts",
+  "name": "Window layouts",
+  "shells": [],
+  "kind": "feature",
+  "icon": "view_quilt",
+  "say": "Scrolling columns, dwindle, master, monocle or the infinite canvas. Each has its own shortcuts, which only count while it's the one in use.",
+  "words": "tiling scrolling dwindle master monocle arrange",
+  "settings": "hyprland/settings/Layout",
+  "files": [
+    "hypr/modules/layouts",
+    "hypr/modules/general.lua"
+  ],
+  "see": [
+    "infinite-layout",
+    "colemak"
+  ]
+}

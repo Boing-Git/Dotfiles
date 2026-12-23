@@ -1,0 +1,30 @@
+{
+  "id": "droplet-apps",
+  "name": "Apps",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "apps",
+  "say": "Your nine most used apps, each always in the same place so your hand learns it, then all of them by letter.",
+  "order": 3,
+  "words": "start open program launcher",
+  "keys": [
+    "DialAppsBind"
+  ],
+  "open": {
+    "ipc": [
+      "droplet",
+      "apps",
+      "toggle"
+    ]
+  },
+  "files": [
+    "droplet/Tree.qml",
+    "droplet/places.js"
+  ],
+  "see": [
+    "droplet-search",
+    "screen-time"
+  ]
+}

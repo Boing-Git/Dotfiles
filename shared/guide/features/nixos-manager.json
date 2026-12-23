@@ -1,0 +1,22 @@
+{
+  "id": "nixos-manager",
+  "name": "NixOS Manager",
+  "shells": [],
+  "kind": "app",
+  "icon": "deployed_code",
+  "say": "Build and update the system, search packages and options, discover new ones, go back to an earlier generation, and clear out what you don't use.",
+  "words": "packages update install rebuild flake generations nix",
+  "app": "nixos",
+  "open": {
+    "command": [
+      "nixos"
+    ]
+  },
+  "files": [
+    "shared/nixos",
+    "scripts/parts/nixos"
+  ],
+  "see": [
+    "settings"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "equalizer",
+  "name": "Equalizer",
+  "shells": [],
+  "kind": "feature",
+  "icon": "equalizer",
+  "say": "Five bands in front of all the sound, whichever output plays it, with presets for bass, treble, voices and quiet listening.",
+  "words": "audio bass treble eq",
+  "settings": "shells/settings/Equalizer",
+  "files": [
+    "scripts/equalizer"
+  ],
+  "see": [
+    "sounds"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "droplet-media",
+  "name": "Media circle",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "album",
+  "say": "A bigger circle wearing the album art, turning while it plays. Inside: the timeline to drag, next and previous, shuffle, repeat, and the cover as your wallpaper.",
+  "order": 4,
+  "words": "music song player spotify",
+  "keys": [
+    "MediaPlayPauseBind",
+    "MediaNextBind",
+    "MediaPrevBind"
+  ],
+  "open": {
+    "ipc": [
+      "droplet",
+      "circles",
+      "open"
+    ]
+  },
+  "files": [
+    "droplet/Music.qml",
+    "droplet/Tree.qml"
+  ],
+  "see": [
+    "music-stretch",
+    "music-wallpaper"
+  ]
+}

@@ -40,6 +40,8 @@ SearchBar 1.0 SearchBar.qml
 ShortcutsPage 1.0 ShortcutsPage.qml
 DialSettings 1.0 DialSettings.qml
 CommonSettings 1.0 CommonSettings.qml
+GuideSettings 1.0 GuideSettings.qml
+KeyChips 1.0 KeyChips.qml
 Page 1.0 Page.qml
 Heading 1.0 Heading.qml
 ListRow 1.0 ListRow.qml

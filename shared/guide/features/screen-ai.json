@@ -1,0 +1,28 @@
+{
+  "id": "screen-ai",
+  "name": "Screen AI",
+  "shells": [],
+  "kind": "feature",
+  "icon": "visibility",
+  "say": "An AI that sees the screen: ask what something means, or let it click and type with a cursor of its own. Acting is asked first, and one key stops it at once.",
+  "order": 8,
+  "words": "screenpilot claude vision click read aloud",
+  "keys": [
+    "ScreenpilotAskBind",
+    "ScreenpilotActBind",
+    "ScreenpilotStopBind",
+    "ScreenpilotResumeBind",
+    "ScreenpilotSayBind",
+    "ScreenpilotSandboxBind"
+  ],
+  "open": {
+    "key": "ScreenpilotAskBind"
+  },
+  "settings": "shells/settings/Screen AI uses Claude",
+  "files": [
+    "screenpilot"
+  ],
+  "see": [
+    "ask-ai"
+  ]
+}

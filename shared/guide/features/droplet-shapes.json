@@ -1,0 +1,19 @@
+{
+  "id": "droplet-shapes",
+  "name": "Shapes and colours",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "interests",
+  "say": "Plain circles, or a soft M3 Expressive shape for each, always the same one. Colour them all alike, or by what they are, and make them as frosted as you like.",
+  "words": "look style frost transparent",
+  "settings": "droplet/settings/Circle",
+  "files": [
+    "droplet/Bubble.qml",
+    "droplet/m3shapes.js"
+  ],
+  "see": [
+    "droplet-chains"
+  ]
+}

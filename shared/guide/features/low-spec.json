@@ -1,0 +1,18 @@
+{
+  "id": "low-spec",
+  "name": "Low-spec mode",
+  "shells": [],
+  "kind": "feature",
+  "icon": "speed",
+  "say": "Keeps an old laptop quick: no blur, shadows or glass, and opaque windows. It turns itself on with 4 or fewer CPU threads or little memory.",
+  "words": "slow thinkpad performance laptop fast",
+  "settings": "hyprland/settings/Low-spec mode",
+  "files": [
+    "hypr/modules/hardware.lua",
+    "hypr/modules/variables.lua"
+  ],
+  "see": [
+    "game-mode",
+    "reduce-motion"
+  ]
+}

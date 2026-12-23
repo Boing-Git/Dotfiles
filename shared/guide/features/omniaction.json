@@ -1,0 +1,24 @@
+{
+  "id": "omniaction",
+  "name": "OmniAction",
+  "shells": [],
+  "kind": "app",
+  "icon": "adjust",
+  "say": "Copy a file and press its keys: a ring opens round the pointer to open, share, convert or zip it, or make it your wallpaper.",
+  "words": "file share convert pdf zip send phone localsend",
+  "keys": [
+    "OmniActionBind"
+  ],
+  "open": {
+    "key": "OmniActionBind"
+  },
+  "settings": "shells/settings/OmniAction",
+  "files": [
+    "shared/omniaction",
+    "scripts/parts/omniaction.py"
+  ],
+  "see": [
+    "clipboard",
+    "screenshot"
+  ]
+}

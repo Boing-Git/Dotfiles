@@ -1,0 +1,29 @@
+{
+  "id": "droplet-osds",
+  "name": "Volume and brightness drops",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "volume_up",
+  "say": "A drop comes out of the edge with the level as a slider round it. Keep pressing the key and it thins into a slim bar; put the mouse on the bar and it bends back.",
+  "words": "osd volume brightness",
+  "keys": [
+    "VolumeUpBind",
+    "VolumeDownBind",
+    "VolumeMuteBind"
+  ],
+  "open": {
+    "ipc": [
+      "droplet",
+      "volume",
+      "open"
+    ]
+  },
+  "files": [
+    "droplet/Osd.qml"
+  ],
+  "see": [
+    "dial-e-osds"
+  ]
+}

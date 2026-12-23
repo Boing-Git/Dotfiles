@@ -1,0 +1,21 @@
+{
+  "id": "puffy-panels",
+  "name": "Attached panels",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "web_asset",
+  "say": "Panels fuse into the screen's edge through corners that curve inwards, and stay joined while they change size. Framed and floating styles are there too.",
+  "order": 1,
+  "words": "frame corner style edge",
+  "settings": "puffy/settings/Panel",
+  "files": [
+    "puffy/panels/TopPills.qml",
+    "puffy/desktop/ScreenFrame.qml"
+  ],
+  "see": [
+    "puffy-pill",
+    "puffy-launcher"
+  ]
+}

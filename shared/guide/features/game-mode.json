@@ -1,0 +1,18 @@
+{
+  "id": "game-mode",
+  "name": "Game mode",
+  "shells": [],
+  "kind": "feature",
+  "icon": "sports_esports",
+  "say": "Frees the graphics card for a game: no blur, shadows, gaps or window animations, and the shell drops its heavy effects.",
+  "words": "performance fps speed",
+  "settings": "hyprland/settings/Game mode",
+  "files": [
+    "shared/GameMode.qml",
+    "hypr/modules/hardware.lua"
+  ],
+  "see": [
+    "low-spec",
+    "steam"
+  ]
+}

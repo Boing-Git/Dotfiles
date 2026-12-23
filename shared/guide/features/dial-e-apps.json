@@ -1,0 +1,32 @@
+{
+  "id": "dial-e-apps",
+  "name": "App launcher",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "apps",
+  "say": "Your apps on a ring, each on a shape of its own. Type to find one, or drag it onto a workspace to open it there.",
+  "order": 3,
+  "words": "start open program launcher",
+  "keys": [
+    "DialAppsBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "apps",
+      "toggle"
+    ]
+  },
+  "files": [
+    "quickshell/AppLauncher.qml",
+    "quickshell/Apps.qml",
+    "quickshell/AppDragLayer.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-apps.jpg",
+  "see": [
+    "dial-e-search",
+    "steam"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "ask-ai",
+  "name": "Ask the AI",
+  "shells": [],
+  "kind": "feature",
+  "icon": "auto_awesome",
+  "say": "Ask any shell for a change in your own words, such as “bigger gaps” or “open Steam on workspace 4”. The model runs on this computer, and logging out or shutting down is asked first.",
+  "order": 3,
+  "words": "assistant ollama chat local model",
+  "keys": [
+    "AssistantBind"
+  ],
+  "open": {
+    "ipc": [
+      "any",
+      "assistant",
+      "toggle"
+    ]
+  },
+  "settings": "shells/settings/Ask the AI",
+  "files": [
+    "scripts/parts/ask.py",
+    "scripts/parts/tools.py",
+    "scripts/parts/context.md"
+  ],
+  "see": [
+    "screen-ai",
+    "automations"
+  ]
+}

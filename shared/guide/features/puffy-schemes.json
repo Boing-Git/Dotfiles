@@ -1,0 +1,29 @@
+{
+  "id": "puffy-schemes",
+  "name": "Colour scheme switcher",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "palette",
+  "say": "Every colour scheme as a tile painted in its own colours, in light or dark, so you see it before you pick it.",
+  "words": "theme colors dark light",
+  "keys": [
+    "QsColorSchemeBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "panel",
+      "toggle",
+      "color_scheme"
+    ]
+  },
+  "settings": "theme",
+  "files": [
+    "puffy/windows/ColorSchemeSwitcher.qml"
+  ],
+  "see": [
+    "theme"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "dial-e-osds",
+  "name": "Pop-up dials",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "volume_up",
+  "say": "Volume, brightness and workspaces show on a small dial as they change. Keep pressing the key and it shrinks into its corner, out of your way.",
+  "words": "osd volume brightness workspace",
+  "keys": [
+    "VolumeUpBind",
+    "VolumeDownBind",
+    "BrightnessUpBind",
+    "BrightnessDownBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "volume",
+      "open"
+    ]
+  },
+  "settings": "dial-e/settings/Volume pop-up",
+  "files": [
+    "quickshell/AudioOsd.qml",
+    "quickshell/BrightnessOsd.qml",
+    "quickshell/WorkspaceOsd.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-osds.jpg",
+  "see": [
+    "droplet-osds"
+  ]
+}

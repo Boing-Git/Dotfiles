@@ -1,0 +1,24 @@
+{
+  "id": "screen-time",
+  "name": "Screen Time",
+  "shells": [],
+  "kind": "app",
+  "icon": "hourglass_top",
+  "say": "How long each app had you today, this week or this month. It counts whichever shell runs, and everything stays on this computer.",
+  "words": "usage hours wellbeing",
+  "app": "screentime",
+  "open": {
+    "command": [
+      "screentime"
+    ]
+  },
+  "settings": "shells/time",
+  "files": [
+    "shared/screentime",
+    "shared/settings/ScreenTimePage.qml",
+    "scripts/parts/screentime.py"
+  ],
+  "see": [
+    "droplet-apps"
+  ]
+}

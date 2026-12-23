@@ -1,0 +1,17 @@
+{
+  "id": "steam",
+  "name": "Steam games",
+  "shells": [],
+  "kind": "feature",
+  "icon": "stadia_controller",
+  "say": "Your installed Steam games are found on every drive, so a shell's launcher opens them and Screen Time knows them by name.",
+  "words": "play library",
+  "files": [
+    "scripts/parts/steam.py"
+  ],
+  "see": [
+    "puffy-games",
+    "dial-e-apps",
+    "game-mode"
+  ]
+}

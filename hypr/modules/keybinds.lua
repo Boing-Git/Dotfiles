@@ -154,6 +154,8 @@ return {
     AssistantBind = "$MM + A",
     -- Open the Settings app at the running shell's page
     SettingsBind = "$MM + comma",
+    -- Open the guide (what's in these dotfiles and how to use it)
+    GuideBind = "$MM + F1",
 
     -- Media
     -- Play or pause with the keyboard

@@ -1,0 +1,17 @@
+{
+  "id": "automations",
+  "name": "Automations",
+  "shells": [],
+  "kind": "feature",
+  "icon": "bolt",
+  "say": "Runs of steps you keep: open Steam and Spotify, wait for them, play something. Tell the AI what one should do and it writes it.",
+  "words": "macro script routine steps",
+  "settings": "shells/settings/Automations",
+  "files": [
+    "scripts/parts/automate.py",
+    "automate"
+  ],
+  "see": [
+    "ask-ai"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "infinite-layout",
+  "name": "The infinite canvas",
+  "shells": [],
+  "kind": "feature",
+  "icon": "zoom_out_map",
+  "say": "Windows float on a canvas with no edges, and the view pans to the one you go to. Zoom out to see all of it and click a window to go there.",
+  "order": 5,
+  "words": "layout pan zoom windows floating",
+  "keys": [
+    "InfiniteToggleBind",
+    "InfiniteOverviewBind",
+    "InfinitePanBind",
+    "InfiniteFillBind"
+  ],
+  "open": {
+    "key": "InfiniteToggleBind"
+  },
+  "settings": "hyprland/settings/Infinite snap",
+  "files": [
+    "hypr/modules/layouts/infinite.lua",
+    "shared/CanvasOverview.qml"
+  ],
+  "see": [
+    "layouts",
+    "puffy-overview"
+  ]
+}

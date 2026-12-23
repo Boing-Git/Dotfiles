@@ -1,0 +1,36 @@
+{
+  "id": "dial-e-media",
+  "name": "Media dial",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "album",
+  "say": "The album art with a timeline round it: click the art to play or pause, drag the timeline to seek. Tap the cover for the album art as your wallpaper.",
+  "order": 5,
+  "words": "music song player spotify",
+  "keys": [
+    "MediaPlayPauseBind",
+    "MediaNextBind",
+    "MediaPrevBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "center",
+      "go",
+      "media"
+    ]
+  },
+  "settings": "dial-e/settings/Tracks",
+  "files": [
+    "quickshell/controlcenter/MediaPlayer.qml",
+    "quickshell/controlcenter/MediaSettings.qml",
+    "quickshell/controlcenter/TimelineRing.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-media.jpg",
+  "see": [
+    "music-stretch",
+    "music-wallpaper"
+  ]
+}

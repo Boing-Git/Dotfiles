@@ -1,0 +1,23 @@
+{
+  "id": "dial-e-tour",
+  "name": "The first tour",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "tour",
+  "say": "The short tour that shows each dial the first time Dial-E runs. Try it to see it again.",
+  "words": "onboarding intro tutorial help start",
+  "open": {
+    "ipc": [
+      "dial-e",
+      "hints",
+      "tour"
+    ]
+  },
+  "settings": "dial-e/settings/First hints",
+  "files": [
+    "quickshell/Onboarding.qml",
+    "quickshell/Hints.qml"
+  ]
+}

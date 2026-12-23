@@ -1,0 +1,20 @@
+{
+  "id": "lock-clock",
+  "name": "Lock screen time and date",
+  "shells": [],
+  "kind": "feature",
+  "icon": "lock_clock",
+  "say": "How the time and date are written on the lock screen, or whether they're there at all.",
+  "words": "12 24 hour format",
+  "keys": [
+    "DialLockBind"
+  ],
+  "settings": "shells/settings/Lock screen",
+  "files": [
+    "shared/Shared.qml"
+  ],
+  "see": [
+    "dial-e-lock",
+    "droplet-lock"
+  ]
+}

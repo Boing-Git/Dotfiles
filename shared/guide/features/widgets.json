@@ -1,0 +1,18 @@
+{
+  "id": "widgets",
+  "name": "Desktop widgets",
+  "shells": [],
+  "kind": "feature",
+  "icon": "widgets",
+  "say": "A clock, a calendar, a media player, a music visualizer and system vitals on the wallpaper, the same in every shell. Drag one anywhere and it stays there.",
+  "order": 7,
+  "words": "clock calendar cpu desktop",
+  "settings": "widgets",
+  "files": [
+    "puffy/desktop/DesktopWidgets.qml",
+    "puffy/desktop/Widgets"
+  ],
+  "see": [
+    "music-stretch"
+  ]
+}

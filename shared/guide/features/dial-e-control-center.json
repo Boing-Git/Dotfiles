@@ -1,0 +1,33 @@
+{
+  "id": "dial-e-control-center",
+  "name": "Control center",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "tune",
+  "say": "Wi-Fi, Bluetooth, sound, brightness, notifications, media, the clipboard and the AI as tiles round one dial. Pick a tile and its choices come out on the inner ring.",
+  "order": 2,
+  "words": "quick settings wifi bluetooth volume",
+  "keys": [
+    "DialCenterBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "center",
+      "toggle"
+    ]
+  },
+  "settings": "dial-e",
+  "files": [
+    "quickshell/ControlCenter.qml",
+    "quickshell/controlcenter"
+  ],
+  "picture": "docs/media/guide/dial-e-control-center.jpg",
+  "see": [
+    "dial-e-media",
+    "dial-e-arrange",
+    "notifications"
+  ]
+}

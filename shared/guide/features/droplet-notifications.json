@@ -1,0 +1,17 @@
+{
+  "id": "droplet-notifications",
+  "name": "Notification drops",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "notifications",
+  "say": "A new notification comes out of the edge as a drop with the app's icon and a card beside it. Click to open it, right-click to dismiss it; it goes back in after 6 seconds.",
+  "words": "notify message popup",
+  "files": [
+    "droplet/NotifyDrop.qml"
+  ],
+  "see": [
+    "notifications"
+  ]
+}

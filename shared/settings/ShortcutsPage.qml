@@ -189,25 +189,13 @@ Item {
                             }
 
                             // the keys: one chip each (while recording, the modifiers held so far)
-                            Row {
+                            KeyChips {
                                 id: keys
                                 anchors.right: parent.right
                                 anchors.rightMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6
-                                Repeater {
-                                    model: row.live ? page.held.concat(["…"]) : row.it.value === "" ? ["Off"] : page.chips(row.it.value)
-                                    Rectangle {
-                                        required property string modelData
-                                        height: 28
-                                        width: Math.max(28, key.implicitWidth + 16)
-                                        radius: Look.cornerSmall
-                                        color: row.live ? Colors.surface : Colors.surface_container_high
-                                        border.width: 1
-                                        border.color: Colors.outline_variant
-                                        Txt { id: key; anchors.centerIn: parent; role: "labelLarge"; text: parent.modelData; color: Colors.on_surface }
-                                    }
-                                }
+                                live: row.live
+                                keys: row.live ? page.held.concat(["…"]) : row.it.value === "" ? ["Off"] : page.chips(row.it.value)
                             }
                         }
                     }

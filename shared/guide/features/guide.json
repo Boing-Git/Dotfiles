@@ -1,0 +1,22 @@
+{
+  "id": "guide",
+  "name": "Guide",
+  "shells": [],
+  "kind": "app",
+  "icon": "menu_book",
+  "say": "This app: every feature, shortcut and setting, read from the files themselves so it stays right.",
+  "words": "help manual documentation",
+  "app": "guide",
+  "keys": [
+    "GuideBind"
+  ],
+  "settings": "guide",
+  "files": [
+    "shared/guide",
+    "scripts/parts/guide.py",
+    "scripts/guide"
+  ],
+  "see": [
+    "settings"
+  ]
+}

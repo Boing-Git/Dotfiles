@@ -1,0 +1,30 @@
+{
+  "id": "dial-e-dials",
+  "name": "Dials",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "radio_button_checked",
+  "say": "Everything lives on dials in the corners and on the edges of the screen. Turn a ring with the wheel or by dragging it, click what comes to the mark, or type to search.",
+  "order": 1,
+  "words": "corner ring wheel turn",
+  "open": {
+    "ipc": [
+      "dial-e",
+      "apps",
+      "toggle"
+    ]
+  },
+  "settings": "dial-e/settings/Design",
+  "files": [
+    "quickshell/Dials.qml",
+    "quickshell/primitive/DialDelegate.qml"
+  ],
+  "picture": "docs/media/guide/dial-e-dials.jpg",
+  "see": [
+    "dial-e-control-center",
+    "dial-e-arrange",
+    "dial-e-looks"
+  ]
+}

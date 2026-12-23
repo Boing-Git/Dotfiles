@@ -1,0 +1,29 @@
+{
+  "id": "puffy-cheat-sheet",
+  "name": "Shortcut sheet",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "keyboard",
+  "say": "Every shortcut on one sheet over the desktop. Guide's Keys page has them for every shell.",
+  "words": "keybinds keys help",
+  "keys": [
+    "QsCheatSheetBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "panel",
+      "toggle",
+      "cheat_sheet"
+    ]
+  },
+  "settings": "shortcuts",
+  "files": [
+    "puffy/windows/KeybindCheatSheet.qml"
+  ],
+  "see": [
+    "shortcuts"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "droplet-search",
+  "name": "Search arc",
+  "shells": [
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "search",
+  "say": "Just type: a search bar bends round the circles on offer and Enter takes the first one that's left. It works on every circle.",
+  "order": 5,
+  "words": "find type",
+  "open": {
+    "ipc": [
+      "droplet",
+      "apps",
+      "toggle"
+    ]
+  },
+  "files": [
+    "droplet/SearchArc.qml"
+  ],
+  "see": [
+    "droplet-apps",
+    "droplet-chains"
+  ]
+}

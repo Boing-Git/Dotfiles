@@ -1,0 +1,27 @@
+{
+  "id": "dial-e-arrange",
+  "name": "Arrange the dials",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "open_with",
+  "say": "Edit, in the control center's Dials control, makes the dials wiggle: drop one on any corner or edge, or drag a tile out to give it a dial of its own.",
+  "words": "move position corner edit customise",
+  "open": {
+    "ipc": [
+      "dial-e",
+      "center",
+      "go",
+      "dials"
+    ]
+  },
+  "files": [
+    "quickshell/controlcenter/ArrangeLayer.qml",
+    "quickshell/controlcenter/ArrangeSettings.qml"
+  ],
+  "see": [
+    "dial-e-dials",
+    "dial-e-presets"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "wallpaper-effects",
+  "name": "Wallpaper effects",
+  "shells": [],
+  "kind": "feature",
+  "icon": "brush",
+  "say": "Redraws your wallpaper as a sketch, lines, cross-hatching or dots, in its own colours or black and white. The picture itself isn't touched.",
+  "words": "background drawing sketch filter",
+  "settings": "theme",
+  "files": [
+    "scripts/wallpaper"
+  ],
+  "see": [
+    "theme",
+    "music-wallpaper"
+  ]
+}

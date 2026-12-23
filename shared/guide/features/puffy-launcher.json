@@ -1,0 +1,31 @@
+{
+  "id": "puffy-launcher",
+  "name": "Launcher",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "apps",
+  "say": "Finds apps by a few letters, does sums (=25 * 4), searches the web, finds emoji and shows the clipboard, all in one box.",
+  "order": 2,
+  "words": "start open program calculator maths web search",
+  "keys": [
+    "QsLauncherBind",
+    "DialAppsBind"
+  ],
+  "open": {
+    "ipc": [
+      "puffy",
+      "apps",
+      "toggle"
+    ]
+  },
+  "files": [
+    "puffy/windows/Launcher.qml",
+    "puffy/windows/Launcher"
+  ],
+  "see": [
+    "emoji",
+    "clipboard"
+  ]
+}

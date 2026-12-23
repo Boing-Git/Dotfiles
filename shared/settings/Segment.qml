@@ -9,6 +9,7 @@ Rectangle {
     id: seg
     property MouseArea mouse: null      // what works the row; none: it only shows something
     property bool picked: false
+    property Item row: parent           // the item among its neighbours, where the row is inside one
     readonly property bool live: !!mouse && mouse.enabled
     readonly property bool focused: parent.activeFocus
     readonly property real wash: !live ? 0 : mouse.pressed ? Look.pressed : focused ? Look.focus : mouse.containsMouse ? Look.hover : 0
@@ -16,8 +17,9 @@ Rectangle {
     // is what shows right above (-1) or below (1) a row too? (it reads their y as well: a Repeater
     // moves a new row to its place without a signal, but then the rows round it move)
     function rowBeside(way) {
-        const all = Array.from(parent.parent.children)   // (a QML list: indexOf only on a copy)
-        for (let i = all.indexOf(parent) + way; parent.y >= 0 && i >= 0 && i < all.length; i += way)
+        if (row.listRow !== true) return false
+        const all = Array.from(row.parent.children)   // (a QML list: indexOf only on a copy)
+        for (let i = all.indexOf(row) + way; row.y >= 0 && i >= 0 && i < all.length; i += way)
             if (all[i].visible && all[i].height > 0) return all[i].y >= 0 && all[i].listRow === true
         return false
     }

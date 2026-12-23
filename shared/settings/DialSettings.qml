@@ -50,9 +50,7 @@ Item {
         const advanced = []
         const shapes = Object.keys(M3.paths)
         for (const f of P.Advanced.files) for (const e of P.Advanced.schema[f.type] || []) {
-            // Media's "gem" is its play / pause button (the album art has its own: Art …)
-            const label = f.type === "MediaSettings" ? S.pretty(e.key).replace(/^Gem\b/, "Play button").replace(/\bgem\b/, "play button") : S.pretty(e.key)
-            const it = { id: "advanced/" + f.type + "/" + e.key, group: "Advanced · " + f.label + " · " + e.section, label: label, help: e.help,
+            const it = { id: "advanced/" + f.type + "/" + e.key, group: "Advanced · " + f.label + " · " + e.section, label: S.advancedLabel(f.type, e.key), help: e.help,
                          type: e.kind, value: P.Advanced.valueOf(f.type, e.key), default: P.Advanced.defaultOf(f.type, e.key) }
             // a shape: one of the M3 shapes, from a menu ("" where that is its default: Default)
             if (e.kind === "text" && /Shape$/.test(e.key)) {

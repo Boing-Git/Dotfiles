@@ -1,0 +1,33 @@
+{
+  "id": "dial-e-wallpapers",
+  "name": "Wallpaper dial",
+  "shells": [
+    "dial-e"
+  ],
+  "kind": "feature",
+  "icon": "wallpaper",
+  "say": "Turn through your wallpapers and click one to set it. Type a name, or a colour: “blue” finds the blue ones.",
+  "order": 4,
+  "words": "background picture change",
+  "keys": [
+    "DialWallpaperBind"
+  ],
+  "open": {
+    "ipc": [
+      "dial-e",
+      "wallpaper",
+      "toggle"
+    ]
+  },
+  "settings": "dial-e/settings/Sort by",
+  "files": [
+    "quickshell/WallpaperDial.qml",
+    "quickshell/WallpaperLibrary.qml",
+    "scripts/parts/wallpaper_colors.py"
+  ],
+  "picture": "docs/media/guide/dial-e-wallpapers.jpg",
+  "see": [
+    "wallpaper-effects",
+    "theme"
+  ]
+}

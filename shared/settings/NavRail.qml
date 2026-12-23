@@ -17,6 +17,7 @@ Item {
     property bool expanded: true
     property string searchHint: ""
     property alias searchText: find.text
+    function focusSearch() { find.focusInput() }
     signal picked(string id)
     onPicked: Sounds.play("tap")
     signal menuClicked()

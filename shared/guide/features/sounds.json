@@ -1,0 +1,17 @@
+{
+  "id": "sounds",
+  "name": "Action sounds",
+  "shells": [],
+  "kind": "feature",
+  "icon": "graphic_eq",
+  "say": "A small sound for what you do: open, pick, switch, drop, throw away, lock. Set how loud, or off.",
+  "words": "audio mute volume click",
+  "settings": "shells/settings/Action sounds",
+  "files": [
+    "shared/Sounds.qml",
+    "shared/sounds"
+  ],
+  "see": [
+    "equalizer"
+  ]
+}
