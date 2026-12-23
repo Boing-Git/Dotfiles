@@ -4,6 +4,7 @@ import QtQuick
 // AI, moving means it's thinking, and every move starts and ends somewhere. A light with a sharp
 // front edge runs round the box while `thinking`; when the answer is there it finishes its lap,
 // lights the whole rim once and goes out. Nothing glows while the AI does nothing.
+// (Google's rules, and what each became here: docs/ai-glow.md)
 //
 //   AiGlow { anchors.fill: box; z: -1; radius: box.radius; thinking: asker.running
 //            theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
@@ -56,7 +57,7 @@ Item {
         id: start
         NumberAnimation { target: glow; property: "shown"; to: 1; duration: 200 }
         NumberAnimation { target: glow; property: "lit"; to: glow.still ? 0.8 : 0.12; duration: 300 }
-        NumberAnimation { target: glow; property: "head"; from: glow.head % 1; to: glow.still ? glow.head % 1 : glow.head % 1 + 1; duration: 1900; loops: glow.still ? 1 : Animation.Infinite }
+        NumberAnimation { target: glow; property: "head"; from: glow.head % 1; to: glow.still ? glow.head % 1 : glow.head % 1 + 1; duration: 2100; easing.type: Easing.InOutQuad; loops: glow.still ? 1 : Animation.Infinite }
     }
     SequentialAnimation {
         id: finish
@@ -78,7 +79,7 @@ Item {
         blending: true
         property real pad: glow.of ? 0 : glow.reach + glow.line
         property real inside: glow.of ? glow.strength : 0
-        property real flow: 0
+        property real flow: 1.7        // (where it stands still, with Reduce motion)
         NumberAnimation on flow { from: 0; to: 3600; duration: 3600000; loops: Animation.Infinite; running: !!glow.of && glow.visible && !glow.from.still }
         property real head: glow.from.head
         property real lit: glow.from.lit

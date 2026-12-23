@@ -51,12 +51,29 @@ vec3 hue(float t) {
     return mix(a, b, smoothstep(0.0, 1.0, fract(t)));
 }
 
-// how strong the pool of dots is at q (-1..1 across the box)
-float poolAt(vec2 q) {
-    float at = 0.3 - 0.5 * cos(6.2831853 * head);
-    float wide = mix(0.75, 1.3, lit);
-    return exp(-(q.x - at) * (q.x - at) / (wide * wide) * 1.6) * mix(0.45, 1.0, smoothstep(-1.0, 1.0, q.y))
-        * mix(0.2, 1.0, smoothstep(-0.8, 0.0, q.x));
+// The energy inside the box at p (px from its middle): x how much, y how close to a front edge.
+// Ripples: each starts as a point at the left end, where the asking is, gathers, lets go and
+// blossoms to the far end, where it's gone; the next is already on its way. Sharp and nearly solid
+// in front, longer and softer behind the further it gets.
+vec2 energyAt(vec2 p, vec2 h) {
+    // (the front isn't a ruler's line: it bends as it goes)
+    float away = length(p - vec2(-h.x, h.y * 0.4)) + 9.0 * sin(p.y * 0.055 + flow * 1.7) + 5.0 * sin(p.x * 0.03 - flow * 1.1);
+    float all = 2.0 * length(h);
+    vec2 e = vec2(lit * 0.45, 0.0);
+    for (int k = 0; k < 2; k++) {
+        float turn = flow / 2.6 - 0.5 * float(k);
+        if (turn < 0.0) continue;
+        float u = fract(turn);
+        float go = u * u * u * (u * (u * 6.0 - 15.0) + 10.0);
+        float tail = all * mix(0.12, 0.6, go);
+        float back = go * (all + tail * 0.5) - away;
+        float alive = smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.78, 1.0, u));
+        float front = smoothstep(-4.0, 5.0, back) * alive;
+        float behind = clamp(1.0 - back / tail, 0.0, 1.0);
+        e = max(e, vec2(front * behind * behind, front * exp(-max(back, 0.0) / 14.0)));
+    }
+    // quieter at the left, for the words
+    return e * mix(0.35, 1.0, smoothstep(-0.7, 0.1, p.x / h.x));
 }
 
 void main() {
@@ -66,26 +83,25 @@ void main() {
     vec2 q = abs(p) - h + r;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
     if (inside > 0.0) {
-        // a pool of dots over about half the box, drifting from the middle to the right end and
-        // back once a lap, over a faint wash of the same colours. The left stays nearly bare, for
-        // the words. The dots aren't a grid: a slow current carries them along, bends their rows,
-        // and swells and thins them as its waves go through
-        float x = p.x / h.x, y = p.y / h.y;
+        // the ripples, as dots over a soft wash. The dots aren't a grid: a slow current carries
+        // them along and bends their rows, and each one swells as a ripple's front goes through
         const float cell = 8.0;
         vec2 stream = vec2(flow * 1.3, 0.0);
         vec2 at0 = floor(p / cell - stream);
         float speck = 0.0;
         for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-            vec2 id = at0 + vec2(float(i), float(j));
-            vec2 c = (id + 0.5 + stream) * cell;
+            vec2 c = (at0 + vec2(float(i), float(j)) + 0.5 + stream) * cell;
             c += cell * 0.45 * vec2(sin(c.y * 0.11 + c.x * 0.017 + flow * 0.9),
                                     sin(c.x * 0.043 - flow * 1.5 + 1.3 * sin(c.y * 0.05 + flow * 0.6)));
-            float swell = 0.62 + 0.38 * sin(c.x * 0.034 + c.y * 0.07 - flow * 2.0);
-            float size = 3.0 * poolAt(c / h) * swell;
+            float swell = 0.78 + 0.22 * sin(c.x * 0.034 + c.y * 0.07 - flow * 2.0);
+            float size = 3.2 * energyAt(c, h).x * swell;
             speck = max(speck, smoothstep(0.6, -0.6, length(p - c) - size) * smoothstep(0.3, 0.9, size));
         }
-        float a = max(0.16 * poolAt(vec2(x, y)), 0.7 * speck) * smoothstep(0.5, -1.0, d) * inside;
-        fragColor = vec4(hue(x * 0.3 + y * 0.06 - head) * a, a) * qt_Opacity;
+        vec2 e = energyAt(p, h);
+        float a = max(max(0.22 * e.x, 0.34 * e.y), 0.75 * speck) * smoothstep(0.5, -1.0, d) * inside;
+        // the front edge in the second accent, the rest running through all of them behind it
+        vec3 ink = mix(hue(p.x / h.x * 0.3 + p.y / h.y * 0.06 - flow * 0.12), c1.rgb, 0.7 * e.y);
+        fragColor = vec4(ink * a, a) * qt_Opacity;
         return;
     }
     float s = along(p, h, r);
