@@ -25,6 +25,7 @@
     "quickshell/screenshot/ScreenshotSettings.qml",
     "scripts/screenshot"
   ],
+  "picture": "docs/media/guide/screenshot.jpg",
   "see": [
     "omniaction",
     "clipboard"

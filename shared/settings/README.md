@@ -28,6 +28,7 @@ lists fold into a menu on the picked thing's name.
 | Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its global style, the wallpaper's scheme and transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
 | Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
 | Wi-Fi, Bluetooth, Task manager, About | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
+| Guide | Settings | `GuideSettings.qml`: `~/.local/state/dotfiles-guide/settings.json`, which a running Guide watches |
 | Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | in `config/`: `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
 
 A settings page is `SettingsList`: M3 list items in their groups, one control each (a switch, up

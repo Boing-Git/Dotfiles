@@ -23,6 +23,7 @@
     "droplet/Tree.qml",
     "droplet/Slider.qml"
   ],
+  "picture": "docs/media/guide/droplet-control.jpg",
   "see": [
     "droplet-chains",
     "droplet-osds"

@@ -175,10 +175,13 @@ Singleton {
             }, { note: pretty(total(i)) }))
     }
 
-    // ── shells ── the dotfiles' other shells (scripts/shell): the new one starts before this goes
+    // ── shells ── the dotfiles' other shells (scripts/shell): the new one starts before this goes;
+    // and the Guide app (shared/guide), at what this one does
     function shells() {
         return [["Dial-E", "dial-e", "donut_large"], ["Puffy", "puffy", "bubble_chart"]].map(s =>
-            task(s[0], s[2], "Switching to " + s[0], () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/shell", "switch", s[1]]), { away: true }))
+            task(s[0], s[2], "Switching to " + s[0], () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/shell", "switch", s[1]]), { away: true })).concat([
+            task("Guide", "menu_book", "Opening Guide", () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/droplet"]),
+                { away: true, note: "What each can do" })])
     }
 
     // ═════════════════════════════ control center ═════════════════════════════

@@ -23,6 +23,7 @@
     "quickshell/lock/LockScreen.qml",
     "quickshell/lock/LockSurface.qml"
   ],
+  "picture": "docs/media/guide/dial-e-lock.jpg",
   "see": [
     "lock-clock"
   ]

@@ -23,6 +23,7 @@
     "droplet/Tree.qml",
     "droplet/places.js"
   ],
+  "picture": "docs/media/guide/droplet-apps.jpg",
   "see": [
     "droplet-search",
     "screen-time"

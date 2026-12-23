@@ -25,6 +25,7 @@
     "droplet/Music.qml",
     "droplet/Tree.qml"
   ],
+  "picture": "docs/media/guide/droplet-media.jpg",
   "see": [
     "music-stretch",
     "music-wallpaper"

@@ -20,6 +20,7 @@
     "shared/settings",
     "scripts/settings"
   ],
+  "picture": "docs/media/guide/settings.jpg",
   "see": [
     "shortcuts",
     "animations"

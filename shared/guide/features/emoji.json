@@ -18,6 +18,7 @@
   "files": [
     "shared/emoji"
   ],
+  "picture": "docs/media/guide/emoji.jpg",
   "see": [
     "clipboard"
   ]

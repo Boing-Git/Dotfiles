@@ -36,14 +36,6 @@ Puffy (left out for now, by request)
   - keyboard: the overview's window tiles (arrow keys between windows, a model of its own) and the
     panels outside keynav.js (Wi-Fi and Bluetooth menus…)
 
-task 59: Guide, an M3E app that explains the whole dotfiles (planned 2026-12-24)
-  Asked: a tool with an M3E GUI and its own settings that tells everything in the dotfiles: the
-  shells and everything made for them. Plan: docs/plans/guide-app.md (what it is, where each fact
-  comes from, 12 steps, when it's done, 5 questions for you before step 4).
-  [ ] 1 skeleton  [ ] 2 index  [ ] 3 keys + settings map  [ ] 4 feature catalog + test
-  [ ] 5 shells, apps, cards  [ ] 6 search  [ ] 7 ask the AI  [ ] 8 under the hood  [ ] 9 home
-  [ ] 10 Settings → Guide  [ ] 11 entry points in each shell  [ ] 12 M3E + audit checks
-
 task 10: a sound for every action        [BUILT 2026-12-24, listen to it]
   Sounds.play / Sounds.tick (shared/Sounds.qml, files made by shared/sounds/make.py), in Dial-E,
   Droplet and the app windows (Puffy left out on purpose); a ring and dots run out of the M3 shape
@@ -56,6 +48,17 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md �
 
 DONE
 ----
+
+task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)
+  Super + F1, `dotfiles guide`, or "Guide" in the launcher (shared/guide, its README). Plan and what
+  was decided: docs/plans/guide-app.md. Keys, settings, commands and docs are read from their own
+  files; the 68 features are written by hand (shared/guide/features) and a test checks them.
+  Ask searches everything, Enter asks the local AI. Settings → Guide. Droplet: Shells → Guide.
+  Tested in the hidden rig, the AI against a stand-in; not seen on real Hyprland yet.
+  [x] 1 skeleton  [x] 2 index  [x] 3 keys + settings map  [x] 4 feature catalog + test
+  [x] 5 shells, apps, cards  [x] 6 search  [x] 7 ask the AI  [x] 8 under the hood  [x] 9 home
+  [x] 10 Settings → Guide  [x] 11 Droplet's entry (Dial-E's is yours: its UI; Puffy's waits)
+  [x] 12 M3E + audit checks
 
 task 58: the repo structured (2026-12-24)
   [x] config/ holds the other programs' configs (btop, cava, fastfetch, fish, nvim, nvtop, nwg-look,

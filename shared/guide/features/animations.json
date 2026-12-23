@@ -12,6 +12,7 @@
     "hypr/modules/animations.lua",
     "hypr/modules/animations"
   ],
+  "picture": "docs/media/guide/animations.jpg",
   "see": [
     "reduce-motion"
   ]

@@ -21,6 +21,7 @@
   "files": [
     "droplet/Lock.qml"
   ],
+  "picture": "docs/media/guide/droplet-lock.jpg",
   "see": [
     "lock-clock"
   ]

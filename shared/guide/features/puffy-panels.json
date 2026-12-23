@@ -14,6 +14,7 @@
     "puffy/panels/TopPills.qml",
     "puffy/desktop/ScreenFrame.qml"
   ],
+  "picture": "docs/media/guide/puffy-panels.jpg",
   "see": [
     "puffy-pill",
     "puffy-launcher"

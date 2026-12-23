@@ -176,7 +176,11 @@ ShellRoot {
         if (s.rework) { say(s.name + " is being reworked: it can't be switched to for now", "note"); return }
         ask = { title: (now ? "Switch to " : "Start ") + s.name, icon: "swap_horiz", verb: now ? "Switch" : "Start",
                 body: (now ? s.name + " starts, then " + now.name + " goes. " : s.name + " starts. ") + "Your windows, settings and notifications stay, and so does this one.",
-                run: () => run([dotfiles + "/scripts/shell", "switch", id], (t, err) => { app.say(err || s.name + " is running", err ? "error" : "ok"); app.refresh() }) }
+                // (the old one may still be on its way out, so asking which runs could name it)
+                run: () => run([dotfiles + "/scripts/shell", "switch", id], (t, err) => {
+                    if (!err) app.live = Object.assign({}, app.live, { shell: id })
+                    app.say(err || s.name + " is running", err ? "error" : "ok")
+                }) }
     }
 
     // ── search ── typing opens Ask with what it finds; emptying the rail's bar goes back

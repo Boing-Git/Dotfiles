@@ -120,26 +120,26 @@ sentence, then rows for Keys (live), Settings (deep link), Try it, Files, and Se
 
 ## Steps
 
-- [ ] **1. Skeleton.** `shared/guide/shell.qml` plus links to the Settings components,
+- [x] **1. Skeleton.** `shared/guide/shell.qml` plus links to the Settings components,
   `scripts/guide` (open or focus, as `scripts/screentime` does), `dotfiles-guide.desktop`,
   `dotfiles guide` in `scripts/dotfiles`, `GuideBind` in `keybinds.lua` (suggestion: `$MM + F1`),
   and the rail with empty pages. It loads in every shell and with none.
-- [ ] **2. The index.** `scripts/parts/guide.py index` writes one JSON
+- [x] **2. The index.** `scripts/parts/guide.py index` writes one JSON
   (`~/.cache/dotfiles-guide/index.json`) from every source in the table, and rebuilds when a
   source file is newer. Under a second warm. Test: `scripts/tests/guide.test.py`.
-- [ ] **3. Keys and Settings map pages**: the generated parts first, since they need no catalog.
-- [ ] **4. Feature catalog**: the 60 JSON files, the catalog test, and pictures (screenshots from
+- [x] **3. Keys and Settings map pages**: the generated parts first, since they need no catalog.
+- [x] **4. Feature catalog**: the 60 JSON files, the catalog test, and pictures (screenshots from
   the rig at scale 2, into `docs/media/guide/`).
-- [ ] **5. Shells, Apps and feature cards**, with Try it, deep links, and Switch with confirmation.
-- [ ] **6. Search**: fuzzy over the index, keyboard first, "Search in Guide" in the bar.
-- [ ] **7. Ask**: the local AI with index context, sources cited, and a message when Ollama isn't
+- [x] **5. Shells, Apps and feature cards**, with Try it, deep links, and Switch with confirmation.
+- [x] **6. Search**: fuzzy over the index, keyboard first, "Search in Guide" in the bar.
+- [x] **7. Ask**: the local AI with index context, sources cited, and a message when Ollama isn't
   running.
-- [ ] **8. Under the hood**: folders, files, CLI, AI tools, automations.
-- [ ] **9. Home**: running shell, Try these, what's new.
-- [ ] **10. Settings → Guide page** (the options above) and Guide in Settings' Search everything.
-- [ ] **11. Every shell links in**: Dial-E's About, Droplet's seed, Puffy's launcher ("guide …")
+- [x] **8. Under the hood**: folders, files, CLI, AI tools, automations.
+- [x] **9. Home**: running shell, Try these, what's new.
+- [x] **10. Settings → Guide page** (the options above) and Guide in Settings' Search everything.
+- [x] **11. Every shell links in**: Dial-E's About, Droplet's seed, Puffy's launcher ("guide …")
   open Guide. Puffy is parked, so that part waits.
-- [ ] **12. Checks**: M3E pass (`/m3e-ui`), app audit (`/charles-app-audit`), keyboard path on every
+- [x] **12. Checks**: M3E pass (`/m3e-ui`), app audit (`/charles-app-audit`), keyboard path on every
   control, Reduce motion respected, light and dark, empty states (no Ollama, no git, no pictures).
   Then add `dotfiles publish guide` if wanted.
 
@@ -153,7 +153,11 @@ sentence, then rows for Keys (live), Settings (deep link), Try it, Files, and Se
   AI answers with a link to it.
 - It opens in under 300 ms warm and works with no shell running.
 
-## Open questions for the user (ask before step 4)
+## Questions, and what was decided
+
+Built with these (2026-12-24): the name is Guide; Dial-E's tour stays (so Guide opens at login only
+when Settings → Guide says so, once); still screenshots; Puffy's features are listed, its files
+aren't touched; not published as its own repo. Say if you'd rather have another.
 
 1. Name: "Guide", "Atlas", "Field guide" or another?
 2. Should Guide replace Dial-E's onboarding tour, or should the tour stay and link to Guide?

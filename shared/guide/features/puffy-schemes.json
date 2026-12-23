@@ -23,6 +23,7 @@
   "files": [
     "puffy/windows/ColorSchemeSwitcher.qml"
   ],
+  "picture": "docs/media/guide/puffy-schemes.jpg",
   "see": [
     "theme"
   ]

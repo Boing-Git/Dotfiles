@@ -23,6 +23,7 @@
   "files": [
     "droplet/Osd.qml"
   ],
+  "picture": "docs/media/guide/droplet-osds.jpg",
   "see": [
     "dial-e-osds"
   ]

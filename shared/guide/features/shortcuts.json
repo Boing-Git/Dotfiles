@@ -13,6 +13,7 @@
     "hypr/modules/keybind_engine.lua",
     "shared/settings/ShortcutsPage.qml"
   ],
+  "picture": "docs/media/guide/shortcuts.jpg",
   "see": [
     "colemak",
     "layouts"

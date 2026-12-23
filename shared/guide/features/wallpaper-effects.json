@@ -10,6 +10,7 @@
   "files": [
     "scripts/wallpaper"
   ],
+  "picture": "docs/media/guide/wallpaper-effects.jpg",
   "see": [
     "theme",
     "music-wallpaper"

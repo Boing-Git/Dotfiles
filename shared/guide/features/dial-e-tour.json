@@ -19,5 +19,6 @@
   "files": [
     "quickshell/Onboarding.qml",
     "quickshell/Hints.qml"
-  ]
+  ],
+  "picture": "docs/media/guide/dial-e-tour.jpg"
 }

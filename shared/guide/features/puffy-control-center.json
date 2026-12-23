@@ -25,6 +25,7 @@
     "puffy/panels/ControlCenter.qml",
     "puffy/panels/ControlCenter"
   ],
+  "picture": "docs/media/guide/puffy-control-center.jpg",
   "see": [
     "puffy-notifications"
   ]

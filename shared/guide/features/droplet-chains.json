@@ -22,6 +22,7 @@
     "droplet/Bubble.qml",
     "droplet/shell.qml"
   ],
+  "picture": "docs/media/guide/droplet-chains.jpg",
   "see": [
     "droplet-search",
     "droplet-control",

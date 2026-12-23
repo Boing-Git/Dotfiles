@@ -19,6 +19,7 @@
     "shared/clipboard",
     "scripts/clip-store.sh"
   ],
+  "picture": "docs/media/guide/clipboard.jpg",
   "see": [
     "omniaction",
     "emoji"

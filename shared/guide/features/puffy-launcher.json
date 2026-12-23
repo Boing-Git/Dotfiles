@@ -24,6 +24,7 @@
     "puffy/windows/Launcher.qml",
     "puffy/windows/Launcher"
   ],
+  "picture": "docs/media/guide/puffy-launcher.jpg",
   "see": [
     "emoji",
     "clipboard"

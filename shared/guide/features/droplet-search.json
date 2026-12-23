@@ -19,6 +19,7 @@
   "files": [
     "droplet/SearchArc.qml"
   ],
+  "picture": "docs/media/guide/droplet-search.jpg",
   "see": [
     "droplet-apps",
     "droplet-chains"

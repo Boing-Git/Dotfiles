@@ -105,6 +105,7 @@ do another.
 - **Settings**: opens the dotfiles' Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
   shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
+- **Shells**: switches to another shell, or opens the Guide app (`shared/guide`) at what Droplet does.
 - **Power**: lock, suspend, log out, restart, shut down. Each asks once more.
 
 Circles show a dot on their rim when they're on (connected, playing, in use), and a

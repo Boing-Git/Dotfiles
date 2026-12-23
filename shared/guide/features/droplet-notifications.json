@@ -11,6 +11,7 @@
   "files": [
     "droplet/NotifyDrop.qml"
   ],
+  "picture": "docs/media/guide/droplet-notifications.jpg",
   "see": [
     "notifications"
   ]

@@ -39,4 +39,5 @@ down. All but Settings take their look from it through a `settings` link.
 | `screentime/` | how long each app had you today | `scripts/screentime` |
 | `emoji/` | pick an emoji and it's copied | `scripts/emoji`, Super + . |
 | `clipboard/` | pick something you copied and it's copied again | `scripts/clipboard`, Super + V |
+| `guide/` | what's in these dotfiles: the shells, the apps, every shortcut and setting, how it's made, and a search that can ask the local AI ([its README](guide/README.md)) | `scripts/guide [page]`, Super + F1 |
 | `omniaction/` | what to do with the file you copied, as a ring round the pointer | Super + X (`scripts/parts/omniaction.py`) |

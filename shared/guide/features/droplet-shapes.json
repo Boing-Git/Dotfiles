@@ -13,6 +13,7 @@
     "droplet/Bubble.qml",
     "droplet/m3shapes.js"
   ],
+  "picture": "docs/media/guide/droplet-shapes.jpg",
   "see": [
     "droplet-chains"
   ]

@@ -58,7 +58,7 @@ Page {
     }
 
     Heading { visible: page.tries.length > 0; text: "Try these" }
-    Cards { visible: page.tries.length > 0; Layout.topMargin: 0; features: page.tries; showShells: true }
+    Cards { visible: page.tries.length > 0; Layout.topMargin: 0; features: page.tries.slice(0, columns); showShells: true }
 
     Heading { visible: app.live.news.length > 0; text: "What's new" }
     Repeater {

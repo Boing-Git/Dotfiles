@@ -13,6 +13,7 @@
     "puffy/panels/StatusBar.qml",
     "puffy/panels/ClockStrut.qml"
   ],
+  "picture": "docs/media/guide/puffy-pill.jpg",
   "see": [
     "puffy-panels"
   ]

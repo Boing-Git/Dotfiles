@@ -18,6 +18,7 @@
     "shared/settings/ScreenTimePage.qml",
     "scripts/parts/screentime.py"
   ],
+  "picture": "docs/media/guide/screen-time.jpg",
   "see": [
     "droplet-apps"
   ]
