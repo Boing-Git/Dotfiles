@@ -116,7 +116,7 @@ fn rgb_to_hex(r: f32, g: f32, b: f32) -> String {
     format!("#{:02x}{:02x}{:02x}", (r * 255.0).round() as u8, (g * 255.0).round() as u8, (b * 255.0).round() as u8)
 }
 
-fn apply_filters(hex: &str, filters: &str, is_dark: bool) -> String {
+fn apply_filters(hex: &str, filters: &str) -> String {
     if filters.trim().is_empty() {
         return hex.to_string();
     }
@@ -133,13 +133,16 @@ fn apply_filters(hex: &str, filters: &str, is_dark: bool) -> String {
                 s = (s + val / 100.0).clamp(0.0, 1.0);
             }
         } else if filter.starts_with("auto_lightness:") {
+            // as matugen does it: a dark colour gets lighter, a light one darker
             let val_str = filter.trim_start_matches("auto_lightness:").trim();
             if let Ok(val) = val_str.parse::<f32>() {
-                if is_dark {
-                    l = (l - val / 100.0).clamp(0.0, 1.0);
-                } else {
-                    l = (l + val / 100.0).clamp(0.0, 1.0);
-                }
+                l = (if l < 0.5 { l + val / 100.0 } else { l - val / 100.0 }).clamp(0.0, 1.0);
+            }
+        } else if filter.starts_with("lighten:") {
+            // (a negative number darkens)
+            let val_str = filter.trim_start_matches("lighten:").trim();
+            if let Ok(val) = val_str.parse::<f32>() {
+                l = (l + val / 100.0).clamp(0.0, 1.0);
             }
         }
     }
@@ -163,7 +166,7 @@ fn process_template(
         let filter_str = &caps[3];
         let mapping = if mode == "light" { light_map } else { dark_map };
         let hex = mapping.get(color_name).cloned().unwrap_or_else(|| "#000000".to_string());
-        apply_filters(&hex, filter_str, is_dark_mode)
+        apply_filters(&hex, filter_str)
     }).to_string();
 
     template_content = pattern_stripped.replace_all(&template_content, |caps: &regex::Captures| {
@@ -172,7 +175,7 @@ fn process_template(
         let filter_str = &caps[3];
         let mapping = if mode == "light" { light_map } else { dark_map };
         let hex = mapping.get(color_name).cloned().unwrap_or_else(|| "#000000".to_string());
-        apply_filters(&hex, filter_str, is_dark_mode).trim_start_matches('#').to_string()
+        apply_filters(&hex, filter_str).trim_start_matches('#').to_string()
     }).to_string();
 
     let img_pattern = Regex::new(r"\{\{\s*image\s*\}\}").unwrap();
@@ -197,15 +200,18 @@ fn process_template(
         let val_hex_re = Regex::new(r"\{\{\s*value\.(light|dark)\.hex\b([^\}]*)\}\}").unwrap();
         let val_stripped_re = Regex::new(r"\{\{\s*value\.(light|dark)\.hex_stripped([^\}]*)\}\}").unwrap();
 
-        for (color_name, hex_val) in map_to_use {
+        // by name, so generating a theme twice writes the same files
+        let mut by_name: Vec<_> = map_to_use.iter().collect();
+        by_name.sort();
+        for (color_name, hex_val) in by_name {
             let mut s = inner_template.replace("{{name}}", color_name);
             
             s = val_hex_re.replace_all(&s, |caps2: &regex::Captures| {
-                apply_filters(hex_val, &caps2[2], is_dark_mode)
+                apply_filters(hex_val, &caps2[2])
             }).to_string();
 
             s = val_stripped_re.replace_all(&s, |caps2: &regex::Captures| {
-                apply_filters(hex_val, &caps2[2], is_dark_mode).trim_start_matches('#').to_string()
+                apply_filters(hex_val, &caps2[2]).trim_start_matches('#').to_string()
             }).to_string();
             
             result.push_str(&s);
@@ -399,4 +405,36 @@ fn run_set_theme(script: &Path, name: &str, mode: &str) {
         .stderr(Stdio::null())
         .process_group(0)
         .spawn();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // what matugen 4.2.0 itself makes of these colours
+    #[test]
+    fn filters_match_matugen() {
+        for (hex, filters, want) in [
+            ("#690005", "| auto_lightness: 20", "#cf000a"),
+            ("#9a8f80", "| auto_lightness: 20", "#645c50"),
+            ("#fabd2f", "| auto_lightness: 20", "#be8705"),
+            ("#fabd2f", "| saturate: 30.0, \"hsl\"", "#ffbf2a"),
+            ("#fabd2f", "| auto_lightness: 20 | saturate: 30.0, \"hsl\"", "#c38800"),
+            ("#1e361b", "| auto_lightness: 20 | saturate: 30.0, \"hsl\"", "#2e9522"),
+            ("#14134a", "| lighten: -10", "#090921"),
+            ("#775652", "| lighten: -10", "#59403d"),
+            ("#fabd2f", "", "#fabd2f"),
+        ] {
+            assert_eq!(apply_filters(hex, filters), want, "{hex} {filters}");
+        }
+    }
+
+    #[test]
+    fn each_mode_takes_its_own_palette_in_order() {
+        let map = |c: &str| HashMap::from([("primary".to_string(), c.to_string()), ("error".to_string(), c.to_string())]);
+        let (light, dark) = (map("#ffffff"), map("#000000"));
+        let loop_ = "<* for name, value in colors *>{{name}}={{value.dark.hex}};<* endfor *>";
+        assert_eq!(process_template(loop_.to_string(), &light, &dark, true), "error=#000000;primary=#000000;");
+        assert_eq!(process_template("{{colors.primary.light.hex}}".to_string(), &light, &dark, true), "#ffffff");
+    }
 }

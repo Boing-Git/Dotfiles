@@ -10,14 +10,14 @@ require('base16-colorscheme').setup({
   base06 = "#ebdbb2",
   base07 = "#fbf1c7",
 
-  base08 = "#8f3f71",
+  base08 = "#7d3763",
   base09 = "#8f3f71",
   base0A = "#076678",
   base0B = "#b57614",
   base0C = "#d3869b",
   base0D = "#fabd2f",
   base0E = "#83a598",
-  base0F = "#076678",
+  base0F = "#043d48",
 })
 
 
@@ -39,7 +39,7 @@ vim.api.nvim_set_hl(0, 'Visual', {
 
 -- Make "string" text contrast better
 set_hl_mutliple({ 'String', 'TSString' }, {
-  fg = '#8f3f71',
+  fg = '#5a2847',
 })
 
 -- Grey out comments

@@ -10,19 +10,19 @@ require('base16-colorscheme').setup({
   base06 = "#282828",
   base07 = "#3c3836",
 
-  base08 = "#b8bb26",
+  base08 = "#a3a622",
   base09 = "#b8bb26",
   base0A = "#83a598",
   base0B = "#fabd2f",
   base0C = "#98971a",
   base0D = "#d79921",
   base0E = "#458588",
-  base0F = "#83a598",
+  base0F = "#678e7f",
 })
 
 
 -- We first theme base16, but we also need to fix some other colors that don't
--- contrast well by light
+-- contrast well by default
 
 -- Helper function to set multiple highlight groups at once
 local function set_hl_mutliple(groups, value)
@@ -39,7 +39,7 @@ vim.api.nvim_set_hl(0, 'Visual', {
 
 -- Make "string" text contrast better
 set_hl_mutliple({ 'String', 'TSString' }, {
-  fg = '#b8bb26',
+  fg = '#797b19',
 })
 
 -- Grey out comments

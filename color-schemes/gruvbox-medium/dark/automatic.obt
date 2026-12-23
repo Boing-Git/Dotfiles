@@ -451,7 +451,7 @@
     qproperty-icon: url(theme:Dark/media/media_previous.svg);
 }
 
-/* light widget style, we override only what is needed. */
+/* Default widget style, we override only what is needed. */
 
 QWidget {
     alternate-background-color: var(--bg_base);
@@ -1481,14 +1481,14 @@ QSlider::handle {
 QSlider::handle:horizontal {
     height: 10px;
     width: 20px;
-    /* Handle is placed by light on the contents rect of the groove. Expand outside the groove */
+    /* Handle is placed by default on the contents rect of the groove. Expand outside the groove */
     margin: -3px 0;
 }
 
 QSlider::handle:vertical {
     width: 10px;
     height: 20px;
-    /* Handle is placed by light on the contents rect of the groove. Expand outside the groove */
+    /* Handle is placed by default on the contents rect of the groove. Expand outside the groove */
     margin: 0 -3px;
 }
 
@@ -1916,7 +1916,7 @@ OBSBasic {
     qproperty-browserIcon: url(theme:Dark/sources/globe.svg);
     qproperty-groupIcon: url(theme:Dark/sources/group.svg);
     qproperty-sceneIcon: url(theme:Dark/sources/scene.svg);
-    qproperty-lightIcon: url(theme:Dark/sources/light.svg);
+    qproperty-defaultIcon: url(theme:Dark/sources/default.svg);
     qproperty-audioProcessOutputIcon: url(theme:Dark/sources/windowaudio.svg);
 }
 

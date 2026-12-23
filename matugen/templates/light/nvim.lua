@@ -22,7 +22,7 @@ require('base16-colorscheme').setup({
 
 
 -- We first theme base16, but we also need to fix some other colors that don't
--- contrast well by light
+-- contrast well by default
 
 -- Helper function to set multiple highlight groups at once
 local function set_hl_mutliple(groups, value)

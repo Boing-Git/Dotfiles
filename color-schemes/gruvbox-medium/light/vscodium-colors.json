@@ -1,0 +1,84 @@
+{
+  "editor.background": "#fbf1c7",
+  "editor.foreground": "#3c3836",
+  "editorCursor.foreground": "#b57614",
+  "editor.selectionBackground": "#fabd2f",
+  "editor.lineHighlightBackground": "#ebdbb2",
+  "editorLineNumber.foreground": "#504945",
+  "editorLineNumber.activeForeground": "#b57614",
+  "editorIndentGuide.background1": "#ebdbb2",
+  "editorIndentGuide.activeBackground1": "#b57614",
+  "editorWidget.background": "#d5c4a1",
+  "editorWidget.foreground": "#3c3836",
+  "editorGroupHeader.tabsBackground": "#fbf1c7",
+  "editorGroup.border": "#ebdbb2",
+
+  "activityBar.background": "#ebdbb2",
+  "activityBar.foreground": "#3c3836",
+  "activityBar.inactiveForeground": "#504945",
+  "activityBarBadge.background": "#b57614",
+  "activityBarBadge.foreground": "#fbf1c7",
+
+  "sideBar.background": "#fbf1c7",
+  "sideBar.foreground": "#3c3836",
+  "sideBarTitle.foreground": "#3c3836",
+  "sideBarSectionHeader.background": "#ebdbb2",
+
+  "statusBar.background": "#ebdbb2",
+  "statusBar.foreground": "#3c3836",
+  "statusBar.noFolderBackground": "#ebdbb2",
+  "statusBar.debuggingBackground": "#d3869b",
+  "statusBar.debuggingForeground": "#8f3f71",
+
+  "titleBar.activeBackground": "#fbf1c7",
+  "titleBar.activeForeground": "#3c3836",
+  "titleBar.inactiveBackground": "#fbf1c7",
+  "titleBar.inactiveForeground": "#504945",
+
+  "tab.activeBackground": "#d5c4a1",
+  "tab.activeForeground": "#3c3836",
+  "tab.inactiveBackground": "#fbf1c7",
+  "tab.inactiveForeground": "#504945",
+  "tab.border": "#fbf1c7",
+  "tab.activeBorderTop": "#b57614",
+
+  "panel.background": "#fbf1c7",
+  "panel.border": "#ebdbb2",
+  "panelTitle.activeForeground": "#3c3836",
+  "panelTitle.activeBorder": "#b57614",
+
+  "focusBorder": "#b57614",
+  "button.background": "#b57614",
+  "button.foreground": "#fbf1c7",
+  "button.hoverBackground": "#d79921",
+  "badge.background": "#b57614",
+  "badge.foreground": "#fbf1c7",
+
+  "input.background": "#ebdbb2",
+  "input.foreground": "#3c3836",
+  "input.border": "#ebdbb2",
+  "dropdown.background": "#ebdbb2",
+  "dropdown.foreground": "#3c3836",
+
+  "list.activeSelectionBackground": "#fabd2f",
+  "list.activeSelectionForeground": "#3c3836",
+  "list.inactiveSelectionBackground": "#d5c4a1",
+  "list.hoverBackground": "#d5c4a1",
+  "list.focusBackground": "#fabd2f",
+
+  "scrollbarSlider.background": "#ebdbb2",
+  "scrollbarSlider.hoverBackground": "#7c6f64",
+  "scrollbarSlider.activeBackground": "#b57614",
+
+  "terminal.background": "#fbf1c7",
+  "terminal.foreground": "#3c3836",
+  "terminalCursor.foreground": "#b57614",
+
+  "notifications.background": "#d5c4a1",
+  "notifications.foreground": "#3c3836",
+
+  "quickInput.background": "#d5c4a1",
+  "quickInput.foreground": "#3c3836",
+
+  "progressBar.background": "#b57614"
+}

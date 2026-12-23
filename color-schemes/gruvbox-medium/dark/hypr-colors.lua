@@ -1,5 +1,6 @@
 return {
     image = "/tmp/wallpaper.png",
+    mode = "dark",
 
     background = "0xff282828",
 

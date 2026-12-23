@@ -90,14 +90,6 @@ if [ -f "$CURRENT_DIR/starship.toml" ]; then
     pkill -USR2 fish 2>/dev/null || true
 fi
 
-# Update Quickshell Theme.qml
-QUICKSHELL_THEME_FILE="$HOME/.config/quickshell/Variables/Theme.qml"
-if [ -f "$CURRENT_DIR/quickTheme.qml" ]; then
-    rm -f "$QUICKSHELL_THEME_FILE"
-    ln -sf "$CURRENT_DIR/quickTheme.qml" "$QUICKSHELL_THEME_FILE"
-    echo "Linked quickTheme.qml to Quickshell Variables/Theme.qml"
-fi
-
 # Update VSCode Matugen themes
 VSCODE_RAW_FILE="$HOME/.cache/matugen/vscode-colors"
 if [ -f "$CURRENT_DIR/vscode-colors" ]; then
