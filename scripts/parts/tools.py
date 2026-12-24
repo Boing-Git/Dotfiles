@@ -12,6 +12,7 @@ file), scripts/shell, and the usual desktop tools (playerctl, wpctl, gtk-launch,
 
 DOTS_DRY_RUN=1 prints the commands that would run instead of running them (the tests use it).
 """
+import glob
 import json
 import os
 import re
@@ -19,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from datetime import datetime
 from pathlib import Path
 
@@ -676,8 +678,8 @@ def automation_save(name, steps):
 # Hyprland refuses is put back; a matugen edit themes everything again
 FILES = Path(os.environ.get("DOTS_FILES_ROOT", DOTS))
 BACKUPS = STATE / "dots-assistant" / "backups"
-# its own hands and the history stay as they are
-OFF_LIMITS = (".git", "scripts/parts", "scripts/dotfiles")  # the AI never edits its own commands
+OFF_LIMITS = (".git",)  # the history, which is the way back from anything here
+OWN = ("scripts/parts", "scripts/dotfiles", "screenpilot")  # what the AIs themselves run on: each change asks first
 
 
 # (the file, its path in the repo); refuses anything outside the repo, and changes off limits
@@ -688,9 +690,44 @@ def dotfile(path, change=False):
     if p != root and root not in p.parents:
         raise ToolError(f"{path} is not in the dotfiles ({root})")
     rel = p.relative_to(root).as_posix()
-    if change and any(rel == o or rel.startswith(o + "/") for o in OFF_LIMITS):
+    if change and (p == root or under(rel, OFF_LIMITS)):
         raise ToolError(f"{rel} can't be changed from here")
     return p, rel
+
+
+def under(rel, folders):
+    return any(rel == o or rel.startswith(o + "/") for o in folders)
+
+
+# why a file of this kind can't be read by what uses it, or "" (or nothing here can tell)
+def broken(rel, text):
+    kind = Path(rel).suffix
+    try:
+        if kind == ".py":
+            compile(text, rel, "exec")
+        elif kind == ".json":
+            json.loads(text)
+        elif kind == ".toml":
+            tomllib.loads(text)
+        else:
+            sh = kind == ".sh" or re.match(r"#!.*\b(ba)?sh\b", text)
+            cmd = ["bash", "-n"] if sh else {".nix": ["nix-instantiate", "--parse", "-"], ".lua": ["luac", "-p", "-"]}.get(kind)
+            if cmd and shutil.which(cmd[0]):
+                done = subprocess.run(cmd, input=text, capture_output=True, text=True, timeout=20)
+                return done.stderr.strip()[:300] if done.returncode else ""
+    except (SyntaxError, ValueError) as e:
+        return str(e)[:300]
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return ""
+
+
+# the file as it is, kept for undo ("" for one that isn't there yet: undo takes it away again)
+def keep(p, rel):
+    to = BACKUPS / f"{rel}.{datetime.now():%Y%m%d-%H%M%S-%f}{'' if p.exists() else '.new'}"
+    to.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(p, to) if p.exists() else to.touch()
+    return to
 
 
 def text_files():
@@ -750,6 +787,11 @@ def hypr_errors():
     return {line for line in out.splitlines() if line.strip()}
 
 
+# the file as it was: `old` in it, or gone again when it wasn't there (None)
+def put_back(p, old):
+    p.unlink(missing_ok=True) if old is None else p.write_text(old)
+
+
 # makes a changed file count: Hyprland reloads (and errors it didn't have `before` the change
 # put `old` back), matugen themes again
 def take_effect(p, rel, old, before):
@@ -758,7 +800,7 @@ def take_effect(p, rel, old, before):
         new = hypr_errors() - before
         if new:
             if not DRY:
-                p.write_text(old)
+                put_back(p, old)
             run(["hyprctl", "reload"], check=False)
             raise ToolError("Hyprland refused it, so it was put back: " + "; ".join(sorted(new))[:400])
         return "Hyprland reloaded"
@@ -807,35 +849,79 @@ def dotfile_edit(path, find, replace):
     new = replaced(old, find, replace)
     if new is None:
         raise ToolError(f"that text isn't in {rel} exactly once (copy it from dotfile_read, without the line numbers)")
+    why = broken(rel, new)
+    if why and not broken(rel, old):      # (a file that never parsed, a JSON with comments, isn't held to it)
+        raise ToolError(f"that would break {rel}, so nothing was changed: {why}")
+    return f"changed {rel}; " + written(p, rel, old, new)
+
+
+# writes `new` over `old` (None: a new file), keeps the old one for undo, and makes it count
+def written(p, rel, old, new):
     before = hypr_errors() if rel.startswith("hypr/") else set()
     if DRY:
-        print(f"DRY edit {rel}: {find!r} -> {replace!r}", file=sys.stderr)
-    else:
-        keep = BACKUPS / f"{rel}.{datetime.now():%Y%m%d-%H%M%S-%f}"
-        keep.parent.mkdir(parents=True, exist_ok=True)
-        keep.write_text(old)
-        p.write_text(new)
+        print(f"DRY write {rel}", file=sys.stderr)
+        return take_effect(p, rel, old, before)
+    kept = keep(p, rel)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(new)
     try:
-        return f"changed {rel}; " + take_effect(p, rel, old, before)
+        return take_effect(p, rel, old, before)
     except ToolError:
         # put back: nothing of it to undo
-        if not DRY:
-            keep.unlink(missing_ok=True)
+        kept.unlink(missing_ok=True)
         raise
 
 
-# puts the file back as it was before its last edit from here
+# a file that isn't there yet, whole
+def dotfile_new(path, text):
+    p, rel = dotfile(path, change=True)
+    if p.exists():
+        raise ToolError(f"{rel} is there already: change it with dotfile_edit")
+    why = broken(rel, text)
+    if why:
+        raise ToolError(f"{rel} wouldn't work, so it wasn't made: {why}")
+    said = written(p, rel, None, text if text.endswith("\n") else text + "\n")
+    if text.startswith("#!") and not DRY:
+        p.chmod(0o755)
+    return f"made {rel}; " + said
+
+
+# takes a file away (asks first); a copy stays for undo
+def dotfile_remove(path):
+    p, rel = dotfile(path, change=True)
+    if not p.is_file():
+        raise ToolError(f"no file {rel}")
+    before = hypr_errors() if rel.startswith("hypr/") else set()
+    if DRY:
+        print(f"DRY remove {rel}", file=sys.stderr)
+        return f"removed {rel}"
+    kept = keep(p, rel)
+    p.unlink()
+    try:
+        said = take_effect(p, rel, None, before)
+    except ToolError:
+        shutil.copy2(kept, p)
+        kept.unlink()
+        run(["hyprctl", "reload"], check=False)
+        raise
+    return f"removed {rel} (dotfile_undo brings it back); " + said
+
+
+# puts the file back as it was before its last change from here
 def dotfile_undo(path):
     p, rel = dotfile(path, change=True)
-    kept = sorted((BACKUPS / rel).parent.glob(Path(rel).name + ".*")) if (BACKUPS / rel).parent.is_dir() else []
+    kept = sorted((BACKUPS / rel).parent.glob(glob.escape(Path(rel).name) + ".[0-9]*-[0-9]*-[0-9]*")) if (BACKUPS / rel).parent.is_dir() else []
     if not kept:
         raise ToolError(f"nothing to undo in {rel}")
-    old = p.read_text() if p.is_file() else ""
+    old = p.read_text(errors="replace") if p.is_file() else None
     before = hypr_errors() if rel.startswith("hypr/") else set()
     if DRY:
         print(f"DRY undo {rel} from {kept[-1]}", file=sys.stderr)
+    elif kept[-1].suffix == ".new":      # it was made here: undone, it's gone
+        p.unlink(missing_ok=True)
     else:
-        p.write_text(kept[-1].read_text())
+        p.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(kept[-1], p)
     said = take_effect(p, rel, old, before)
     if not DRY:
         kept[-1].unlink()
@@ -1011,7 +1097,10 @@ TOOLS = {
                      {"path": p("string", "its path in the dotfiles, e.g. hypr/modules/input.lua"), "line": p("integer", "the first line, default 1")}, ["path"], False),
     "dotfile_edit": (dotfile_edit, "Change one piece of a dotfiles file: `find` must be in it exactly once, copied from dotfile_read (without the line numbers); it becomes `replace`. Takes effect at once (Hyprland reloads; a matugen template themes again). dotfile_undo puts it back.",
                      {"path": p("string", "its path in the dotfiles"), "find": p("string", "the exact text there now"), "replace": p("string", "the new text")}, ["path", "find", "replace"], False),
-    "dotfile_undo": (dotfile_undo, "Put a dotfiles file back as it was before its last dotfile_edit.", {"path": p("string", "its path in the dotfiles")}, ["path"], False),
+    "dotfile_new": (dotfile_new, "Make a new file in the dotfiles (its folders too). Only for one that isn't there: dotfile_edit changes one that is. Something must load it to count: check with dotfiles_find how its neighbours are loaded.",
+                    {"path": p("string", "its path in the dotfiles"), "text": p("string", "everything in it")}, ["path", "text"], False),
+    "dotfile_remove": (dotfile_remove, "Remove a file from the dotfiles; it asks the user first. First make sure with dotfiles_find that nothing still loads it.", {"path": p("string", "its path in the dotfiles")}, ["path"], True),
+    "dotfile_undo": (dotfile_undo, "Put a dotfiles file back as it was before its last dotfile_edit, dotfile_new or dotfile_remove.", {"path": p("string", "its path in the dotfiles")}, ["path"], False),
     "screen_time": (screen_time, "How long each app (by window class) was used: today, or the last few days.",
                     {"days": p("integer", "1 is today, 7 the last week")}, [], False),
     "status": (status, "What the desktop is doing now: shell, volume, media, workspace.", {}, [], False),
@@ -1020,7 +1109,8 @@ TOOLS = {
 }
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
 # the yes button's words for those questions (a shortcut's: "Run it"): what happens, never a bare Yes
-YES = {"logout": "Log out", "reboot": "Restart", "shutdown": "Shut down", "act": "Let it"}
+YES = {"logout": "Log out", "reboot": "Restart", "shutdown": "Shut down", "act": "Let it",
+       "dotfile_remove": "Remove", "dotfile_edit": "Change it", "dotfile_new": "Make it", "dotfile_undo": "Put it back"}
 
 
 # shortcuts that end the session, the shell or the power, so they ask like power does
@@ -1033,6 +1123,19 @@ def asks_first(name, args):
         return "Let the screen AI do this: " + str(args.get("text", "")) + "?"
     if any(name == n and args.get("action") == a for n, a in ASKS_FIRST):
         return {"logout": "Log out?", "reboot": "Restart the computer?", "shutdown": "Shut down the computer?"}[args["action"]]
+    if name in ("dotfile_edit", "dotfile_new", "dotfile_remove", "dotfile_undo"):
+        try:
+            p, rel = dotfile(args["path"], change=True)
+        except ToolError:
+            return None  # the tool says so itself
+        if name == "dotfile_remove":
+            return f"Remove {rel}?" if p.is_file() else None
+        if not under(rel, OWN):
+            return None
+        short = lambda t: " ".join(str(t).split())[:160]
+        what = {"dotfile_edit": lambda: f"“{short(args['find'])}” becomes “{short(args['replace'])}”",
+                "dotfile_new": lambda: "a new file: " + short(args["text"]), "dotfile_undo": lambda: "back as it was"}[name]()
+        return f"Let the AI change what it runs on, {rel}? {what}"
     if name == "shortcut_run":
         try:
             b = find_shortcut(args["name"])

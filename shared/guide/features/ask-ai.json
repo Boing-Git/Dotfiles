@@ -4,9 +4,9 @@
   "shells": [],
   "kind": "feature",
   "icon": "auto_awesome",
-  "say": "Ask any shell for a change in your own words, such as “bigger gaps” or “open Steam on workspace 4”. The model runs on this computer, and logging out or shutting down is asked first.",
+  "say": "Ask any shell for a change in your own words, such as “bigger gaps” or “open Steam on workspace 4”. It can change any file here, and undo it. The model runs on this computer, on Ollama or, for larger ones, Magnitude.",
   "order": 3,
-  "words": "assistant ollama chat local model",
+  "words": "assistant ollama magnitude chat local large bigger model edit files",
   "keys": [
     "AssistantBind"
   ],

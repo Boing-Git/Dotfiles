@@ -17,7 +17,7 @@ PASSWORD_PLACE = re.compile(r"password|passphrase|passcode|pin ?entry|pinentry|u
                             r"authenticat|sign ?in|log ?in|bitwarden|keepass|1password", re.I)
 RISKY_KEYS = {"shift+delete", "ctrl+return", "ctrl+enter", "shift+del"}
 # the shell's commands that change files or rules (power asks by itself)
-RISKY_TOOLS = {"dotfile_edit", "dotfile_undo", "automation_save", "window_rule_add", "window_rule_remove", "power"}
+RISKY_TOOLS = {"dotfile_edit", "dotfile_new", "dotfile_remove", "dotfile_undo", "automation_save", "window_rule_add", "window_rule_remove", "power"}
 
 
 def _active(context):

@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -35,8 +36,9 @@ def tool_call(name, args):
 
 
 # assistant.py on a prompt (tools dry-run, the fake server's address), its events
-def run(prompt, url):
-    env = dict(os.environ, DOTS_DRY_RUN="1", DOTS_AI_URL=url)
+def run(prompt, url, **more):
+    env = dict(os.environ, DOTS_DRY_RUN="1", DOTS_AI_ENGINE="ollama", DOTS_AI_URL=url)
+    env.update(more)
     out = subprocess.run([sys.executable, HERE / "dotfiles", "ask", prompt], capture_output=True, text=True, env=env, timeout=60)
     return [json.loads(l) for l in out.stdout.splitlines() if l.strip()]
 
@@ -71,13 +73,71 @@ replies[:] = [tool_call("rm_rf", {}), {"role": "assistant", "content": "Sorry."}
 ev = run("delete everything", url)
 assert ev[1]["ok"] is False and "no tool" in ev[1]["result"]
 
+# Magnitude: the same conversation in OpenAI's words
+class Big(BaseHTTPRequestHandler):
+    have, strict, asked = ["big-moe"], False, []
+
+    def reply(self, code, data):
+        self.send_response(code)
+        self.end_headers()
+        self.wfile.write(json.dumps(data).encode())
+
+    def do_GET(self):
+        self.reply(200, {"data": [{"id": m} for m in Big.have]}) if self.path == "/inference/v1/models" else self.reply(404, {})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        assert self.path == "/inference/v1/chat/completions", self.path
+        if Big.strict and "response_format" in body:
+            return self.reply(400, {"error": "no response_format here"})
+        Big.asked.append(body)
+        self.reply(200, {"choices": [{"message": replies.pop(0)}]})
+
+    def log_message(self, *a):
+        pass
+
+
+big = HTTPServer(("127.0.0.1", 0), Big)
+threading.Thread(target=big.serve_forever, daemon=True).start()
+bigurl = f"http://127.0.0.1:{big.server_port}"
+replies[:] = [{"role": "assistant", "content": None, "reasoning_content": "hm", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "volume", "arguments": '{"action": "set", "percent": 40}'}}]},
+              {"role": "assistant", "content": "<think>so</think>Volume is at 40%."}]
+ev = run("volume to 40", bigurl, DOTS_AI_ENGINE="magnitude")
+assert [e["type"] for e in ev] == ["thinking", "tool", "thinking", "answer"] and ev[1]["ok"] and ev[3]["text"] == "Volume is at 40%.", ev
+back = Big.asked[1]["messages"]
+assert Big.asked[0]["model"] == "big-moe" and "options" not in Big.asked[0], "no pick: the first it has"
+assert back[-1]["role"] == "tool" and back[-1]["tool_call_id"] == "c1" == back[-2]["tool_calls"][0]["id"] and "reasoning_content" not in back[-2], back[-2:]
+# an answer in a shape, also from a model that can't be held to one and puts ``` round it
+code = "import json; from parts import ask; print(json.dumps(ask.chat([{'role': 'user', 'content': 'x'}], {'type': 'object'})))"
+for Big.strict in (False, True):
+    replies[:] = [{"role": "assistant", "content": '```json\n{"a": 1}\n```'}]
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(os.environ, DOTS_AI_ENGINE="magnitude", DOTS_AI_URL=bigurl))
+    assert json.loads(json.loads(out.stdout)["content"]) == {"a": 1}, out
+# the settings pick the engine and each engine's own model; nothing there is said in words
+with tempfile.TemporaryDirectory() as d:
+    (Path(d) / "dotfiles-shared.json").write_text(json.dumps({"aiEngine": "magnitude", "aiModel": "qwen3:14b", "aiModelMagnitude": "gone"}))
+    env = {k: v for k, v in os.environ.items() if not k.startswith("DOTS_AI")}
+    env.update(XDG_STATE_HOME=d, DOTS_AI_URL=bigurl)
+    got = json.loads(subprocess.run([sys.executable, HERE / "dotfiles", "ask", "--models"], capture_output=True, text=True, env=env).stdout)
+    assert (got["engine"], got["model"], got["models"]) == ("magnitude", "gone", ["big-moe"]) and "magnitude models pull gone" in got["why"], got
+    (Path(d) / "dotfiles-shared.json").write_text('{"aiModel": "qwen3:14b"}')
+    got = json.loads(subprocess.run([sys.executable, HERE / "dotfiles", "ask", "--models"], capture_output=True, text=True, env=dict(env, DOTS_AI_URL="http://127.0.0.1:9")).stdout)
+    assert (got["engine"], got["model"], got["models"]) == ("ollama", "qwen3:14b", []) and "Is Ollama on?" in got["why"], got
+
+# a long job: the oldest results make room, the question and the newest stay
+code = """from parts import ask
+m = [{"role": "system", "content": "s"}, {"role": "user", "content": "q"}] + [{"role": "tool", "content": str(i) * 9000} for i in range(9)]
+ask.fit(m)
+print(len(m), m[1]["content"], len(m[2]["content"]) < 200, len(m[-1]["content"]), sum(len(str(x)) for x in m) < (ask.CONTEXT - 8000) * 3 + 500)"""
+out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(os.environ, DOTS_AI_ENGINE="ollama"))
+assert out.stdout.split() == ["11", "q", "True", "9000", "True"], out
+
 # no Ollama: one clear error
 server.shutdown()
 ev = run("hello", "http://127.0.0.1:9")
 assert ev[-1]["type"] == "error" and "Ollama" in ev[-1]["text"], ev
 
 # Dial-E's Advanced settings: read from its files (as Advanced.qml does), saved for when it starts
-import tempfile
 sys.path.insert(0, str(HERE))
 from parts import tools
 adv = tools.advanced_settings()
@@ -126,8 +186,33 @@ with tempfile.TemporaryDirectory() as d:
     assert tools.call("dotfiles_find", {"query": "keyboard gaps out"})[1] == ["hypr/modules/variables.lua:2: gaps_out = 5,"]
     assert tools.replaced("a = {\n    b = 1,\n    c = 2,\n}\n", "     c = 2,\n", "     c = 3,\n") == "a = {\n    b = 1,\n    c = 3,\n}\n"
     assert tools.replaced("x = 1\nx = 1\n", "x = 1", "x = 2") is None
-    assert tools.call("dotfile_edit", {"path": "scripts/parts/tools.py", "find": "a", "replace": "b"})[0] == "error"
-assert tools.call("dotfile_edit", {"path": "scripts/dotfiles", "find": "a", "replace": "b"})[0] == "error"
+    # what the AI runs on asks first, by any way of writing its path; the history never changes
+    for path in ("scripts/parts/tools.py", "scripts/dotfiles", "hypr/../scripts/parts/tools.py", "screenpilot/screenpilot/safety.py"):
+        kind, why = tools.call("dotfile_edit", {"path": path, "find": "a", "replace": "b"})
+        assert kind == "confirm" and "becomes" in why, (path, kind, why)
+    assert tools.call("dotfile_new", {"path": ".git/hooks/post-commit", "text": "x"})[0] == "error"
+    assert tools.call("dotfile_new", {"path": "../outside", "text": "x"})[0] == "error"
+    # a new file: made with its folders, a script runnable, undo takes it away; never over another
+    assert tools.call("dotfile_new", {"path": "config/new/hello.sh", "text": "#!/bin/bash\necho hi"})[0] == "ok"
+    sh = tools.FILES / "config/new/hello.sh"
+    assert sh.read_text() == "#!/bin/bash\necho hi\n" and os.access(sh, os.X_OK)
+    assert tools.call("dotfile_new", {"path": "config/new/hello.sh", "text": "x"})[0] == "error"
+    # removing asks; a yes keeps a copy, and undo brings it back as it was
+    assert tools.call("dotfile_remove", {"path": "config/new/hello.sh"}) == ("confirm", "Remove config/new/hello.sh?") and sh.exists()
+    assert tools.call("dotfile_remove", {"path": "config/new/hello.sh"}, confirmed=True)[0] == "ok" and not sh.exists()
+    assert tools.call("dotfile_undo", {"path": "config/new/hello.sh"})[0] == "ok" and os.access(sh, os.X_OK)
+    assert tools.call("dotfile_undo", {"path": "config/new/hello.sh"})[0] == "ok" and not sh.exists()
+    # an edit (or a new file) that would break it is refused, and nothing is written
+    conf = tools.FILES / "a.json"
+    conf.write_text('{"a": 1}')
+    kind, why = tools.call("dotfile_edit", {"path": "a.json", "find": "1}", "replace": "1"})
+    assert kind == "error" and "break" in why and conf.read_text() == '{"a": 1}', why
+    assert tools.call("dotfile_new", {"path": "b.py", "text": "def x(:"})[0] == "error" and not (tools.FILES / "b.py").exists()
+    conf.write_text('// notes\n{"a": 1}')      # a JSON with comments never parsed: it isn't held to it
+    assert tools.call("dotfile_edit", {"path": "a.json", "find": "1", "replace": "2"})[0] == "ok"
+    # a new Hyprland file it refuses is gone again
+    tools.run = lambda cmd, **kw: ("bad" if (tools.FILES / "hypr/x.conf").exists() else "") if cmd[1] == "configerrors" else ""
+    assert tools.call("dotfile_new", {"path": "hypr/x.conf", "text": "?"})[0] == "error" and not (tools.FILES / "hypr/x.conf").exists()
 
 # shortcuts run by name, description or keys through the bind engine; the screen AI's own never,
 # and one that suspends asks first

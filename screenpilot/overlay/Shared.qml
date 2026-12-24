@@ -15,6 +15,9 @@ Singleton {
     readonly property real sounds: store.sounds               // how loud an action's sound is, 0..1 (Sounds.qml)
     readonly property bool assistant: store.assistant         // Ask the AI
     readonly property string aiGlow: store.aiGlow             // the light round the AI at work (AiGlow.qml): "theme", "google", "off"
+    readonly property string aiEngine: store.aiEngine         // what runs the local AI: "ollama", "magnitude" (scripts/parts/ask.py reads these three)
+    readonly property string aiModel: store.aiModel           // its model on Ollama ("": ask.py's own)
+    readonly property string aiModelMagnitude: store.aiModelMagnitude   // and on Magnitude ("": the first it has)
     readonly property bool automations: store.automations
     readonly property bool mascot: store.mascot
     readonly property bool omniOpen: store.omniOpen           // OmniAction (Super + X) offers Open, Open with, Satty
@@ -48,6 +51,9 @@ Singleton {
             property real sounds: 0.5
             property bool assistant: true
             property string aiGlow: "theme"
+            property string aiEngine: "ollama"
+            property string aiModel: ""
+            property string aiModelMagnitude: ""
             property bool automations: true
             property bool mascot: true
             property bool omniOpen: true

@@ -179,7 +179,7 @@ to hunting for an icon.
 - They always act on your desktop, also in sandbox mode.
 - They run in a systemd scope of their own, so what they open (an app, a shell) outlives a STOP
   that kills the service. They get your session's PATH (the unit's own lacks `~/.local/bin`).
-- Changing files or rules (`dotfile_edit`, `dotfile_undo`, `automation_save`, window rules) and
+- Changing files or rules (`dotfile_edit`, `dotfile_new`, `dotfile_remove`, `dotfile_undo`, `automation_save`, window rules) and
   power ask first, and so do shortcuts that suspend, log out or kill. The screen AI's own
   shortcuts (STOP, resume, ask, act…) are refused.
 

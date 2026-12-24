@@ -18,6 +18,9 @@
       # the keyboard layout of the login screen and the consoles, from Hyprland's KeyboardLayout
       nixosModules.keyboard = import ./nix/keyboard.nix;
 
+      # Magnitude (docs/assistant.md): the local AI's other engine, for models bigger than the card
+      nixosModules.magnitude = import ./nix/magnitude.nix;
+
       # screenpilot (screenpilot/README.md): the screen-aware assistant, its user service and settings
       nixosModules.screenpilot = import ./screenpilot/module.nix;
       packages.x86_64-linux.screenpilot = pkgs.callPackage ./screenpilot/package.nix { };

@@ -119,7 +119,7 @@ Item {
                             required property string modelData
                             readonly property var it: page.byId[modelData] || ({ id: modelData, label: "", type: "", group: "" })
                             visible: !!page.shownIds[it.id]
-                            readonly property bool many: it.type === "choice" && (it.options || []).length > 4
+                            readonly property bool many: it.type === "choice" && (it.menu || (it.options || []).length > 4)
                             readonly property bool grouped: it.type === "choice" && !many
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined
                             readonly property bool typed: it.type === "text" || (it.type === "number" && !sliding)

@@ -80,7 +80,7 @@ FACTS = json.dumps([{"title": "Setting: Reduce motion", "text": "Nothing bounces
 
 def ask(said, question="how do I stop the bouncing", at=url):
     Fake.said = said
-    return json.loads(guide("ask", question, FACTS, DOTS_AI_URL=at).stdout)
+    return json.loads(guide("ask", question, FACTS, DOTS_AI_ENGINE="ollama", DOTS_AI_URL=at).stdout)
 
 
 # it's told the question and the facts, and what it used comes back as their places in the list

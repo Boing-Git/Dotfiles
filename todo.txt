@@ -74,6 +74,13 @@ task 62: a video with music for Reddit (2026-12-24)
   Asked: a video with music to put on Reddit. One minute, 1080p60, recorded in the hidden rig, music
   made for it. Not in the repo (13 MB): sent in the chat.
 
+task 63: larger local models, and an AI that can change any dotfile (2026-12-24)
+  Settings → All shells → AI engine: Ollama or Magnitude (models bigger than the graphics card), and
+  AI model. nix/magnitude.nix sets it up (docs/assistant.md). The AI makes, changes and removes any
+  file here but .git; its own code and removing ask first; what would break a file is refused; undo.
+  Checked against the real Magnitude 0.3.51 server, but with no model in it: a real answer, the
+  graphics card and the NixOS service are yours to try.
+
 task 61: the AI glows, as Gemini does (2026-12-24)
   shared/AiGlow.qml, in Droplet's AI bar, Guide, NixOS Manager, Wallpaper Maker and the screen AI's
   overlay: a light round the box and dots in its colours over part of the inside. All shells → AI glow: the theme's Material colours, Google's, off. Dial-E's Ask is yours to add

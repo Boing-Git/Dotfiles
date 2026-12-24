@@ -26,6 +26,10 @@ Item {
         { id: "claude", group: "Every shell", label: "Screen AI uses Claude", help: "screenpilot (Super + Shift + A) sends its screenshots to Anthropic. Off: the local model, nothing leaves this computer.", type: "bool", value: claude },
         { id: "dnd", group: "Every shell", label: "Do not disturb", help: "New notifications don't pop out: they wait in the control center.", type: "bool", value: Shared.dnd, default: false },
         { id: "assistant", group: "Every shell", label: "Ask the AI", help: "The AI in every shell (Super + A): ask it a question, or for a change such as “bigger gaps”.", type: "bool", value: Shared.assistant, default: true },
+        { id: "aiEngine", group: "Every shell", label: "AI engine", help: "What runs the local AI. Magnitude spreads a model over the graphics card, the memory and the SSD, so one bigger than the card still runs, only slower (docs/assistant.md says how to get it)." + (ai.why ? "\n" + ai.why : ""), type: "choice",
+          value: Shared.aiEngine, default: "ollama", options: ["ollama", "magnitude"], optionLabels: ["Ollama", "Magnitude"] },
+        { id: "aiModel", group: "Every shell", label: "AI model", help: "The model that answers, of those " + (Shared.aiEngine === "magnitude" ? "Magnitude" : "Ollama") + " has. A larger one follows long requests better and takes longer.", type: "choice", menu: true,
+          value: aiPick, default: "", options: aiModels, optionLabels: aiModels.map(m => m || (Shared.aiEngine === "magnitude" ? "The first it has" : "qwen3:8b (standard)")) },
         { id: "aiGlow", group: "Every shell", label: "AI glow", help: "A light runs round whatever the AI is working in, with dots in its colours inside, and goes out with its answer.", type: "choice", value: Shared.aiGlow, default: "theme",
           options: ["theme", "google", "off"], optionLabels: ["Theme colours", "Google colours", "Off"] },
         { id: "automations", group: "Every shell", label: "Automations", help: "Runs of steps you keep (open Steam and Spotify, play…), in every shell. Ask the AI to make one.", type: "bool", value: Shared.automations, default: true },
@@ -50,6 +54,19 @@ Item {
         { id: "eq" + i, group: "Equalizer", needs: "eq", label: label, help: "How much louder (or quieter) this band is.", type: "number", unit: " dB",
           value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 })))
 
+    // the local AI's engine as it is now: the models it has, and why it can't answer, if so
+    // (`dotfiles ask --models`, again after each change)
+    property var ai: ({ models: [], why: "" })
+    readonly property string aiPick: Shared.aiEngine === "magnitude" ? Shared.aiModelMagnitude : Shared.aiModel
+    readonly property var aiModels: [""].concat(ai.models, aiPick && ai.models.indexOf(aiPick) < 0 ? [aiPick] : [])
+    onAiPickChanged: aiSoon.restart()
+    Connections {
+        target: Shared
+        function onAiEngineChanged() { src.ai = { models: [], why: "" }; aiSoon.restart() }
+    }
+    // (once the settings file is written: that's where it reads the engine)
+    Timer { id: aiSoon; interval: 300; onTriggered: { if (aiProc.running) restart(); else aiProc.running = true } }
+
     // the equalizer as scripts/equalizer says it is; one command at a time, the newest of each
     // kind waiting (a dragged band sends a value per step)
     readonly property string eqScript: dotfiles + "/scripts/equalizer"
@@ -64,8 +81,13 @@ Item {
 
     function set(id, value) {
         if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
-        if (["dnd", "reduceMotion", "assistant", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
+        if (["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
+            return
+        }
+        if (id === "aiModel") {
+            const key = Shared.aiEngine === "magnitude" ? "aiModelMagnitude" : "aiModel"
+            if (dry) console.info("settings (dry): shared " + key + " " + value); else Shared.set(key, value)
             return
         }
         if (id === "sounds") {
@@ -104,6 +126,12 @@ Item {
         running: true
         command: ["screenpilot", "backend"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) src.claude = text.trim() === "claude" }
+    }
+    Process {
+        id: aiProc
+        running: true
+        command: [src.dotfiles + "/scripts/dotfiles", "ask", "--models"]
+        stdout: StdioCollector { onStreamFinished: { try { src.ai = JSON.parse(text) } catch (e) {} } }
     }
     Process {
         id: eqProc

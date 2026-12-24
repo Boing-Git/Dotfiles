@@ -19,7 +19,7 @@ All shells → Ask the AI.
 
 ## What it can do, and only that
 
-`scripts/parts/tools.py` is the whole list (35 commands). The model can call nothing else,
+`scripts/parts/tools.py` is the whole list (37 commands). The model can call nothing else,
 and every command runs as a plain argument list, never through a shell. What it knows of this
 desktop (where everything is, which tool to use first, how to write an automation) is
 `scripts/parts/context.md`, read into every question: edit it to teach it more.
@@ -37,8 +37,12 @@ desktop (where everything is, which tool to use first, how to write an automatio
   `hypr/modules/userRules.lua` (loaded by `winrules.lua`), apply at once to windows that open
   from then on, and stay after a reload.
 - **Anything in the dotfiles**: Hyprland's whole config, matugen's templates, the shells, every
-  app's config. It finds (by words, in names and lines), reads, and changes one exact piece at
-  a time; only files inside the dotfiles, and never its own (`scripts/parts/`, `scripts/dotfiles`) or `.git`.
+  app's config. It finds (by words, in names and lines), reads, changes one exact piece at
+  a time, makes new files, and removes one after a Yes / No; up to 24 steps for one request. Only
+  files inside the dotfiles, and never `.git`, the way back from anything. What the AIs themselves
+  run on (`scripts/parts/`, `scripts/dotfiles`, `screenpilot/`) it can change too, but each time it
+  asks you first, showing the change. A change that would break a Python, JSON, TOML, shell or Nix
+  file (or Lua, with `luac` there) is refused before it's written. QML and the rest aren't checked.
   Each change keeps the file as it was (`~/.local/state/dots-assistant/backups/`, "undo that"
   puts it back). A Hyprland change reloads Hyprland, and is put back by itself if Hyprland
   reports a new config error; a matugen template change makes the theme again; a Nix change
@@ -78,12 +82,42 @@ sudo nixos-rebuild switch --flake ~/Nixos \
 
 After that a plain `sudo nixos-rebuild switch --flake ~/Nixos` is enough. The model (about
 5 GB) downloads once, in the background, after the rebuild. Ollama listens on 127.0.0.1 only:
-nothing leaves the machine. Another model: set `DOTS_AI_MODEL` (and `DOTS_AI_URL` for another
-server). Without Ollama the bar opens and says it can't reach the AI.
+nothing leaves the machine. Another model: `ollama pull` it, then pick it in Settings → All
+shells → AI model (`DOTS_AI_MODEL` and `DOTS_AI_URL` win over the settings). Without Ollama the bar opens and says it can't reach the AI.
+
+## Larger models: Magnitude
+
+[Magnitude](https://docs.magnitude.dev) is another engine. It spreads a model over the graphics
+card, the memory and the SSD, so one bigger than the card still runs. It does this best with
+"mixture of experts" models, which use only a small part of themselves for each word. Slower than
+a model that fits on the card, and its first answer waits for it to load.
+
+On NixOS it runs from its official container. In `~/Nixos`, next to the other omniformis modules:
+
+```nix
+imports = [ inputs.omniformis.nixosModules.magnitude ];
+services.dotfiles-magnitude.enable = true;
+# services.dotfiles-magnitude.vramReserve = "4G";   # leave some of the card for games and Ollama
+```
+
+Rebuild, then:
+
+```sh
+magnitude models recommend      # what suits this computer, with its size and speed
+magnitude models pull <id>
+```
+
+and pick Settings → All shells → AI engine → Magnitude, then the model under it. NixOS Manager,
+Guide and Wallpaper Maker ask the same model. The screen AI keeps its own (Ollama, `qwen3-vl:8b`):
+it needs one that sees.
+
+Magnitude listens on 127.0.0.1:10100 only. The container wants a key; the module makes one and
+`ask.py` reads it. On another distribution, use Magnitude's own installer: no key, the same setting.
 
 ## Test
 
-`python3 scripts/tests/assistant.test.py` (a fake Ollama; commands in dry-run mode).
+`python3 scripts/tests/assistant.test.py` (a fake Ollama and a fake
+Magnitude; commands in dry-run mode).
 
 ## Screen time
 
