@@ -78,7 +78,8 @@ task 64: Free Hand on Linux, with screenpilot merged in (2026-12-24)
   https://github.com/Boing-Git/free-hand, a copy of ziyu's Mac app with a Linux version in linux/;
   screenpilot/ moved there, and flake.nix takes it from there (docs/screen-ai.md). New: exact commands
   ("click Save") with no model, buttons and fields by name (GTK and Qt), Magnitude's models that can
-  see. Settings → All shells → Screen AI model. Tried on real apps under sway: Hyprland, a real
+  see, and copying text from an app into a notes file (it shows you the text before it saves).
+  Settings → All shells → Screen AI model. Tried on real apps under sway: Hyprland, a real
   Magnitude model, Firefox and Chromium are yours to try. The old Boing-Git/screenpilot repo is as it
   was, and `dotfiles publish` no longer updates it.
 

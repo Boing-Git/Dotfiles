@@ -20,6 +20,11 @@ Through the running shell's own AI prompt (Super + A): anything about the screen
 - **Anything else** goes to its model, which sees the screen and the focused window's buttons and
   fields by name.
 
+- **Text from an app into a file**: "copy my notes from WhatsApp to ~/Dotfiles/todo.txt". It reads
+  what shows, scrolls for more, and shows you the text before it adds it to the end of the file. The
+  original stays. For exact spelling start the app with `--force-renderer-accessibility` (apps
+  built on Chromium or Electron); without it, it reads the picture, so check the text first.
+
 It asks before the first thing it does in each run, and before anything that looks like deleting,
 sending, paying, installing or signing in. It never reads or fills password fields.
 

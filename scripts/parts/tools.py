@@ -1104,7 +1104,7 @@ TOOLS = {
     "screen_time": (screen_time, "How long each app (by window class) was used: today, or the last few days.",
                     {"days": p("integer", "1 is today, 7 the last week")}, [], False),
     "status": (status, "What the desktop is doing now: shell, volume, media, workspace.", {}, [], False),
-    "screen": (screen, "The screen AI, which SEES the screen. ask: a question about what is on the screen ('what does this error say', 'which button saves this'). act: something only the mouse and keys can do inside an app ('fill in this form', 'click Export in GIMP'), when no other tool does it; it asks the user first.",
+    "screen": (screen, "The screen AI, which SEES the screen. ask: a question about what is on the screen ('what does this error say', 'which button saves this'). act: something only the mouse and keys can do inside an app ('fill in this form', 'click Export in GIMP', 'copy my notes from WhatsApp to ~/Dotfiles/todo.txt'), when no other tool does it; it asks the user first.",
                {"action": p("string", "ask about the screen, or act on it", ["ask", "act"]), "text": p("string", "the question or the task, in full")}, ["action", "text"], True),
 }
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
