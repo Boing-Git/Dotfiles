@@ -88,32 +88,16 @@ Page {
         AiGlow { id: rowGlow; parent: aiRow; anchors.fill: parent; z: -1; radius: Look.cornerLarge; thinking: page.busy; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
         behind: AiGlow { of: rowGlow; anchors.fill: parent; radius: Look.cornerLarge }
     }
-    Rectangle {
+    AiAnswer {
         visible: page.shown
-        onVisibleChanged: if (visible) answerGlow.greet()
-        AiGlow { id: answerGlow; anchors.fill: parent; z: -1; radius: parent.radius; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
-        Layout.topMargin: 12
-        Layout.bottomMargin: 12
-        Layout.fillWidth: true
-        implicitHeight: answer.implicitHeight + 48
-        radius: Look.cornerExtraLarge
-        color: Colors.surface_container_high
-        AiGlow { of: answerGlow; strength: 0.4; anchors.fill: parent; radius: parent.radius }
-        ColumnLayout {
-            id: answer
-            x: 24
-            y: 24
-            width: parent.width - 48
-            spacing: 16
-            Txt { Layout.fillWidth: true; role: "bodyLarge"; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: page.shown ? page.said.answer : "" }
-            Flow {
-                visible: page.shown && page.said.used.length > 0
-                Layout.fillWidth: true
-                spacing: 8
-                Repeater {
-                    model: page.shown ? page.said.used.map(i => page.given[i]) : []
-                    Chip { required property var modelData; icon: modelData.icon; text: modelData.title; onClicked: app.open(modelData.go) }
-                }
+        text: page.shown ? page.said.answer : ""
+        Flow {
+            visible: page.shown && page.said.used.length > 0
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: page.shown ? page.said.used.map(i => page.given[i]) : []
+                Chip { required property var modelData; icon: modelData.icon; text: modelData.title; onClicked: app.open(modelData.go) }
             }
         }
     }

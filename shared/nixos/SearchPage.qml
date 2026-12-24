@@ -138,15 +138,8 @@ Page {
         clickable: !page.aiBusy
         onClicked: page.askAI()
     }
-    Heading { visible: page.aiShown; text: "The local AI" }
-    Txt {
+    AiAnswer {
         visible: page.aiShown
-        Layout.fillWidth: true
-        Layout.leftMargin: 16
-        Layout.rightMargin: 16
-        Layout.bottomMargin: 8
-        role: "bodyLarge"
-        wrapMode: Text.Wrap
         text: page.aiShown ? (page.ai.answer || "It found nothing for that.") : ""
     }
     Repeater {

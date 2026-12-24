@@ -18,3 +18,7 @@ Ours: the ripples are made of **dots**, which flow and never sit in a grid, and 
 **theme's Material roles** (primary, tertiary, secondary). Google's four are a choice in Settings →
 All shells → AI glow, next to Off. The words come first: it's quieter at the left, where they are, and
 fainter still in a card full of text (`strength`). Reduce motion: it lights and fades in place.
+
+Where it is: Droplet's AI bar, the Ask rows of Guide and NixOS Manager, Wallpaper Maker's field and
+picture, and the screen AI's steps and prompt (Free Hand has its own copy). An app's answer is an
+`AiAnswer` card (`shared/settings/AiAnswer.qml`): it lights once as it comes, and keeps the AI's sign.

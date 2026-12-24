@@ -19,6 +19,7 @@ DialScene 1.0 DialScene.qml
 PuffyScene 1.0 PuffyScene.qml
 DropletScene 1.0 DropletScene.qml
 Goo 1.0 Goo.qml
+AiAnswer 1.0 AiAnswer.qml
 AiGlow 1.0 AiGlow.qml
 SpringValue 1.0 SpringValue.qml
 Mascot 1.0 Mascot.qml
