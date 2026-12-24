@@ -16,6 +16,8 @@
       homeManagerModules = {
         default = import ./nix/module.nix;
         omniformis = import ./nix/module.nix;
+        # vim keys in place for a VSCodium that Home Manager sets up (docs/keyboard.md)
+        vim-keys = import ./nix/vim-keys.nix;
       };
 
       # the keyboard layout of the login screen and the consoles, from Hyprland's KeyboardLayout

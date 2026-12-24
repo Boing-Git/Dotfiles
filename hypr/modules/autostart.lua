@@ -23,9 +23,16 @@ local vars = require("modules.variables")
     -- the equalizer (Settings → All shells), on again if it was on (scripts/equalizer)
     hl.exec_cmd("~/Dotfiles/scripts/equalizer restore")
     hl.exec_cmd("hypridle")
+    -- vim keys in the same places on any keyboard layout (scripts/parts/vimkeys.py)
+    hl.exec_cmd("~/Dotfiles/scripts/dotfiles vim-keys")
     -- the Guide app, only when Settings → Guide → Open at the next login is on
     hl.exec_cmd("~/Dotfiles/scripts/guide --login")
  end)
+
+-- the layout can have changed
+hl.on("config.reloaded", function ()
+    hl.exec_cmd("~/Dotfiles/scripts/dotfiles vim-keys")
+end)
 
 -- A monitor that comes back (a DisplayPort monitor does after a suspend or a long sleep) got
 -- a black wallpaper: awww-daemon paints a new output black until it is told to restore

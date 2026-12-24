@@ -43,6 +43,8 @@ local vars = {
     -- Input
     -- The keyboard layout everywhere: Hyprland (and so every app and the lock), and through Nix the login screen and the text consoles. An XKB layout with its variant in brackets, such as us, us(colemak_dh), us(dvorak), de or fr(azerty); several separated by commas, switched with the keyboard options. Shortcuts stay on the same keys: change them in Shortcuts
     KeyboardLayout = "us(colemak_dh)",
+    -- Vim keys stay in the same places on any layout: where QWERTY has h j k l. In Neovim, in VSCodium's vim extension and for moving windows. Off: vim goes by the letters
+    VimKeysInPlace = true,
     -- Set keyboard options
     kb_options = "grp:alt_shift_toggle",
     -- Set follow mouse mode

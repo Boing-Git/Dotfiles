@@ -1,11 +1,22 @@
--- Colemak-DH Keybindings Configuration for Neovim (Full Physical Layout)
-
 -- -------------------------------------------------------------------
--- Langmap: Translates Colemak-DH keys back to QWERTY in Normal/Visual/Op-pending modes
--- This ensures that every physical key on a Colemak-DH keyboard executes
--- the Vim command that resides in the exact same physical position on a QWERTY keyboard.
+-- Vim keys that stay in place on any keyboard layout: the langmap that `dotfiles vim-keys` reads
+-- from the layout's key codes. An open Neovim follows a change. (docs/keyboard.md)
 -- -------------------------------------------------------------------
-vim.opt.langmap = 'fe,FE,pr,PR,bt,BT,jy,JY,lu,LU,ui,UI,yo,YO,\\;p,:P,rs,RS,sd,SD,tf,TF,mh,MH,nj,NJ,ek,EK,il,IL,o\\;,O:,dv,DV,vb,VB,kn,KN,hm,HM'
+local keys_dir = (os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/dotfiles-vim-keys"
+local function vim_keys()
+  local file = io.open(keys_dir .. "/langmap", "r")
+  if file then
+    vim.opt.langmap = file:read("a")
+    file:close()
+  end
+end
+vim_keys()
+local keys_watch = vim.uv.new_fs_event()
+if keys_watch and vim.uv.fs_stat(keys_dir) then
+  keys_watch:start(keys_dir, {}, vim.schedule_wrap(function(_, name)
+    if name == "langmap" then vim_keys() end
+  end))
+end
 
 -- -------------------------------------------------------------------
 -- Lazy.nvim & Theme Integration

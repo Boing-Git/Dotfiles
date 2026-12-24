@@ -34,12 +34,14 @@ const HYPR_CHOICES = {
     follow_mouse: { options: [0, 1, 2, 3], labels: ["Off", "Always", "Loose", "Separate"] },
     force_default_wallpaper: { options: [-1, 0, 1, 2], labels: ["Random", "Off", "1", "2"] },
     gesture_direction: { options: ["vertical", "horizontal", "both", "all", "none"] },
+    KeyboardLayout: { options: ["us", "us(colemak_dh)", "us(colemak_dh_ortho)", "us(colemak)", "us(dvorak)", "us(workman)", "gb", "de", "fr", "es", "us(colemak_dh),us"],
+        labels: ["QWERTY (US)", "Colemak-DH", "Colemak-DH, straight columns", "Colemak", "Dvorak", "Workman", "QWERTY (UK)", "German", "French", "Spanish", "Colemak-DH + QWERTY"] },
     LowSpec: { options: ["auto", "on", "off"] }
 }
 const HYPR_LABELS = {
     MM: "Main modifier", SM: "Second modifier", TM: "Third modifier", QM: "Fourth modifier",
     AnimateStyle: "Style", SysInfo: "System info app", Term: "Terminal", kb_options: "Keyboard options",
-    Editor: "Code editor", Files: "File manager", KeyboardLayout: "Keyboard layout", LowSpec: "Low-spec mode", GameMode: "Game mode", vrr: "Variable refresh rate",
+    Editor: "Code editor", Files: "File manager", KeyboardLayout: "Keyboard layout", VimKeysInPlace: "Vim keys stay in place", LowSpec: "Low-spec mode", GameMode: "Game mode", vrr: "Variable refresh rate",
     env_qt_scale_factor: "Qt scale factor", env_xcursor_size: "X cursor size", env_hyprcursor_size: "Hyprland cursor size",
     groupBar: "Group bar", vimkeys: "Vim keys", windowOpacity: "Window rule opacity", liquidGlass: "Liquid glass",
     liquidGlassPreset: "Liquid glass preset", xwayland_force_zero_scaling: "XWayland: no scaling",
@@ -50,6 +52,7 @@ const HYPR_LABELS = {
 }
 // help the Lua comment says at more length than a row has room for
 const HYPR_HELP = {
+    KeyboardLayout: "For the whole desktop: every app, the lock and, after a rebuild, the login screen. With two layouts, Alt + Shift switches. Any other: dotfiles hypr set KeyboardLayout 'us(NAME)' in a terminal.",
     GameMode: "Frees up the GPU and CPU for games: no blur, shadows, rounding, gaps or window animations, opaque windows, and the desktop widgets stopped. It also turns off quiet mode (lower CPU and GPU power)."
 }
 

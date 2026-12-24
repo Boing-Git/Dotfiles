@@ -180,6 +180,7 @@ in
         LowSpec = "auto";
         Layout = "Scrolling";
         KeyboardLayout = "us(colemak_dh),us";
+        VimKeysInPlace = true;
         kb_options = "grp:alt_shift_toggle,caps:escape";
         follow_mouse = 1;
         sensitivity = 0;
@@ -276,6 +277,8 @@ in
       # Voice dictation (scripts/dictate): speech to text here, typed where the cursor is
       whisper-cpp
       wtype
+      # reads the keyboard layout, for vim keys that stay in place (scripts/parts/vimkeys.py)
+      libxkbcommon
       # OmniAction's sound and video conversion (scripts/parts/omniaction.py)
       ffmpeg-headless
       # OmniAction: documents to PDF, and Share → Telegram

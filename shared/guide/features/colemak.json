@@ -1,15 +1,17 @@
 {
   "id": "colemak",
-  "name": "Colemak-DH and the home row",
+  "name": "Keyboard layout and vim keys",
   "shells": [],
   "kind": "feature",
   "icon": "keyboard_keys",
-  "say": "The home row moves everything: m, n, e and i are left, down, up and right for windows, columns, grids and lists. With QWERTY, set the four keys to h, j, k and l.",
-  "words": "qwerty keyboard layout vim arrows navigation",
+  "say": "Pick a layout for the whole desktop. Vim keys go by the key, not the letter: h j k l stay where QWERTY has them in Neovim, in VSCodium and for moving windows. On Colemak-DH that is m, n, e and i.",
+  "words": "colemak dvorak qwerty keyboard layout langmap neovim vscodium hjkl vim arrows navigation",
   "settings": "hyprland/settings/Vim",
   "files": [
     "hypr/modules/variables.lua",
-    "hypr/modules/input.lua"
+    "hypr/modules/input.lua",
+    "scripts/parts/vimkeys.py",
+    "docs/keyboard.md"
   ],
   "see": [
     "shortcuts",

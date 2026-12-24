@@ -192,9 +192,10 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 
 ### ⌨️ Colemak-DH Layout & Home-Row Navigation
 
-* **Home-row directions** everywhere: `m` = Left, `n` = Down, `e` = Up, `i` = Right for window focus, column shifting, layout cycling and the shell's own grids and lists. The four keys are variables (`VimLeftKey` and friends), so a QWERTY layout can use `h j k l` with one edit.
+* **Home-row directions** everywhere: `m` = Left, `n` = Down, `e` = Up, `i` = Right for window focus, column shifting, layout cycling and the shell's own grids and lists. The four keys are variables (`VimLeftKey` and friends).
 * **Conflict-free binds**: what the home row displaced sits elsewhere (`MusicWorkspaceBind` on `Z`, `FilesBind` on `P`), and `F` still maximizes.
 * Ships with `KeyboardLayout = "us(colemak_dh)"` in `hypr/modules/variables.lua` (also in the Settings app). For a QWERTY toggle on `Alt + Shift`, make it `us(colemak_dh),us`.
+* **Vim keys that stay in place** on any layout, in Neovim, VSCodium's vim extension and for moving windows: they go by key code, not by letter ([docs](docs/keyboard.md)).
 
 ### ⚡ Puffy's App Launcher
 

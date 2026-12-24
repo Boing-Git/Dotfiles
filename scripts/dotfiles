@@ -14,6 +14,7 @@ lyrics fetcher are their own programs.
     dotfiles ask "make the gaps bigger"           the shells' local AI (--warm, --yes NAME JSON)
     dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and screenpilot) may run
     dotfiles automate list|run|check|save ...     automations kept in ~/.config/automations
+    dotfiles vim-keys [show | langmap [LAYOUT]]   vim keys that stay in place on any keyboard layout
     dotfiles steam                                Steam's games, for the launchers
     dotfiles wallpaper-colors FOLDER CACHE        each wallpaper's colours (Dial-E's library)
     dotfiles comment-spacing [--check]            Dial-E's comment spacing, fixed or checked
@@ -35,7 +36,8 @@ sys.path.insert(0, str(HERE))
 
 PARTS = {"omniaction": "omniaction", "screentime": "screentime", "ask": "ask", "tools": "tools",
          "automate": "automate", "steam": "steam", "wallpaper-colors": "wallpaper_colors",
-         "comment-spacing": "comment_spacing", "nixos": "nixos", "guide": "guide", "wallmaker": "wallmaker"}
+         "comment-spacing": "comment_spacing", "nixos": "nixos", "guide": "guide", "wallmaker": "wallmaker",
+         "vim-keys": "vimkeys"}
 PROGRAMS = {"omniformis": "omniformis", "lyrics": "lyrics-fetcher"}     # built from their folders here
 # omniformis's own commands, straight from `dotfiles` (a part or a script of the same name wins)
 OMNIFORMIS = {"theme", "qs", "bezier", "hypr", "canvas", "credits", "kill", "launch", "reload"}

@@ -11,6 +11,8 @@ waits for you (2026-12-24)
   After pulling: `nix flake update omniformis` in ~/Nixos and rebuild (or NixOS Manager → Build &
   update). The other programs' configs moved into config/; until the rebuild fastfetch shows its
   default look. On Arch run ~/Dotfiles/aur/omniformis-dotfiles-setup again.
+  - vim keys that stay in place (docs/keyboard.md): `dotfiles vim-keys show` after the rebuild. If Nix writes
+    VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
   - your OK to rename the GitHub releases (task 49) and to delete the old branches (task 19)
   - your OK to publish: `dotfiles publish` for nixos, screentime, emoji, clipboard (it pushes to
