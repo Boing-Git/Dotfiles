@@ -4,7 +4,7 @@ Dotfiles stays the source: each repo is a copy made from it, with the Settings a
 tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
-    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | screenpilot | all
+    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | all
                                      (--dry: build the copy in ~/.cache/dotfiles-publish only)
 
 A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed.
@@ -43,8 +43,6 @@ TOOLS = {
                       about="Your clipboard history (cliphist) in a window: search, copy again, take out; pictures as thumbnails.",
                       files=["scripts/clipboard"], run="scripts/clipboard   (run it again to close it)",
                       needs="Quickshell, cliphist (storing your copies: wl-paste --watch cliphist store), wl-clipboard"),
-    "screenpilot": dict(repo="screenpilot", root="screenpilot", name="screenpilot", readme=False,
-                        about="A local AI that sees the screen and acts on it, with an overlay that asks before anything risky."),
 }
 COMMON = ["LICENSE"]
 SECRET = re.compile(r"gh[opsu]_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|[\w.+-]+@gmail\.com")

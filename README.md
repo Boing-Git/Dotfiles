@@ -219,7 +219,7 @@ Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen wit
 
 * `programs.omniformis` links the desktop into place, with an `enable` switch per part, and installs the CLI and what the shells call.
 * The shells, Hyprland and matugen are linked straight to your checkout (`dotfilesDir`), so an edit or a change in Settings works at once, with no rebuild. The other apps' configs are copied in at each rebuild.
-* `nixosModules.keyboard` gives the login screen and the consoles Hyprland's keyboard layout; `nixosModules.screenpilot` is the screen AI's service.
+* `nixosModules.keyboard` gives the login screen and the consoles Hyprland's keyboard layout; `nixosModules.screenpilot` is the screen AI's service ([Free Hand](https://github.com/Boing-Git/free-hand), docs/screen-ai.md).
 
 ### 💻 Old ThinkPads & Low-Spec Mode
 
@@ -386,14 +386,13 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── plymouth/        the boot animation (docs/plymouth.md)
 ├── scripts/         `dotfiles` and every command behind it, the omniformis CLI, the tests
 ├── automate/        desktop automations kept as JSON files
-├── screenpilot/     the AI that sees the screen
 ├── nix/             the Home Manager module, the CLI's package, the keyboard module
 ├── aur/             the Arch package and its setup
 ├── skills/          the AI skills (~/.claude/skills)
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 
-Tests: `scripts/tests/` (each file runs on its own), `automate/tests/`, `screenpilot/tests/`, and `cargo test` in `scripts/omniformis/`.
+Tests: `scripts/tests/` (each file runs on its own), `automate/tests/`, and `cargo test` in `scripts/omniformis/`.
 
 ## 🙏 Credits
 - **Sensu: One-Hand Controls** by **Piyush M.** ([Google Play](https://play.google.com/store/apps/details?id=com.piyush.pie)): Dial-E's Sensu design (Settings → Dial-E → Design → Preset: Sensu) takes its look from Sensu's pie of controls: the control center's tiles and inner ring become slices of a pie, one quiet surface with the picked slice in colour, and the volume and brightness become sliders round the pie's rim. Sensu's design is Piyush M.'s; no code or artwork of theirs is used.

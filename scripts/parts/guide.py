@@ -31,7 +31,7 @@ CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dotf
 SETTINGS = DOTS / "shared" / "settings"
 SHELLS = {"dial-e": "quickshell", "puffy": "puffy", "droplet": "droplet"}
 DOCS = ["README.md", "shared/README.md", "shared/settings/README.md", "droplet/README.md", "docs/assistant.md",
-        "docs/plymouth.md", "screenpilot/README.md", "automate/README.md"]
+        "docs/plymouth.md", "docs/screen-ai.md", "automate/README.md"]
 # what the index is read from, besides the shells' QML
 SOURCES = ["hypr/modules/*.lua", "shared/settings/*.qml", "shared/settings/schema.js", "shared/*/dotfiles-*.desktop",
            "shared/guide/features/*.json", "puffy/theme/variables.js", "quickshell/variables.js", "scripts/dotfiles",

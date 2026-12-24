@@ -679,7 +679,7 @@ def automation_save(name, steps):
 FILES = Path(os.environ.get("DOTS_FILES_ROOT", DOTS))
 BACKUPS = STATE / "dots-assistant" / "backups"
 OFF_LIMITS = (".git",)  # the history, which is the way back from anything here
-OWN = ("scripts/parts", "scripts/dotfiles", "screenpilot")  # what the AIs themselves run on: each change asks first
+OWN = ("scripts/parts", "scripts/dotfiles")  # what the AIs themselves run on: each change asks first
 
 
 # (the file, its path in the repo); refuses anything outside the repo, and changes off limits
@@ -1027,7 +1027,7 @@ def screen_time(days=1):
             "minutes_in_all": round(sum(totals.values()) / 60)}
 
 
-# the screen AI (screenpilot), so the shells' own AI prompt holds it too: asking waits for its
+# the screen AI (Free Hand: docs/screen-ai.md; its command is still screenpilot), so the shells' own AI prompt holds it too: asking waits for its
 # answer (it looks at the screen); acting starts it and comes back at once (it shows its steps
 # top-right, Super + Escape stops it)
 def screen(action, text):

@@ -35,7 +35,7 @@ test("questions find their answers", () => {
     finds("how do i stop windows bouncing", "Reduce motion", 3)
     finds("take a screenshot of an area", "Screenshot tool", 3)
     finds("change the wallpaper", "Wallpaper dial", 5)
-    finds("where is the screen AI?", "Screen AI", 3)
+    finds("where is the screen AI?", "Free Hand (screen AI)", 3)
     finds("what does low-spec mode do", "Low-spec mode", 2)
     finds("make the text bigger", "Font size", 6)
     finds("my laptop is slow", "Low-spec mode", 3)

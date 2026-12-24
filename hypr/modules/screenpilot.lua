@@ -1,10 +1,10 @@
 --------------------------------------------------------------------------------
--- screenpilot (screenpilot/): the AI that sees the screen and can act
+-- Free Hand (docs/screen-ai.md; its command is also screenpilot): the AI that sees the screen and can act
 --
 -- STOP and resume are Hyprland's own binds, so they work whatever has the focus, in every
 -- submap (submap_universal) and while an input inhibitor such as the lock is up (locked).
 -- Hyprland runs binds only for real keyboards, never for the AI's virtual one, so the AI can't
--- press any of these. Without screenpilot installed the binds do nothing.
+-- press any of these. Without it installed the binds do nothing.
 --------------------------------------------------------------------------------
 
 local bind = require("modules.keybind_engine").bind

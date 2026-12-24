@@ -187,7 +187,7 @@ with tempfile.TemporaryDirectory() as d:
     assert tools.replaced("a = {\n    b = 1,\n    c = 2,\n}\n", "     c = 2,\n", "     c = 3,\n") == "a = {\n    b = 1,\n    c = 3,\n}\n"
     assert tools.replaced("x = 1\nx = 1\n", "x = 1", "x = 2") is None
     # what the AI runs on asks first, by any way of writing its path; the history never changes
-    for path in ("scripts/parts/tools.py", "scripts/dotfiles", "hypr/../scripts/parts/tools.py", "screenpilot/screenpilot/safety.py"):
+    for path in ("scripts/parts/tools.py", "scripts/dotfiles", "hypr/../scripts/parts/tools.py"):
         kind, why = tools.call("dotfile_edit", {"path": path, "find": "a", "replace": "b"})
         assert kind == "confirm" and "becomes" in why, (path, kind, why)
     assert tools.call("dotfile_new", {"path": ".git/hooks/post-commit", "text": "x"})[0] == "error"

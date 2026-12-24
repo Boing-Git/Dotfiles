@@ -1,12 +1,12 @@
 {
   "id": "screen-ai",
-  "name": "Screen AI",
+  "name": "Free Hand (screen AI)",
   "shells": [],
   "kind": "feature",
   "icon": "visibility",
-  "say": "An AI that sees the screen: ask what something means, or let it click and type with a cursor of its own. Acting is asked first, and one key stops it at once.",
+  "say": "An AI that sees the screen and uses your apps. Ask what something means, or have it click and type. “Click Save” or “search for Adele” it does at once by the button's name, with no model. It asks before acting, and one key stops it.",
   "order": 8,
-  "words": "screenpilot claude vision click read aloud",
+  "words": "screenpilot freehand claude magnitude vision click press fill read aloud",
   "keys": [
     "ScreenpilotAskBind",
     "ScreenpilotActBind",
@@ -18,9 +18,10 @@
   "open": {
     "key": "ScreenpilotAskBind"
   },
-  "settings": "shells/settings/Screen AI uses Claude",
+  "settings": "shells/settings/Screen AI model",
   "files": [
-    "screenpilot"
+    "docs/screen-ai.md",
+    "hypr/modules/screenpilot.lua"
   ],
   "see": [
     "ask-ai"

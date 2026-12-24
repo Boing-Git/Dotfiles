@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "free-hand": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798073409,
+        "narHash": "sha256-QfUxkDE2mnkVF36zI6TTFHj3ZC7PrRYJ+Kj3WDpylH4=",
+        "owner": "Boing-Git",
+        "repo": "free-hand",
+        "rev": "6cd6ac1644a1f791001deb8c4a776480184df555",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Boing-Git",
+        "repo": "free-hand",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796087880,
@@ -18,6 +38,7 @@
     },
     "root": {
       "inputs": {
+        "free-hand": "free-hand",
         "nixpkgs": "nixpkgs"
       }
     }

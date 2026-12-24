@@ -5,7 +5,7 @@ import "dial-e/primitive" as P
 
 // What every shell shares, on one page: which shell runs (scripts/shell switch; this window stays
 // open through it), Screen time (scripts/parts/screentime.py on | off) and the screen AI's model
-// (screenpilot backend claude | local). Each shell reads those two from the same place; Dial-E's
+// (freehand backend local | magnitude | claude). Each shell reads those two from the same place; Dial-E's
 // copy in its Prefs is set too, so its Screen time tile follows at once. The rest every shell
 // reads from Shared.qml (Do not disturb, the AI, the text font…). And the equalizer
 // (scripts/equalizer: five bands in front of all the sound, whichever shell runs).
@@ -15,7 +15,7 @@ Item {
     readonly property bool dry: Quickshell.env("MOTION_DRY") === "1"
     readonly property string error: ""
     property bool screenTime: true
-    property bool claude: false
+    property string screenModel: "local"
     signal failed(string text)
 
     readonly property var items: [
@@ -23,7 +23,8 @@ Item {
           value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet"],
           optionLabels: ["Dial-E", "Puffy", "Droplet"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet"][i]) >= 0 ? l + " (rework)" : l) },
         { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used, for every shell's Screen time. Off stops the counting.", type: "bool", value: screenTime },
-        { id: "claude", group: "Every shell", label: "Screen AI uses Claude", help: "screenpilot (Super + Shift + A) sends its screenshots to Anthropic. Off: the local model, nothing leaves this computer.", type: "bool", value: claude },
+        { id: "screenModel", group: "Every shell", label: "Screen AI model", help: "What Free Hand (Super + Shift + A) sees the screen with. Ollama and Magnitude keep everything on this computer; Magnitude is for a model bigger than the graphics card, and needs one that can see. Claude sends its screenshots to Anthropic.", type: "choice",
+          value: screenModel, default: "local", options: ["local", "magnitude", "claude"], optionLabels: ["Ollama", "Magnitude", "Claude"] },
         { id: "dnd", group: "Every shell", label: "Do not disturb", help: "New notifications don't pop out: they wait in the control center.", type: "bool", value: Shared.dnd, default: false },
         { id: "assistant", group: "Every shell", label: "Ask the AI", help: "The AI in every shell (Super + A): ask it a question, or for a change such as “bigger gaps”.", type: "bool", value: Shared.assistant, default: true },
         { id: "aiEngine", group: "Every shell", label: "AI engine", help: "What runs the local AI. Magnitude spreads a model over the graphics card, the memory and the SSD, so one bigger than the card still runs, only slower (docs/assistant.md says how to get it)." + (ai.why ? "\n" + ai.why : ""), type: "choice",
@@ -106,8 +107,9 @@ Item {
         if (id === "shell" && Shells.rework.indexOf(value) >= 0) { failed("That shell is being reworked: it can't be switched to for now"); return }
         if (id === "shell") { if (value !== Shells.running) run([dotfiles + "/scripts/shell", "switch", value], () => Shells.running = value); return }
         if (id === "screenTime") { screenTime = value; run([dotfiles + "/scripts/dotfiles", "screentime", value ? "on" : "off"]) }
-        if (id === "claude") { claude = value; run(["screenpilot", "backend", value ? "claude" : "local"]) }
-        if (!dry) P.Prefs.set(id === "claude" ? "screenAiClaude" : id, value)
+        // (not Dial-E's copy of it: that one knows only Claude or not, and would set Ollama over Magnitude)
+        if (id === "screenModel") { screenModel = value; run(["screenpilot", "backend", value]); return }
+        if (!dry) P.Prefs.set(id, value)
     }
     property var _then: null
     function run(args, then) {
@@ -125,7 +127,7 @@ Item {
     Process {
         running: true
         command: ["screenpilot", "backend"]
-        stdout: StdioCollector { onStreamFinished: if (text.trim()) src.claude = text.trim() === "claude" }
+        stdout: StdioCollector { onStreamFinished: if (text.trim()) src.screenModel = text.trim() }
     }
     Process {
         id: aiProc

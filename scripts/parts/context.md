@@ -20,7 +20,7 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
    Search with the setting's own name too (repeat_rate, not "keyboard repeat rate").
    Any file can change, in as many edits as it takes: do the whole job before you answer.
    Something with no place yet: dotfile_new makes a file; then edit the file that has to load
-   it. dotfile_remove takes one away. Your own code (`scripts/parts/`, `screenpilot/`) asks the user first.
+   it. dotfile_remove takes one away. Your own code (`scripts/parts/`, `scripts/dotfiles`) asks the user first.
    An edit that would break the file is refused and says why: fix `replace` and try again.
 3. Anything about what is on the screen ("what does this say", "where is the button"): screen
    with action ask. Something only clicks and keys inside an app can do: screen with action

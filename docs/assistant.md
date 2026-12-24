@@ -40,7 +40,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
   app's config. It finds (by words, in names and lines), reads, changes one exact piece at
   a time, makes new files, and removes one after a Yes / No; up to 24 steps for one request. Only
   files inside the dotfiles, and never `.git`, the way back from anything. What the AIs themselves
-  run on (`scripts/parts/`, `scripts/dotfiles`, `screenpilot/`) it can change too, but each time it
+  run on (`scripts/parts/`, `scripts/dotfiles`) it can change too, but each time it
   asks you first, showing the change. A change that would break a Python, JSON, TOML, shell or Nix
   file (or Lua, with `luac` there) is refused before it's written. QML and the rest aren't checked.
   Each change keeps the file as it was (`~/.local/state/dots-assistant/backups/`, "undo that"
@@ -57,7 +57,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
   anything is saved (`automate/`, see its README). Each shell's automation list ends
   with Make one, which opens the AI with "make an automation that " begun.
 - **Media, volume, workspaces, status.**
-- **The screen** (screenpilot, `screenpilot/README.md`): a question about what is on
+- **The screen** (Free Hand, `docs/screen-ai.md`): a question about what is on
   the screen goes to the screen AI and its answer comes back here; something only clicks and keys
   can do inside an app is handed to it too, after a Yes / No. So the shell's prompt holds every
   AI: Super + Shift + A and Super + Shift + D open it as well.
