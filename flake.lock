@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798074056,
-        "narHash": "sha256-ukQwOpiNs4u1s+3THB4kARpbE172Y8swCI7X/oGUq3Q=",
+        "lastModified": 1798074421,
+        "narHash": "sha256-l6PGhqmITdpEsLd4YdDLJvUqduFO3g7uUpT3C/yQxBc=",
         "owner": "Boing-Git",
         "repo": "free-hand",
-        "rev": "805df595827f001ce8e535eda4988d2991e8021f",
+        "rev": "fc78bfcf2cc32a46ec0597ab618f1550efef767e",
         "type": "github"
       },
       "original": {
