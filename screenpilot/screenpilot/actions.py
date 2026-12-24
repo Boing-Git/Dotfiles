@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass, field
 
 KINDS = ("screenshot", "move", "click", "double_click", "right_click", "middle_click", "drag",
-         "scroll", "type", "key", "focus", "zoom", "wait", "done", "tool")
+         "scroll", "type", "key", "focus", "zoom", "wait", "done", "tool", "press", "fill")
 MAX_BATCH = 6  # actions in one plan (a model asked for a few, not a script)
 
 
@@ -21,7 +21,8 @@ class Action:
     dy: int = 0
     text: str = ""                  # type: what to type; done: the answer
     keys: str = ""                  # key: a combo like "ctrl+shift+t"
-    target: str = ""                # focus: a window or workspace; tool: the command
+    target: str = ""                # focus: a window or workspace; tool: the command; press, fill: a control's number
+    label: str = ""                 # press, fill: that control's name, for the question and the log
     reason: str = ""                # the model's own words, for the log and the overlay
 
     def __post_init__(self):
@@ -42,9 +43,14 @@ _CLICKS = {"left_click": "click", "right_click": "right_click", "middle_click": 
            "double_click": "double_click"}
 
 
+CONTROL_TOOLS = {"press_control": "press", "fill_control": "fill"}
+
+
 def from_claude(name: str, inp: dict, toolset=True) -> Action:
     """A computer toolset call (computer_toolset_20260801: the action is the block's name), or
     with toolset=False one of the shell's commands."""
+    if not toolset and name in CONTROL_TOOLS:
+        return Action(CONTROL_TOOLS[name], target=str(inp["control"]), text=str(inp.get("text", "")))
     if not toolset:
         return Action("tool", target=name, text=json.dumps(inp))
     xy = inp.get("coordinate") or [None, None]
@@ -121,6 +127,8 @@ def _action(obj, size, commands=(), reason="", closer=None):
         return Action("scroll", px("x"), py("y"), dx=dx * n, dy=dy * n, reason=reason)
     if kind == "type":
         return Action("type", text=str(obj["text"]), reason=reason)
+    if kind in ("press", "fill"):
+        return Action(kind, target=str(obj["control"]), text=str(obj["text"]) if kind == "fill" else "", reason=reason)
     if kind == "key":
         return Action("key", keys=str(obj["keys"]), reason=reason)
     if kind == "focus":

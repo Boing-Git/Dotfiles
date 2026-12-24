@@ -4,8 +4,8 @@
 #   services.screenpilot = { enable = true; user = "boing"; };
 #
 # The keys (STOP is Super + Escape) are Hyprland's, in hypr/modules/keybinds.lua like every other
-# shortcut (the settings app changes them), not here. The Claude/local switch in Settings → All
-# shells changes the backend at runtime; `backend` below is only where it starts.
+# shortcut (the settings app changes them), not here. "Screen AI model" in Settings → All shells
+# changes the backend at runtime; `backend` below is only where it starts.
 { config, lib, pkgs, ... }:
 let
   cfg = config.services.screenpilot;
@@ -25,7 +25,8 @@ let
   ];
 
   settings = {
-    inherit (cfg) mode backend claudeModel localModel localUrl confirm blocklist stopOnUserInput stopOnClientDisconnect;
+    inherit (cfg) mode backend claudeModel localModel localUrl magnitudeModel confirm blocklist stopOnUserInput stopOnClientDisconnect;
+    atspi = cfg.controls;
     voice = if cfg.voice == null then "" else toString cfg.voice;
   };
 in
@@ -49,9 +50,9 @@ in
       description = "Where ACT works: your desktop (shared) or its own nested one (sandbox).";
     };
     backend = mkOption {
-      type = types.enum [ "local" "claude" ];
+      type = types.enum [ "local" "magnitude" "claude" ];
       default = "local";
-      description = "The model it starts with; each shell's \"Screen AI: Claude\" switch changes it.";
+      description = "The model it starts with; \"Screen AI model\" in Settings changes it.";
     };
     claudeModel = mkOption { type = types.str; default = "claude-opus-5-5"; description = "The Claude model."; };
     localModel = mkOption {
@@ -60,6 +61,16 @@ in
       description = "The local vision model (pull it once: ollama pull <name>).";
     };
     localUrl = mkOption { type = types.str; default = "http://127.0.0.1:11434/v1"; description = "An OpenAI-compatible endpoint."; };
+    magnitudeModel = mkOption {
+      type = types.str;
+      default = "";
+      description = "Magnitude's model for the screen (its exact id); empty takes the first it has that can see.";
+    };
+    controls = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Let the AI press buttons and fill fields by name (turns on the accessibility bus).";
+    };
     voice = mkOption {
       type = types.nullOr types.path;
       default = "${lessac}/en_US-lessac-medium.onnx";
@@ -86,6 +97,8 @@ in
 
   config = mkIf cfg.enable {
     environment.systemPackages = [ cfg.package ];
+    # without it NixOS tells GTK apps to keep their controls to themselves
+    services.gnome.at-spi2-core.enable = mkIf cfg.controls (lib.mkDefault true);
     users.users = mkIf (cfg.user != null) { ${cfg.user}.extraGroups = [ "input" ]; };
 
     systemd.user.services.screenpilot = {

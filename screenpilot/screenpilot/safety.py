@@ -15,6 +15,10 @@ RISKY_WORDS = re.compile(r"\b(delete|remove|erase|wipe|format|send|submit|post|p
                          r"checkout|transfer|sudo|su|rm|uninstall|shutdown|reboot|poweroff|kill)\b", re.I)
 PASSWORD_PLACE = re.compile(r"password|passphrase|passcode|pin ?entry|pinentry|unlock|keyring|polkit|"
                             r"authenticat|sign ?in|log ?in|bitwarden|keepass|1password", re.I)
+# on a button it presses by name, these are for the user to say yes to as well (Free Hand's list)
+RISKY_LABELS = re.compile(r"\b(trash|discard|install|allow|approve|grant|authori[sz]e|confirm|sign ?in|log ?in|sign ?out|"
+                          r"log ?out|empty|clear|reset|overwrite|replace|order|donate|share)\b|"
+                          r"删除|移除|清空|发送|发布|购买|付款|转账|安装|允许|授权|确认|提交|登录", re.I)
 RISKY_KEYS = {"shift+delete", "ctrl+return", "ctrl+enter", "shift+del"}
 # the shell's commands that change files or rules (power asks by itself)
 RISKY_TOOLS = {"dotfile_edit", "dotfile_new", "dotfile_remove", "dotfile_undo", "automation_save", "window_rule_add", "window_rule_remove", "power"}
@@ -32,9 +36,13 @@ def risky(action, context) -> str | None:
     """Why this action needs a yes, or None."""
     if action.kind == "tool":
         return f"{action.target} changes your setup" if action.target in RISKY_TOOLS else None
-    if action.kind == "type" and PASSWORD_PLACE.search(_active(context)):
+    if action.kind == "press":
+        m = RISKY_WORDS.search(action.label) or RISKY_LABELS.search(action.label)
+        if m:
+            return f"that button says \"{m.group(0).lower()}\""
+    if action.kind in ("type", "fill") and PASSWORD_PLACE.search(_active(context)):
         return "it would type where a password is asked for"
-    for words in (action.text if action.kind == "type" else "", action.reason):
+    for words in (action.text if action.kind in ("type", "fill") else "", action.reason):
         m = RISKY_WORDS.search(words or "")
         if m:
             return f"it looks like it would {m.group(1).lower()} something"
@@ -52,6 +60,10 @@ def describe(action) -> str:
         what = ", ".join(f"{k}: {' '.join(map(str, v)) if isinstance(v, list) else v}"[:80]
                          for k, v in args.items()) if isinstance(args, dict) else str(args)[:80]
         return f"use {action.target}" + (f" ({what})" if what else "") + (f" — {action.reason}" if action.reason else "")
+    if action.kind in ("press", "fill"):
+        name = f'"{action.label}"' if action.label else f"control {action.target}"
+        return f"{action.kind} {name}" + (f" with: {action.text}" if action.kind == "fill" else "") + \
+            (f" ({action.reason})" if action.reason else "")
     what = action.text or action.keys or action.target
     where = f" at ({action.x:.0f}, {action.y:.0f})" if action.x is not None and action.y is not None else ""
     return f"{action.kind.replace('_', ' ')}{where}" + (f": {what}" if what else "") + \

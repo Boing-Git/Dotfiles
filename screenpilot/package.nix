@@ -9,7 +9,7 @@ python3Packages.buildPythonApplication {
   src = ./.;
 
   build-system = [ python3Packages.setuptools ];
-  dependencies = with python3Packages; [ anthropic httpx pillow evdev ];
+  dependencies = with python3Packages; [ anthropic httpx pillow evdev dbus-fast ];
 
   # the unit tests (no display, no network): STOP within 200 ms, the coordinate maths, parsing...
   checkPhase = ''
@@ -20,7 +20,7 @@ python3Packages.buildPythonApplication {
 
   postInstall = ''
     mkdir -p $out/share/screenpilot
-    cp -r overlay $out/share/screenpilot/
+    cp -r overlay NOTICE ThirdParty $out/share/screenpilot/
   '';
 
   makeWrapperArgs = [

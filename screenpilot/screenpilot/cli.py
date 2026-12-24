@@ -1,13 +1,15 @@
-"""screenpilot: the command line for screenpilotd.
+"""freehand (or screenpilot, the same command): the command line for the screen AI.
 
-    screenpilot ask "what do I do here?"     answer about the screen (printed and spoken)
-    screenpilot act "open a terminal"        let the AI do it
-    screenpilot stop | resume | status
-    screenpilot backend [claude|local]       which model answers (one switch for every shell)
-    screenpilot say "text" | --selection     read aloud
-    screenpilot shot [--mode window]         save what the model would see
-    screenpilot sandbox start|stop|show|run CMD...
-    screenpilot prompt ask|act               the overlay's text box (for keybinds)
+    freehand ask "what do I do here?"     answer about the screen (printed and spoken)
+    freehand act "open a terminal"        let the AI do it
+    freehand act "click Save"             an exact command: done at once, with no model
+    freehand controls                     what the focused window can be asked by name
+    freehand stop | resume | status
+    freehand backend [local|magnitude|claude]   which model answers, in every shell
+    freehand say "text" | --selection     read aloud
+    freehand shot [--mode window]         save what the model would see
+    freehand sandbox start|stop|show|run CMD...
+    freehand prompt ask|act               the overlay's text box (for keybinds)
 """
 import argparse
 import json
@@ -68,7 +70,7 @@ def stop_escalation(*, kill=os.kill, run=subprocess.run, wait=0.15) -> str:
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="screenpilot", description=__doc__,
+    p = argparse.ArgumentParser(prog=os.path.basename(sys.argv[0]) or "screenpilot", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     ask = sub.add_parser("ask")
@@ -76,7 +78,7 @@ def main(argv=None):
     ask.add_argument("--mode", default="monitor", choices=("monitor", "window", "region"),
                      help="what to show the model: the focused monitor, the active window, or a region you pick")
     sub.add_parser("act").add_argument("text", nargs="+")
-    for name in ("stop", "resume", "status"):
+    for name in ("stop", "resume", "status", "controls"):
         sub.add_parser(name)
     sub.add_parser("backend").add_argument("name", nargs="?", choices=config.BACKENDS)
     sub.add_parser("mode").add_argument("name", nargs="?", choices=config.MODES)

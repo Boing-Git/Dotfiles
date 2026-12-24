@@ -6,6 +6,7 @@ Protocol: one JSON object per line. Requests carry "cmd"; replies and pushed eve
     {"cmd": "stop"} / {"cmd": "resume"}    -> {"type": "ok", "state": ...}
     {"cmd": "subscribe"}                   -> status, then every event (the overlay)
     {"cmd": "backend", "name"?: ...}       -> {"type": "ok", "backend": ...}
+    {"cmd": "controls"}                    -> {"type": "ok", "text": the focused window's controls}
 
 States: idle, thinking, acting, paused, halted. Only `resume` leaves halted.
 """
@@ -13,6 +14,7 @@ import asyncio
 import dataclasses
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -75,6 +77,9 @@ class Daemon:
         self.resume_keys = ""      # the resume shortcut as bound (the settings app can change it)
         self.shell = ""            # the running shell: its mascot rides the AI's cursor
         self.ai_window = None      # shared mode: the window the AI's keys go to (address), or none
+        self.a11y = None           # the accessibility bus (controls.py), once it is needed
+        self.a11y_problem = ""     # why the last look at the controls gave none, if it failed
+        self.seen = {}             # the controls of the last look, by number
         self.user_pointer = None   # shared mode: where your pointer was when the run began
 
     # ── the parts later modules provide (the tests replace them) ──
@@ -159,6 +164,8 @@ class Daemon:
             r = await desktop.run(self.cfg, "shortcut_run", {"name": action.keys})
             if not str(r.get("result", "")).startswith("no shortcut"):
                 return await self._command("shortcut_run", {"name": action.keys}, r, before)
+        if action.kind in ("press", "fill"):
+            return await self._control(action, shot, sandboxed)
         if action.kind == "focus" and not sandboxed:  # the layout's way: the canvas pans, the columns scroll
             return await self._command("window_show", {"app": action.target})
         if action.kind in ("type", "key") and not sandboxed:
@@ -184,6 +191,90 @@ class Daemon:
             self._close_input()
             await self.prepare_act()
             return "that didn't reach the screen (the input connection dropped, and is back): try it again"
+
+    # ── the focused window's controls (controls.py) ──
+    async def focused_app(self):
+        """The focused window's process, title and place, and the words the blocklist looks at."""
+        if self.sandbox_display():
+            w = await self.sandbox.focused()
+        else:
+            w = await self.active_window()
+        return w if w.get("pid") else {}
+
+    async def offer_controls(self):
+        """Asks apps to offer their controls (Qt, Firefox and Chromium only do once asked)."""
+        from . import controls
+        try:
+            self.a11y = controls.Desktop()
+            await self.a11y.connect()
+        except Exception as e:
+            self.a11y = None
+            log("no accessibility bus, so no controls by name:", str(e) or type(e).__name__)
+
+    async def controls(self) -> list:
+        """What the focused window can be asked to do by name; [] when it offers nothing."""
+        self.seen, self.a11y_problem = {}, ""
+        if not self.cfg["atspi"]:
+            return []
+        from . import controls
+        try:
+            w = await self.focused_app()
+            name = f"{w.get('class', '')} {w.get('title', '')}"
+            if not w or any(re.search(p, name) for p in self.cfg["blocklist"]):
+                return []
+            if self.a11y is None:
+                self.a11y = controls.Desktop()
+            found = await self.a11y.read(w["pid"], w.get("title", ""))
+        except Exception as e:  # no accessibility bus, or an app that breaks on it: the screenshot still works
+            problem = str(e) or type(e).__name__
+            log("can't read the window's controls:", problem)
+            self.a11y, self.a11y_problem = None, problem
+            return []
+        self.seen = {str(c.id): c for c in found}
+        return found
+
+    async def _control(self, action, shot, sandboxed):
+        """Presses or fills one of the controls of the last look, if it is still what was seen."""
+        from . import controls
+        c = self.seen.get(str(action.target))
+        if c is None or not (c.field if action.kind == "fill" else c.pressable):
+            return f"refused: {action.target} is not a control you can {action.kind}: use a number from the list"
+        if action.kind == "fill" and re.search(r"[\r\n\0]", action.text):
+            return "refused: fill takes one line of text"
+        try:
+            c = await self.a11y.now(c)
+            if not c.enabled:
+                return f"refused: \"{c.name}\" is greyed out"
+            if not sandboxed:
+                await self._show_at(c)
+            if action.kind == "press":
+                return "press done" if await self.a11y.press(c) else "refused: it didn't take the press: click it instead"
+            focused = await self.a11y.focus(c)
+            if await self.a11y.write(c, action.text):
+                return "fill done: it holds exactly that text"
+            # its app takes text only from the keyboard: the field must have it, before and after select-all
+            if not focused:
+                return "refused: the field didn't take the focus, so nothing was typed: click it, then type"
+            problem = None if sandboxed else await self._keys_target()
+            if problem:
+                return f"refused: {problem}"
+            await self.input.key("ctrl+a")
+            if not (await self.a11y.now(c)).focused:
+                return "refused: the focus left the field, so nothing was typed"
+            await self.input.type_text(action.text)
+            await asyncio.sleep(0.1)
+            if await self.a11y.text(c) == action.text:
+                return "fill done: it holds exactly that text"
+            return "fill -> error: the field holds something else now: check it"
+        except controls.Gone as e:
+            return f"refused: {e}: look again"
+
+    async def _show_at(self, c):
+        """The AI cursor goes to the control, so you see what it uses. It is only shown there:
+        the press itself needs no pointer."""
+        at, w = await self.a11y.middle(c), await self.active_window()
+        if at and w.get("at"):
+            await self.glide(w["at"][0] + at[0], w["at"][1] + at[1])
 
     async def run_tool(self, action):
         """One of the shell's own commands (scripts/parts/tools.py), on the user's desktop."""
@@ -611,6 +702,11 @@ class Daemon:
                 send({"type": "ok", "text": await self.sandbox_cmd(req.get("action"), req.get("command") or [])})
             except Exception as e:
                 send({"type": "error", "text": str(e)})
+        elif cmd == "controls":
+            from .controls import listing
+            text = listing(await self.controls())
+            send({"type": "ok", "text": text or "the focused window offers no controls by name"
+                  + (f" ({self.a11y_problem})" if self.a11y_problem else "")})
         elif cmd == "shot":
             try:
                 shot = await self.capture(req.get("mode") if req.get("mode") in CAPTURE_MODES else "monitor")
@@ -711,6 +807,8 @@ class Daemon:
         for sig in (signal.SIGTERM, signal.SIGINT):
             loop.add_signal_handler(sig, quit_.set)
         await self.read_resume_keys()
+        if self.cfg["atspi"]:  # now, so apps opened from here on offer their controls
+            await self.offer_controls()
         log("listening on", config.socket_path(), "state", self.state)
         keeper = asyncio.ensure_future(self.keep_overlay())
         await quit_.wait()

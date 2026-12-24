@@ -1,6 +1,7 @@
 """ASK and ACT. Both are plain coroutines the daemon runs as one task, so STOP is a cancel.
 
-ACT is one loop, the same for every task and both models:
+ACT does an exact command ("click Save") itself, with no model, when the focused window has the
+one control it means (literal.py). Everything else is one loop, the same for every task and model:
   look    one frame (at most actPixels), the focused window and what changed since the last look
           (where, when only an area did); after a zoom, only that area, enlarged
   plan    the model answers with a few actions and what it expects them to show
@@ -15,7 +16,8 @@ import json
 import time
 from dataclasses import dataclass, field
 
-from . import capture, config, safety
+from . import capture, config, literal, safety
+from .controls import listing, signature
 from .geometry import share
 
 OVERLAP = 20     # a text at least this long, typed last in a batch, goes on during the next look and plan
@@ -45,9 +47,62 @@ async def run_ask(d, question: str) -> str:
 async def run_act(d, goal: str) -> str:
     await d.prepare_act()
     try:
-        return await _act(d, goal)
+        done = await _exact(d, goal)
+        return await _act(d, goal) if done is None else done
     finally:
         await d.finish_act()   # your pointer back where it was
+
+
+SAID = {"click": "Pressed", "type": "Filled in", "search": "Searched for", "key": "Pressed", "scroll": "Scrolled"}
+
+
+async def _exact(d, goal):
+    """An exact command, once, without a model: what came of it, or None when it is for the model.
+    It says so when nothing changed; it never tries twice."""
+    command = literal.parse(goal)
+    if command is None:
+        return None
+    d.set_state("acting")
+    problem = await d.guard_problem()
+    if problem:
+        d.stop(problem)
+        await asyncio.sleep(0)
+    shot = await d.capture(pixels=d.cfg["actPixels"])  # (refused while a blocklisted app is on screen)
+    context, seen = await d.context(), await d.controls()
+    acts = literal.plan(command, seen)
+    if acts is None:
+        return None
+    if command.kind == "scroll":  # over the focused window, not wherever the pointer is
+        w = await d.focused_app()
+        if w.get("at") and w.get("size"):
+            x, y = shot.frame.from_layout(w["at"][0] + w["size"][0] / 2, w["at"][1] + w["size"][1] / 2)
+            if shot.frame.contains(x, y):
+                acts[0].x, acts[0].y = x, y
+    log = safety.RunLog(config.state_dir() / "runs", goal, d.cfg["keepRuns"])
+    before, results = await d.glance(shot.frame), []
+    for i, a in enumerate(acts):
+        problem = await d.guard_problem()
+        if problem:
+            d.stop(problem)
+            await asyncio.sleep(0)
+        ask = safety.question(a, context, d.cfg["confirm"], i == 0)
+        if ask and not await d.confirm(ask):
+            log.step(acts, shot, results + ["the user said no"])
+            return "You said no, so I stopped there."
+        d.broadcast({"type": "step", "text": safety.describe(a), "kind": a.kind, "reason": ""})
+        results.append(await d.execute(a, shot))
+        if _failed(results[-1]):
+            log.step(acts, shot, results)
+            return f"That didn't work: {results[-1].removeprefix('refused: ')}."
+    await d.settle(before, shot.frame)
+    log.step(acts, shot, results)
+    what = f"{SAID[command.kind]} {acts[0].label if command.kind == 'click' else command.text}".strip() + "."
+    if command.kind == "type":  # read back from the field itself
+        return what
+    after = await d.glance(shot.frame)
+    if before is not None and not capture.moved(before, after) and signature(seen) == signature(await d.controls()):
+        return what + " Nothing on the screen changed, so check whether it did what you meant."
+    return what
 
 
 def _failed(note):
@@ -103,7 +158,9 @@ async def _act(d, goal):
     first, prev, zoom, expect, think = True, None, None, "", False
     failure, pushed, fails, repeats, last, warned = None, None, 0, 0, None, False
     typing = None                                       # (task, action): the end of the last batch, still being typed
-    deadline = asyncio.timeout(d.cfg["timeoutS"])
+    # a big model read from the SSD answers slowly, most of all the first time
+    limit = d.cfg["timeoutS"] * (4 if d.cfg["backend"] == "magnitude" else 1)
+    deadline = asyncio.timeout(limit)
     try:
         async with deadline:
             for step in range(d.cfg["maxSteps"]):
@@ -117,6 +174,9 @@ async def _act(d, goal):
                 context = await d.context()
                 notes, still = _look(shot, prev, context)
                 prev = shot.img
+                controls = {str(c.id): c for c in await d.controls()}
+                if controls:
+                    notes.append(listing(controls.values()))
                 if expect:
                     notes.append(f"You expected: {expect}. Check that on this screen.")
                 if typed:
@@ -144,6 +204,9 @@ async def _act(d, goal):
                     typed += a.text
                 t.append(time.monotonic())
                 acts = plan.actions
+                for a in acts:  # the name behind a number, for the question, the overlay and the log
+                    if a.kind in ("press", "fill") and a.target in controls:
+                        a.label = controls[a.target].name
                 if len(acts) > 1 and any(a.kind == "done" for a in acts):  # done goes alone, after a look
                     acts = [a for a in acts if a.kind != "done"] or acts[:1]
                     if acts[0].kind != "done":
@@ -218,7 +281,7 @@ async def _act(d, goal):
     except TimeoutError:
         if not deadline.expired():
             raise
-        return _summary(f"I ran out of time ({d.cfg['timeoutS']} s) before finishing.", did)
+        return _summary(f"I ran out of time ({limit} s) before finishing.", did)
     finally:
         if typing:  # the run ended (STOP, an error) mid-text: the typing stops too
             typing[0].cancel()

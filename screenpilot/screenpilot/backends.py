@@ -7,17 +7,22 @@ claude: Anthropic's API with the computer toolset (computer_toolset_20260801). C
 local: any OpenAI-compatible endpoint (Ollama by default) with a vision model, which answers each
     step with a JSON plan, its x and y per mille of the screenshot.
 
-Screenshots go only to the backend in use; `screenpilot backend claude|local` switches.
+magnitude: the same, on a Magnitude server (nix/magnitude.nix), for models bigger than the graphics
+    card: its first model that takes images, unless magnitudeModel names one.
+
+Each also gets the focused window's controls by number (controls.py) and can press or fill them.
+Screenshots go only to the backend in use; `freehand backend local|magnitude|claude` switches.
 """
 import base64
 import os
 import re
 import urllib.parse
+from pathlib import Path
 
 import httpx
 
 from . import capture, desktop
-from .actions import MAX_BATCH, Action, Plan, from_claude, plan_from_json
+from .actions import CONTROL_TOOLS, MAX_BATCH, Action, Plan, from_claude, plan_from_json
 from .geometry import share
 
 DEFAULT_CLAUDE = "claude-opus-5-5"
@@ -32,7 +37,7 @@ _N, _S = {"type": "number"}, {"type": "string"}
 _SHORT = {"type": "string", "maxLength": 80}  # its why and what it expects: every word costs ~10 ms a step
 _ACTION = {"type": "object", "required": ["action"], "properties": {
     "action": _S, "x": _N, "y": _N, "x2": _N, "y2": _N, "direction": _S, "amount": _N,
-    "text": _S, "keys": _S, "window": _S, "args": {"type": "object"}}}
+    "text": _S, "keys": _S, "control": _N, "window": _S, "args": {"type": "object"}}}
 PLAN_SCHEMA = {"type": "object", "required": ["reason", "actions", "expect"], "properties": {
     "reason": _SHORT, "actions": {"type": "array", "items": _ACTION, "minItems": 1, "maxItems": MAX_BATCH},
     "expect": _SHORT}}
@@ -64,6 +69,8 @@ An ACTION is one of:
 {{"action": "drag", "x": X, "y": Y, "x2": X2, "y2": Y2}}
 {{"action": "scroll", "x": X, "y": Y, "direction": "up" | "down" | "left" | "right", "amount": N}}
 {{"action": "type", "text": "..."}}   (any length: whole words and sentences in one)
+{{"action": "press", "control": N}}   (a button, menu, link or switch by its number in the notes' list: surer than a click)
+{{"action": "fill", "control": N, "text": "..."}}   (a field by its number: replaces what it holds)
 {{"action": "key", "keys": "ctrl+l"}}   (several in a row: "ctrl+a Delete")
 {{"action": "focus", "window": "firefox"}}
 {{"action": "zoom", "x": X, "y": Y, "x2": X2, "y2": Y2}}   (your next look is only that area, enlarged: for small text, or before a click that must be exact)
@@ -105,13 +112,24 @@ def _command_list(specs):
     return "\n".join(lines)
 
 
+_NUM = {"control": {"type": "integer", "description": "its number in the list of controls"}}
+CONTROL_SPECS = [
+    {"name": "press_control", "description": "Press a button, menu, link or switch of the focused window by its number "
+     "in the latest list of controls. Surer than clicking at it.",
+     "input_schema": {"type": "object", "properties": _NUM, "required": ["control"]}},
+    {"name": "fill_control", "description": "Replace what a field of the focused window holds with one line of text, "
+     "by its number in the latest list of controls.",
+     "input_schema": {"type": "object", "properties": {**_NUM, "text": {"type": "string"}}, "required": ["control", "text"]}}]
+assert {t["name"] for t in CONTROL_SPECS} == set(CONTROL_TOOLS)
+
+
 def _image(shot):
     return {"type": "image", "source": {"type": "base64", "media_type": "image/png",
                                         "data": base64.b64encode(shot.png).decode()}}
 
 
 def make(cfg):
-    return Claude(cfg) if cfg["backend"] == "claude" else Local(cfg)
+    return {"claude": Claude, "magnitude": Magnitude}.get(cfg["backend"], Local)(cfg)
 
 
 class Claude:
@@ -234,7 +252,7 @@ class ClaudeSession:
                 specs = await desktop.specs(self.b.cfg)
                 self.tools = [TOOLSET] + [{"name": t["name"], "description": t.get("description", ""),
                                            "input_schema": t.get("parameters") or {"type": "object", "properties": {}}}
-                                          for t in specs]
+                                          for t in specs] + (CONTROL_SPECS if self.b.cfg["atspi"] else [])
                 self.system = "\n\n".join([ACT_CLAUDE, _where(self.b.cfg), COMMANDS if specs else "",
                                             await desktop.knowledge(self.b.cfg)])
             for blocks, i in [spot for m in self.messages if m["role"] == "user" for spot in _images(m["content"])][:-KEEP_IMAGES]:
@@ -251,7 +269,13 @@ class ClaudeSession:
                 return Plan([Action("done", text=self.said or "Done.")])
 
 
+class Refused(RuntimeError):
+    """The server didn't take the request as it was."""
+
+
 class Local:
+    NAME, PATIENCE = "Ollama", 180
+
     def __init__(self, cfg, http=None):
         self.cfg = cfg
         self.url = cfg["localUrl"].rstrip("/")
@@ -279,7 +303,7 @@ class Local:
                 body["messages"].append({"role": "assistant", "content": "<think>\n\n</think>\n\n"})
         else:
             url = self.url + "/chat/completions"
-            body = {"model": self.model, "temperature": 0.1, "max_tokens": MAX_TOKENS[kind], "messages": [
+            body = {"model": self.model, "temperature": 0.1, "max_tokens": MAX_TOKENS[kind], **self.extra(act), "messages": [
                 {"role": "system", "content": system}, *({"role": "user", "content": t} for t in texts[:-1]),
                 {"role": "user", "content": [{"type": "text", "text": texts[-1]}] + [
                     {"type": "image_url", "image_url": {"url": "data:image/png;base64," + i}} for i in images]}]}
@@ -298,15 +322,26 @@ class Local:
             content = (await self._post(url, body))["choices"][0]["message"]["content"] or ""
         return re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
 
-    async def _post(self, url, body):
+    def extra(self, act):
+        """What else goes in a /chat/completions request."""
+        return {}
+
+    def headers(self):
+        return {}
+
+    async def _post(self, url, body=None):
+        """Sends body, or gets url when there is none."""
+        send = (lambda http: http.get(url)) if body is None else (lambda http: http.post(url, json=body))
         try:
             if self.http:
-                r = await self.http.post(url, json=body)
+                r = await send(self.http)
             else:
-                async with httpx.AsyncClient(timeout=180) as http:
-                    r = await http.post(url, json=body)
+                async with httpx.AsyncClient(timeout=self.PATIENCE, headers=self.headers()) as http:
+                    r = await send(http)
         except httpx.HTTPError as e:
-            raise RuntimeError(f"the local model at {url} isn't answering ({e}). Is Ollama on?") from e
+            raise RuntimeError(f"the local model at {url} isn't answering ({e or type(e).__name__}). Is {self.NAME} on?") from e
+        if r.status_code in (400, 422):
+            raise Refused(f"the local model ({self.model}) said {r.status_code}: {r.text[:200]}")
         if r.status_code != 200:
             raise RuntimeError(f"the local model ({self.model}) said {r.status_code}: {r.text[:200]}")
         return r.json()
@@ -317,6 +352,58 @@ class Local:
 
     def session(self, goal):
         return LocalSession(self, goal)
+
+
+class Magnitude(Local):
+    NAME, PATIENCE = "Magnitude", 900   # a model read from the SSD: its first answer can take minutes
+    ROOM = 4000                         # a model that always thinks needs room to, before its plan
+
+    def __init__(self, cfg, http=None):
+        super().__init__(dict(cfg, localUrl=cfg["magnitudeUrl"], localModel=cfg["magnitudeModel"]), http)
+        self.about, self.schema = None, True
+
+    def headers(self):
+        try:
+            key = os.environ.get("DOTS_AI_KEY") or Path("/var/lib/dotfiles-magnitude/key").read_text().strip()
+        except OSError:
+            key = ""
+        return {"Authorization": "Bearer " + key} if key else {}
+
+    async def pick(self):
+        """The model: the one set, or the first that takes images. The screen AI is no use without."""
+        have = (await self._post(self.url + "/models")).get("data", [])
+        see = [m for m in have if "image" in ((m.get("architecture") or {}).get("input_modalities") or ())]
+        if self.model:
+            self.about = next((m for m in have if m["id"] == self.model), None)
+            if self.about is None:
+                raise RuntimeError(f"Magnitude has no model {self.model}: magnitude models pull {self.model}")
+            if self.about not in see:
+                raise RuntimeError(f"{self.model} can't see images, so it can't be the screen AI's model")
+        elif see:
+            self.about = see[0]
+            self.model = self.about["id"]
+        else:
+            raise RuntimeError("Magnitude has no model that can see: pull one that takes images (magnitude models recommend)")
+
+    def extra(self, act):
+        out = {"max_tokens": self.ROOM}
+        if act and self.schema:
+            out["response_format"] = {"type": "json_schema", "json_schema": {"name": "plan", "schema": PLAN_SCHEMA}}
+        efforts = (self.about.get("reasoning") or {}).get("supported_efforts") or ()
+        if act and "none" in efforts and "reasoning_effort" in (self.about.get("supported_parameters") or ()):
+            out["reasoning_effort"] = "none"  # a plan at once
+        return out
+
+    async def chat(self, system, texts, shots, act=False, think=False):
+        if self.about is None:
+            await self.pick()
+        try:
+            return await super().chat(system, texts, shots, act, think)
+        except Refused:
+            if not (act and self.schema):
+                raise
+            self.schema = False  # this model's server takes no schema: the prompt alone asks for the JSON
+            return await super().chat(system, texts, shots, act, think)
 
 
 def _brief(a, size):

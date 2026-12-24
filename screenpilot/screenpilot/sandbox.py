@@ -10,6 +10,7 @@ a text editor started inside restored the user's open files). It is a separate d
 security boundary: the apps still run as the user and can reach any file by its path.
 """
 import asyncio
+import json
 import os
 import re
 import shlex
@@ -96,6 +97,18 @@ class Sandbox:
     async def run(self, cmd):
         """Starts an app inside the sandbox."""
         await self.swaymsg("exec", shlex.join(cmd))
+
+    async def focused(self) -> dict:
+        """The focused window, with the keys Hyprland's activewindow has: {} when there is none."""
+        todo = [json.loads(await self.swaymsg("-t", "get_tree", "-r"))]
+        while todo:
+            n = todo.pop()
+            if n.get("focused") and n.get("pid"):
+                r = n["rect"]
+                return {"pid": n["pid"], "class": n.get("app_id") or "", "title": n.get("name") or "",
+                        "at": [r["x"], r["y"]], "size": [r["width"], r["height"]]}
+            todo += n.get("nodes", []) + n.get("floating_nodes", [])
+        return {}
 
     async def focus(self, target):
         """Focuses a sandbox window by app id or title (a regex, case-insensitive)."""

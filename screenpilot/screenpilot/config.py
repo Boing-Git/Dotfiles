@@ -2,7 +2,7 @@
 
 The NixOS module writes a JSON file and points SCREENPILOT_CONFIG at it; anything missing there
 takes the default below. The settings changed at runtime, the backend (each shell's switch,
-`screenpilot backend claude|local`) and the mode (`screenpilot mode sandbox|shared`), live in
+`freehand backend local|magnitude|claude`) and the mode (`screenpilot mode sandbox|shared`), live in
 ~/.local/state/screenpilot/settings.json and win.
 Paths are computed on each call so tests can point XDG_* at a temp dir.
 """
@@ -10,13 +10,13 @@ import json
 import os
 from pathlib import Path
 
-BACKENDS = ("claude", "local")
+BACKENDS = ("claude", "local", "magnitude")
 MODES = ("sandbox", "shared")
 RUNTIME = {"backend": BACKENDS, "mode": MODES}  # `screenpilot backend|mode <value>` (and each shell's switch)
 
 DEFAULTS = {
     "mode": "shared",                   # shared (your desktop) | sandbox (its own)
-    "backend": "local",                 # claude | local
+    "backend": "local",                 # local (Ollama) | magnitude (bigger models) | claude
     "confirm": "risky",                 # always | risky | never
     "maxSteps": 20,
     "timeoutS": 300,
@@ -28,12 +28,14 @@ DEFAULTS = {
     "delayMs": 60,                      # between input events
     "blockAction": "refuse",            # refuse | blur
     "blocklist": ["(?i)keepass", "(?i)bitwarden", "(?i)1password", "(?i)seahorse", "(?i)gnome-keyring"],
-    "atspi": False,
+    "atspi": True,                      # the focused window's controls by name (controls.py)
     "stopOnUserInput": False,
     "stopOnClientDisconnect": False,
     "claudeModel": "",                  # filled in by backends.py's default when empty
     "localModel": "qwen3-vl:8b",
     "localUrl": "http://127.0.0.1:11434/v1",
+    "magnitudeModel": "",               # its exact id; empty = the first it has that can see
+    "magnitudeUrl": "http://127.0.0.1:10100/inference/v1",
     "voice": "",                        # path to a piper .onnx voice; empty = no speech
     "sharedMove": "hyprctl",            # hyprctl (Hyprland moves the cursor) | virtual (absolute motion)
     "keepRuns": 20,
