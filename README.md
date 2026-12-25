@@ -390,7 +390,6 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── automate/        desktop automations kept as JSON files
 ├── nix/             the Home Manager module, the CLI's package, the keyboard module
 ├── aur/             the Arch package and its setup
-├── skills/          the AI skills (~/.claude/skills)
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 
