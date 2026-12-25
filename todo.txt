@@ -51,7 +51,7 @@ task 67: one design switch for the whole desktop (2026-12-25)
   - Puffy's own "Liquid glass" look never worked: omniformis couldn't find the variable. Fixed
   - Puffy's panels are glass through Hyprland's hyprglass, which only runs on the real desktop: please
     look at them, and at an app's window, there (`hyprctl configerrors` says if hyprglass is too old)
-  - the skill skills/work-loop: how a request is worked through, for any project
+  - the skill .claude/skills/work-loop: how a request is worked through. For every project: copy it to ~/.claude/skills
 
 task 66: Liquid Glass for Droplet (2026-12-25)
   Settings app → Droplet → Design → Liquid Glass; colour, blur and bend have a slider each. One
