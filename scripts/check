@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# check: every test, the syntax of every QML file and Dial-E's comment spacing, all at once, with one line
+# each. Fails if any of them does, and shows why; what couldn't be tried here is SKIPPED or PARTLY, never ok.
+# It opens nothing: that a shell starts and looks right is for you to see. Before each push: scripts/check
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
+export repo=$PWD
+home=$HOME
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+# The theme's files are links into ~/.config. Where no theme is set (a fresh clone, a cloud session), the
+# tests run on a copy in a home of its own, with the first theme there is in those links' place
+if [ ! -e shared/settings/Colors.qml ]; then
+    theme=$(dirname "$(find color-schemes -type f -name quickTheme.qml | sort | head -n 1)")
+    copy=$logs/home/Dotfiles
+    mkdir -p "$copy"
+    git ls-files -zco --exclude-standard -- ':!color-schemes/current' | while IFS= read -rd '' f; do
+        [ -e "$f" ] && printf '%s\0' "$f"
+    done | tar -c --null -T - | tar -x -C "$copy"
+    git ls-files | while IFS= read -r f; do
+        [ -L "$f" ] && [ ! -e "$f" ] && [ -f "$theme/$(basename "$(readlink "$f")")" ] &&
+            cp "$theme/$(basename "$(readlink "$f")")" "$copy/$f"
+    done
+    export HOME=$logs/home
+    cd "$copy" || exit 1
+fi
+
+run() {
+    local name=$1
+    shift
+    if grep -q '^magick ' "${!#}" 2> /dev/null && ! command -v magick > /dev/null; then
+        echo "SKIPPED $name (needs ImageMagick)" > "$logs/$name.result"
+    elif timeout 100 "$@" > "$logs/$name.log" 2>&1 < /dev/null; then
+        why=$(grep -m 1 '^skipped ' "$logs/$name.log")
+        echo "${why:+PARTLY }${why:-ok     } $name" | sed -E 's/^PARTLY (.*) ([^ ]+)$/PARTLY  \2 (\1)/' > "$logs/$name.result"
+    else
+        { echo "FAILED  $name"; tail -n 8 "$logs/$name.log" | sed 's/^/        /'; } > "$logs/$name.result"
+    fi
+}
+
+# the spacing check always exits 0, so what it prints is the answer
+spacing() {
+    local out
+    out=$(python3 scripts/parts/comment_spacing.py --check 2>&1) && [ -z "$out" ] && return
+    echo "$out"
+    return 1
+}
+
+# (syntax only: qmllint warns about every type it can't see from here, and exits 0)
+syntax() {
+    local lint
+    lint=$(command -v qmllint || command -v qmllint6 || find /usr/lib/qt6/bin /nix/store/*qtdeclarative*/bin -name qmllint 2> /dev/null | head -n 1)
+    [ -n "$lint" ] || { echo "skipped the QML: needs qmllint"; return; }
+    git -C "$repo" ls-files -co --exclude-standard '*.qml' | while IFS= read -r f; do
+        [ ! -L "$repo/$f" ] && [ -e "$repo/$f" ] && echo "$repo/$f"
+    done | grep -vE "^$repo/(skills|matugen/templates)/" | xargs -d '\n' -n 20 -P 4 "$lint" 2>&1 | grep -A 2 '\[syntax\]' && return 1
+    return 0
+}
+export -f spacing syntax
+
+for f in scripts/tests/*.test.py; do run "$(basename "$f")" python3 "$f" & done
+for f in scripts/tests/*.test.js; do run "$(basename "$f")" node "$f" & done
+for f in scripts/tests/*.test.sh; do run "$(basename "$f")" bash "$f" & done
+for f in automate/tests/test_*.py; do run "$(basename "$f")" python3 "$f" & done
+run comment-spacing bash -c spacing &
+run qml-syntax bash -c syntax &
+if command -v cargo > /dev/null; then
+    # (built where the repo already keeps it, so only the first run takes long)
+    run omniformis-rust env CARGO_HOME="${CARGO_HOME:-$home/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$home/.rustup}" \
+        cargo test --quiet --manifest-path "$repo/scripts/omniformis/Cargo.toml" &
+else
+    echo "SKIPPED omniformis-rust (needs cargo)" > "$logs/omniformis-rust.result"
+fi
+wait
+
+cat "$logs"/*.result
+failed=$(cat "$logs"/*.result | grep -c '^FAILED')
+echo "$(cat "$logs"/*.result | grep -c '^ok') ok, $failed failed, $(cat "$logs"/*.result | grep -cE '^(SKIPPED|PARTLY)') not or only partly tried"
+[ "$failed" -eq 0 ]
