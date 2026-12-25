@@ -35,17 +35,23 @@ overview and game library, over one wallpaper with the dark theme. Black and whi
 - The Settings app's new rows.
 
 ## Left to do
-- Extend `scripts/tests/droplet-glass.test.py`: it doesn't know `Soften.qml`, `tinted.glsl`, the new keys or Puffy's shader.
-- `quickshell/scripts/build-shaders.sh` must also build `shared/shaders/*.vert`.
-- Update `shared/README.md`, `shared/settings/README.md`, `README.md`, `shared/guide/features/puffy-*.json`.
+Nothing written is missing; what's under "Not checked" needs the real desktop.
+
+Done since the first handoff:
+- `scripts/tests/droplet-glass.test.py` knows `Soften.qml`, `tinted.glsl`, Puffy's glass and squircle shaders and all the shared
+  `glass*` settings, and fails when a `.qsb` is older than the values its shader reads.
+- `quickshell/scripts/build-shaders.sh` builds `shared/shaders/*.vert` too. Every `.qsb`, rebuilt, came out the same.
+- The READMEs and Guide's features (a new one, `puffy-glass.json`).
+- Guide lost the group of the finer glass settings (it reads only plain strings out of `CommonSettings.qml`): fixed.
 
 ## Tests on this branch
-`puffy-keynav.test.js` and `guide-catalog.test.py` pass. `droplet-glass.test.py` fails (see above). `settings-schema.test.js` stops
-at `config/starship.toml`, which isn't in git: `dev` fails the same way in a fresh clone.
+All of `scripts/tests/*.test.py` and `*.test.js` pass. A fresh clone, with no desktop set up from it, stops three of them, which
+need files git doesn't have: `settings-schema.test.js` and `publish.test.py` (`~/.config/color-schemes/current/`), `guide.test.py` (`skills/`).
 
 ## Good to know
 - Uncommitted local edits already make Droplet and Dial-E share Glass colour / blur / bend. Here `droplet/Settings.qml`
-  still has its own three; expect small conflicts in Prefs, variables.js, Shared, CommonSettings and shell.qml.
+  still has its own three, and `droplet-glass.test.py` checks them: that part goes with them. Expect small conflicts in Prefs,
+  variables.js, Shared, CommonSettings and shell.qml.
 - After changing a shader, build its `.qsb` (`qsb --glsl "100 es,300 es,120,150,330" -o X.qsb X`) and commit both.
 - `puffy/` is what the live desktop runs from: files checked out there reload it at once.
 - `quickshell/CLAUDE.md`: UI there is only edited when asked; functionality may be.

@@ -6,9 +6,9 @@
   ],
   "kind": "feature",
   "icon": "apps",
-  "say": "Finds apps by a few letters, does sums (=25 * 4), searches the web, finds emoji and shows the clipboard, all in one box.",
+  "say": "Your apps as a row of cards: type a few letters, or scroll, drag or use the arrows, and rest on a card to turn it over. / lists the tools, in the same cards: ask Puffy, automations, clipboard, emoji, the web, sums (=25 * 4) and files (./name).",
   "order": 2,
-  "words": "start open program calculator maths web search",
+  "words": "start open program calculator maths web search cards carousel tools files",
   "keys": [
     "QsLauncherBind",
     "DialAppsBind"
@@ -22,7 +22,8 @@
   },
   "files": [
     "puffy/windows/Launcher.qml",
-    "puffy/windows/Launcher"
+    "puffy/windows/Launcher",
+    "puffy/core/primitives/HeroCarousel.qml"
   ],
   "picture": "docs/media/guide/puffy-launcher.jpg",
   "see": [
