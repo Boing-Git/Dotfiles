@@ -133,6 +133,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -231,7 +232,7 @@ Item {
         }
     }
 
-    component PowerMenuButton: Rectangle {
+    component PowerMenuButton: Primitives.Squircle {
         id: btn
         property string iconText: ""
         property string labelText: ""

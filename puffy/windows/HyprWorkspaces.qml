@@ -107,6 +107,7 @@ Item {
 
     Primitives.SquircleMask {
         id: bg
+        docked: true
         layer.enabled: false
         layer.samples: Vars.layerSamples
         anchors.fill: parent
@@ -117,7 +118,7 @@ Item {
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
 
-        opacity: (overlayVisible && !mainContainer.forceHidePill) ? (Vars.isTranslucent() ? 0.85 : 1.0) : 0.0
+        opacity: (overlayVisible && !mainContainer.forceHidePill) ? (Vars.isTranslucent() && !Vars.glass ? 0.85 : 1.0) : 0.0
         visible: opacity > 0
         Behavior on opacity {
             enabled: !mainContainer.gameMode

@@ -7,7 +7,6 @@ import "../../theme"
 import "../../core/primitives" as Primitives
 import "../../core/keynav.js" as KeyNav
 import Quickshell.Io
-import Quickshell.Widgets
 
 GridView {
     id: gridView
@@ -123,18 +122,20 @@ GridView {
 
         property bool isCurrentFocus: delegateItem.GridView.isCurrentItem && gridView.activeFocus
 
-        // the tile, its picture cut to its rounded corners (ClippingRectangle: no effect layer)
-        ClippingRectangle {
+        // the tile, its picture cut to its corners
+        Primitives.Squircle {
             id: tile
             anchors.fill: parent
             anchors.margins: isCurrentFocus ? 0 : Vars.spacingSmall
             radius: Vars.radiusMedium
-            color: isCurrentFocus ? (Vars.tColorSelected(Theme.primary_container)) : (tileMouseArea.containsMouse ? (Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)) : (Vars.tColor(Theme.surface_container_low, Vars.componentOpacity)))
+            color: isCurrentFocus ? Theme.picked(Theme.primary_container) : (tileMouseArea.containsMouse ? Theme.part(Theme.surface_container_highest) : Theme.part(Theme.surface_container_low))
             Behavior on anchors.margins { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
 
             Item {
                 anchors.fill: parent
                 anchors.margins: isCurrentFocus ? 4 : 0
+                layer.enabled: true
+                layer.effect: Primitives.SquircleCut { radius: Math.max(0, tile.radius - (isCurrentFocus ? 4 : 0)) }
                 Behavior on anchors.margins {
                     NumberAnimation {
                         duration: Vars.animationDuration
@@ -183,7 +184,7 @@ GridView {
                     }
                 }
 
-                Rectangle {
+                Primitives.Squircle {
                     anchors.top: parent.top
                     anchors.right: parent.right
                     anchors.margins: 6
@@ -204,7 +205,7 @@ GridView {
                 }
             }
 
-            Rectangle {
+            Primitives.Squircle {
                 anchors.fill: parent
                 radius: tile.radius
                 antialiasing: true

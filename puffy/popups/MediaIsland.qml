@@ -92,6 +92,7 @@ Item {
 
     Primitives.SquircleMask {
         id: island
+        docked: true
         anchors.centerIn: parent
         width: root.isVisible ? root.openWidth : root.pillWidth
         height: root.isVisible ? root.openHeight : root.pillHeight
@@ -163,7 +164,7 @@ Item {
                 Repeater {
                     id: buttons
                     model: 3
-                    delegate: Rectangle {
+                    delegate: Primitives.Squircle {
                         id: btn
                         required property int index
                         readonly property var ctl: [prev, play, next][index]
@@ -178,10 +179,10 @@ Item {
                         bottomLeftRadius: index === 2 ? outer : inner
                         bottomRightRadius: index === 2 ? outer : inner
                         antialiasing: true
-                        color: index === 1 ? Theme.primary : Theme.secondary_container
+                        color: index === 1 ? Theme.primary : Theme.part(Theme.secondary_container, true)
                         opacity: ctl.enabled ? 1 : 0.38
 
-                        Rectangle {
+                        Primitives.Squircle {
                             anchors.fill: parent
                             topLeftRadius: parent.topLeftRadius
                             topRightRadius: parent.topRightRadius
@@ -457,7 +458,7 @@ Item {
                         anchors.fill: parent
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
-                            strokeColor: Theme.secondary_container
+                            strokeColor: Theme.part(Theme.secondary_container, true)
                             strokeWidth: timeline.sweep * (1 - timeline.value) > timeline.gap ? timeline.thick : 0
                             capStyle: ShapePath.RoundCap
                             fillColor: "transparent"
@@ -526,7 +527,7 @@ Item {
                 }
 
                 // the sign that the cover holds more: "i" (and the cover's icon to go back)
-                Rectangle {
+                Primitives.Squircle {
                     width: 30
                     height: 30
                     radius: 15

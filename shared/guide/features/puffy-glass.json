@@ -1,0 +1,23 @@
+{
+  "id": "puffy-glass",
+  "name": "Liquid Glass",
+  "shells": [
+    "puffy"
+  ],
+  "kind": "feature",
+  "icon": "water_drop",
+  "say": "Puffy's panels and desktop widgets as clear glass that bends the wallpaper and the windows behind it, with a lit rim. All shells has its colour, blur, bend, light and shadow, and Puffy's Inner component colours turns what's inside black and white. Game mode turns the glass off.",
+  "words": "transparent blur apple refraction look clear mono monochrome",
+  "settings": "puffy/quick",
+  "files": [
+    "puffy/core/primitives/GlassBody.qml",
+    "puffy/core/primitives/GlassScene.qml",
+    "shared/shaders/puffyglass.frag"
+  ],
+  "see": [
+    "puffy-panels",
+    "dial-e-glass",
+    "droplet-glass",
+    "game-mode"
+  ]
+}

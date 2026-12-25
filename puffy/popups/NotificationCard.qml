@@ -101,7 +101,7 @@ Item {
         bottomLeftRadius: isEffectivelyLast ? Vars.radiusLarge : 4
         bottomRightRadius: isEffectivelyLast ? Vars.radiusLarge : 4
         
-        color: isPopup ? (modelData.urgency === NotificationUrgency.Critical ? Theme.error : "transparent") : (modelData.urgency === NotificationUrgency.Critical ? Theme.error_container : (Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)))
+        color: isPopup ? (modelData.urgency === NotificationUrgency.Critical ? Theme.error : "transparent") : (modelData.urgency === NotificationUrgency.Critical ? Theme.error_container : Theme.part(Theme.surface_container_high))
         clip: true
 
         // Spring animation for X (when released)
@@ -225,7 +225,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: Vars.spacingSmall
 
-                Rectangle {
+                Primitives.Squircle {
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 32
                     radius: width / 2
@@ -292,7 +292,7 @@ Item {
                     textFormat: Text.PlainText
                 }
 
-                Rectangle {
+                Primitives.Squircle {
                     Layout.preferredWidth: 40
                     Layout.preferredHeight: 40
                     radius: Vars.radiusSmall
@@ -320,7 +320,7 @@ Item {
                 Repeater {
                     model: modelData.actions || []
 
-                    Rectangle {
+                    Primitives.Squircle {
                         id: actionBtn
                         required property var modelData
 

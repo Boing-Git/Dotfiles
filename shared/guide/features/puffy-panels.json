@@ -6,16 +6,18 @@
   ],
   "kind": "feature",
   "icon": "web_asset",
-  "say": "Panels fuse into the screen's edge through corners that curve inwards, and stay joined while they change size. Framed and floating styles are there too.",
+  "say": "Panels fuse into the screen's edge through corners that curve inwards, and stay joined while they change size. Framed and floating styles are there too, and Corner curve makes every corner rounder or squarer.",
   "order": 1,
-  "words": "frame corner style edge",
+  "words": "frame corner style edge squircle round",
   "settings": "puffy/settings/Panel",
   "files": [
     "puffy/panels/TopPills.qml",
-    "puffy/desktop/ScreenFrame.qml"
+    "puffy/desktop/ScreenFrame.qml",
+    "puffy/core/primitives/Squircle.qml"
   ],
   "picture": "docs/media/guide/puffy-panels.jpg",
   "see": [
+    "puffy-glass",
     "puffy-pill",
     "puffy-launcher"
   ]

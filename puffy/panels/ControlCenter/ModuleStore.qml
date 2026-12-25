@@ -40,7 +40,7 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
+    Squircle {
         id: box
         Layout.fillWidth: true
         Layout.preferredHeight: Math.max(64, chips.implicitHeight + 16)
@@ -83,19 +83,19 @@ ColumnLayout {
                     height: 40
                     z: dragged ? 100 : 1
 
-                    Rectangle {
+                    Squircle {
                         id: face
                         width: parent.width
                         height: parent.height
                         radius: height / 2
                         antialiasing: true
-                        color: Vars.tColor(chip.dragged ? Theme.surface_container_highest : Theme.surface_container_high, Vars.componentOpacity)
+                        color: Theme.part(chip.dragged ? Theme.surface_container_highest : Theme.surface_container_high)
                         scale: chip.dragged ? 1.05 : 1
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         Behavior on x { enabled: !chip.dragged; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         Behavior on y { enabled: !chip.dragged; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
-                        Rectangle {
+                        Squircle {
                             anchors.fill: parent
                             radius: parent.radius
                             color: Theme.on_surface

@@ -1,6 +1,6 @@
-          .pragma library
+.pragma library
 
-          var _liquidGlass = false;
+var _liquidGlass = false;
 var _translucent = true;
 var reduceMotion = false;
 var reduceTransparency = false;
@@ -13,6 +13,7 @@ var clockShape = "12SidedCookie";
 var clockShowCenterDot = false;
 var clockShowDate = true;
 var clockShowTicks = false;
+var componentColors = "scheme";
 var componentOpacity = 0.55;
 var controlCenterGrid = "4x4";
 var cornerPower = 8.3;
@@ -93,7 +94,6 @@ var panelOpacity = 0.65;
 var panelStyle = "Attached";
 var pillPosition = "Bottom";
 var clockPillMode = "Dodge Windows";
-var liquidGlassPreset = "apple";
 var radiusAmount = 0.5;
 var radiusSmall = 8;
 var spacingLarge = 24;

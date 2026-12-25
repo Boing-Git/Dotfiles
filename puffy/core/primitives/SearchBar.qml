@@ -18,7 +18,7 @@ Item {
     property string iconText: "search"
     property bool showIcon: false
     property int defaultHeight: 56
-    property color defaultColor: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+    property color defaultColor: Theme.part(Theme.surface_container_high)
     property color activeColor: defaultColor
     property color defaultTextColor: Theme.on_surface
     property color activeTextColor: Theme.on_surface
@@ -45,13 +45,19 @@ Item {
     signal returnPressed(var event)
     signal escapePressed(var event)
     signal upPressed(var event)
+    // Left (-1) or Right (1) with no letter left that way
+    signal pastEnd(int way)
+    function _arrow(event, way) {
+        event.accepted = searchInput.cursorPosition === (way < 0 ? 0 : searchInput.length) && searchInput.selectedText === "" && !(event.modifiers & Qt.ShiftModifier);
+        if (event.accepted) root.pastEnd(way);
+    }
 
     Layout.fillWidth: true
     Layout.preferredHeight: defaultHeight
     Layout.minimumHeight: defaultHeight
     Layout.maximumHeight: defaultHeight
 
-    Rectangle {
+    Squircle {
         antialiasing: true
         anchors.fill: parent
         color: searchInput.activeFocus ? activeColor : defaultColor
@@ -137,6 +143,8 @@ Item {
                 searchInput._deliberateFocusLoss = true;
                 root.upPressed(event);
             }
+            Keys.onLeftPressed: (event) => root._arrow(event, -1)
+            Keys.onRightPressed: (event) => root._arrow(event, 1)
             Keys.onReturnPressed: (event) => {
                 searchInput._deliberateFocusLoss = true;
                 root.returnPressed(event);

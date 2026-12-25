@@ -162,57 +162,28 @@ const screenTime = true;
 
 // Liquid glass: the liquid glass library (Dotfiles/liquidglass-main) on every glass
 // container of the shell: the dials and pop-ups, the bands and search bars on them, the
-// lock's dial. Each bends, fringes and frosts the wallpaper behind it (a layer window can't
-// see the windows under it, so the wallpaper is what it sees; the lock's glass sees the
-// lock's softened picture), with a bevelled rim, highlights and a drop shadow. A
-// container's colour (and its kind's Glass solidity above) fills the glass's body and
-// clears across the bevel, so even a solid dial gets a liquid rim. Also in the Settings
+// lock's dial. Each bends, fringes and frosts what is behind it (`sees`, below; the lock's
+// glass sees the lock's softened picture), with a bevelled rim, highlights and a drop
+// shadow. A container's colour (and its kind's Glass solidity above) fills the glass's body
+// and clears across the bevel, so even a solid dial gets a liquid rim. Also in the Settings
 // control (Liquid glass), live. `mode`: "off", "on", or "button" (on, and a dial's glass
 // brightens under the mouse and flattens while pressed, the library's button mode).
-// The rest are the library's own settings, with its defaults (its blur, refraction and body fill
-// are every shell's: Shared.qml glassFrost, glassBend, glassTint):
-//   chromAberration  0 .. 0.3: colour fringing at the rim
-//   edgeHighlight    0 .. 1: rim lighting and the thin highlight just inside the edge
-//   specular         0 .. 1: highlights from four lights (Blinn-Phong)
-//   fresnel          0 .. 2: the rim whitening where the glass turns away
-//   distortion       0 .. 1: fine grain in the glass
-//   zRadius          1 .. 100 px: the bevel's depth (how far in the rim curves)
-//   bevelMode        "pill" (bends at both faces) or "dome" (flat below: a magnifier)
-//   opacity          0 .. 1: how much it covers what's really behind (the windows, and
-//                    Hyprland's frost, show through below 1)
-//   saturation       -1 (grey) .. 1 (vivid)
-//   tintStrength     0 .. 1: a cool blue cast
-//   brightness       -0.5 .. 0.5
-//   shadowOpacity    0 .. 1, shadowSpread 0 .. 40 px, shadowOffsetY -20 .. 20 px
-//   sees             "wallpaper", or "windows": a grim snapshot of the screen, taken
-//                    `windowsSettle` ms after the windows change and every `windowsRefresh`
-//                    ms while no dial is open (0: only when they change); or "live": the
-//                    windows under an open dial streamed, `liveFps` frames a second each
+// The library's own settings (blur, bend, fringes, light, shadow…) are every shell's:
+// Shared.qml glass*, Settings app → All shells → Liquid glass. Of what it sees (glassSees):
+//   "windows"        a grim snapshot of the screen, taken `windowsSettle` ms after the
+//                    windows change and every `windowsRefresh` ms while no dial is open
+//                    (0: only when they change)
+//   "live"           the windows under an open dial streamed, `liveFps` frames a second each
 //                    (the screen's own rate would cost 4x on a 240 Hz screen for no visible
 //                    gain under the bend and blur), counting windows up to `liveMargin` px
 //                    past the dial's box (the bend and the shadow reach out of it)
 const liquid = {
     mode: "off",
-    sees: "wallpaper",
+    rings: true,
     windowsSettle: 300,
     windowsRefresh: 4000,
     liveFps: 60,
-    liveMargin: 48,
-    chromAberration: 0.05,
-    edgeHighlight: 0.05,
-    specular: 0,
-    fresnel: 1,
-    distortion: 0,
-    zRadius: 40,
-    bevelMode: "pill",
-    opacity: 1,
-    rings: true,
-    saturation: 0,
-    tintStrength: 0,
-    brightness: 0,
-    shadowOpacity: 0.3,
-    shadowSpread: 10,
-    shadowOffsetY: 1
+    liveMargin: 48
 };
 
 // The design language (Settings → Design; Prefs.shapeStyle; the font is every shell's, Shared.qml):
@@ -254,17 +225,10 @@ const design = {
     underneath: { scale: 0.1, radius: 350, lightAbove: 0.6 }
 };
 
-// Apple's Liquid Glass, as the Liquid settings: an approximation of iOS 26's Control Center
-// (a clear body showing what's behind lightly frosted and a little smoky, no colour boost;
-// a lens in a thin band at the rim; a hairline rim light catching the light top-left and
-// bottom-right; a faint shadow; reacts to the pointer)
-const liquidApple = {
-    liquidGlass: "button", liquidSees: "windows", liquidRings: false,
-    liquidChroma: 0.01, liquidEdge: 0.5,
-    liquidSpecular: 0.3, liquidFresnel: 0.4, liquidDistortion: 0, liquidDepth: 20,
-    liquidBevel: "pill", liquidOpacity: 1, liquidSaturation: 0, liquidTint: 0,
-    liquidBrightness: -0.06, liquidShadow: 0.1, liquidShadowSpread: 14, liquidShadowOffset: 2
-};
+// Apple's Liquid Glass, as the Liquid settings: glass that reacts to the pointer, and no
+// glass on glass (its look, an approximation of iOS 26's Control Center, is what the shared
+// glass settings start at)
+const liquidApple = { liquidGlass: "button", liquidRings: false };
 
 // where liquid glass keeps the wallpaper blurred ahead of time (ImageMagick, once per
 // wallpaper and Blur level)

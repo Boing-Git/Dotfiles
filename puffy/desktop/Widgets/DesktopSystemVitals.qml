@@ -51,6 +51,10 @@ PanelWindow {
         property int posY: 100
     }
 
+    // what its glass sees through itself: the wallpaper
+    property alias glassScene: scene
+    GlassScene { id: scene }
+
     M3Shapes { id: m3 }
     property var peaks: m3.getShapePeaks(window.maskShape)
 
@@ -168,6 +172,7 @@ PanelWindow {
             // "Puffy" cookie used for small square icon badges elsewhere) stretches and distorts
             // when forced into a non-square card, which is what happened here before.
             Primitives.SquircleMask {
+                glass: true
                 anchors.fill: parent
                 visible: card.backgroundEnabled
                 antialiasing: true

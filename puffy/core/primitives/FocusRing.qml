@@ -4,7 +4,7 @@ import "../../theme"
 // The keyboard focus: an outline round its target (its parent unless set) while the parent holds
 // the keys (Tab, the arrows, or a panel opening on it). M3's focus indicator: 3 px, 2 px out, the
 // secondary colour; its corners follow the target's (a Rectangle's radius or corner radii, else 12)
-Rectangle {
+Squircle {
     property Item target: parent
     // while the parent holds the keys; a list's row sets it to "the list holds the keys and this
     // is its current row" instead (the list moves the row, not the focus)
@@ -28,4 +28,18 @@ Rectangle {
     opacity: shown ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 120 } }
+
+    // (in black and white a picked part is as white as the ring: a dark line keeps them apart)
+    Squircle {
+        visible: Theme.mono
+        anchors.fill: parent
+        anchors.margins: 3
+        topLeftRadius: Math.max(0, parent.topLeftRadius - 3)
+        topRightRadius: Math.max(0, parent.topRightRadius - 3)
+        bottomLeftRadius: Math.max(0, parent.bottomLeftRadius - 3)
+        bottomRightRadius: Math.max(0, parent.bottomRightRadius - 3)
+        color: "transparent"
+        border.width: 1
+        border.color: Theme.on_secondary
+    }
 }

@@ -92,6 +92,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -162,6 +163,13 @@ Item {
                 // the swatch covers the item, so the hero shows by its size and ring alone
                 heroFill: false
                 onActivated: (index, itemData) => root.choose(itemData.themeName)
+                searchSide: root.horizontal ? (root.barFirst ? "up" : "down") : (root.barFirst ? "left" : "right")
+                onDismissed: searchBar.forceActiveFocus()
+                onSearchWanted: typed => {
+                    searchBar.forceActiveFocus();
+                    searchBar.searchInput.insert(searchBar.searchInput.length, typed);
+                }
+                onEscaped: root.expanded = false
 
                 // the scheme's primary down the left half, secondary and tertiary on the right;
                 // a tick on the one in use
@@ -170,7 +178,7 @@ Item {
                         id: swatch
                         readonly property var scheme: parent ? parent.itemData : null
                         readonly property real r: Math.min(width, height) * 0.3
-                        Rectangle {
+                        Primitives.Squircle {
                             width: swatch.width / 2 - 1
                             height: swatch.height
                             topLeftRadius: swatch.r
@@ -185,7 +193,7 @@ Item {
                                 color: swatch.scheme ? swatch.scheme.themeSurface : "transparent"
                             }
                         }
-                        Rectangle {
+                        Primitives.Squircle {
                             x: swatch.width / 2 + 1
                             width: swatch.width / 2 - 1
                             height: swatch.height / 2 - 1
@@ -193,7 +201,7 @@ Item {
                             antialiasing: true
                             color: swatch.scheme ? swatch.scheme.themeSecondary : "transparent"
                         }
-                        Rectangle {
+                        Primitives.Squircle {
                             x: swatch.width / 2 + 1
                             y: swatch.height / 2 + 1
                             width: swatch.width / 2 - 1
@@ -206,7 +214,7 @@ Item {
                 }
                 // turned over: a little of the scheme itself, its name on its own surface
                 back: Component {
-                    Rectangle {
+                    Primitives.Squircle {
                         id: preview
                         readonly property var scheme: parent ? parent.itemData : null
                         radius: Math.min(width, height) * 0.3
@@ -297,8 +305,9 @@ Item {
                 Behavior on y { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
 
                 onTextChanged: carousel.reset()
-                onDownPressed: carousel.step(1)
-                onUpPressed: carousel.step(-1)
+                onDownPressed: carousel.enter(1)
+                onUpPressed: carousel.enter(-1)
+                onPastEnd: way => carousel.enter(way)
                 onReturnPressed: carousel.activateCurrent()
                 onEscapePressed: {
                     if (searchBar.text !== "")

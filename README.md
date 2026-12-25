@@ -50,6 +50,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | ⚙️ **One settings app** | Hyprland, the theme, the three shells, Wi-Fi, Bluetooth and your apps in one window, whichever shell runs |
 | 🤖 **A local AI** | Ask any shell for a change ("make the gaps bigger"): nothing leaves the computer ([docs](docs/assistant.md)) |
 | 🪟 **Attached panels** | Puffy's panels fuse into the screen edge with concave inverted corners that stay seamless while morphing |
+| 💧 **Liquid glass** | A look of all three shells: surfaces that bend, frost and light up what's behind them |
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
 | 🔔 **Notifications** | Each shell shows them its own way, from one list that survives switching shells |
 | 🎨 **Scheme switcher** | Every colour scheme previews itself, in the active light or dark mode |
@@ -64,7 +65,7 @@ One window for everything (`scripts/settings`, Super + , in every shell). No she
 
 * **Hyprland**: every variable, and every animation in its docs with its curve drawn (bezier handles and springs, applied live).
 * **Theme**: the colour schemes, light and dark.
-* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the action sounds, an equalizer.
+* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the liquid glass, the action sounds, an equalizer.
 * **System**: Wi-Fi, Bluetooth, a task manager, About.
 * **Apps**: WezTerm, cava, btop, fastfetch and Starship, written into their own files.
 * *Search everything* finds any setting, page or shortcut.
@@ -87,7 +88,10 @@ A change never restarts a shell unless it has to:
 ### 🪟 Puffy's Panels
 
 * **Attached style**: the panel is square where it meets the screen edge and blends into it through concave **inverted corners**. Framed and floating styles are supported too.
-* **No seams while morphing**: inverted corners tuck slightly under the panel, so the springy resize never exposes a hairline gap.
+* **No seams while morphing**: a panel and its inverted corners are one outline, drawn by [one shader](shared/shaders/squircle.glsl), so the springy resize never exposes a hairline gap.
+* **Squircle corners**: *Corner curve* (Settings → Puffy) shapes every corner, the panels' and those of what's in them, from a circle's arc to nearly square.
+* **Liquid glass** (Settings → Puffy → Quick & presets → Global style): the panels bend, frost and light up the wallpaper and the windows behind them. How the glass looks is under Settings → All shells.
+* **Black and white parts**: *Inner component colours* turns the tiles, sliders and buttons to one ink, while the panels keep the scheme's colour.
 * **Content stays inside**: Launcher, Power Menu, Scheme Switcher, notification popup and Polkit dialog clip their content to the panel, even mid-animation.
 * **Quick & presets** (Settings → Puffy): save the whole look (wallpaper, scheme, panel settings) and put it back in one click.
 
@@ -201,7 +205,8 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 
 * **Fuzzy scoring** that prioritises prefixes, word boundaries, camel-case capitals and consecutive matches.
 * **Shadow-key model syncing** keeps typing instant, even with large app lists.
-* **Built-ins**: inline maths (`=25 * 4`), emoji picker (`emoji ...`), clipboard history with image previews, and web search (`web ...`).
+* **One row of cards** for the apps and every tool: scroll, drag or flick it, point at a card, or walk it with the arrows or the home row. A card you rest on turns over to say more.
+* **Tools**: `/` lists them. Ask Puffy (`/ask`), automations (`/run`), clipboard history with image previews (`/clipboard`), emoji (`/emoji`), web search (`/web`), sums (`=25 * 4`) and files (`./name`).
 
 ### 🎨 Wallpaper Palette Engine
 

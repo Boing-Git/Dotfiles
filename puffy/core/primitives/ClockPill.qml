@@ -44,6 +44,9 @@ Item {
 
     Primitives.SquircleMask {
         id: clockRect
+        docked: true
+        hovered: dragArea.containsMouse
+        pressed: dragArea.pressed
         width: parent.width
         height: parent.height
         property real targetRad: Math.min(root.width, root.height) / 2
@@ -54,7 +57,7 @@ Item {
         bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         z: 1
 
-        Rectangle {
+        Primitives.Squircle {
             antialiasing: true
             anchors.fill: parent
             topLeftRadius: clockRect.topLeftRadius
@@ -127,7 +130,7 @@ Item {
                 // (a HoverHandler: it shares the hover with the pill's own area)
                 HoverHandler { id: badgeHover }
                 // its own state layer, so the badge reads as a button of its own
-                Rectangle {
+                Primitives.Squircle {
                     anchors.centerIn: parent
                     width: parent.width + 8
                     height: parent.height + 4

@@ -13,7 +13,7 @@ fi
 cd "$(dirname "$0")/../.."
 
 # GLSL for every OpenGL / GLES Qt may pick, plus SPIR-V (Vulkan), which qsb always adds
-for f in quickshell/primitive/shaders/*.vert quickshell/primitive/shaders/*.frag shared/shaders/*.frag; do
+for f in quickshell/primitive/shaders/*.vert quickshell/primitive/shaders/*.frag shared/shaders/*.vert shared/shaders/*.frag; do
     [ -f "$f" ] || continue
     qsb --glsl "100 es,300 es,120,150,330" -o "$f.qsb" "$f"
     echo "built $f.qsb"

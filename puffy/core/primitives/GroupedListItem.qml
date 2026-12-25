@@ -4,7 +4,7 @@ import "../../theme"
 // A row in a "sidebar style" grouped list (Wi-Fi networks, Bluetooth devices, etc): rows next to
 // another row keep a small edge radius, while a row at the start or end of the group — where
 // there's nothing adjacent — gets the full radius.
-Rectangle {
+Squircle {
     id: root
 
     property bool isFirst: false
@@ -30,7 +30,7 @@ Rectangle {
     Behavior on bottomLeftRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     Behavior on bottomRightRadius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
-    color: selected ? (Vars.tColorSelected(Theme.secondary_container)) : (mouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.10) : (mouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : (Vars.tColor(Theme.surface_container_low, Vars.componentOpacity))))
+    color: selected ? (Vars.tColorSelected(Theme.secondary_container)) : (mouseArea.pressed ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.10) : (mouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : Theme.part(Theme.surface_container_low)))
     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     MouseArea {

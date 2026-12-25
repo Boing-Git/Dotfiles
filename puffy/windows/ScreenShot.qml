@@ -146,7 +146,7 @@ PanelWindow {
         }
     }
 
-    Rectangle {
+    Squircle {
         id: selectionBox
         // Blanket Style: A soft, translucent fill instead of a completely empty box
         color: Vars.tColor(Theme.surface_container_high, Vars.panelOpacity)

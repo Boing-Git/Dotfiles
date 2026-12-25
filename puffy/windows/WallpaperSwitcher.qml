@@ -92,6 +92,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to

@@ -105,6 +105,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -248,7 +249,7 @@ Item {
 
                         property bool isCurrent: delegateItem.GridView.isCurrentItem && emojiGridView.activeFocus
                         
-                        Rectangle {
+                        Primitives.Squircle {
                             anchors.fill: parent
                             anchors.margins: 4
                             color: itemMouseArea.containsMouse || isCurrent ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent"

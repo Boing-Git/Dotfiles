@@ -16,7 +16,7 @@ Item {
     readonly property real at: v * len              // the handle's middle, from the low end
 
     // a stretch of the track from a to b (px from the low end), outer corners round, inner 2 px
-    component Band: Rectangle {
+    component Band: Squircle {
         property real a: 0
         property real b: 0
         property bool low: true

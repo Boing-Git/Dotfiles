@@ -46,14 +46,15 @@ Item {
     }
 
     // --- Background ---
-    Rectangle {
+    Primitives.SquircleMask {
         id: bg
+        glass: true
         anchors.fill: parent
         color: Vars.tColor(Theme.surface_container_high, Vars.panelOpacity)
         radius: 28                  // M3E extra large
         antialiasing: true
         
-        opacity: Vars.isTranslucent() ? 0.85 : 1.0
+        opacity: Vars.isTranslucent() && !Vars.glass ? 0.85 : 1.0
         
 
         ColumnLayout {

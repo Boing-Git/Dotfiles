@@ -43,16 +43,8 @@ Item {
     }
 
     // ── its colours ── each: the colour in the glass, and how light what's seen through it may be
-    // for `ink` to read on it (4.5:1)
+    // for the words on it to read (Shared.glassLight)
     function tint(c, amount) { return Qt.vector4d(c.r, c.g, c.b, amount) }
-    function luminance(c) {
-        const f = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
-    }
-    function range(ink) {
-        const l = luminance(ink)
-        return l > 0.18 ? Qt.vector2d(0, (l + 0.05) / 4.6 - 0.05) : Qt.vector2d(Math.min(0.95, (l + 0.05) * 4.6 - 0.05), 1)
-    }
     readonly property string tone: Settings.circleColors === "kind" ? "secondary" : Settings.circleColors
     readonly property color quietFill: tone === "surface" ? Colors.surface_container_highest : Colors[tone + "_container"]
     readonly property color quietInk: tone === "surface" ? Colors.on_surface : Colors["on_" + tone + "_container"]
@@ -85,8 +77,8 @@ Item {
             }
             ShaderEffectSource { id: behindTexture; visible: false; sourceItem: screenCopy; hideSource: true }
 
-            Soft { id: behindSoft; anchors.fill: parent; source: behindTexture; sigma: Math.max(1, root.frostSigma * Settings.glassFrost); shrink: 2 }
-            Soft { id: shapesSoft; anchors.fill: parent; source: shapesTexture; sigma: root.sigma; shrink: 2 }
+            Soften { id: behindSoft; anchors.fill: parent; source: behindTexture; sigma: Math.max(1, root.frostSigma * Settings.glassFrost); shrink: 2 }
+            Soften { id: shapesSoft; anchors.fill: parent; source: shapesTexture; sigma: root.sigma; shrink: 2 }
 
             ShaderEffect {
                 anchors.fill: parent
@@ -115,38 +107,12 @@ Item {
                 // (what's connected stays plainly the accent, however clear the rest is)
                 readonly property vector4d joined: root.tint(Colors.primary, 0.6 + 0.4 * t)
                 readonly property vector4d joined2: root.tint(Colors.tertiary, 0.6 + 0.4 * t)
-                readonly property vector2d quietLight: root.range(root.quietInk)
-                readonly property vector2d quiet2Light: root.range(Colors.on_tertiary_container)
-                readonly property vector2d neutralLight: root.range(Colors.on_surface_variant)
-                readonly property vector2d joinedLight: root.range(Colors.on_primary)
-                readonly property vector2d joined2Light: root.range(Colors.on_tertiary)
+                readonly property vector2d quietLight: Shared.glassLight(root.quietInk)
+                readonly property vector2d quiet2Light: Shared.glassLight(Colors.on_tertiary_container)
+                readonly property vector2d neutralLight: Shared.glassLight(Colors.on_surface_variant)
+                readonly property vector2d joinedLight: Shared.glassLight(Colors.on_primary)
+                readonly property vector2d joined2Light: Shared.glassLight(Colors.on_tertiary)
             }
         }
-    }
-
-    // `source` blurred by `sigma` px, at 1 / `shrink` of its size (`texture`)
-    component Soft: Item {
-        id: blur
-        property Item source: null
-        property real sigma: 8
-        property int shrink: 2
-        readonly property alias texture: down
-        readonly property size small: Qt.size(Math.max(1, Math.round(width / shrink)), Math.max(1, Math.round(height / shrink)))
-        ShaderEffect {
-            id: acrossPass
-            anchors.fill: parent
-            fragmentShader: Qt.resolvedUrl("shaders/soften.frag.qsb")
-            readonly property Item source: blur.source
-            readonly property vector2d along: Qt.vector2d(blur.sigma / 2 / Math.max(1, blur.width), 0)
-        }
-        ShaderEffectSource { id: across; visible: false; sourceItem: acrossPass; hideSource: true; textureSize: blur.small }
-        ShaderEffect {
-            id: downPass
-            anchors.fill: parent
-            fragmentShader: Qt.resolvedUrl("shaders/soften.frag.qsb")
-            readonly property Item source: across
-            readonly property vector2d along: Qt.vector2d(0, blur.sigma / 2 / Math.max(1, blur.height))
-        }
-        ShaderEffectSource { id: down; visible: false; sourceItem: downPass; hideSource: true; textureSize: blur.small }
     }
 }

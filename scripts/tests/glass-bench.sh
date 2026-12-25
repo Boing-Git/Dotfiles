@@ -21,7 +21,7 @@ phase() {
     printf "%-6s qs cpu %5.1f%% | %s\n" "$1" "$(echo "($t1 - $t0) * 100 / $hz / $secs" | bc -l)" "$gpu"
 }
 
-echo "Sees: $(qs ipc -i "$id" call prefs get liquidSees), glass: $(qs ipc -i "$id" call prefs get liquidGlass)"
+echo "Sees: $(jq -r '.glassSees // "windows"' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-shared.json"), glass: $(qs ipc -i "$id" call prefs get liquidGlass)"
 phase rest
 qs ipc -i "$id" call center open >/dev/null
 sleep 1

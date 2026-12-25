@@ -80,6 +80,48 @@ Singleton {
     property color tertiary_fixed: "#f8e1a6"
     property color tertiary_fixed_dim: "#dac58c"
 
+    // ── the parts inside the panels ── one of them (a tile, a track, a search bar: see-through as Inner component
+    // opacity has it, or `solid`), a picked one (the current card, a tile that's on), and the words on a picked one. In black
+    // and white (Settings app → Puffy → Theme → Inner component colours) all are one ink, as Dial-E's Glass tiles:
+    // washes of it, and what's picked in solid ink. The panels themselves, and red, keep the scheme's colours
+    readonly property bool mono: Vars.componentColors === "mono"
+    onMonoChanged: paint()
+    function part(color, solid) {
+        if (!mono)
+            return solid ? color : Vars.tColor(color, Vars.componentOpacity);
+        // as much ink as is in the part's grey (0.55: what the opacity starts at)
+        const much = (color.r - on_primary.r) / ((primary.r - on_primary.r) || 1);
+        return Qt.rgba(primary.r, primary.g, primary.b, Math.max(0, Math.min(1, much * (Vars.isTranslucent() ? Vars.componentOpacity / 0.55 : 1))));
+    }
+    function picked(color) { return Vars.tColorSelected(mono ? primary : color); }
+    function onPicked(color) { return mono ? on_primary : color; }
+
+    // the scheme's roles, or with its greys over them: how much ink is in each, white where its words are light
+    // and near-black where they're dark, on the opposite
+    property var _roles: ({})
+    readonly property var _ink: ({
+        primary: 1, secondary: 1, tertiary: 1, on_primary: 0, on_secondary: 0, on_tertiary: 0,
+        primary_container: 0.2, secondary_container: 0.2, tertiary_container: 0.2,
+        on_primary_container: 1, on_secondary_container: 1, on_tertiary_container: 1,
+        surface_container_low: 0.08, surface_container: 0.12, surface_container_high: 0.12, surface_container_highest: 0.2, surface_variant: 0.2,
+        on_surface: 1, on_background: 1, on_surface_variant: 0.8, outline: 0.6, outline_variant: 0.28
+    })
+    function paint() {
+        for (const name in _roles)
+            if (name in theme)
+                theme[name] = _roles[name];
+        if (!mono)
+            return;
+        const back = on_surface.hslLightness > 0.5 ? 0 : 1, ink = back ? [0.08, 0.08, 0.09] : [1, 1, 1];
+        for (const name in _ink) {
+            const c = ink.map(v => back + (v - back) * _ink[name]);
+            theme[name] = Qt.rgba(c[0], c[1], c[2], 1);
+        }
+        // (the mascots' eyes stay eyes)
+        primary_fixed = "white";
+        on_primary_fixed = "black";
+    }
+
     // the roles found in a scheme's file; false (nothing changed) for a file caught mid-write,
     // which has fewer than a scheme's 50
     function apply(text) {
@@ -90,9 +132,8 @@ Singleton {
             found[m[1]] = m[2];
         if (Object.keys(found).length < 40)
             return false;
-        for (const name in found)
-            if (name in theme)
-                theme[name] = found[name];
+        _roles = found;
+        paint();
         return true;
     }
 

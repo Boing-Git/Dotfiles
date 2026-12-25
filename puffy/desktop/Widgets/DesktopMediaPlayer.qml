@@ -47,6 +47,10 @@ PanelWindow {
         property int posY: 500
     }
 
+    // what its glass sees through itself: the wallpaper
+    property alias glassScene: scene
+    GlassScene { id: scene }
+
     M3Shapes { id: m3 }
     property var peaks: m3.getShapePeaks(window.maskShape)
 
@@ -104,6 +108,7 @@ PanelWindow {
             sourceComponent: CC.MediaPlayer {
                 // Same surface as every desktop widget (clock, visualizer, vitals)
                 cardColor: Theme.surface_container_high
+                onDesktop: true
             }
         }
 

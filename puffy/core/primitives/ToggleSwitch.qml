@@ -4,7 +4,7 @@ import "../../theme"
 // M3E's switch (m3e-ui skill, switch.ts): a 52 × 32 track; off: surface_container_highest with a
 // 2 px outline and a 16 px outline-coloured handle; on: primary with a 24 px on_primary handle
 // holding a check; 28 px while pressed; a 40 px state layer round the handle.
-Rectangle {
+Squircle {
     id: root
 
     property bool checked: false
@@ -19,7 +19,7 @@ Rectangle {
     height: 32
     radius: 16
     antialiasing: true
-    color: checked ? Vars.tColorSelected(Theme.primary) : Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+    color: checked ? Vars.tColorSelected(Theme.primary) : Theme.part(Theme.surface_container_highest)
     border.width: checked ? 0 : 2
     border.color: Theme.outline
     Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }

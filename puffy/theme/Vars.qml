@@ -45,8 +45,9 @@ QtObject {
     property real blurAmount: RawVars.blurAmount !== undefined ? RawVars.blurAmount : 0
     property real panelOpacity: RawVars.panelOpacity !== undefined ? RawVars.panelOpacity : 0
     property real componentOpacity: RawVars.componentOpacity !== undefined ? RawVars.componentOpacity : 0
-    // how opaque the back of something turned over is (a launcher card, the media island's cover):
-    // the front shows through it, mirrored, so it reads as one card with two sides
+    property string componentColors: RawVars.componentColors !== undefined ? RawVars.componentColors : "scheme"   // or "mono" (Theme.qml)
+    // how opaque the back of the media island's cover is once turned over: the cover shows through
+    // it, mirrored, so it reads as one card with two sides
     readonly property real backOpacity: 0.82
     // the extras: the launcher's /ask mode, Puffy's mascot, and the
     // launcher's /run mode (automations)
@@ -93,7 +94,8 @@ QtObject {
     property bool mediaPlayerExpandOverlaps: RawVars.mediaPlayerExpandOverlaps !== undefined ? RawVars.mediaPlayerExpandOverlaps : false
     property string panelStyle: RawVars.panelStyle !== undefined ? RawVars.panelStyle : ""
     property string pillPosition: RawVars.pillPosition !== undefined ? RawVars.pillPosition : ""
-    property string liquidGlassPreset: RawVars.liquidGlassPreset !== undefined ? RawVars.liquidGlassPreset : "apple"
+    // the screen's edge the pill and its panels sit flush on ("" for none: they float)
+    readonly property string attachEdge: panelStyle === "Attached" || panelStyle === "Flat" ? (pillPosition || "Top").toLowerCase() : ""
     property string clockPillMode: RawVars.clockPillMode !== undefined ? RawVars.clockPillMode : "Always Visible"
     property bool gameMode: RawVars.gameMode !== undefined ? RawVars.gameMode : false
     property bool reduceMotion: RawVars.reduceMotion !== undefined ? RawVars.reduceMotion : false
@@ -175,7 +177,7 @@ QtObject {
 
     function update() {
         if (root.radiusAmount !== RawVars.radiusAmount) root.radiusAmount = RawVars.radiusAmount;
-        if (root.radiusSmall !== RawVars.radiusSmall) root.radiusSmall = RawVars.radiusSmall;
+        if (root.baseRadiusSmall !== RawVars.radiusSmall) root.baseRadiusSmall = RawVars.radiusSmall;
         if (root.cornerPower !== RawVars.cornerPower) root.cornerPower = RawVars.cornerPower;
         if (root.spacingSmall !== RawVars.spacingSmall) root.spacingSmall = RawVars.spacingSmall;
         if (root.spacingMedium !== RawVars.spacingMedium) root.spacingMedium = RawVars.spacingMedium;
@@ -195,6 +197,7 @@ QtObject {
         if (root.blurAmount !== RawVars.blurAmount) root.blurAmount = RawVars.blurAmount;
         if (root.panelOpacity !== RawVars.panelOpacity) root.panelOpacity = RawVars.panelOpacity;
         if (root.componentOpacity !== RawVars.componentOpacity) root.componentOpacity = RawVars.componentOpacity;
+        if (root.componentColors !== RawVars.componentColors) root.componentColors = RawVars.componentColors;
         if (root.controlCenterGrid !== RawVars.controlCenterGrid) root.controlCenterGrid = RawVars.controlCenterGrid;
         if (root.overviewGridRows !== RawVars.overviewGridRows) root.overviewGridRows = RawVars.overviewGridRows;
         if (root.overviewGridColumns !== RawVars.overviewGridColumns) root.overviewGridColumns = RawVars.overviewGridColumns;
@@ -227,7 +230,6 @@ QtObject {
         if (root.mediaPlayerExpandOverlaps !== RawVars.mediaPlayerExpandOverlaps) root.mediaPlayerExpandOverlaps = RawVars.mediaPlayerExpandOverlaps;
         if (root.panelStyle !== RawVars.panelStyle) root.panelStyle = RawVars.panelStyle;
         if (root.pillPosition !== RawVars.pillPosition) root.pillPosition = RawVars.pillPosition;
-        if (root.liquidGlassPreset !== RawVars.liquidGlassPreset) root.liquidGlassPreset = RawVars.liquidGlassPreset;
         if (root.clockPillMode !== RawVars.clockPillMode) root.clockPillMode = RawVars.clockPillMode;
         if (root.gameMode !== RawVars.gameMode) root.gameMode = RawVars.gameMode;
         if (root.reduceMotion !== RawVars.reduceMotion) root.reduceMotion = RawVars.reduceMotion;
@@ -293,7 +295,9 @@ QtObject {
     function fuzzyMatchScore(pattern, str) { return RawVars.fuzzyMatchScore(pattern, str); }
     // These read Vars' own properties instead of RawVars, so bindings that call them update when
     // translucency, game mode or low-spec mode changes
-    function isTranslucent() { return root._translucent && !root.gameMode && !root.lowSpec && !root.reduceTransparency; }
+    function isTranslucent() { return (root._translucent || root._liquidGlass) && !root.gameMode && !root.lowSpec && !root.reduceTransparency; }
+    // the panels are liquid glass (GlassBody; Settings app → Puffy → Quick & presets → Global style)
+    readonly property bool glass: _liquidGlass && isTranslucent()
     function tColor(baseColor, alpha) {
         if (!root.isTranslucent()) return baseColor;
         return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, alpha);
@@ -313,7 +317,8 @@ QtObject {
     
     function setLive(key, val) {
         RawVars[key] = val;
-        root[key] = val;
+        // (radiusSmall is worked out from its base and radiusAmount, as the bigger ones are)
+        root[key === "radiusSmall" ? "baseRadiusSmall" : key] = val;
     }
     
     // Notifications handling proxy

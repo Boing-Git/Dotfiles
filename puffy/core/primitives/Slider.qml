@@ -74,9 +74,9 @@ Slider {
                 topPadding: 8
                 bottomPadding: 8
 
-                background: Rectangle {
+                background: Squircle {
                     implicitWidth: 220
-                    color: Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+                    color: Theme.part(Theme.surface_container_highest)
                     radius: 12
                     antialiasing: true
                     border.color: Theme.outline_variant
@@ -146,7 +146,7 @@ Slider {
                             font.italic: Vars.fontItalic
                         }
                     }
-                    background: Rectangle {
+                    background: Squircle {
                         color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
@@ -187,7 +187,7 @@ Slider {
                             font.pixelSize: 12
                         }
                     }
-                    background: Rectangle {
+                    background: Squircle {
                         color: parent.highlighted ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
@@ -227,7 +227,7 @@ Slider {
                             font.italic: Vars.fontItalic
                         }
                     }
-                    background: Rectangle {
+                    background: Squircle {
                         color: parent.highlighted ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.10) : "transparent"
                         radius: 8
                         antialiasing: true
@@ -271,7 +271,7 @@ Slider {
                 color: Theme.on_secondary_container
                 }
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 id: leftTrackUni
                 x: 0
@@ -295,14 +295,14 @@ Slider {
                     }
             }
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 id: rightTrackUni
                 x: parent.handlePos + root.currentHandleWidth + root.gap
                 y: 0
                 width: Math.max(0, parent.width - x)
                 height: parent.height
-                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
+                color: Theme.part(Theme.secondary_container)
 
                 topLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
                 bottomLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
@@ -351,7 +351,7 @@ Slider {
             property real centerX: width / 2
             property bool isLeftOfCenter: handlePos + root.currentHandleWidth / 2 < centerX
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 id: leftTrackCentered
                 x: 0
@@ -361,7 +361,7 @@ Slider {
                     return Math.max(root.leftRadiusLarge * 2, endAt);
                 }
                 height: parent.height
-                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
+                color: Theme.part(Theme.secondary_container)
 
                 topLeftRadius: root.leftRadiusLarge
                 bottomLeftRadius: root.leftRadiusLarge
@@ -382,7 +382,7 @@ Slider {
                 }
             }
 
-            Rectangle {
+            Squircle {
                 id: coloredIndicatorCentered
                 property real handleRight: parent.handlePos + root.currentHandleWidth + root.gap
                 property real handleLeft: parent.handlePos - root.gap
@@ -397,14 +397,14 @@ Slider {
                 visible: width > 2
             }
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 id: rightTrackCentered
                 x: parent.isLeftOfCenter ? parent.centerX + root.gap : parent.handlePos + root.currentHandleWidth + root.gap
                 y: 0
                 width: Math.max(0, parent.width - x)
                 height: parent.height
-                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
+                color: Theme.part(Theme.secondary_container)
 
                 topLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
                 bottomLeftRadius: Math.min(root.leftRadiusSmall, width / 2)
@@ -460,13 +460,13 @@ Slider {
                 color: Theme.on_secondary_container
                 }
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 x: 0
                 y: 0
                 width: parent.width
                 height: Math.max(0, parent.handlePos - root.gap)
-                color: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
+                color: Theme.part(Theme.secondary_container)
 
                 topLeftRadius: Math.min(root.leftRadiusLarge, height / 2)
                 topRightRadius: Math.min(root.leftRadiusLarge, height / 2)
@@ -474,7 +474,7 @@ Slider {
                 bottomRightRadius: Math.min(root.leftRadiusSmall, height / 2)
             }
 
-            Rectangle {
+            Squircle {
                 antialiasing: true
                 x: 0
                 y: parent.handlePos + root.currentHandleWidth + root.gap

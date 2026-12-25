@@ -30,6 +30,8 @@ Rectangle {
     // A card inside the Control Center, which is itself a surface_container panel. The desktop
     // widget sets this to the surface every desktop widget shares.
     property color cardColor: Theme.surface_container_highest
+    // on the desktop it is a panel of its own instead: liquid glass while the panels are
+    property bool onDesktop: false
 
     property string currentMediaPlayerShape: Vars.mediaPlayerShape !== undefined ? Vars.mediaPlayerShape : "12SidedCookie"
     property real currentMediaPlayerArtScale: Vars.mediaPlayerArtScale !== undefined ? Vars.mediaPlayerArtScale : 1.0
@@ -227,6 +229,7 @@ Rectangle {
         source: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
         fillMode: Image.PreserveAspectCrop
         visible: false
+        readonly property bool there: String(source) !== ""   // (a url is never === "")
     }
 
     Item {
@@ -240,8 +243,8 @@ Rectangle {
         // Base background for when there is no album art or in opaque mode
         Rectangle {
             anchors.fill: parent
-            color: Vars.tColor(mediaPlayerRoot.cardColor, Vars.componentOpacity)
-            visible: bgArt.source === "" || !Vars.isTranslucent()
+            color: mediaPlayerRoot.onDesktop ? Vars.tColor(mediaPlayerRoot.cardColor, Vars.componentOpacity) : Theme.part(mediaPlayerRoot.cardColor)
+            visible: !bgArt.there || !Vars.isTranslucent()
         }
 
         // Stage 1: Blur the background image
@@ -258,7 +261,7 @@ Rectangle {
                 saturation: 1.2
                 autoPaddingEnabled: false
             }
-            visible: bgArt.source !== "" && Vars.isTranslucent()
+            visible: bgArt.there && Vars.isTranslucent()
 
             Image {
                 anchors.fill: parent
@@ -272,13 +275,23 @@ Rectangle {
             anchors.fill: parent
             color: mediaPlayerRoot.cardColor
             opacity: Vars.isTranslucent() ? (Vars.componentOpacity * 0.8) : 0.85
-            visible: bgArt.source !== "" && Vars.isTranslucent()
+            visible: bgArt.there && Vars.isTranslucent()
         }
+    }
+
+    Primitives.SquircleMask {
+        id: pane
+        visible: glass && Vars.glass
+        glass: mediaPlayerRoot.onDesktop
+        anchors.fill: parent
+        radius: 32
+        color: Vars.tColor(mediaPlayerRoot.cardColor, Vars.panelOpacity)
     }
 
     // Stage 2: Mask the combined background to perfectly fit the rounded corners
     Item {
         anchors.fill: parent
+        visible: !pane.visible
 
         MultiEffect {
             anchors.fill: parent
@@ -427,7 +440,7 @@ Rectangle {
                     // shown while there's no cover
                     ShapePath {
                         strokeColor: "transparent"
-                        fillColor: Vars.tColor(Theme.surface_container, Vars.componentOpacity)
+                        fillColor: Theme.part(Theme.surface_container)
                         scale: Qt.size(artShape.width / 100, artShape.height / 100)
                         PathSvg { path: artShape.path }
                     }
@@ -515,7 +528,7 @@ Rectangle {
                     spacing: 12 // Reverted spacing
 
                     // Player Selector Pill
-                    Rectangle {
+                    Primitives.Squircle {
                         id: playerSelectorPill
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: playerSelectorRow.implicitWidth + 24
@@ -560,7 +573,7 @@ Rectangle {
                     }
 
                     // Play/Pause Button
-                    Rectangle {
+                    Primitives.Squircle {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
@@ -729,7 +742,7 @@ Rectangle {
                         height: progressContainer.thick
                         radius: height / 2
                         antialiasing: true
-                        color: Theme.secondary_container
+                        color: Theme.part(Theme.secondary_container, true)
 
                         // Unplayed part dot (from the image)
                         Rectangle {
@@ -969,43 +982,12 @@ Rectangle {
         onVisibleChanged: mediaPlayerRoot.updateDropdownPosition()
         onHeightChanged: mediaPlayerRoot.updateDropdownPosition()
 
-        Rectangle {
-            id: dropdownMask
+        Primitives.Squircle {
             anchors.fill: parent
             radius: playerDropdown.radius
-            antialiasing: true
-            color: "black"
-            visible: false
-            layer.enabled: true
-            layer.smooth: true
-            layer.samples: Vars.layerSamples
+            // The same tonal family as the selector it opens from
+            color: Theme.secondary_container
         }
-
-        Item {
-            id: dropdownShadow
-            anchors.fill: parent
-
-            Item {
-                id: dropdownFinalMasked
-                anchors.fill: parent
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: Vars.layerSamples
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: dropdownMask
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: playerDropdown.radius
-                    antialiasing: true
-                    // The same tonal family as the selector it opens from
-                    color: Theme.secondary_container
-                    border.width: 0
-                }
-            } // End of dropdownFinalMasked
-        } // End of dropdownShadow
 
         Flickable {
             id: playerDropdownFlickable
@@ -1022,7 +1004,7 @@ Rectangle {
 
                 Repeater {
                     model: Mpris.players.values
-                    delegate: Rectangle {
+                    delegate: Primitives.Squircle {
                         width: playerColumn.width
                         height: 36
                         radius: Vars.radiusSmall

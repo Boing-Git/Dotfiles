@@ -4,7 +4,6 @@ SearchBar 1.0 SearchBar.qml
 QsText 1.0 QsText.qml
 SquircleMask 1.0 SquircleMask.qml
 ClockPill 1.0 ClockPill.qml
-InvertedCorner 1.0 InvertedCorner.qml
 M3Shapes 1.0 M3Shapes.qml
 IconButton 1.0 IconButton.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
@@ -16,3 +15,7 @@ HeroCarousel 1.0 HeroCarousel.qml
 SlimBar 1.0 SlimBar.qml
 PageHeader 1.0 PageHeader.qml
 Shake 1.0 Shake.qml
+Squircle 1.0 Squircle.qml
+SquircleCut 1.0 SquircleCut.qml
+GlassScene 1.0 GlassScene.qml
+GlassBody 1.0 GlassBody.qml

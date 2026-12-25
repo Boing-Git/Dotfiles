@@ -57,10 +57,6 @@ PanelWindow {
 
     property string pillPos: Vars.pillPosition || "Top"
     property int defaultEdgeMargin: (Vars.panelStyle === "Flat" || Vars.panelStyle === "Attached") ? 0 : currentSpacingSmall
-    // "Flat" sits flush against the screen edge exactly like "Attached" (see defaultEdgeMargin
-    // above) — the InvertedCorner decorations below need to show for it too, now that
-    // Vars.getTopLeftRadius etc. also flatten the edge-touching corner for "Flat".
-    property bool isFlushStyle: Vars.panelStyle === "Attached" || Vars.panelStyle === "Flat"
 
 
     Binding { target: MorphState; property: "pillWidth"; value: clockPill.width }
@@ -74,6 +70,15 @@ PanelWindow {
     // any of them up but `self` and those in `skip`
     function othersUp(self, skip) {
         return overlays.some(it => it !== self && !(skip && skip.indexOf(it) >= 0) && (it.expanded === true || it.isVisible === true))
+    }
+
+    // what its glass sees through itself. It looks at the windows under the pill, and with something open at
+    // all of them (one rect: a panel that grows would look them up again every frame)
+    property alias glassScene: scene
+    GlassScene {
+        id: scene
+        area: topWindow.anyPanelGrown || workspacesItem.overlayVisible || topWindow.othersUp(null) ? Qt.rect(0, 0, width, height)
+            : clockPill.isShown ? Qt.rect(clockPill.x, clockPill.y, clockPill.width, clockPill.height) : Qt.rect(0, 0, 0, 0)
     }
 
     onHasAnyPopupOpenChanged: Sounds.play(hasAnyPopupOpen ? "open" : "close")
@@ -1002,55 +1007,5 @@ PanelWindow {
         }
 
         onCloseRequested: expanded = false
-    }
-
-    Repeater {
-        model: [launcherItem, clockPill, workspacesItem, powerMenuItem, emojiPickerItem, colorSchemeSwitcherItem, wallpaperSwitcherItem, controlCenterItem, notificationPopupItem, polkitItem, volumeOsdItem, brightnessOsdItem, cheatSheetItem, mediaIslandItem]
-        delegate: Item {
-            id: cornerHost
-            property var targetPanel: modelData
-            property bool hasPanel: !!(targetPanel?.panel)
-            property real px: (targetPanel?.x ?? 0) + (targetPanel?.panel?.x ?? 0)
-            property real py: (targetPanel?.y ?? 0) + (targetPanel?.panel?.y ?? 0)
-            property real pw: targetPanel?.panel?.width ?? targetPanel?.width ?? 0
-            property real ph: targetPanel?.panel?.height ?? targetPanel?.height ?? 0
-            property string pos: Vars.pillPosition || "Top"
-            // A SquircleMask panel draws its own inverted corners (one fill, no seam)
-            readonly property bool flares: hasPanel && targetPanel.panel.attachEdge !== undefined
-            readonly property real cornerRadius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(pw, ph) / 2))
-            Binding {
-                when: cornerHost.flares
-                target: cornerHost.flares ? cornerHost.targetPanel.panel : null
-                property: "attachEdge"
-                value: topWindow.isFlushStyle ? cornerHost.pos.toLowerCase() : ""
-            }
-            Binding {
-                when: cornerHost.flares
-                target: cornerHost.flares ? cornerHost.targetPanel.panel : null
-                property: "attachRadius"
-                value: cornerHost.cornerRadius
-            }
-
-            InvertedCorner {
-                x: parent.pos === "Right" ? (parent.px + parent.pw - width) : (parent.pos === "Left" ? parent.px : parent.px - width)
-                y: (parent.pos === "Right" || parent.pos === "Left") ? parent.py - height : (parent.pos === "Bottom" ? parent.py + parent.ph - height : parent.py)
-                side: parent.pos === "Right" ? "bottom-right" : (parent.pos === "Left" ? "bottom-left" : (parent.pos === "Bottom" ? "bottom-right" : "top-right"))
-                visible: topWindow.isFlushStyle && !parent.flares && opacity > 0 && parent.pw > 0 && parent.ph > 0
-                color: (parent.targetPanel && parent.targetPanel.panel) ? parent.targetPanel.panel.color : "transparent"
-                opacity: (parent.targetPanel && parent.targetPanel.panel ? parent.targetPanel.panel.opacity : 1.0) * (parent.targetPanel ? parent.targetPanel.opacity : 1.0)
-                radius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(parent.pw, parent.ph) / 2))
-                antialiasing: true
-            }
-            InvertedCorner {
-                x: (parent.pos === "Right" || parent.pos === "Left") ? (parent.pos === "Right" ? parent.px + parent.pw - width : parent.px) : parent.px + parent.pw
-                y: (parent.pos === "Right" || parent.pos === "Left") ? parent.py + parent.ph : (parent.pos === "Bottom" ? parent.py + parent.ph - height : parent.py)
-                side: parent.pos === "Right" ? "top-right" : (parent.pos === "Left" ? "top-left" : (parent.pos === "Bottom" ? "bottom-left" : "top-left"))
-                visible: topWindow.isFlushStyle && !parent.flares && opacity > 0 && parent.pw > 0 && parent.ph > 0
-                color: (parent.targetPanel && parent.targetPanel.panel) ? parent.targetPanel.panel.color : "transparent"
-                opacity: (parent.targetPanel && parent.targetPanel.panel ? parent.targetPanel.panel.opacity : 1.0) * (parent.targetPanel ? parent.targetPanel.opacity : 1.0)
-                radius: Math.max(0, Math.min(currentRadiusExtraLarge, Math.min(parent.pw, parent.ph) / 2))
-                antialiasing: true
-            }
-        }
     }
 }
