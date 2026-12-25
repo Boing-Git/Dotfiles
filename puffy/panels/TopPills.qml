@@ -33,10 +33,8 @@ PanelWindow {
     HyprlandFocusGrab {
         id: globalFocusGrab
         windows: [topWindow]
-        onActiveChanged: console.log("[DEBUG] HyprlandFocusGrab active changed to:", active)
         active: !_forceDropGrab && topWindow.hasAnyPopupOpen
         onCleared: {
-            console.log("[DEBUG] HyprlandFocusGrab onCleared fired! active:", active);
             if (active) {
                 // Delay close so screenshot tools (grimblast/slurp) that briefly
                 // steal focus don't cause panels to vanish before the capture frame.
@@ -78,6 +76,7 @@ PanelWindow {
         return overlays.some(it => it !== self && !(skip && skip.indexOf(it) >= 0) && (it.expanded === true || it.isVisible === true))
     }
 
+    onHasAnyPopupOpenChanged: Sounds.play(hasAnyPopupOpen ? "open" : "close")
     signal popupOpened
     onPopupOpened: {
         topWindow.suppressHover = true;
@@ -359,7 +358,7 @@ PanelWindow {
             return topWindow.defaultEdgeMargin;
         }
 
-        readonly property bool hasAnyOverlay: topWindow.anyPanelGrown || topWindow.othersUp(null) || workspacesItem.overlayVisible
+        readonly property bool hasAnyOverlay: topWindow.anyPanelGrown || topWindow.othersUp(null) || workspacesItem.drawn
         readonly property bool isHoverTriggered: !topWindow.suppressHover && (topWindow.pillHoverGrace || clockHoverArea.containsMouse || clockPill.isHovered)
 
         property bool isShown: {
@@ -966,11 +965,7 @@ PanelWindow {
         onExpandedChanged: {
             if (expanded) {
                 topWindow.popupOpened();
-                launcherItem.expanded = false;
-                controlCenterItem.expanded = false;
-                wallpaperSwitcherItem.expanded = false;
-                powerMenuItem.expanded = false;
-                emojiPickerItem.expanded = false;
+                closeAllExcept(colorSchemeSwitcherItem);
             }
         }
 

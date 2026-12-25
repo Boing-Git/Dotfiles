@@ -59,9 +59,8 @@ Item {
                 contentLoader.item.controls.clearSearch();
             } else {
                 MorphState.notifyOpened(1100, 650, panel.targetRad, panel);
-                contentLoader.visible = true;
-            contentLoader.item.controls.focusSearch();
-            contentLoader.visible = Qt.binding(() => root.expanded || contentLoader.opacity > 0);
+                contentLoader.item.refresh();
+                contentLoader.item.controls.focusSearch();
             }
         } else {
             if (!expanded) MorphState.notifyClosed();
@@ -160,7 +159,10 @@ Item {
             Loader {
                 id: contentLoader
                 anchors.fill: parent
-                active: root.expanded || parent.opacity > 0
+                // built at the first opening, then kept, so the next ones show the pictures at once
+                active: opened
+                property bool opened: false
+                Connections { target: root; function onExpandedChanged() { if (root.expanded) contentLoader.opened = true } }
                 asynchronous: false
                 onLoaded: {
                     if (root.expanded && item && item.controls) {
@@ -170,22 +172,25 @@ Item {
                 sourceComponent: Component {
                     Item {
                         property var controls: controlsBar
+                        // opened again: from the top, with the folder looked at anew
+                        function refresh() {
+                            gridView.positionViewAtBeginning();
+                            loadWallpapersProc.running = true;
+                        }
                         width: 1052
                         height: parent.height
                         anchors.left: parent.left
                         anchors.top: parent.top
 
-                        // The control-centre pages' header (Primitives.PageHeader) with the search in
-                        // it, sticky as the design language's app bar (docs/design-language/site, .bar):
-                        // pinned by the pill's edge on its own surface while the grid scrolls under
-                        // it, a hairline on its inner side once something is under it
+                        // the control centre pages' header (Primitives.PageHeader) with the search in
+                        // it, by the pill's edge; the grid fills the rest
                         WallpaperGrid {
                             id: gridView
-                            anchors.fill: parent
+                            width: parent.width
+                            y: root.fromBottom ? 0 : headerBand.height
+                            height: parent.height - headerBand.height
                             model: sortFilterProxyModel.proxyModel
                             rootRef: root
-                            topMargin: root.fromBottom ? 0 : headerBand.height + Vars.spacingMedium
-                            bottomMargin: root.fromBottom ? headerBand.height + Vars.spacingMedium : 0
 
                             onWallpaperSelected: path => {
                                 executeWallpaperChange(path);
@@ -196,19 +201,26 @@ Item {
                             }
                         }
 
-                        Rectangle {
+                        QsText {
+                            anchors.centerIn: gridView
+                            visible: proxyModelObj.count === 0 && !loadWallpapersProc.running
+                            text: wallpaperModel.count === 0 ? "No pictures in " + root.wallpaperDir.replace(Quickshell.env("HOME"), "~") : "No wallpapers match"
+                            font.pixelSize: 14
+                            color: Theme.on_surface_variant
+                        }
+
+                        Item {
                             id: headerBand
-                            z: 9
                             width: parent.width
                             height: pageHeader.implicitHeight + Vars.spacingMedium
                             y: root.fromBottom ? parent.height - height : 0
-                            color: Vars.tColor(Theme.surface_container, 0.88)
+                            // a hairline once pictures have gone under it
                             Rectangle {
                                 y: root.fromBottom ? 0 : parent.height - 1
                                 width: parent.width
                                 height: 1
                                 color: Theme.outline_variant
-                                opacity: (root.fromBottom ? !gridView.atYEnd : gridView.contentY > -gridView.topMargin + 1) ? 1 : 0
+                                opacity: (root.fromBottom ? !gridView.atYEnd : !gridView.atYBeginning) ? 1 : 0
                                 Behavior on opacity { NumberAnimation { duration: 150 } }
                             }
 
@@ -216,9 +228,7 @@ Item {
                                 id: pageHeader
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.leftMargin: Vars.spacingSmall
-                                anchors.rightMargin: Vars.spacingSmall
-                                anchors.verticalCenter: parent.verticalCenter
+                                y: root.fromBottom ? Vars.spacingMedium : 0
                                 title: "Wallpapers"
                                 subtitle: proxyModelObj.count === wallpaperModel.count ? wallpaperModel.count + " wallpapers" : proxyModelObj.count + " of " + wallpaperModel.count
                                 busy: Theme.generating
@@ -245,7 +255,9 @@ Item {
                             id: sortFilterProxyModel
                             property string filterText: controls ? controls.filterText : ""
                             onFilterTextChanged: updateVisualGrid()
+                            // filled away from the grid, which then draws it once
                             function updateVisualGrid() {
+                                gridView.model = null;
                                 proxyModelObj.clear();
                                 for (var i = 0; i < wallpaperModel.count; i++) {
                                     var item = wallpaperModel.get(i);
@@ -257,6 +269,7 @@ Item {
                                         });
                                     }
                                 }
+                                gridView.model = proxyModelObj;
                             }
                             property var proxyModel: proxyModelObj
                         }
@@ -277,7 +290,11 @@ Item {
                             ]
                             running: true
                             stdout: StdioCollector {
+                                property string last: ""
                                 onStreamFinished: {
+                                    // the same pictures as last time: leave the grid be
+                                    if (this.text === last) return;
+                                    last = this.text;
                                     wallpaperModel.clear();
                                     var lines = this.text.split("\n");
                                     var items = [];

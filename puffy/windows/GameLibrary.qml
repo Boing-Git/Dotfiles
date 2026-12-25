@@ -30,18 +30,6 @@ Item {
     }
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
 
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' /home/boing/Dotfiles/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                overviewContainer.vimKeysEnabled = (this.text.trim() === 'true');
-            }
-        }
-    }
-
     signal closeRequested
 
     Variants {
@@ -64,7 +52,6 @@ Item {
             Connections {
                 target: overviewContainer
                 function onVisibleStateChanged() {
-                    console.log("[GAMELIBRARY] visibleState changed to:", overviewContainer.visibleState);
                     if (overviewContainer.visibleState) {
                         MorphState.notifyOpened(panelBackground.targetWidth, panelBackground.targetHeight, panelBackground.defaultRadius, panelBackground);
                     } else {
@@ -171,8 +158,9 @@ Item {
                 property real calcWidth: (cols * itemW) + (Math.max(0, cols - 1) * libraryPanel.gridSpacing)
                 property real calcHeight: (rows * itemH) + (Math.max(0, rows - 1) * libraryPanel.gridSpacing)
 
-                property real targetWidth: calcWidth + libraryPanel.bgPadding * 2
-                property real targetHeight: calcHeight + libraryPanel.bgPadding * 2
+                readonly property bool empty: actualItems === 0
+                property real targetWidth: empty ? 420 : calcWidth + libraryPanel.bgPadding * 2
+                property real targetHeight: empty ? 260 : calcHeight + libraryPanel.bgPadding * 2
                 
                 property real innerMaxWidth: parent.width - (2 * Vars.spacingSmall)
                 property bool touchesEdges: false
@@ -240,6 +228,35 @@ Item {
                         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(overviewContainer.visibleState) }
                     }
 
+
+                    Column {
+                        anchors.centerIn: parent
+                        width: parent.width - 64
+                        visible: panelBackground.empty
+                        spacing: 8
+                        SymbolIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "videogame_asset"
+                            size: 40
+                            color: Theme.on_surface_variant
+                        }
+                        QsText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "No games yet"
+                            font.pixelSize: 16
+                            setWeight: 600
+                            color: Theme.on_surface
+                        }
+                        QsText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            text: "Games you install in Steam show up here"
+                            font.pixelSize: 14
+                            color: Theme.on_surface_variant
+                        }
+                    }
 
                     Flickable {
                         id: libraryScrollView
@@ -534,6 +551,13 @@ Item {
                 }
             }
             
+            // what Steam has now (scripts/parts/steam.py writes the file), looked at as it opens
+            Process {
+                id: gameFinder
+                command: ["python3", Quickshell.shellDir + "/../scripts/dotfiles", "steam"]
+                onExited: gameListLoader.running = true
+            }
+
             Item {
                 id: keyboardFocusHandler
                 anchors.fill: parent
@@ -545,7 +569,7 @@ Item {
                     function onVisibleStateChanged() {
                         if (overviewContainer.visibleState) {
                             keyboardFocusHandler.selectedIndex = 0;
-                            vimKeysChecker.running = true;
+                            gameFinder.running = true;
                         }
                     }
                 }
@@ -580,18 +604,19 @@ Item {
                     }
 
                     if (maxIndex < 0) return;
+                    const way = VimKeys.way(event);
 
-                    if (event.key === Qt.Key_Right || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_L || event.key === Qt.Key_F))) {
+                    if (event.key === Qt.Key_Right || way === "right") {
                         if (selectedIndex < maxIndex) selectedIndex++;
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Left || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_H || event.key === Qt.Key_A))) {
+                    } else if (event.key === Qt.Key_Left || way === "left") {
                         if (selectedIndex > 0) selectedIndex--;
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Down || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_J || event.key === Qt.Key_S))) {
+                    } else if (event.key === Qt.Key_Down || way === "down") {
                         if (selectedIndex + cols <= maxIndex) selectedIndex += cols;
                         else selectedIndex = maxIndex;
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Up || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_K || event.key === Qt.Key_D))) {
+                    } else if (event.key === Qt.Key_Up || way === "up") {
                         if (selectedIndex - cols >= 0) selectedIndex -= cols;
                         else selectedIndex = 0;
                         event.accepted = true;

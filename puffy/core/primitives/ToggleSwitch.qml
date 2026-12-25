@@ -12,7 +12,7 @@ Rectangle {
 
     // the keys (core/keynav.js): Tab and the arrows reach it, Enter / Space work it
     activeFocusOnTab: true
-    function activate() { root.toggled() }
+    function activate() { Sounds.play(checked ? "off" : "on"); root.toggled() }
     FocusRing {}
 
     width: 52
@@ -64,6 +64,6 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.toggled()
+        onClicked: root.activate()
     }
 }

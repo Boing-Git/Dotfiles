@@ -348,7 +348,7 @@ Item {
     // ── /ask ── the local AI (../scripts/parts/ask.py) in the launcher's own rows:
     // "/ask bigger gaps", Enter on "Ask: …" asks; the steps it did and its answer come in as
     // rows; a step that asks first (log out, restart, shut down) adds Yes and No rows.
-    // Settings → Extras → assistant (variables.js) turns it off.
+    // Settings → All shells turns it off.
     property string askQuestion: ""
     property var askSteps: []
     property string askAnswer: ""
@@ -435,7 +435,7 @@ Item {
     }
     function askRows(question) {
         if (Vars.assistant === false)
-            return [askRow("Ask the AI is off (Settings → Extras)", ["INTERNAL:NOOP"], "block")];
+            return [askRow("Ask the AI is off (Settings → All shells)", ["INTERNAL:NOOP"], "block")];
         var rows = [];
         if (question !== "" && (question !== askQuestion || (!askBusy && askAnswer === "" && askSteps.length === 0)))
             rows.push(askRow("Ask: " + question, ["INTERNAL:ASK", question], "auto_awesome"));
@@ -454,7 +454,7 @@ Item {
                 rows.push(askRow(askSteps[i].name, ["INTERNAL:NOOP"], askSteps[i].ok ? "check_circle" : "error"));
         }
         if (rows.length === 0)
-            rows.push(askRow("Type what you want, then Enter: \"bigger gaps\", \"open Downloads\"", ["INTERNAL:NOOP"], "auto_awesome"));
+            rows.push(askRow("Ask, then Enter: \"make the gaps bigger\"", ["INTERNAL:NOOP"], "auto_awesome"));
         return rows;
     }
 
@@ -503,7 +503,7 @@ Item {
     onRunIdChanged: scheduleSync()
     function runRows(words) {
         if (Vars.automations === false)
-            return [askRow("Automations are off (Settings → Extras)", ["INTERNAL:NOOP"], "block")];
+            return [askRow("Automations are off (Settings → All shells)", ["INTERNAL:NOOP"], "block")];
         var rows = [];
         if (runId !== "")
             rows.push(askRow(runDoing, ["INTERNAL:NOOP"], "hourglass_top"));
@@ -519,7 +519,7 @@ Item {
         if (Vars.assistant !== false)
             rows.push(askRow(none + "Make one: tell the AI \"make an automation that…\"", ["INTERNAL:ASK_MODE", "make an automation that "], "auto_awesome"));
         else
-            rows.push(askRow(none + "Make one: a file in ~/.config/automations (or turn on Ask the AI in Settings → Extras)", ["INTERNAL:NOOP"], "bolt"));
+            rows.push(askRow(none + "Make one: a file in ~/.config/automations (or turn on Ask the AI in Settings → All shells)", ["INTERNAL:NOOP"], "bolt"));
         return rows;
     }
 

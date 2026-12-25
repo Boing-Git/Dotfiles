@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
-import "theme/variables.js" as Vars
+import "theme"
 import "dial-e/screenshot" as DialE
 
 ShellRoot {
@@ -57,6 +57,7 @@ ShellRoot {
     }
 
     onOverviewVisibleChanged: {
+        Sounds.play(overviewVisible ? "open" : "close");
         if (overviewVisible) {
             callOnAllPills("closeAll");
             gameLibraryVisible = false;
@@ -72,6 +73,7 @@ ShellRoot {
     }
 
     onGameLibraryVisibleChanged: {
+        Sounds.play(gameLibraryVisible ? "open" : "close");
         if (gameLibraryVisible) {
             callOnAllPills("closeAll");
             overviewVisible = false;
@@ -199,11 +201,9 @@ ShellRoot {
                 root.gameLibraryVisible = false;
             }
             onOpenOverviewRequested: {
-                console.log("[SHELL] onOpenOverviewRequested received. Setting overviewVisible = true");
                 root.overviewVisible = true;
             }
             onOpenGameLibraryRequested: {
-                console.log("[SHELL] onOpenGameLibraryRequested received. Setting gameLibraryVisible = true. Current:", root.gameLibraryVisible);
                 root.gameLibraryVisible = true;
             }
         }

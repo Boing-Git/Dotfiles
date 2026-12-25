@@ -345,7 +345,6 @@ Item {
     }
 
     function executeThemeChange(themeName) {
-        console.log("[USER ACTION] Theme selected: " + themeName + " (" + root.currentMode + ")");
         root.currentTheme = themeName;
         // Arguments are passed positionally so a theme name can never be interpreted by the shell
         themeChangeProc.command = ["bash", "-c", "exec bash \"$HOME/.config/color-schemes/set-theme.sh\" \"$1\" \"$2\"", "set-theme", themeName, root.currentMode];
@@ -372,16 +371,10 @@ Item {
 
     Process {
         id: themeChangeProc
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.trim().length > 0)
-                    console.log("[THEME CHANGE STDOUT]\n" + this.text);
-            }
-        }
         stderr: StdioCollector {
             onStreamFinished: {
                 if (this.text.trim().length > 0)
-                    console.error("[THEME CHANGE STDERR]\n" + this.text);
+                    console.warn("Colour scheme: " + this.text.trim());
             }
         }
     }

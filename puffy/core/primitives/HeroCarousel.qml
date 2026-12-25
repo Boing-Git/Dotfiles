@@ -49,6 +49,7 @@ Item {
             return false;
         }
         current = next;
+        Sounds.tick();
         flipIndex = -1;
         restOn(next);
         return true;

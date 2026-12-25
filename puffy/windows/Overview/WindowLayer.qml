@@ -20,6 +20,27 @@ Item {
 
     signal closeRequested
 
+    // ── the keys ── Tab goes from window to window (Overview.qml), in workspace order and then as
+    // they lie, left to right; Enter goes to the picked one
+    property string picked: ""
+    Connections {
+        target: root.rootContainer
+        function onVisibleStateChanged() { root.picked = "" }
+    }
+    function step(n) {
+        const all = [];
+        for (let i = 0; i < windows.count; i++)
+            if (windows.itemAt(i)) all.push(windows.itemAt(i));
+        if (all.length === 0) return;
+        all.sort((a, b) => a.wsId - b.wsId || a.winX - b.winX || a.winY - b.winY);
+        const at = all.findIndex(w => w.address === picked);
+        picked = all[at < 0 ? (n > 0 ? 0 : all.length - 1) : (at + n + all.length) % all.length].address;
+    }
+    function open(address) {
+        Hyprland.dispatch(`hl.dsp.focus({ window = 'address:${address}' })`);
+        root.closeRequested();
+    }
+
     // ==========================================
     // DUAL MONITOR WORKSPACE CALCULATION
     // ==========================================
@@ -30,6 +51,7 @@ Item {
     }
 
     Repeater {
+        id: windows
         model: ScriptModel {
             values: {
                 const dummy = HyprlandData.windowList.length;
@@ -227,6 +249,21 @@ Item {
                 maskSpreadAtMin: 0.1
             }
 
+            // the one the keys are on
+            Rectangle {
+                anchors.fill: parent
+                z: 1
+                visible: root.picked === winItem.address
+                color: "transparent"
+                border.width: 3
+                border.color: Theme.primary
+                antialiasing: true
+                topLeftRadius: winItem.topLeftRadius
+                topRightRadius: winItem.topRightRadius
+                bottomLeftRadius: winItem.bottomLeftRadius
+                bottomRightRadius: winItem.bottomRightRadius
+            }
+
             // Simple Hover interaction overlay
             Primitives.SquircleMask {
                 anchors.fill: parent
@@ -262,8 +299,7 @@ Item {
                     if (wasDragged)
                         return;
                     if (mouse.button === Qt.LeftButton) {
-                        Hyprland.dispatch(`hl.dsp.focus({ window = 'address:${winItem.address}' })`);
-                        root.closeRequested();
+                        root.open(winItem.address);
                     } else if (mouse.button === Qt.MiddleButton) {
                         Hyprland.dispatch(`hl.dsp.window.close({ window = 'address:${winItem.address}' })`);
                     }

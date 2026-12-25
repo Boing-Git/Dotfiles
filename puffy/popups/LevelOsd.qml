@@ -17,6 +17,8 @@ Item {
     property real level: 0
     property string icon: ""
     signal picked(real value)
+    // a change that isn't news (the first reading): nothing shows
+    property bool quiet: false
 
     property bool isVertical: Vars.pillPosition === "Left" || Vars.pillPosition === "Right"
     width: osdBackground.width
@@ -62,10 +64,11 @@ Item {
         }
     }
 
-    onLevelChanged: triggerShow()
+    onLevelChanged: if (!quiet) triggerShow()
 
     function triggerShow() {
         if (!preventShow) {
+            if (!bg.pressed) Sounds.tick();   // (the slider ticks for itself)
             mainContainer.slim = mainContainer.isVisible && !hoverArea.containsMouse && !bg.pressed;
             mainContainer.isVisible = true;
             if (!hoverArea.containsMouse && !bg.pressed) {

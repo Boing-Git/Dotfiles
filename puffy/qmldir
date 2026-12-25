@@ -48,6 +48,7 @@ QsText 1.0 core/primitives/QsText.qml
 singleton SettingsApply 1.0 core/SettingsApply.qml
 CanvasOverview 1.0 CanvasOverview.qml
 singleton NowPlaying 1.0 daemons/NowPlaying.qml
+singleton Brightness 1.0 daemons/Brightness.qml
 LevelOsd 1.0 popups/LevelOsd.qml
 SmoothText 1.0 theme/SmoothText.qml
 SymbolIcon 1.0 theme/SymbolIcon.qml

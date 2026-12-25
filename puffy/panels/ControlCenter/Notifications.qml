@@ -8,6 +8,8 @@ import "../../core/primitives" as Primitives
 
 Item {
     id: notificationsRoot
+    // the tiles are being arranged: the floating Clear all bar stays off them
+    property bool editing: false
     Layout.fillWidth: true
     implicitHeight: mainLayout.implicitHeight
 
@@ -65,7 +67,7 @@ Item {
         // Empty State
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 120
+            Layout.preferredHeight: 56
             Layout.topMargin: Vars.spacingSmall
             radius: Vars.radiusLarge
             antialiasing: true
@@ -188,7 +190,7 @@ Item {
         x: notificationsRoot.mapToItem(parent, 0, 0).x
         
         color: "transparent"
-        opacity: notificationsRoot.count > 0 ? 1.0 : 0.0
+        opacity: notificationsRoot.count > 0 && !notificationsRoot.editing ? 1.0 : 0.0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }

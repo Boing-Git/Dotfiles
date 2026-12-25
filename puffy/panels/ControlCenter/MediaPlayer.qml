@@ -52,7 +52,10 @@ Rectangle {
     }
 
     property bool forceVerticalExpansion: false
+    // the lyrics are open (there's nothing to open without a song: a player going closes them)
     property bool isExpanded: false
+    readonly property bool hasSong: !!mprisPlayer && !!mprisPlayer.trackTitle
+    onHasSongChanged: if (!hasSong) isExpanded = false
     property string lyricsText: ""
     property bool isLoadingLyrics: false
     property string currentLyricsTrack: ""
@@ -486,7 +489,7 @@ Rectangle {
                         Layout.fillWidth: true
                     }
                     QsText {
-                        text: mprisPlayer && mprisPlayer.trackArtist ? mprisPlayer.trackArtist : "Artist"
+                        text: mprisPlayer ? (mprisPlayer.trackArtist || "") : "Play something and it shows here"
                         font.family: Vars.fontFamily
                         font.pixelSize: 14
                         color: Theme.on_surface_variant
@@ -790,6 +793,7 @@ Rectangle {
                 }
                 // Expand Lyrics Button
                 SymbolIcon {
+                    visible: mediaPlayerRoot.hasSong
                     size: 26
                     color: Theme.on_surface_variant
                     text: mediaPlayerRoot.isExpanded ? "\ue5ce" : "\ue5cf" // expand_less : expand_more
@@ -906,13 +910,13 @@ Rectangle {
 
                 QsText {
                     width: parent.width
-                    text: "[ Unsynced lyrics ]"
+                    text: "These don't follow the song"
                     font.family: Vars.fontFamily
                     font.pixelSize: 14
                     color: Theme.on_surface_variant
                     font.italic: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: mediaPlayerRoot.lyricsText !== "Loading lyrics..." && 
+                    visible: mediaPlayerRoot.lyricsText !== "" && mediaPlayerRoot.lyricsText !== "Loading lyrics..." && 
                              mediaPlayerRoot.lyricsText !== "No lyrics found." && 
                              mediaPlayerRoot.lyricsText !== "Error parsing lyrics." && 
                              mediaPlayerRoot.lyricsText !== "Lyrics not found."

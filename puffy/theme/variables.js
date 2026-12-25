@@ -16,7 +16,6 @@ var clockShowTicks = false;
 var componentOpacity = 0.55;
 var controlCenterGrid = "4x4";
 var cornerPower = 8.3;
-var currentBrightness = 1;
 var desktopCalenderAnchorCurve = 0;
 var desktopCalenderAnchorEnabled = false;
 var desktopCalenderAnchorPoint = "Center";

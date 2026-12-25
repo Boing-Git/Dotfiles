@@ -10,6 +10,7 @@ import Quickshell.Io
 import "../../theme"
 import "../.."
 import "../../core/primitives" as Primitives
+import "../../dial-e/primitive" as DialE
 
 ColumnLayout {
     id: moduleGridRoot
@@ -50,11 +51,12 @@ ColumnLayout {
     // External states for some modules
     property var audioNode: Pipewire.defaultAudioSink
     property var wifiDevice: Networking.devices.values.find(d => d.type === DeviceType.Wifi)
+    readonly property bool wifiOn: !!wifiDevice && Networking.wifiEnabled
     property var activeNet: wifiDevice ? wifiDevice.networks.values.find(n => n.connected) : null
     property var signal: activeNet ? activeNet.signalStrength : 0
 
     readonly property string wifiIcon: {
-        if (!Networking.wifiEnabled) return "\ue1da"; 
+        if (!wifiOn) return "\ue1da"; 
         if (!activeNet) return "\uf067"; 
         let tier = Vars.wifiTier(signal);
         let icons = ["\ue1ba", "\uebe4", "\uebd6", "\ue1d8"];
@@ -218,6 +220,7 @@ ColumnLayout {
     function indexOfTile(id) { return order.findIndex(t => t.moduleId === id) }
     // no room for it: the tile shakes its head
     signal refused(string moduleId)
+    onRefused: Sounds.play("wrong")
 
     // a tile to another place in the order (live, while it's dragged over the grid)
     function moveTo(id, index) {
@@ -240,10 +243,12 @@ ColumnLayout {
         if (!fits(list)) t.colSpan = 1  // too wide for the room left: small, then
         if (!fits(list)) { refused(id); return }
         order = list
+        activeGrid.landed(id)
         save()
     }
     function deactivateModule(id) {
         order = order.filter(t => t.moduleId !== id)
+        Sounds.play("away")
         save()
     }
 
@@ -283,6 +288,14 @@ ColumnLayout {
     Item {
         id: activeGrid
         Layout.fillWidth: true
+        // a tile let go in its place: a ring and dots run out of it, as wherever things land
+        function landed(id) {
+            const p = moduleGridRoot.layout.at[id], w = moduleGridRoot.baseCellWidth + moduleGridRoot.gap
+            if (!p) return
+            Sounds.play("drop")
+            burst.at(p.x * w + (p.span * w - moduleGridRoot.gap) / 2, p.y * (moduleGridRoot.cellHeight + moduleGridRoot.gap) + moduleGridRoot.cellHeight / 2, moduleGridRoot.cellHeight, "Sunny")
+        }
+        DialE.ShapeBurst { id: burst; z: 200; color: Theme.primary }
         z: moduleGridRoot.dragId !== "" && moduleGridRoot.isOn(moduleGridRoot.dragId) ? 2 : 1
         // while editing: every place the grid has; else only the rows in use
         readonly property int shownRows: moduleGridRoot.isEditorMode ? moduleGridRoot.rows : Math.max(1, moduleGridRoot.layout.height)
@@ -364,7 +377,7 @@ ColumnLayout {
                     function toggle() { doToggle(); }
                     Primitives.FocusRing {}
 
-                    property bool isActive: (moduleId === "wifi" ? Networking.wifiEnabled : false) ||
+                    property bool isActive: (moduleId === "wifi" ? moduleGridRoot.wifiOn : false) ||
                                             (moduleId === "bluetooth" ? moduleGridRoot.adapterState : false) ||
                                             (moduleId === "audio" ? (moduleGridRoot.audioNode && !moduleGridRoot.audioNode.audio.muted) : false) ||
                                             (moduleId === "peace" ? NotificationService.peaceMode : false) ||
@@ -376,11 +389,12 @@ ColumnLayout {
 
                     function getExpandedSubtitle() {
                         switch (moduleId) {
-                            case "wifi": return moduleGridRoot.activeNet ? moduleGridRoot.activeNet.name : "";
+                            case "wifi": return !moduleGridRoot.wifiDevice ? "No adapter" : !moduleGridRoot.wifiOn ? "Off" : moduleGridRoot.activeNet ? moduleGridRoot.activeNet.name : "Not connected";
                             case "bluetooth":
-                                if (!moduleGridRoot.adapterState) return "";
+                                if (!moduleGridRoot.adapter) return "No adapter";
+                                if (!moduleGridRoot.adapterState) return "Off";
                                 let count = moduleGridRoot.connectedBluetoothCount;
-                                if (count === 0) return "";
+                                if (count === 0) return "Not connected";
                                 if (count === 1) return moduleGridRoot.connectDevice ? moduleGridRoot.connectDevice.name : "";
                                 return count + " devices";
                             case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : "Active";
@@ -413,6 +427,13 @@ ColumnLayout {
                     }
 
                     function doToggle() {
+                        // no adapter: nothing to switch, its page says so
+                        if ((moduleId === "wifi" && !moduleGridRoot.wifiDevice) || (moduleId === "bluetooth" && !moduleGridRoot.adapter)) {
+                            doAction();
+                            return;
+                        }
+                        const switches = ["wifi", "bluetooth", "audio", "peace", "game_mode", "system_mode"].indexOf(moduleId) >= 0;
+                        if (switches) Sounds.play(isActive ? "off" : "on");
                         if (moduleId === "wifi") Networking.wifiEnabled = !Networking.wifiEnabled;
                         else if (moduleId === "bluetooth") { if (moduleGridRoot.adapter) moduleGridRoot.adapter.enabled = !moduleGridRoot.adapter.enabled }
                         else if (moduleId === "audio") { if (moduleGridRoot.audioNode) moduleGridRoot.audioNode.audio.muted = !moduleGridRoot.audioNode.audio.muted }
@@ -420,11 +441,11 @@ ColumnLayout {
                         else if (moduleId === "game_mode") {
                             let next = !moduleGridRoot.effectiveGameMode;
                             moduleGridRoot.gameModePending = next;
-                            Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "hypr", "set", "GameMode", next ? "true" : "false"] });
+                            Quickshell.execDetached(Vars.omni(["hypr", "set", "GameMode", next ? "true" : "false"]));
                         }
                         else if (moduleId === "system_mode") {
                             moduleGridRoot.systemModeDarkPending = !moduleGridRoot.effectiveSystemModeIsDark;
-                            Quickshell.execDetached({ command: ["/home/boing/.local/bin/omniformis", "theme", "toggle"] });
+                            Quickshell.execDetached(Vars.omni(["theme", "toggle"]));
                         }
                         else doAction();
                     }
@@ -570,7 +591,7 @@ ColumnLayout {
                         onReleased: {
                             if (!slot.dragged) { moduleGridRoot.resizeModule(slot.moduleId); return }
                             if (moduleGridRoot.overStash) moduleGridRoot.deactivateModule(slot.moduleId)
-                            else moduleGridRoot.save()
+                            else { moduleGridRoot.save(); activeGrid.landed(slot.moduleId) }
                             moduleGridRoot.dragId = ""
                             moduleGridRoot.overStash = false
                         }

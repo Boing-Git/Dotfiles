@@ -14,7 +14,7 @@ waits for you (2026-12-24)
   - vim keys that stay in place (docs/keyboard.md): `dotfiles vim-keys show` after the rebuild. If Nix writes
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
-  - your OK to rename the GitHub releases (task 49) and to delete the old branches (task 19)
+  - your OK to rename the GitHub releases (task 49)
   - your OK to publish: `dotfiles publish` for nixos, screentime, emoji, clipboard (it pushes to
     their public repos)
   - a new release once this is on main: the installer people download is still v3's, from August,
@@ -46,16 +46,16 @@ waits for you (2026-12-24)
     window that stayed in the middle of the screen for some 17 s in the hidden rig. If you see it on
     the real desktop too, it wants a window rule
 
-Puffy (left out for now, by request)
-  - its launcher says "(Settings → Extras)", which is Settings → All shells now
-    (windows/Launcher/LauncherModel.qml:438, 506, 522)
-  - its Wi-Fi tile still switches with no adapter (panels/ControlCenter/ModuleGrid.qml:416)
-  - keyboard: the overview's window tiles (arrow keys between windows, a model of its own) and the
-    panels outside keynav.js (Wi-Fi and Bluetooth menus…)
+Puffy: the video watched, everything in it fixed (2026-12-25), the record is docs/plans/puffy.md
+  Tested in the hidden rig, so on the real desktop please look at:
+  - brightness: the slider matches the screen after a restart, and the keys move both
+  - the overview: Tab steps through the windows, Enter opens the picked one
+  - switching workspaces: the numbers and the clock never show at once
+  - the lock screen: your font again; the fish follows Settings → All shells → Mascot
 
 task 10: a sound for every action        [BUILT 2026-12-24, listen to it]
   Sounds.play / Sounds.tick (shared/Sounds.qml, files made by shared/sounds/make.py), in Dial-E,
-  Droplet and the app windows (Puffy left out on purpose); a ring and dots run out of the M3 shape
+  Droplet, Puffy and the app windows; a ring and dots run out of the M3 shape
   something lands in (quickshell/primitive/ShapeBurst.qml). Loudness: Settings → All shells →
   Action sounds. Tested in the hidden rig; only measured, never heard: tune them in make.py.
 
@@ -105,7 +105,7 @@ task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)
   Tested in the hidden rig, the AI against a stand-in; not seen on real Hyprland yet.
   [x] 1 skeleton  [x] 2 index  [x] 3 keys + settings map  [x] 4 feature catalog + test
   [x] 5 shells, apps, cards  [x] 6 search  [x] 7 ask the AI  [x] 8 under the hood  [x] 9 home
-  [x] 10 Settings → Guide  [x] 11 Droplet's entry (Dial-E's is yours: its UI; Puffy's waits)
+  [x] 10 Settings → Guide  [x] 11 Droplet's entry (Dial-E's is yours: its UI) and Puffy's
   [x] 12 M3E + audit checks
 
 task 58: the repo structured (2026-12-24)
@@ -199,7 +199,7 @@ task 53: NixOS Manager's AI and endless Discover; apps out of the shells; one CL
         - the greeter's USER / SESSION → "User" / "Session" (title small); the dead import is gone
         - keyboard in the Settings app: dropdowns, button groups, theme cards, the shell page's
           rows and menu, Hyprland's curve menu, shortcut rows; the choice menu hands focus back
-  [x] 8 keyboard: Dial-E's IconButton, About and Onboarding (2026-12-24). Puffy's part is under OPEN
+  [x] 8 keyboard: Dial-E's IconButton, About and Onboarding (2026-12-24), Puffy's part 2026-12-25
 
 task 50: NixOS Manager (2026-12-16, in progress; each step below works on its own)
   Asked: rename to NixOS Manager; hide the NixOS Manual entry; Discover in Options and Apps tabs,
@@ -345,8 +345,8 @@ task 17: Droplet's screenshot buttons are Droplet's own drops
 task 18: Droplet's Tools circle gone; Wallpapers and Screenshot are circles of their own
 
 task 19: GitHub branches cleaned
-  Colemak-Version, puffy/rework and screenpilot-dev are at main's commit. Deleting them waits for
-  your OK.
+  Colemak-Version, screenpilot-dev and overhaul/fixes (now dev) are gone (2026-12-25). puffy/rework
+  is still there.
 
 task 20: seekbar for the wallpaper scroll slider; every slider curved
   Done in Droplet. The other shells' sliders not touched.

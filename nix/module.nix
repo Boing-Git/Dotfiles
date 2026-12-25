@@ -86,7 +86,6 @@ in
         blurAmount = 17;
         panelOpacity = 0.6;
         componentOpacity = 0.5;
-        currentBrightness = 1.0;
         overviewGridRows = 2;
         overviewGridColumns = 5;
         overviewScale = 0.7;

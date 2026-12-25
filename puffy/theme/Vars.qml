@@ -48,13 +48,16 @@ QtObject {
     // how opaque the back of something turned over is (a launcher card, the media island's cover):
     // the front shows through it, mirrored, so it reads as one card with two sides
     readonly property real backOpacity: 0.82
-    // the extras (Settings → Extras): the launcher's /ask mode, Puffy's mascot, and the
+    // the extras: the launcher's /ask mode, Puffy's mascot, and the
     // launcher's /run mode (automations)
     // every shell's (Shared.qml, Settings app → All shells)
     readonly property bool assistant: Shared.assistant
     readonly property bool mascots: Shared.mascot
     readonly property bool automations: Shared.automations
-    property real currentBrightness: RawVars.currentBrightness !== undefined ? RawVars.currentBrightness : 0
+    // an omniformis command, to run: from ~/.local/bin, or wherever Nix put it
+    function omni(args) {
+        return ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" "$@"', "omni"].concat(args);
+    }
     // the control centre's tile grid, columns x rows ("4x3")
     property string controlCenterGrid: RawVars.controlCenterGrid !== undefined ? RawVars.controlCenterGrid : "4x4"
     property real overviewGridRows: RawVars.overviewGridRows !== undefined ? RawVars.overviewGridRows : 0
@@ -192,7 +195,6 @@ QtObject {
         if (root.blurAmount !== RawVars.blurAmount) root.blurAmount = RawVars.blurAmount;
         if (root.panelOpacity !== RawVars.panelOpacity) root.panelOpacity = RawVars.panelOpacity;
         if (root.componentOpacity !== RawVars.componentOpacity) root.componentOpacity = RawVars.componentOpacity;
-        if (root.currentBrightness !== RawVars.currentBrightness) root.currentBrightness = RawVars.currentBrightness;
         if (root.controlCenterGrid !== RawVars.controlCenterGrid) root.controlCenterGrid = RawVars.controlCenterGrid;
         if (root.overviewGridRows !== RawVars.overviewGridRows) root.overviewGridRows = RawVars.overviewGridRows;
         if (root.overviewGridColumns !== RawVars.overviewGridColumns) root.overviewGridColumns = RawVars.overviewGridColumns;

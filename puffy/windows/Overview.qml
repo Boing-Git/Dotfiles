@@ -18,18 +18,6 @@ Item {
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
     signal closeRequested
 
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' ~/.config/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                overviewContainer.vimKeysEnabled = (this.text.trim() === 'true');
-            }
-        }
-    }
-
     function resolveIcon(appId) {
         if (!appId) return "application-x-executable";
         
@@ -99,10 +87,6 @@ Item {
         return row * gridColumns + visualCol;
     }
 
-    Component.onCompleted: {
-        console.log("OVERVIEW CONFIG LOADED:", gridRows, gridColumns, overviewScale, Vars.overviewGridRows);
-    }
-
     Variants {
         model: Quickshell.screens
 
@@ -144,9 +128,9 @@ Item {
             screen: modelData
 
             readonly property var hyprMonitor: Hyprland.monitorFor(overviewPanel.screen)
-            readonly property real monitorWidth: hyprMonitor?.width ?? 1920
-            readonly property real monitorHeight: hyprMonitor?.height ?? 1080
-            readonly property real monitorScale: hyprMonitor?.scale ?? 1
+            readonly property real monitorWidth: hyprMonitor?.width || 1920
+            readonly property real monitorHeight: hyprMonitor?.height || 1080
+            readonly property real monitorScale: hyprMonitor?.scale || 1
 
             // Workspace tile dimensions, driven by scale
             readonly property real wsSpacing: 6
@@ -448,9 +432,19 @@ Item {
                 Keys.onPressed: event => {
                     const cols = overviewContainer.gridColumns;
                     const total = overviewPanel.totalWorkspaces;
+                    const way = ({ [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down" })[event.key] || VimKeys.way(event);
 
-                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return) {
-                        overviewContainer.closeRequested();
+                    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                        windowLayer.step(event.key === Qt.Key_Tab ? 1 : -1);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Escape && windowLayer.picked !== "") {
+                        windowLayer.picked = "";
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        if (event.key !== Qt.Key_Escape && windowLayer.picked !== "")
+                            windowLayer.open(windowLayer.picked);
+                        else
+                            overviewContainer.closeRequested();
                         event.accepted = true;
                     } else
                     // Number keys 1-9, 0=10
@@ -468,25 +462,21 @@ Item {
                         }
                         event.accepted = true;
                     } else
-                    // Arrow/vim navigation
-                    if (event.key === Qt.Key_Left || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_H || event.key === Qt.Key_A)) ||
-                        event.key === Qt.Key_Right || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_L || event.key === Qt.Key_F)) ||
-                        event.key === Qt.Key_Up || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_K || event.key === Qt.Key_D)) ||
-                        event.key === Qt.Key_Down || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_J || event.key === Qt.Key_S))) {
-                        
+                    // the arrows and vim's keys: from workspace to workspace
+                    if (way !== "") {
+                        windowLayer.picked = "";
                         const currentId = Hyprland.focusedWorkspace?.id ?? 1;
                         const baseId = Math.floor((currentId - 1) / total) * total + 1;
                         let currentIndex = overviewContainer.indexFromWsId(currentId, baseId);
                         
-                        if (event.key === Qt.Key_Left || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_H || event.key === Qt.Key_A))) {
+                        if (way === "left")
                             currentIndex = Math.max(0, currentIndex - 1);
-                        } else if (event.key === Qt.Key_Right || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_L || event.key === Qt.Key_F))) {
+                        else if (way === "right")
                             currentIndex = Math.min(total - 1, currentIndex + 1);
-                        } else if (event.key === Qt.Key_Up || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_K || event.key === Qt.Key_D))) {
+                        else if (way === "up")
                             currentIndex = Math.max(0, currentIndex - cols);
-                        } else if (event.key === Qt.Key_Down || (overviewContainer.vimKeysEnabled && (event.key === Qt.Key_J || event.key === Qt.Key_S))) {
+                        else
                             currentIndex = Math.min(total - 1, currentIndex + cols);
-                        }
                         
                         const targetWs = overviewContainer.wsIdFromIndex(currentIndex, baseId);
                         Hyprland.dispatch(`hl.dsp.focus({workspace = '${targetWs}'})`);

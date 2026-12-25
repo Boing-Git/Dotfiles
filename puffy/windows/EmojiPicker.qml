@@ -61,18 +61,6 @@ Item {
         emojiFetcher.running = true;
     }
 
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' /home/boing/Dotfiles/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.vimKeysEnabled = (this.text.trim() === 'true');
-            }
-        }
-    }
-
     property var filteredModel: {
         var filterText = searchBar.text.toLowerCase().trim();
         if (filterText === "") return root.emojiModel;
@@ -226,28 +214,17 @@ Item {
                         event.accepted = true;
                     }
                     
+                    // vim's keys do what the arrows do
                     Keys.onPressed: (event) => {
-                        if (root.vimKeysEnabled) {
-                            if (event.key === Qt.Key_H || event.key === Qt.Key_A) {
-                                moveCurrentIndexLeft();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_L || event.key === Qt.Key_F) {
-                                moveCurrentIndexRight();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_K || event.key === Qt.Key_D) {
-                                if (currentIndex < Math.floor(width / cellWidth)) {
-                                    innerUI.visible = true;
-            searchBar.forceActiveFocus();
-            innerUI.visible = Qt.binding(() => root.expanded || innerUI.opacity > 0);
-                                } else {
-                                    moveCurrentIndexUp();
-                                }
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_J || event.key === Qt.Key_S) {
-                                moveCurrentIndexDown();
-                                event.accepted = true;
-                            }
-                        }
+                        const way = VimKeys.way(event);
+                        if (way === "")
+                            return;
+                        event.accepted = true;
+                        if (way === "left") moveCurrentIndexLeft();
+                        else if (way === "right") moveCurrentIndexRight();
+                        else if (way === "down") moveCurrentIndexDown();
+                        else if (currentIndex < Math.floor(width / cellWidth)) searchBar.forceActiveFocus();
+                        else moveCurrentIndexUp();
                     }
                     
                     onModelChanged: {

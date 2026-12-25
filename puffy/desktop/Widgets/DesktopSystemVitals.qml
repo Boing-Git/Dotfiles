@@ -47,8 +47,8 @@ PanelWindow {
     Settings {
         id: vitalsSettings
         category: "DesktopSystemVitals_" + (window.screen ? window.screen.name : "")
-        property int posX: 140
-        property int posY: 140
+        property int posX: 1100
+        property int posY: 100
     }
 
     M3Shapes { id: m3 }

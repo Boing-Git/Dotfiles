@@ -7,7 +7,6 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
 import Quickshell.Widgets
-import "theme/variables.js" as Vars
 import "theme/motion.js" as Motion
 import "."
 import "theme"   // Shared: the lock screen's time and date (Settings app → All shells)
@@ -57,11 +56,13 @@ Item {
                 root._bufferedPassword = "";
                 root.authError = false;
                 root.statusMessage = "Welcome back!";
+                Sounds.play("on");
                 root.successActive();
             } else {
                 root.statusMessage = "Authentication failed";
                 root.authError = true;
                 root.shakeActive();
+                Sounds.play("wrong");
                 errorResetTimer.start();
                 
                 pamContext.abort();
@@ -86,6 +87,7 @@ Item {
 
     function lockScreen() {
         blurrer.running = true;
+        Sounds.play("off");
         sessionLock.locked = true;
     }
 
@@ -211,7 +213,7 @@ Item {
                                 height: 300
                             }
 
-                            // ── Puffy itself ── (Settings → Extras → Mascot) by the clock: it puffs
+                            // ── Puffy itself ── (Settings → All shells → Mascot) by the clock: it puffs
                             // up a little with each letter and dozes while nothing is typed. Pick
                             // it up and put it anywhere (until the lock opens); poke, pet or fling it
                             Mascots.Mascot {
@@ -386,7 +388,7 @@ Item {
                                     y: parent ? (parent.height - height) / 2 : 0   // a removed delegate has no parent
                                     
                                     property var keys: Object.keys(m3.m3AbstractPaths)
-                                    property string shapeName: keys[index % keys.length]
+                                    property string shapeName: keys[Math.max(0, index) % keys.length]
                                     property color c: root.authError ? Theme.error : Theme.primary
                                     
                                     Image {

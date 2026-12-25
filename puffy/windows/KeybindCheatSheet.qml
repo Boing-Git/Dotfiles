@@ -37,10 +37,11 @@ Item {
     property var byKey: ({})
     property var rows: []
     property string searchText: ""
+    property bool unread: false      // omniformis is missing, or answered nonsense
 
     Process {
         id: loader
-        command: ["bash", "-c", "\"$HOME/.local/bin/omniformis\" hypr binds --json"]
+        command: Vars.omni(["hypr", "binds", "--json"])
         stdout: StdioCollector {
             onStreamFinished: root.applyData(this.text)
         }
@@ -51,8 +52,10 @@ Item {
         try {
             data = JSON.parse(text);
         } catch (e) {
+            root.unread = true;
             return;
         }
+        root.unread = false;
         var map = {};
         (data.binds || []).forEach(function (b) {
             map[b.key] = b;
@@ -249,7 +252,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.topMargin: Vars.spacingLarge
                             visible: root.rows.length === 0
-                            text: root.searchText ? "No shortcuts match" : "No shortcuts found"
+                            text: root.unread ? "Couldn't read the shortcuts (omniformis hypr binds)" : root.searchText ? "No shortcuts match" : "No shortcuts found"
                             font.family: Vars.fontFamily
                             font.pixelSize: 14
                             color: Theme.on_surface_variant

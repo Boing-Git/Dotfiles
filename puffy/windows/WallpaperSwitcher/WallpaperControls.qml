@@ -27,8 +27,8 @@ ColumnLayout {
     function focusSearch() { Qt.callLater(() => { bar.forceActiveFocus(); }); }
     function clearSearch() { bar.text = ""; }
 
-    // the shared M3E search bar (Primitives.SearchBar); Down, Enter and Escape hand the keys to
-    // the grid
+    // the shared M3E search bar (Primitives.SearchBar); Down and Enter hand the keys to the
+    // grid, Escape clears the search and then closes
     Primitives.SearchBar {
         id: bar
         Layout.fillWidth: true
@@ -37,6 +37,6 @@ ColumnLayout {
         placeholderText: "Search wallpapers..."
         onDownPressed: if (gridViewRef) gridViewRef.forceActiveFocus()
         onReturnPressed: if (gridViewRef) gridViewRef.forceActiveFocus()
-        onEscapePressed: if (gridViewRef) gridViewRef.forceActiveFocus()
+        onEscapePressed: if (text !== "") text = ""; else rootRef.expanded = false
     }
 }

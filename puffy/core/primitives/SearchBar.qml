@@ -38,6 +38,9 @@ Item {
     property real bottomLeftRadius: Math.max(0, outerBottomLeftRadius - containerPadding)
     property real bottomRightRadius: Math.max(0, outerBottomRightRadius - containerPadding)
 
+    // something drawn on the bar, under its words
+    property alias underlay: under.data
+
     signal downPressed(var event)
     signal returnPressed(var event)
     signal escapePressed(var event)
@@ -72,6 +75,8 @@ Item {
             }
         }
     }
+
+    Item { id: under; anchors.fill: parent }
 
     function forceActiveFocus() {
         searchInput.forceActiveFocus();

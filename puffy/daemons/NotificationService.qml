@@ -59,6 +59,7 @@ Singleton {
             Vars.pushNotification(data);
             
             if (!root.peaceMode) {
+                if (!(notification.hints && notification.hints["suppress-sound"])) Sounds.play("notify");
                 root.notifications = [data, ...root.notifications];
             }
         }

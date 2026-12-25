@@ -46,38 +46,20 @@ Item {
     property real trayMenuX: 0
     property real trayMenuY: 0
 
-    // ↻: Hyprland's config and the Steam games again, then Puffy reloads in place (the same
-    // process: nothing is killed and relaunched, so no crash report and no second Puffy)
-    Process {
-        id: refresher
-        command: ["bash", "-c", 'hyprctl reload >/dev/null 2>&1; python3 "$HOME/Dotfiles/scripts/dotfiles" steam >/dev/null 2>&1; true']
-        onExited: Quickshell.reload(false)
-    }
-
-    Process {
-        id: uptimeProc
-        command: ["uptime"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let output = this.text.trim();
-                if (output !== "") {
-                    let tokens = output.split(/\s+/).filter(t => t !== "");
-                    if (tokens.length >= 3) {
-                        // 1st: 04:22:28, 2nd: up, 3rd: 1:02,
-                        root.systemUptime = tokens[2].replace(",", "");
-                    } else {
-                        root.systemUptime = output;
-                    }
-                }
-            }
+    // how long the computer has been on, in words (/proc/uptime: seconds)
+    FileView {
+        id: uptimeFile
+        path: "/proc/uptime"
+        onLoaded: {
+            const min = Math.floor(parseFloat(text()) / 60), h = Math.floor(min / 60), d = Math.floor(h / 24);
+            root.systemUptime = "Up " + (d > 0 ? d + " d " + h % 24 + " h" : h > 0 ? h + " h " + min % 60 + " min" : min + " min");
         }
     }
     Timer {
-        interval: 60000 // Refresh every minute
+        interval: 60000
         running: root.expanded
         repeat: true
-        onTriggered: uptimeProc.running = true
+        onTriggered: uptimeFile.reload()
     }
     
     signal closeRequested()
@@ -103,7 +85,7 @@ Item {
             expandedUI.visible = true;
             forceActiveFocus();
             expandedUI.visible = Qt.binding(() => root.expanded || expandedUI.opacity > 0);
-            uptimeProc.running = true;
+            uptimeFile.reload();
             // The dashboard is a persistent Flickable, not recreated per open, so without this
             // it silently reopens scrolled to wherever it was last left — hiding the module grid
             // above the fold with no visible indication there's more content to scroll to.
@@ -305,7 +287,7 @@ Item {
                             Behavior on width { enabled: Vars.mediaPlayerExpandOverlaps; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
                     }
-                    CC.Notifications { }
+                    CC.Notifications { editing: root.isEditorMode }
                 }
             }
 
@@ -472,11 +454,13 @@ Item {
                             selected: root.isEditorMode
                             onClicked: root.isEditorMode = !root.isEditorMode
                         }
+                        // the Guide app, at Puffy
                         Primitives.IconButton {
-                            id: refreshBtn
-                            icon: "refresh"; size: 32; iconSize: 18
-                            onClicked: { refreshAnim.restart(); refresher.running = true }
-                            RotationAnimation { id: refreshAnim; target: refreshBtn; property: "rotation"; from: 0; to: 360; duration: 700; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
+                            icon: "menu_book"; size: 32; iconSize: 18
+                            onClicked: {
+                                root.expanded = false;
+                                Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/puffy"]);
+                            }
                         }
                         Primitives.IconButton {
                             id: settingsBtn

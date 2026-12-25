@@ -22,6 +22,12 @@ Slider {
     padding: 0
 
     property string icon: ""
+    // a tick every 5 % along
+    property int notch: 0
+    onMoved: {
+        const n = Math.round(visualPosition * 20);
+        if (n !== notch) { notch = n; Sounds.tick(); }
+    }
     property int trackHeight: 40
     // M3E slider (m3e-ui skill): a 4 px bar handle (2 px while held), 12 px taller than the track,
     // a 6 px gap either side, outer corners by the track's size (16/24 → 8, 40 → 12, 56 → 16,

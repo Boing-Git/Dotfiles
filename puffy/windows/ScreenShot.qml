@@ -360,8 +360,6 @@ PanelWindow {
                 y = Math.max(0, Math.round(minY) - padding);
                 w = Math.min(root.width - x, Math.round(maxX - minX) + (padding * 2));
                 h = Math.min(root.height - y, Math.round(maxY - minY) + (padding * 2));
-                console.log(`[Lens Debug] Circle drawn. MinXY: ${minX},${minY}, MaxXY: ${maxX},${maxY}`);
-                console.log(`[Lens Debug] Computed Bounding Box: x=${x}, y=${y}, w=${w}, h=${h}`);
             } else {
                 x = Math.round(selectionBox.x);
                 y = Math.round(selectionBox.y);
@@ -394,7 +392,6 @@ PanelWindow {
             } else {
                 selectionBox.isDragging = false; 
                 dimLayer.visible = false; 
-                console.log(`[Lens Debug] Passing geometry string to grim: ${captureTimer.geometry}`);
                 captureTimer.start();
             }
         }
@@ -408,7 +405,6 @@ PanelWindow {
             lensOverlay.visible = false;
             lensBrackets.visible = false;
             frozenImage.visible = false;
-            console.log(`[Lens Debug] Passing geometry string to grim: ${captureTimer.geometry}`);
             captureTimer.start();
         }
     }
@@ -430,17 +426,15 @@ PanelWindow {
             let scrName = root.screen ? root.screen.name : "";
             let target = root.isLensMode ? `/tmp/qs_lens_${scrName}.png` : `/tmp/qs_crop_${scrName}.png`;
             captureProcess.command = ["grim", "-g", geometry, target];
-            console.log(`[Lens Debug] Triggering capture command: ${captureProcess.command.join(" ")}`);
             captureProcess.running = true;
+            Sounds.play("shot");
         }
     }
 
     Process {
         id: captureProcess
         onExited: {
-            console.log(`[Lens Debug] Capture process exited. isLensMode: ${root.isLensMode}`);
             if (root.isLensMode) {
-                console.log(`[Lens Debug] Starting lens script...`);
                 lensProcess.running = true;
             } else {
                 sattyProcess.running = true;
@@ -459,6 +453,6 @@ PanelWindow {
     Process {
         id: lensProcess
         property string scrName: root.screen ? root.screen.name : ""
-        command: ["bash", "/home/boing/Dotfiles/scripts/lens.sh", scrName]
+        command: ["bash", Quickshell.shellDir + "/../scripts/lens.sh", scrName]
     }
 }

@@ -25,7 +25,6 @@ Item {
 
     onNotificationsChanged: {
         var count = notifications ? notifications.length : 0;
-        console.log("NotificationPopup: notifications changed, count:", count);
         if (count > 0 && !expanded) {
             expanded = true;
         } else if (count === 0) {

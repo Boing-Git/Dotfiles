@@ -4,6 +4,10 @@ import re
 import json
 import sys
 
+# what Steam installs beside the games to run them: no games themselves
+TOOLS = re.compile(r"Proton( \d| Experimental| Hotfix| Next| EasyAntiCheat| BattlEye|$)|Steam Linux Runtime|Steamworks Common Redistributables|SteamVR$", re.I)
+
+
 def get_steam_games():
     steam_roots = [
         os.path.expanduser("~/.steam/steam"),
@@ -60,8 +64,8 @@ def get_steam_games():
                             appid = appid_match.group(1)
                             name = name_match.group(1)
                             
-                            # Skip common redistributables and duplicates
-                            if appid == "228980" or appid in seen_ids:
+                            # Skip Steam's own tools and duplicates
+                            if appid in seen_ids or TOOLS.match(name):
                                 continue
                                 
                             seen_ids.add(appid)

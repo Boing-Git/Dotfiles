@@ -82,8 +82,8 @@ PanelWindow {
     Settings {
         id: visualizerSettings
         category: "DesktopAudioVisualizer_" + (window.screen ? window.screen.name : "")
-        property int posX: 180
-        property int posY: 180
+        property int posX: 700
+        property int posY: 500
     }
 
     M3Shapes { id: m3 }

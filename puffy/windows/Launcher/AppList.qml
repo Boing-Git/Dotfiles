@@ -234,18 +234,6 @@ ListView {
             }
         }
     }
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' /home/boing/Dotfiles/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.vimKeysEnabled = (this.text.trim() === 'true');
-            }
-        }
-    }
-
     function scrollToCurrentIndex() {
         KeyNav.scrollToCurrent(root, scrollAnim);
     }
@@ -275,40 +263,24 @@ ListView {
             return;
         }
 
-        if (root.vimKeysEnabled && (event.text === "s" || event.key === Qt.Key_S || event.text === "j" || event.key === Qt.Key_J)) {
-            if (currentIndex === -1 && count > 0) {
-                currentIndex = 0;
-                scrollToCurrentIndex();
-            } else {
-                incrementCurrentIndex();
-                scrollToCurrentIndex();
-            }
-            event.accepted = true;
+        // vim's: down and up move, right takes the row, left goes back to the search
+        const way = VimKeys.way(event);
+        if (way === "")
             return;
-        }
-
-        if (root.vimKeysEnabled && (event.text === "d" || event.key === Qt.Key_D || event.text === "k" || event.key === Qt.Key_K)) {
-            if (currentIndex <= 0) {
-                root.focusSearchBar();
-            } else {
-                decrementCurrentIndex();
-                scrollToCurrentIndex();
-            }
-            event.accepted = true;
-            return;
-        }
-
-        if (root.vimKeysEnabled && (event.text === "l" || event.key === Qt.Key_L || event.text === "f" || event.key === Qt.Key_F)) {
+        event.accepted = true;
+        if (way === "right") {
             if (currentItem)
                 currentItem.triggerSelection();
-            event.accepted = true;
-            return;
-        }
-
-        if (root.vimKeysEnabled && (event.text === "h" || event.key === Qt.Key_H || event.text === "a" || event.key === Qt.Key_A)) {
+        } else if (way === "left" || (way === "up" && currentIndex <= 0)) {
             root.focusSearchBar();
-            event.accepted = true;
-            return;
+        } else {
+            if (way === "up")
+                decrementCurrentIndex();
+            else if (currentIndex === -1 && count > 0)
+                currentIndex = 0;
+            else
+                incrementCurrentIndex();
+            scrollToCurrentIndex();
         }
     }
 

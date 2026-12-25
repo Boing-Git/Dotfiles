@@ -35,25 +35,12 @@ Item {
     onExpandedChanged: {
         if (expanded) {
             MorphState.notifyOpened(isVertical ? 96 : 432, isVertical ? 432 : 96, panel.targetRad, panel);
-            vimKeysChecker.running = true;
             currentIndex = 0;
             innerUI.visible = true;
             root.forceActiveFocus();
             innerUI.visible = Qt.binding(() => root.expanded || innerUI.opacity > 0);
         } else {
             MorphState.notifyClosed();
-        }
-    }
-
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' /home/boing/Dotfiles/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.vimKeysEnabled = (this.text.trim() === 'true');
-            }
         }
     }
 
@@ -95,38 +82,13 @@ Item {
         }
     }
     
+    // vim's keys do what the arrows do
     Keys.onPressed: (event) => {
-        if (root.vimKeysEnabled) {
-            if (event.key === Qt.Key_H || event.key === Qt.Key_A) {
-                if (!isVertical) {
-                    if (Vars.pillPosition === "Right") {
-                        currentIndex = (currentIndex + 1) % 5;
-                    } else {
-                        currentIndex = (currentIndex - 1 + 5) % 5;
-                    }
-                    event.accepted = true;
-                }
-            } else if (event.key === Qt.Key_L || event.key === Qt.Key_F) {
-                if (!isVertical) {
-                    if (Vars.pillPosition === "Right") {
-                        currentIndex = (currentIndex - 1 + 5) % 5;
-                    } else {
-                        currentIndex = (currentIndex + 1) % 5;
-                    }
-                    event.accepted = true;
-                }
-            } else if (event.key === Qt.Key_K || event.key === Qt.Key_D) {
-                if (isVertical) {
-                    currentIndex = (currentIndex - 1 + 5) % 5;
-                    event.accepted = true;
-                }
-            } else if (event.key === Qt.Key_J || event.key === Qt.Key_S) {
-                if (isVertical) {
-                    currentIndex = (currentIndex + 1) % 5;
-                    event.accepted = true;
-                }
-            }
-        }
+        const way = VimKeys.way(event);
+        if (way === "" || isVertical !== (way === "up" || way === "down"))
+            return;
+        currentIndex = (currentIndex + (way === "up" || way === "left" ? 4 : 1)) % 5;
+        event.accepted = true;
     }
     
     Keys.onReturnPressed: (event) => {

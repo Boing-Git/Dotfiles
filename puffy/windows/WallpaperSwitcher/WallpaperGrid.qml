@@ -92,100 +92,24 @@ GridView {
         event.accepted = true;
     }
 
-    add: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
-            NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
-        }
-    }
-    remove: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; to: 0; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
-            NumberAnimation { property: "scale"; to: 0.8; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
-        }
-    }
-    displaced: Transition {
-        PropertyAction { property: "z"; value: 0 }
-        ParallelAnimation {
-            NumberAnimation { properties: "x,y"; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow }
-            SequentialAnimation {
-                NumberAnimation { property: "opacity"; to: 0.2; duration: Vars.animationDuration * 0.3 }
-                NumberAnimation { property: "opacity"; to: 1.0; duration: Vars.animationDuration * 0.7 }
-            }
-        }
-    }
-    removeDisplaced: Transition {
-        PropertyAction { property: "z"; value: 0 }
-        ParallelAnimation {
-            NumberAnimation { properties: "x,y"; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow }
-            SequentialAnimation {
-                NumberAnimation { property: "opacity"; to: 0.2; duration: Vars.animationDuration * 0.3 }
-                NumberAnimation { property: "opacity"; to: 1.0; duration: Vars.animationDuration * 0.7 }
-            }
-        }
-    }
-    move: Transition {
-        PropertyAction { property: "z"; value: 100 }
-        NumberAnimation { properties: "x,y"; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow }
-        PropertyAction { property: "z"; value: 0 }
-    }
-    moveDisplaced: Transition {
-        PropertyAction { property: "z"; value: 0 }
-        ParallelAnimation {
-            NumberAnimation { properties: "x,y"; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow }
-            SequentialAnimation {
-                NumberAnimation { property: "opacity"; to: 0.2; duration: Vars.animationDuration * 0.3 }
-                NumberAnimation { property: "opacity"; to: 1.0; duration: Vars.animationDuration * 0.7 }
-            }
-        }
-    }
-    populate: Transition {
-        ParallelAnimation {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
-            NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate }
-        }
-    }
+    // no add, move or populate transitions: one cut short (the list refilled, a scroll) left its tile
+    // invisible or in another's place. Each picture fades in by itself instead
 
-    property bool vimKeysEnabled: false
-    Process {
-        id: vimKeysChecker
-        command: ["bash", "-c", "grep -qi 'vimkeys[ \t]*=[ \t]*true' /home/boing/Dotfiles/hypr/modules/variables.lua && echo 'true' || echo 'false'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                gridView.vimKeysEnabled = (this.text.trim() === 'true');
-            }
-        }
-    }
-
+    // vim's keys do what the arrows do
     Keys.onPressed: (event) => {
-        if (vimKeysEnabled) {
-            if (event.key === Qt.Key_H || event.text === "a" || event.key === Qt.Key_A) {
-                moveCurrentIndexLeft();
-                scrollToCurrentIndex();
-                event.accepted = true;
-                return;
-            } else if (event.key === Qt.Key_L || event.text === "f" || event.key === Qt.Key_F) {
-                moveCurrentIndexRight();
-                positionViewAtIndex(currentIndex, GridView.Contain);
-                event.accepted = true;
-                return;
-            } else if (event.key === Qt.Key_K || event.text === "d" || event.key === Qt.Key_D) {
-                if (currentIndex < 3) {
-                    requestFocusSearch();
-                } else {
-                    moveCurrentIndexUp();
-                    positionViewAtIndex(currentIndex, GridView.Contain);
-                }
-                event.accepted = true;
-                return;
-            } else if (event.key === Qt.Key_J || event.text === "s" || event.key === Qt.Key_S) {
-                moveCurrentIndexDown();
-                positionViewAtIndex(currentIndex, GridView.Contain);
-                event.accepted = true;
-                return;
-            }
+        const way = VimKeys.way(event);
+        if (way === "")
+            return;
+        event.accepted = true;
+        if (way === "up" && currentIndex < 3) {
+            requestFocusSearch();
+            return;
         }
+        if (way === "left") moveCurrentIndexLeft();
+        else if (way === "right") moveCurrentIndexRight();
+        else if (way === "up") moveCurrentIndexUp();
+        else moveCurrentIndexDown();
+        scrollToCurrentIndex();
     }
 
     delegate: Item {

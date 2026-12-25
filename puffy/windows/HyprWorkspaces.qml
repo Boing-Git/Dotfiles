@@ -55,6 +55,8 @@ Item {
 
     // Overlay visibility for morph effect
     property bool overlayVisible: false
+    // still on screen, fading out: the clock comes back after it, never under it
+    readonly property bool drawn: bg.visible || workspaceLayout.visible
     Timer {
         id: overlayTimer
         interval: 2000

@@ -42,6 +42,7 @@ Item {
     readonly property bool horizontal: Vars.pillPosition === "Top" || Vars.pillPosition === "Bottom"
     readonly property bool barFirst: horizontal ? Vars.pillPosition === "Bottom" : Vars.pillPosition !== "Left"
     readonly property real textAngle: horizontal ? 0 : Vars.pillPosition === "Left" ? -90 : 90
+    readonly property bool asking: searchText.startsWith("/ask") && Vars.assistant
     readonly property real barSize: 56   // M3E search bar height
     // across the carousel and its bar; along it: as long as its apps (at least room for a
     // turned-over one), up to most of the screen
@@ -63,6 +64,7 @@ Item {
     }
 
     signal appLaunched()
+    onAppLaunched: Sounds.play("tap")
     signal openSettingsRequested()
 
     LC.LauncherModel {
@@ -133,7 +135,6 @@ Item {
             return 0;
         }
         
-        onHeightChanged: console.log("[DEBUG] Launcher panel.height:", height, "implicit:", mainLayout.implicitHeight)
         property real targetWidth: root.appsMode ? root.appsWidth : 500
         property real targetHeight: root.expanded ? (root.appsMode ? root.appsHeight : Math.max(80, Math.min(450, mainLayout.implicitHeight + (Vars.spacingLarge * 2)))) : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
         width: root.expanded ? targetWidth : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
@@ -165,6 +166,23 @@ Item {
             hoverEnabled: true
             enabled: panel.opacity > 0
             onWheel: (wheel) => wheel.accepted = true
+        }
+
+        // the light that means the AI, round the search bar: a lap as /ask opens, then for as long
+        // as it thinks (docs/ai-glow.md). Outside innerUI, which clips
+        AiGlow {
+            id: aiGlow
+            x: innerUI.x + searchBar.x
+            y: innerUI.y + searchBar.y
+            width: searchBar.width
+            height: searchBar.height
+            radius: root.barSize / 2
+            reach: Vars.spacingMedium
+            thinking: ready && (launcherModel.askBusy || launcherModel.askWaking)
+            theme: [Theme.primary, Theme.tertiary, Theme.secondary]
+            readonly property bool ready: root.expanded && root.asking
+            onReadyChanged: if (ready) greet()
+            opacity: ready ? 1 : 0
         }
 
         // EXPANDED UI
@@ -343,29 +361,31 @@ Item {
                 placeholderText: "Search apps, or /ask Puffy..."
                 showIcon: true
                 containerPadding: Vars.spacingMedium
-                // apps: a full pill
+                // apps, and the AI: a full pill
                 readonly property real pill: root.barSize / 2 + Vars.spacingMedium
-                outerTopLeftRadius: root.appsMode ? pill : panel.topLeftRadius
-                outerTopRightRadius: root.appsMode ? pill : panel.topRightRadius
-                outerBottomLeftRadius: root.appsMode ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomLeftRadius
-                outerBottomRightRadius: root.appsMode ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomRightRadius
+                readonly property bool round: root.appsMode || root.asking
+                outerTopLeftRadius: round ? pill : panel.topLeftRadius
+                outerTopRightRadius: round ? pill : panel.topRightRadius
+                outerBottomLeftRadius: round ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomLeftRadius
+                outerBottomRightRadius: round ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomRightRadius
             
                 Behavior on outerTopLeftRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                 Behavior on outerTopRightRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                 Behavior on outerBottomLeftRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                 Behavior on outerBottomRightRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+                // the same light's dots in the bar, under the words
+                underlay: AiGlow { of: aiGlow; anchors.fill: parent; radius: parent.height / 2; opacity: aiGlow.opacity }
                 // in /ask the AI is Puffy: it watches the letters, bobs while it thinks, is
                 // glad at an answer and sad at an error
                 Mascots.Mascot {
                     id: puffy
-                    readonly property bool asking: searchBar.text.startsWith("/ask")
                     width: 36
                     height: 36
                     anchors.right: parent.right
                     // left of the bar's clear button
                     anchors.rightMargin: 52
                     anchors.verticalCenter: parent.verticalCenter
-                    opacity: asking && Vars.mascots && Vars.assistant !== false ? 1 : 0
+                    opacity: root.asking && Vars.mascots ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                     kind: "puffy"
@@ -382,11 +402,11 @@ Item {
                     look: launcherModel.askBusy ? Qt.point(-0.2, -1) : searchBar.text.length > 5 ? Qt.point(-1, 0.1) : Qt.point(0, -0.35)
                     Connections {
                         target: searchBar
-                        function onTextChanged() { if (puffy.asking) puffy.react("type") }
+                        function onTextChanged() { if (root.asking) puffy.react("type") }
                     }
                     Connections {
                         target: launcherModel
-                        function onAnswered(ok) { puffy.react(ok ? "right" : "wrong") }
+                        function onAnswered(ok) { puffy.react(ok ? "right" : "wrong"); Sounds.play(ok ? "drop" : "wrong") }
                     }
                 }
 
