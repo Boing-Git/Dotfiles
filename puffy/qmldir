@@ -8,7 +8,6 @@ ClockStrut 1.0 panels/ClockStrut.qml
 ControlCenter 1.0 panels/ControlCenter.qml
 HyprWorkspaces 1.0 windows/HyprWorkspaces.qml
 Launcher 1.0 windows/Launcher.qml
-ScreenShot 1.0 windows/ScreenShot.qml
 StatusBar 1.0 panels/StatusBar.qml
 VolumeOsd 1.0 popups/VolumeOsd.qml
 MediaIsland 1.0 popups/MediaIsland.qml

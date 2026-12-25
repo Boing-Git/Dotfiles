@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from parts import guide, tools  # noqa: E402
 
-FIELDS = {"id": str, "name": str, "shells": list, "kind": str, "icon": str, "order": int, "say": str, "words": str, "app": str, "keys": list,
+FIELDS = {"id": str, "name": str, "shells": list, "kind": str, "job": str, "icon": str, "order": int, "say": str, "words": str, "app": str, "keys": list,
           "open": dict, "settings": str, "files": list, "picture": str, "see": list}
 NEEDED = ("id", "name", "shells", "kind", "icon", "say", "files")
 
@@ -41,6 +41,8 @@ def problems(f, ids):
     out += [f"no feature called {s}" for s in f.get("see", []) if s not in ids or s == f["id"]]
     if f["kind"] not in ("feature", "app"):
         out.append(f"kind is feature or app, not {f['kind']}")
+    if "job" in f and len(f["shells"]) != 1:
+        out.append("a job is one shell's way of doing it")
     if "app" in f and not list((ROOT / "shared" / f["app"]).glob("dotfiles-*.desktop")):
         out.append(f"no app in shared/{f['app']}")
     if f.get("settings"):
@@ -70,6 +72,13 @@ def problems(f, ids):
     return out
 
 
+# ── what only some shells can do (differences.json): each is in one or two, at a file that's there ──
+some = json.loads((ROOT / "shared/guide/differences.json").read_text())
+assert len({d["name"] for d in some}) == len(some)
+for d in some:
+    assert 0 < len(d["in"]) < len(guide.SHELLS) and set(d["in"]) <= set(guide.SHELLS), d["name"]
+    assert d["icon"] and all(w["how"] and (ROOT / w["file"]).exists() for w in d["in"].values()), d["name"]
+
 files = sorted((ROOT / "shared/guide/features").glob("*.json"))
 features = {f: json.loads(f.read_text()) for f in files}
 ids = {f.get("id") for f in features.values()}
@@ -78,6 +87,13 @@ bad = [f"{path.name}: {p}" for path, f in features.items() for p in problems(f, 
 bad += [f"shared/{a['id']} has no feature with \"app\": \"{a['id']}\"" for a in guide.apps() if not any(f.get("app") == a["id"] for f in features.values())]
 assert not bad, "\n  " + "\n  ".join(bad)
 assert len(files) >= 50, len(files)
+
+# a job is compared across the shells (the overview video): each does it once, and not only one of them
+jobs = {}
+for f in features.values():
+    if "job" in f:
+        jobs.setdefault(f["job"], []).append(f["shells"][0])
+assert jobs and all(len(set(s)) == len(s) > 1 for s in jobs.values()), jobs
 
 # and it does notice: each kind of thing, renamed
 good = {"id": "x", "name": "X", "shells": ["droplet"], "kind": "feature", "icon": "tune", "say": "X.", "files": ["README.md"]}

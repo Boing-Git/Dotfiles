@@ -3,7 +3,7 @@
 An app that says what's in these dotfiles, how to use it and how it works. It runs beside any
 shell, or none.
 
-    scripts/guide [home | shells | apps | keys | map | hood | ask | feature/ID | ask/WORDS]
+    scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
 
 ## Where its facts come from
 
@@ -44,6 +44,8 @@ One file in `features/`, named by its `id`:
 
 - `shells`: the ones that have it; `[]` is every shell.
 - `kind`: `feature`, or `app` for the Apps page (with `app`, its folder in `shared/`).
+- `job`: what it's for, where other shells do the same in their own way (`Opening apps`): the overview
+  video compares those side by side.
 - `icon`: a Material Symbol, shown on a shape when there's no `picture`.
 - `words`: what people might call it that `say` doesn't.
 - `keys`: names in `keybinds.lua`.
@@ -55,10 +57,28 @@ One file in `features/`, named by its `id`:
 `scripts/tests/guide-catalog.test.py` fails when one of these points at something that isn't there.
 Pictures are 16:9, 1120 px wide at most.
 
+## What only some shells can do
+
+Shells → Not in every shell, from `differences.json`: `in` has the shells that can, `how` to get to it there and the
+`file` it's in. Bring something to another shell and add that shell here; once every shell can, take the row
+out. The overview video shows the list too.
+
+## The overview video
+
+Home → Overview video, `dotfiles guide video`, or `qs ipc -p shared/guide call guide video "" false` (a
+shell's id for only that one; `true` records your screen): what the shells do differently, side by side,
+then every feature, out of the same catalog, so a new feature is in the next one. It's saved in your Videos.
+
+`film.py plan` lists the scenes. Guide draws a card of words for each (`Film.qml`, `FilmCard.qml`), so
+it has your theme, font and mascots. `film.py make` puts them together with ffmpeg. With *Record my
+screen* it also starts each shell on an empty workspace, opens what has an `open` that can close by itself
+and records it with wf-recorder; the rest, and what fails, shows its picture or its icon. Your shell, workspace
+and Do not disturb are put back, also when it's stopped.
+
 ## Files
 
 `shell.qml` is the window, where you are, and doing things; a page is `*Page.qml`; `facts.js` turns
 the index into what the pages and the search show; `search.js` is the search. The components are the
 Settings app's (`settings` links there), and so are its settings (`settings/GuideSettings.qml`).
 Tests: `guide.test.py` (the facts, the AI against a stand-in), `guide-search.test.js`,
-`guide-catalog.test.py`.
+`guide-catalog.test.py`, `guide-film.test.py`.

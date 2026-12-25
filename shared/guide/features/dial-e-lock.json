@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Lock screen",
   "icon": "lock",
   "say": "The lock grows out of the power dial's corner into one big dial with the time, and each letter of your password becomes a bead.",
   "words": "password secure away",

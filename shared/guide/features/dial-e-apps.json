@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Opening apps",
   "icon": "apps",
   "say": "Your apps on a ring, each on a shape of its own. Type to find one, or drag it onto a workspace to open it there.",
   "order": 3,

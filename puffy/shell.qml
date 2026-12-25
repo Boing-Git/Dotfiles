@@ -44,7 +44,6 @@ ShellRoot {
     property bool launcherVisible: false
     property bool powerMenuVisible: false
     property bool overviewVisible: false
-    property bool lensVisible: false
     property bool gameLibraryVisible: false
 
     function callOnAllPills(methodName) {
@@ -64,20 +63,11 @@ ShellRoot {
         }
     }
 
-    onLensVisibleChanged: {
-        if (lensVisible) {
-            callOnAllPills("closeAll");
-            overviewVisible = false;
-            gameLibraryVisible = false;
-        }
-    }
-
     onGameLibraryVisibleChanged: {
         Sounds.play(gameLibraryVisible ? "open" : "close");
         if (gameLibraryVisible) {
             callOnAllPills("closeAll");
             overviewVisible = false;
-            lensVisible = false;
         }
     }
 
@@ -89,7 +79,6 @@ ShellRoot {
         case "control_center": callOnAllPills("toggleControlCenter"); break;
         // the screenshot tool: Dial-E's, as every shell's (puffy/dial-e links to its folder)
         case "screenshot": if (shooter.phase === "idle") shooter.open(); else shooter.close(); break;  // panels stay open, so the shot can include them
-        case "lens": root.lensVisible = !root.lensVisible; break;
         case "game_library": root.gameLibraryVisible = !root.gameLibraryVisible; break;
         case "power_menu": callOnAllPills("togglePowerMenu"); break;
         case "wallpaper": callOnAllPills("toggleWallpaper"); break;
@@ -124,7 +113,6 @@ ShellRoot {
     GlobalShortcut { name: "launcher"; description: "Toggle Launcher"; onPressed: root.act(name) }
     GlobalShortcut { name: "control_center"; description: "Toggle Control Center"; onPressed: root.act(name) }
     GlobalShortcut { name: "screenshot"; description: "Toggle Screenshot"; onPressed: root.act(name) }
-    GlobalShortcut { name: "lens"; description: "Circle to Search"; onPressed: root.act(name) }
     GlobalShortcut { name: "game_library"; description: "Toggle Game Library"; onPressed: root.act(name) }
     GlobalShortcut { name: "power_menu"; description: "Toggle Power Menu"; onPressed: root.act(name) }
     GlobalShortcut { name: "wallpaper"; description: "Toggle Wallpaper Switcher"; onPressed: root.act(name) }
@@ -133,20 +121,6 @@ ShellRoot {
     GlobalShortcut { name: "emoji_picker"; description: "Toggle Emoji Picker"; onPressed: root.act(name) }
     GlobalShortcut { name: "clipboard"; description: "Toggle Clipboard"; onPressed: root.act(name) }
     GlobalShortcut { name: "cheat_sheet"; description: "Toggle Keybind Cheat Sheet"; onPressed: root.act(name) }
-
-    Variants {
-        model: root.appInitialized ? Quickshell.screens : []
-        delegate: Component {
-            ScreenShot {
-                required property var modelData
-                screen: modelData
-                visibleState: root.lensVisible
-                isLensMode: root.lensVisible
-
-                onScreenshotClosed: root.lensVisible = false
-            }
-        }
-    }
 
     DialE.ScreenshotTool { id: shooter }
 
@@ -197,7 +171,6 @@ ShellRoot {
             screen: modelData
             onPopupOpened: {
                 root.overviewVisible = false;
-                root.lensVisible = false;
                 root.gameLibraryVisible = false;
             }
             onOpenOverviewRequested: {

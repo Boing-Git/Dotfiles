@@ -1,0 +1,20 @@
+[
+  {"name": "Switch to another shell", "icon": "swap_horiz", "in": {"dial-e": {"how": "About, in the Dials control: click a mascot twice", "file": "quickshell/About.qml"}, "droplet": {"how": "The Shells circle", "file": "droplet/Tree.qml"}}},
+  {"name": "See every workspace at once", "icon": "grid_view", "in": {"puffy": {"how": "The overview, Super + Tab", "file": "puffy/windows/Overview.qml"}}},
+  {"name": "Go to an open window, move or close it", "icon": "select_window", "in": {"puffy": {"how": "The overview", "file": "puffy/windows/Overview/WindowLayer.qml"}, "droplet": {"how": "The Windows circle", "file": "droplet/Tree.qml"}}},
+  {"name": "Open an app on a workspace you pick", "icon": "move_group", "in": {"dial-e": {"how": "Drag it off the apps' ring onto one", "file": "quickshell/AppDragLayer.qml"}}},
+  {"name": "Steam game library", "icon": "sports_esports", "in": {"puffy": {"how": "In the control center", "file": "puffy/windows/GameLibrary.qml"}}},
+  {"name": "Pick a colour scheme", "icon": "palette", "in": {"puffy": {"how": "Its switcher, in the control center", "file": "puffy/windows/ColorSchemeSwitcher.qml"}}},
+  {"name": "Find a wallpaper by its colour", "icon": "colorize", "in": {"dial-e": {"how": "Type “blue” on the wallpaper dial", "file": "quickshell/WallpaperLibrary.qml"}}},
+  {"name": "A sheet of every shortcut", "icon": "keyboard", "in": {"puffy": {"how": "In the control center", "file": "puffy/windows/KeybindCheatSheet.qml"}}},
+  {"name": "Ask for the administrator password", "icon": "admin_panel_settings", "in": {"puffy": {"how": "A dialog, when an app needs it", "file": "puffy/daemons/PolkitAuth.qml"}}},
+  {"name": "Pick where sound plays, and the microphone", "icon": "speaker", "in": {"dial-e": {"how": "The sound control", "file": "quickshell/controlcenter/AudioControl.qml"}, "droplet": {"how": "Sound out and Microphone", "file": "droplet/Tree.qml"}}},
+  {"name": "A volume for each app", "icon": "instant_mix", "in": {"dial-e": {"how": "The sound control", "file": "quickshell/controlcenter/AudioControl.qml"}}},
+  {"name": "Song lyrics", "icon": "lyrics", "in": {"puffy": {"how": "In the media player", "file": "puffy/panels/ControlCenter/MediaPlayer.qml"}}},
+  {"name": "Sums, web search and files in the launcher", "icon": "calculate", "in": {"puffy": {"how": "=12*4, /web and ./name", "file": "puffy/windows/Launcher/LauncherModel.qml"}}},
+  {"name": "Free space on each drive", "icon": "hard_drive", "in": {"puffy": {"how": "Storage, in the control center", "file": "puffy/panels/ControlCenter/DiskMenu.qml"}}},
+  {"name": "The screen's scale", "icon": "fit_screen", "in": {"puffy": {"how": "Display, in the control center", "file": "puffy/panels/ControlCenter/DisplayMenu.qml"}}},
+  {"name": "Today's screen time", "icon": "hourglass_top", "in": {"dial-e": {"how": "In the control center", "file": "quickshell/controlcenter/ScreenTimeControl.qml"}, "droplet": {"how": "The Screen time circle", "file": "droplet/Tree.qml"}}},
+  {"name": "The battery's level", "icon": "battery_5_bar", "in": {"dial-e": {"how": "Round the corner dial's clock", "file": "quickshell/DateStatusIcon.qml"}, "puffy": {"how": "On the clock pill", "file": "puffy/core/primitives/DateStatusIcon.qml"}}},
+  {"name": "A tour the first time", "icon": "tour", "in": {"dial-e": {"how": "Try it from Guide too", "file": "quickshell/Onboarding.qml"}}}
+]

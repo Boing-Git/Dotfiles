@@ -53,6 +53,7 @@ Page {
                 spacing: 8
                 Button { text: page.shell ? "What it does" : "Shells"; icon: page.shell ? page.shell.icon : "swap_horiz"; onClicked: app.go("shells", page.shell ? page.shell.id : "") }
                 Button { variant: "text"; text: "Its shortcuts"; visible: !!page.shell; onClicked: app.go("keys", "works") }
+                Button { variant: "text"; icon: "movie"; text: app.film.busy ? "Making the video" : "Overview video"; onClicked: app.openOver("video") }
             }
         }
     }

@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Volume and brightness",
   "icon": "volume_up",
   "say": "Volume, brightness and workspaces show on a small dial as they change. Keep pressing the key and it shrinks into its corner, out of your way.",
   "words": "osd volume brightness workspace",

@@ -5,6 +5,7 @@
     "droplet"
   ],
   "kind": "feature",
+  "job": "Control center",
   "icon": "tune",
   "say": "Wi-Fi, Bluetooth, volume, outputs, the microphone, brightness, notifications, the clipboard and game mode, a circle each. A level is a slider bent along the fan.",
   "order": 2,

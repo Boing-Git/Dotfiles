@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Search",
   "icon": "search",
   "say": "Start typing on any dial and a search bar bends round its rim, with the results on the ring.",
   "words": "find type",

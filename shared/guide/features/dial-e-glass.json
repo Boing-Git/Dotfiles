@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Liquid glass",
   "icon": "blur_on",
   "say": "The dials as real glass that bends what's behind them: the wallpaper, your windows, or everything live. Game mode turns it off.",
   "words": "transparent blur apple refraction",

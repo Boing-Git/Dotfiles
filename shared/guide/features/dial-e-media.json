@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Music",
   "icon": "album",
   "say": "The album art with a timeline round it: click the art to play or pause, drag the timeline to seek. Tap the cover for the album art as your wallpaper.",
   "order": 5,

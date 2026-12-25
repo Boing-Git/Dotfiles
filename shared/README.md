@@ -44,4 +44,5 @@ down. All but Settings take their look from it through a `settings` link.
 | `clipboard/` | pick something you copied and it's copied again | `scripts/clipboard`, Super + V |
 | `guide/` | what's in these dotfiles: the shells, the apps, every shortcut and setting, how it's made, and a search that can ask the local AI ([its README](guide/README.md)) | `scripts/guide [page]`, Super + F1 |
 | `wallmaker/` | Wallpaper Maker: draws layered hills live from settings (colours, shape, sun or moon, stars, mist), or from words through the local AI, and keeps them as wallpapers at any size ([its README](wallmaker/README.md)) | `scripts/wallmaker` |
+| `lens/` | Circle to search: draw round something on the screen, then look it up, copy or translate its words, or copy it | `scripts/lens`, Super + Shift + X |
 | `omniaction/` | what to do with the file you copied, as a ring round the pointer | Super + X (`scripts/parts/omniaction.py`) |

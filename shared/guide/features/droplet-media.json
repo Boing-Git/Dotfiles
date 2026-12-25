@@ -5,6 +5,7 @@
     "droplet"
   ],
   "kind": "feature",
+  "job": "Music",
   "icon": "album",
   "say": "A bigger circle wearing the album art, turning while it plays. Inside: the timeline to drag, next and previous, shuffle, repeat, and the cover as your wallpaper.",
   "order": 4,

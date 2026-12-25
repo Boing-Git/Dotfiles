@@ -356,7 +356,7 @@ This repository avoids monolithic configuration files. Every component is meticu
 Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
 
 ### [What they share](shared/README.md)
-The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in these dotfiles, every shortcut and setting, and how each part works.
+The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in these dotfiles, every shortcut and setting, and how each part works, and makes an overview video of all of it (`dotfiles guide video`).
 
 ### One command
 [`dotfiles`](scripts/dotfiles) is every part of this as one command (`dotfiles --help`): `dotfiles ask "make the gaps bigger"`, `dotfiles automate run game-night`, `dotfiles screentime today`, and the `omniformis` CLI's own commands.
@@ -383,7 +383,7 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── quickshell/      Dial-E, the dial shell
 ├── puffy/           Puffy, the panel shell
 ├── droplet/         Droplet, the circle shell
-├── shared/          what the shells share, and the apps: settings, nixos, screentime, emoji, clipboard, omniaction, guide, wallmaker
+├── shared/          what the shells share, and the apps: settings, nixos, screentime, emoji, clipboard, omniaction, lens, guide, wallmaker
 ├── hypr/            Hyprland (Lua): hyprland.lua and its modules/
 ├── matugen/         the templates that colour every app
 ├── color-schemes/   the colour schemes, the one in use (current/) and set-theme.sh

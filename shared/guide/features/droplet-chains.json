@@ -5,6 +5,7 @@
     "droplet"
   ],
   "kind": "feature",
+  "job": "Getting around",
   "icon": "water_drop",
   "say": "Press on the edge and pull a drop out. Drag it onto a circle and its circles bud out, then onto the next, until you reach a task: Control center → Wi-Fi → your network.",
   "order": 1,

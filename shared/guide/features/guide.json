@@ -4,8 +4,8 @@
   "shells": [],
   "kind": "app",
   "icon": "menu_book",
-  "say": "This app: every feature, shortcut and setting, read from the files themselves so it stays right.",
-  "words": "help manual documentation",
+  "say": "This app: every feature, shortcut and setting, read from the files themselves so it stays right. It can also make a video of all of it.",
+  "words": "help manual documentation overview video film",
   "app": "guide",
   "keys": [
     "GuideBind"
@@ -14,7 +14,8 @@
   "files": [
     "shared/guide",
     "scripts/parts/guide.py",
-    "scripts/guide"
+    "scripts/guide",
+    "scripts/parts/film.py"
   ],
   "see": [
     "settings"

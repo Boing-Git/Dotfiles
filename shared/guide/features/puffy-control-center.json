@@ -5,6 +5,7 @@
     "puffy"
   ],
   "kind": "feature",
+  "job": "Control center",
   "icon": "tune",
   "say": "Wi-Fi, Bluetooth, disks, displays, sliders and the media player in a grid of modules, with your notifications beside them.",
   "order": 3,

@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Circle to search: the screen holds still, you draw round something, and look it up on Google
+# Lens, copy its words, translate them, or copy it (shared/lens), whichever shell runs, or none.
+#
+#   scripts/lens                       Super + Shift + X ; again while it's open, it closes
+#   scripts/lens search|text|translate|copy WxH+X+Y      what its buttons do, with that part
+#
+# Nothing leaves this computer until you press Search (the picture goes to Google Lens) or
+# Translate (the words go to Google Translate). The words are read here, by tesseract.
+set -u
+here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+app="$here/shared/lens"
+# what's on your screen is nobody else's: the user's own folder in memory, not /tmp
+dir="${XDG_RUNTIME_DIR:-$HOME/.cache}/dotfiles-lens"
+screen="$dir/screen.png" part="$dir/part.png"
+
+fail() { echo "$1" >&2; exit 1; }
+crop() { magick "$screen" -crop "$1" +repage "$part" || fail "Couldn't cut that out"; }
+# opens a page without waiting for the browser
+browse() { setsid xdg-open "$1" >/dev/null 2>&1 & }
+
+# the words in the picture, in every language tesseract has here
+words() {
+    command -v tesseract >/dev/null || fail "Reading words needs tesseract"
+    local langs text
+    langs=$(tesseract --list-langs 2>/dev/null | tail -n +2 | grep -vx 'osd\|equ' | paste -sd+)
+    # (screen text is small for it: twice the size, in grey)
+    text=$(magick "$part" -colorspace Gray -resize 200% png:- | tesseract - - -l "${langs:-eng}" --psm 6 2>/dev/null \
+        | sed 's/[[:space:]]*$//' | cat -s)
+    [ -n "${text//[[:space:]]/}" ] || fail "No words in there"
+    printf '%s' "$text"
+}
+
+case "${1:-}" in
+"")
+    qs ipc -p "$app" call lens close >/dev/null 2>&1 && exit 0
+    mkdir -p "$dir" && chmod 700 "$dir"
+    name=$(hyprctl monitors -j 2>/dev/null | jq -r 'first(.[] | select(.focused)).name // empty')
+    # the picture first: what you saw as you pressed the key is what you get to circle
+    grim -l 1 ${name:+-o "$name"} "$screen" || { notify-send "Circle to search" "Couldn't take a picture of the screen"; exit 1; }
+    # the windows on it, the front one first, for a click on one: [x, y, width, height] on that screen
+    windows=$( (hyprctl monitors -j; hyprctl clients -j) 2>/dev/null | jq -sc --arg name "$name" '
+        first(.[0][] | select(.name == $name)) as $m | [$m.activeWorkspace.id, ($m.specialWorkspace.id // 0)] as $on
+        | [.[1][] | select(.mapped and (.hidden | not) and (.workspace.id | IN($on[])))]
+        | sort_by([.workspace.id >= 0, (.floating | not), .focusHistoryID])
+        | map([.at[0] - $m.x, .at[1] - $m.y, .size[0], .size[1]])' 2>/dev/null)
+    # QML_IMPORT_PATH from the session can point at another Qt's modules (see scripts/shell)
+    exec env -u QML_IMPORT_PATH LENS_SCREEN="$name" LENS_PICTURE="$screen" LENS_WINDOWS="${windows:-[]}" qs -d -p "$app" >/dev/null 2>&1
+    ;;
+copy)
+    crop "$2"
+    wl-copy --type image/png < "$part" || fail "Couldn't copy it"
+    ;;
+text)
+    crop "$2"
+    said=$(words) || exit 1
+    printf '%s' "$said" | wl-copy || fail "Couldn't copy it"
+    printf '%s' "$said"
+    ;;
+translate)
+    crop "$2"
+    said=$(words) || exit 1
+    to=${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}
+    to=${to%%[_.@]*}
+    case "$to" in C | POSIX | "") to=en ;; esac
+    # (a link has only so much room)
+    browse "https://translate.google.com/?sl=auto&tl=$to&op=translate&text=$(printf '%s' "${said:0:1800}" | jq -sRr @uri)"
+    ;;
+search)
+    crop "$2"
+    # a page of our own that hands the picture to Google Lens as its upload button would. (Lens
+    # needs no more than 1600 px, and a smaller one is there sooner)
+    page="$dir/search-$$.html"
+    magick "$part" -resize '1600x1600>' "$part"
+    {
+        cat <<'PAGE'
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark light">
+<title>Circle to search</title>
+<style>body { font: 16px sans-serif; display: grid; place-items: center; height: 100vh; margin: 0 }</style>
+</head>
+<body>
+<p id="say">Looking it up on Google Lens…</p>
+<form id="form" action="https://lens.google.com/v3/upload?ep=subb" method="POST" enctype="multipart/form-data">
+<input type="file" id="file" name="encoded_image" hidden>
+</form>
+<script>
+PAGE
+        printf 'const picture = "'
+        base64 -w 0 "$part"
+        cat <<'PAGE'
+"
+try {
+    const bytes = Uint8Array.from(atob(picture), c => c.charCodeAt(0))
+    const list = new DataTransfer()
+    list.items.add(new File([bytes], "image.png", { type: "image/png" }))
+    document.getElementById("file").files = list.files
+    document.getElementById("form").submit()
+} catch (e) {
+    document.getElementById("say").textContent = "Couldn't hand the picture to Google Lens: " + e
+}
+</script>
+</body>
+</html>
+PAGE
+    } > "$page"
+    browse "file://$page"
+    # it goes once even a browser that had to start has read it
+    (sleep 60; rm -f "$page") >/dev/null 2>&1 &
+    ;;
+clean) rm -f "$screen" "$part" ;;
+*) fail "usage: lens [search|text|translate|copy WxH+X+Y]" ;;
+esac

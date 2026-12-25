@@ -5,6 +5,7 @@
     "puffy"
   ],
   "kind": "feature",
+  "job": "Opening apps",
   "icon": "apps",
   "say": "Your apps as a row of cards: type a few letters, or scroll, drag or use the arrows, and rest on a card to turn it over. / lists the tools, in the same cards: ask Puffy, automations, clipboard, emoji, the web, sums (=25 * 4) and files (./name).",
   "order": 2,

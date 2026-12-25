@@ -14,7 +14,7 @@ import "search.js" as Search
 // (`dotfiles guide index`), made again when one of them changes. Built from the Settings app's
 // components (shared/settings). Its settings are Settings → Guide (settings/GuideSettings.qml).
 //
-//   scripts/guide [home | shells | apps | keys | map | hood | ask | feature/ID | ask/WORDS]
+//   scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
 ShellRoot {
     id: app
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/guide\/?$/, "")
@@ -40,7 +40,7 @@ ShellRoot {
     }
     property alias place: kept.place
     readonly property var trail: JSON.parse(kept.trail)
-    readonly property string over: trail.length ? trail[trail.length - 1] : ""     // "feature/ID", "doc/N"
+    readonly property string over: trail.length ? trail[trail.length - 1] : ""     // "feature/ID", "doc/N", "video"
     readonly property var placeInfo: places.find(p => p.id === place)
     readonly property var tabs: JSON.parse(kept.tabs)
     function pickTab(id) { const t = Object.assign({}, tabs); t[place] = id; kept.tabs = JSON.stringify(t) }
@@ -54,7 +54,7 @@ ShellRoot {
     // "keys", "shells/droplet", "feature/droplet-chains", "ask/how do I…"
     function show(where) {
         const cut = where.indexOf("/"), page = cut < 0 ? where : where.slice(0, cut), rest = cut < 0 ? "" : where.slice(cut + 1)
-        if (page === "feature") openOver(where)
+        if (page === "feature" || page === "video") openOver(where)
         else if (page === "ask" && rest) Qt.callLater(() => app.askFor(rest))
         else if (places.find(p => p.id === page)) go(page, rest)
     }
@@ -148,6 +148,7 @@ ShellRoot {
     function open(to) {
         if (to.feature) { prefs.mark(to.feature); openOver("feature/" + to.feature) }
         else if (to.doc !== undefined) openOver("doc/" + to.doc)
+        else if (to.over) openOver(to.over)
         else if (to.settings) settingsAt(to.settings)
         else if (to.run) Quickshell.execDetached([dotfiles + "/" + to.run])
         else go(to.page, to.tab)
@@ -210,6 +211,8 @@ ShellRoot {
     IpcHandler {
         target: "guide"
         function open(where: string): void { if (where) app.show(where); win.visible = true }
+        // makes the overview video: `only` a shell's id, or "" for everything; `live`: your screen's recorded
+        function video(only: string, live: bool): void { app.show("video"); film.only = app.index.shells.some(s => s.id === only) ? only : ""; film.live = live; film.start() }
         function close(): void { Qt.exit(0) }
     }
 
@@ -293,7 +296,7 @@ ShellRoot {
                             text: {
                                 const f = app.over.startsWith("feature/") ? app.featureOf[app.over.slice(8)] : null
                                 const d = app.over.startsWith("doc/") ? app.index.docs[app.over.slice(4)] : null
-                                return f ? f.name : d ? d.title : app.placeInfo.label
+                                return f ? f.name : d ? d.title : app.over === "video" ? "Overview video" : app.placeInfo.label
                             }
                         }
                         IconButton {
@@ -346,8 +349,9 @@ ShellRoot {
                             Loader {
                                 required property string modelData
                                 anchors.fill: parent
-                                sourceComponent: modelData.startsWith("doc/") ? docC : featureC
+                                sourceComponent: modelData.startsWith("doc/") ? docC : modelData === "video" ? videoC : featureC
                                 Component { id: featureC; FeaturePage { f: app.featureOf[app.over.slice(8)] || null } }
+                                Component { id: videoC; VideoPage {} }
                                 Component { id: docC; DocPage { doc: app.index.docs[app.over.slice(4)] || null } }
                             }
                         }
@@ -364,9 +368,13 @@ ShellRoot {
             }
         }
 
+        // (past the window's edge: it draws the video's cards, which nobody is to see here)
+        Film { id: film; x: win.width + 100 }
+
         AskDialog { anchors.fill: parent; z: 30 }
     }
     function focusSearch() { if (rail.expanded) rail.focusSearch(); else { go("ask"); focusAsk() } }
     signal focusAsk()
+    property alias film: film
     function say(text, kind) { snack.show(text, kind) }
 }

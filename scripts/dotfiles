@@ -7,6 +7,7 @@ lyrics fetcher are their own programs.
     dotfiles nixos info|search|ask|set|run ...    its helper (~/Nixos): JSON out
     dotfiles guide [open [PAGE]]                  the Guide app: what's in these dotfiles and how it works
     dotfiles guide index|now|ask|edit ...         the facts it shows, read out of the files: JSON out
+    dotfiles guide video                          its overview video: every shell, every feature
     dotfiles wallmaker [save|ask ...]             the Wallpaper Maker: layered hills, drawn to your settings
     dotfiles screentime [open]                    the Screen Time app
     dotfiles screentime daemon|json|today|...     how long each app is used (every shell)

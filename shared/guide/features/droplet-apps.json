@@ -5,6 +5,7 @@
     "droplet"
   ],
   "kind": "feature",
+  "job": "Opening apps",
   "icon": "apps",
   "say": "Your nine most used apps, each always in the same place so your hand learns it, then all of them by letter.",
   "order": 3,
