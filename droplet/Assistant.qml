@@ -187,6 +187,8 @@ Scope {
         // ── the liquid ── the neck from the edge to the drop: it stretches as the drop is
         // pulled and pinches off about where it comes free (and joins again on the way home)
         Goo {
+            parent: pane.on ? pane.shapes : pane.parent
+            z: pane.on ? -1 : 0
             anchors.fill: parent
             visible: dy.value > -root.dropR && spread.value < 0.3
             ax: dx.value
@@ -196,13 +198,15 @@ Scope {
             bx: dx.value
             by: dy.value
             br: root.dropR
-            color: bar.color
+            color: pane.on ? pane.paint("neutral") : bar.color
             spread: 0.7
             snapAt: (root.pullOut - root.dropR + root.edgeR + 4) / (root.edgeR + root.dropR)
         }
 
         // the drop out of the bar's underside into the answer card, the same way
         Goo {
+            parent: pane.on ? pane.shapes : pane.parent
+            z: pane.on ? -1 : 0
             anchors.fill: parent
             visible: card.t > 0.02 && card.t < 0.75
             ax: dx.value
@@ -212,7 +216,7 @@ Scope {
             bx: dx.value
             by: card.y + Math.min(card.height / 2, root.cardDropR)
             br: root.cardDropR
-            color: card.color
+            color: pane.on ? pane.paint("neutral") : card.color
             spread: 0.7
             snapAt: 2.2
         }
@@ -230,6 +234,11 @@ Scope {
             opacity: ready ? 1 : 0
         }
 
+        // the glass it's all made of, in the Liquid Glass design (Glass.qml)
+        Glass { id: pane; anchors.fill: parent; awake: root.phase !== "rest" }
+        GlassBox { of: bar; glass: pane }
+        GlassBox { of: card; glass: pane }
+
         Rectangle {
             id: bar
             x: dx.value - width / 2
@@ -237,10 +246,10 @@ Scope {
             width: win.barW
             height: win.barH
             radius: height / 2
-            color: Colors.surface_container_high
+            color: pane.on ? "transparent" : Colors.surface_container_high
             visible: dy.value > -root.dropR * 1.5
             clip: true
-            border.width: 1
+            border.width: pane.on ? 0 : 1
             border.color: Colors.outline_variant
             antialiasing: true
 
@@ -333,7 +342,7 @@ Scope {
             x: dx.value - width / 2
             y: bar.y + bar.height - root.cardDropR * 2 + (root.cardGap + root.cardDropR * 2) * Math.min(1.15, t)
             visible: t > 0.02
-            color: Colors.surface_container
+            color: pane.on ? "transparent" : Colors.surface_container
             antialiasing: true
             clip: true
 

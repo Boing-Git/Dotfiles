@@ -938,11 +938,21 @@ Scope {
             // the screen behind dims while it's open, so the circles stand out (it starts to
             // as the drop is pulled out)
             Rectangle {
+                id: dimmer
                 anchors.fill: parent
                 color: Colors.scrim
                 opacity: web.phase === "open" ? win.dim : web.phase === "pull" ? win.dim * Math.min(1, seed.out / win.pullOut) * 0.6 : 0
                 Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
             }
+
+            // the glass everything below is made of, in the Liquid Glass design (Glass.qml)
+            Glass {
+                id: pane
+                anchors.fill: parent
+                awake: web.phase !== "rest" || seed.out > 0
+                dim: dimmer.opacity
+            }
+            GlassBox { of: where; glass: pane; kind: where.telling ? "quiet2" : "neutral" }
 
             // ── the liquid ── under the circles
             // the seed's neck to the edge: it stretches as the drop is pulled out, and pinches
@@ -950,6 +960,8 @@ Scope {
             // behind the edge, level with the drop, and stays there whatever the pull (it is
             // filled too, so the neck runs into the edge with no gap)
             Goo {
+                parent: pane.on ? pane.shapes : web
+                z: pane.on ? -1 : 0
                 anchors.fill: parent
                 visible: seed.out > 1
                 readonly property point body: win.point(win.along(seed.cx, seed.cy), -win.edgeR)
@@ -960,7 +972,7 @@ Scope {
                 bx: seed.cx
                 by: seed.cy
                 br: seed.reach(ax, ay) * seed.size
-                color: seed.fill
+                color: seed.paint
                 spread: 0.7
                 // the neck lets go as the drop comes free, not after, and while it's still thick
                 snapAt: (win.pullOut + win.edgeR + 4) / (win.edgeR + win.seedR)
@@ -974,6 +986,7 @@ Scope {
             // something is typed (typing anywhere fills it, so a short list still finds by name)
             SearchArc {
                 id: searchBar
+                glass: pane
                 readonly property bool needed: web.query !== "" || !!web.head.node.ask || !!web.head.node.secret
                     || !!web.head.node.search || web.scrollTotal > web.page
                 shown: needed && web.phase === "open" && !web.finished && web.cands.length > 0
@@ -985,7 +998,7 @@ Scope {
 
             // the necks and threads between them first, so every one lies under every circle
             Item { id: links; anchors.fill: parent }
-            Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links }
+            Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links; readonly property Item glass: pane }
             Component { id: bubbleC; Bubble { id: one; ringed: web.keyed && web.focused === one } }
             Component { id: sliderC; Slider {} }
 
@@ -994,6 +1007,7 @@ Scope {
             // its place is where it came free, and it follows the hand again while it is held
             Bubble {
                 id: seed
+                glass: pane
                 node: ({ label: "", icon: "hub", leaf: false, children: () => Tree.roots() })
                 r: win.seedR
                 fixedSize: true
@@ -1047,7 +1061,7 @@ Scope {
                 width: path.implicitWidth + 32
                 height: path.implicitHeight + 16
                 radius: height / 2
-                color: telling ? Colors.tertiary_container : Colors.surface_container_high
+                color: pane.on ? "transparent" : telling ? Colors.tertiary_container : Colors.surface_container_high
                 opacity: shown ? 1 : 0
                 visible: opacity > 0
                 Behavior on y { NumberAnimation { duration: 300; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }

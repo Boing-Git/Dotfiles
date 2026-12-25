@@ -19,6 +19,9 @@ Item {
     property string query: ""
     property string hint: "Type to search"
     property bool secret: false
+    // the window's glass (the Liquid Glass design: Glass.qml), or null
+    property Item glass: null
+    readonly property bool glassy: !!glass && glass.on
 
     readonly property real band: 56
     readonly property real pad: 16
@@ -66,10 +69,14 @@ Item {
     property real reveal: shown ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     Shape {
+        parent: root.glassy ? root.glass.shapes : root
+        z: root.glassy ? -2 : 0
+        opacity: root.glassy ? root.opacity : 1
+        visible: root.visible
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeColor: Colors.surface_container_high
+            strokeColor: root.glassy ? root.glass.paint("neutral") : Colors.surface_container_high
             strokeWidth: root.band
             capStyle: ShapePath.RoundCap
             fillColor: "transparent"

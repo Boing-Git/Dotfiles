@@ -108,8 +108,13 @@ PanelWindow {
         goAway()
     }
 
+    // the glass it's all made of, in the Liquid Glass design (Glass.qml)
+    Glass { id: pane; anchors.fill: parent; awake: pop.visible }
+
     // the strand of liquid from behind the edge to the drop (under it)
     Goo {
+        parent: pane.on ? pane.shapes : pane.parent
+        z: pane.on ? -1 : 0
         anchors.fill: parent
         visible: !!pop.drop
         readonly property point body: pop.point(-pop.edgeR)
@@ -120,11 +125,11 @@ PanelWindow {
         bx: pop.drop ? pop.drop.cx : body.x
         by: pop.drop ? pop.drop.cy : body.y
         br: pop.drop ? pop.drop.reach(ax, ay) * pop.drop.size : 0
-        color: pop.drop ? pop.drop.fill : "transparent"
+        color: pop.drop ? pop.drop.paint : "transparent"
         spread: 0.7
         thread: 8
     }
-    Item { id: layer; anchors.fill: parent }
+    Item { id: layer; anchors.fill: parent; readonly property Item glass: pane }
     Component { id: dropC; Bubble {} }
 
     Item {
@@ -143,6 +148,7 @@ PanelWindow {
         }
     }
 
+    GlassBox { of: card; glass: pane }
     // the card: beside the drop, further into the screen; it grows out of the drop
     Rectangle {
         id: card
@@ -153,7 +159,7 @@ PanelWindow {
         x: at.x + pop.inX * reach - width / 2
         y: at.y + pop.inY * reach - height / 2
         radius: 28                  // M3E extra large
-        color: Colors.surface_container_high
+        color: pane.on ? "transparent" : Colors.surface_container_high
         visible: scale > 0.02
         scale: pop.shown ? 1 : 0
         // (it fades with the spring it grows on, so the two never part)

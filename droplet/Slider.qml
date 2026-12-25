@@ -19,6 +19,10 @@ Item {
     id: root
 
     property var node: ({})
+
+    // the glass its tracks are made of (the Liquid Glass design: Glass.qml), or null: flat
+    property Item glass: parent && parent.glass ? parent.glass : null
+    readonly property bool glassy: !!glass && glass.on
     readonly property bool seek: !!node.scroll
     readonly property int ticks: node.ticks || 0
 
@@ -248,18 +252,19 @@ Item {
 
     // a level: the active and the inactive track, cut round the handle
     Shape {
+        parent: root.glassy ? root.glass.shapes : root
         anchors.fill: parent
         visible: !root.seek
         preferredRendererType: Shape.CurveRenderer
         opacity: Math.min(1, root.reveal * 1.6)
         ShapePath {
             strokeColor: "transparent"
-            fillColor: Colors.primary
+            fillColor: root.glassy ? root.glass.paint("active") : Colors.primary
             PathSvg { path: root.seek ? "" : root.band(root.u0, root.uAt - root.cut, root.corner, root.innerCorner, false, true) }
         }
         ShapePath {
             strokeColor: "transparent"
-            fillColor: Settings.frosted(Colors.secondary_container)
+            fillColor: root.glassy ? root.glass.paint("quiet") : Settings.frosted(Colors.secondary_container)
             PathSvg { path: root.seek ? "" : root.band(root.uAt + root.cut, root.uEnd, root.innerCorner, root.corner, true, false) }
         }
     }

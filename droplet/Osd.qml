@@ -238,8 +238,13 @@ PanelWindow {
         function close(): void { osd.hide() }
     }
 
+    // the glass it's all made of, in the Liquid Glass design (Glass.qml)
+    Glass { id: pane; anchors.fill: parent; awake: osd.visible }
+
     // the strand of liquid from behind the edge to the drop (under it)
     Goo {
+        parent: pane.on ? pane.shapes : pane.parent
+        z: pane.on ? -1 : 0
         anchors.fill: parent
         visible: !!osd.drop
         readonly property point body: osd.point(-osd.edgeR)
@@ -250,11 +255,11 @@ PanelWindow {
         bx: osd.drop ? osd.drop.cx : body.x
         by: osd.drop ? osd.drop.cy : body.y
         br: osd.drop ? osd.drop.reach(ax, ay) * osd.drop.size : 0
-        color: osd.drop ? osd.drop.fill : "transparent"
+        color: osd.drop ? osd.drop.paint : "transparent"
         spread: 0.7
         thread: 8
     }
-    Item { id: layer; anchors.fill: parent }
+    Item { id: layer; anchors.fill: parent; readonly property Item glass: pane }
     Component { id: dropC; Bubble {} }
     Component { id: bandC; Slider {} }
 

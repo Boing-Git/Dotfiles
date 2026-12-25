@@ -52,8 +52,9 @@ Item {
         for (const i of items) out[i.id] = i
         return out
     }
-    // a setting whose switch (`needs`), or that switch's own, is off
-    function isOff(it) { const n = it.needs && byId[it.needs]; return !!n && (!n.value || isOff(n)) }
+    // a setting whose switch (`needs`), or that switch's own, is off; with `needsValue`, one whose
+    // choice (`needs`) isn't that
+    function isOff(it) { const n = it.needs && byId[it.needs]; return !!n && ((it.needsValue !== undefined ? n.value !== it.needsValue : !n.value) || isOff(n)) }
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
     function optionLabel(item, v) {
         const i = (item.options || []).indexOf(v)

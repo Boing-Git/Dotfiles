@@ -24,6 +24,14 @@ Singleton {
     property real frost: 0.3
     readonly property real glass: GameMode.on ? 1 : 1 - frost
     function frosted(c) { return Qt.rgba(c.r, c.g, c.b, c.a * glass) }
+    // the design: "material" (M3 Expressive: flat, frosted), or "glass": Liquid Glass (Glass.qml), its
+    // colour (0 clear), how blurred what's behind it is, and how far its rim bends it
+    property string design: "material"
+    readonly property var designs: ["material", "glass"]
+    readonly property bool liquid: design === "glass" && !GameMode.on
+    property real glassTint: 0.35
+    property real glassFrost: 0.35
+    property real glassBend: 0.6
     // the circles' colours: by "kind" (a group secondary, a task tertiary), or all one: "primary",
     // "secondary", "tertiary", or a quiet "surface" (as Dial-E's Ring colours)
     property string circleColors: "secondary"
@@ -64,6 +72,9 @@ Singleton {
                 const o = JSON.parse(text())
                 if (root.edges.indexOf(o.edge) >= 0) root.edge = o.edge
                 if (typeof o.frost === "number" && o.frost >= 0 && o.frost <= 0.6) root.frost = o.frost
+                if (root.designs.indexOf(o.design) >= 0) root.design = o.design
+                for (const k of ["glassTint", "glassFrost", "glassBend"])
+                    if (typeof o[k] === "number" && o[k] >= 0 && o[k] <= 1) root[k] = o[k]
                 if (root.circleColorses.indexOf(o.circleColors) >= 0) root.circleColors = o.circleColors
                 if (root.circleShapes.indexOf(o.circleShape) >= 0) root.circleShape = o.circleShape
             } catch (e) { /* none yet, or broken: the defaults */ }
@@ -84,6 +95,7 @@ Singleton {
     Process { id: writer }
     function _write() {
         writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
-                     "sh", root.path, JSON.stringify({ edge: root.edge, frost: root.frost, circleColors: root.circleColors, circleShape: root.circleShape }, null, 2)])
+                     "sh", root.path, JSON.stringify({ edge: root.edge, frost: root.frost, circleColors: root.circleColors, circleShape: root.circleShape,
+                         design: root.design, glassTint: root.glassTint, glassFrost: root.glassFrost, glassBend: root.glassBend }, null, 2)])
     }
 }

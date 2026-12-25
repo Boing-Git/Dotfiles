@@ -24,6 +24,11 @@ Item {
     // the circle it came out of (null: the seed, which comes out of the screen's edge)
     property var from: null
 
+    // the glass it is made of (the Liquid Glass design: Glass.qml), or null: it is drawn flat. By
+    // default the one of the item it's in
+    property Item glass: parent && parent.glass ? parent.glass : null
+    readonly property bool glassy: !!glass && glass.on
+
     // where its middle is heading: its own place, or the hand while it is held
     property real toX: 0
     property real toY: 0
@@ -255,6 +260,10 @@ Item {
         : role === "chain" ? Colors.primary
         : role === "seed" ? Colors.primary
         : Settings.frosted(tone === "surface" ? Colors.surface_container_highest : Colors[tone + "_container"])
+    // (as glass is painted: Glass.paint)
+    readonly property color paint: !glassy ? fill
+        : glass.paint(role === "done" || lit ? "done" : role === "chain" || role === "seed" ? "active"
+        : tone === "tertiary" && Settings.circleColors === "kind" ? "quiet2" : "quiet")
     readonly property color ink: role === "done" || lit ? Colors.on_tertiary
         : role === "chain" ? Colors.on_primary
         : role === "seed" ? Colors.on_primary
@@ -268,10 +277,11 @@ Item {
     // with its neck. It is still this circle's own and goes with it
     Goo {
         readonly property Item linksLayer: root.parent && root.parent.linkLayer ? root.parent.linkLayer : null
-        parent: linksLayer || root
+        readonly property bool out: root.glassy || !!linksLayer     // (laid out in the window's px)
+        parent: root.glassy ? root.glass.shapes : linksLayer || root
         visible: !!root.from
-        x: linksLayer ? 0 : -root.x
-        y: linksLayer ? 0 : -root.y
+        x: out ? 0 : -root.x
+        y: out ? 0 : -root.y
         z: -1
         ax: root.from ? root.from.cx : 0
         ay: root.from ? root.from.cy : 0
@@ -282,7 +292,7 @@ Item {
         bx: root.cx
         by: root.cy
         br: root.reach(ax, ay) * root.size
-        color: root.fill
+        color: root.paint
 
         // a fatter neck than two plain circles would make, and it holds on longer: thick liquid
         spread: 0.62
@@ -343,30 +353,60 @@ Item {
             Rotation { origin.x: root.r; origin.y: root.r; angle: root.heading }
         ]
 
-        // (stretched by the music: the outline below instead)
-        Shape {
-            anchors.fill: parent
-            rotation: root.turn
-            visible: root.blob !== ""
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: "transparent"
-                fillColor: root.fill
-                PathSvg { path: root.blob }
+        // what it's filled with: on glass, drawn into the window's glass where this one is
+        Item {
+            parent: root.glassy ? root.glass.shapes : body
+            x: root.glassy ? root.x : 0
+            y: root.glassy ? root.y : 0
+            z: root.glassy ? root.z : 0
+            width: root.r * 2
+            height: root.r * 2
+            scale: root.glassy ? body.scale : 1
+            transform: [
+                Rotation { origin.x: root.r; origin.y: root.r; angle: root.glassy ? -root.heading : 0 },
+                Scale { origin.x: root.r; origin.y: root.r; xScale: root.glassy ? body.along : 1; yScale: root.glassy ? body.across : 1 },
+                Rotation { origin.x: root.r; origin.y: root.r; angle: root.glassy ? root.heading : 0 }
+            ]
+            // (stretched by the music: the outline below instead)
+            Shape {
+                anchors.fill: parent
+                rotation: root.turn
+                visible: root.blob !== ""
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillColor: root.paint
+                    PathSvg { path: root.blob }
+                }
+            }
+            Shape {
+                anchors.fill: parent
+                rotation: root.turn
+                visible: root.blob === "" && root.shapeName !== ""
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillColor: root.paint
+                    Behavior on fillColor { ColorAnimation { duration: 180 } }
+                    PathSvg { path: root.shapePath }
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                visible: root.blob === "" && root.shapeName === ""
+                radius: root.corner
+                antialiasing: true
+                color: root.paint
+                Behavior on color { ColorAnimation { duration: 180 } }
             }
         }
-        // (an M3E shape: its state layer is a second fill over it)
+
+        // the state layer: a wash of the icon's colour while the cursor is on it
         Shape {
             anchors.fill: parent
             rotation: root.turn
             visible: root.blob === "" && root.shapeName !== ""
             preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeColor: "transparent"
-                fillColor: root.fill
-                Behavior on fillColor { ColorAnimation { duration: 180 } }
-                PathSvg { path: root.shapePath }
-            }
             ShapePath {
                 strokeColor: "transparent"
                 fillColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, root.hot && root.role === "candidate" ? 0.1 : 0)
@@ -378,18 +418,9 @@ Item {
             anchors.fill: parent
             visible: root.blob === "" && root.shapeName === ""
             radius: root.corner
-            antialiasing: true
-            color: root.fill
-            Behavior on color { ColorAnimation { duration: 180 } }
-
-            // the state layer: a wash of the icon's colour while the cursor is on it
-            Rectangle {
-                anchors.fill: parent
-                radius: root.corner
-                color: root.ink
-                opacity: root.hot && root.role === "candidate" ? 0.1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-            }
+            color: root.ink
+            opacity: root.hot && root.role === "candidate" ? 0.1 : 0
+            Behavior on opacity { NumberAnimation { duration: 150 } }
         }
 
         // a cover fills the circle (what's playing), a rim of the circle's own colour left

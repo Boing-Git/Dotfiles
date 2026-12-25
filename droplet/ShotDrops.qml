@@ -59,11 +59,15 @@ Item {
     opacity: tool ? tool.shown * (tool.selecting ? 0.4 : 1) : 0
     Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
+    // the glass they're made of, in the Liquid Glass design (Glass.qml)
+    Glass { id: pane; anchors.fill: parent }
+
     // the necks under every drop
     Item { id: links; anchors.fill: parent }
     Item {
         anchors.fill: parent
         readonly property Item linkLayer: links
+        readonly property Item glass: pane
 
         Bubble {
             id: seed
