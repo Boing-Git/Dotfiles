@@ -8,7 +8,7 @@ checked. `[ ]` to do, `[x]` done and checked, `[-]` looked at and left, with the
 
 ## Steps
 
-- [x] 1. Watch all of `docs/media/2026-11-28 13-06-36.mp4` (8:00) and list what's wrong, with its time
+- [x] 1. Watch all of the overview video (8:00) and list what's wrong, with its time
 - [x] 2. Hear whether anyone speaks in it: no, the sound track is silent
 - [x] 3. Compare each item with Puffy as it is now (some were fixed on 2026-12-03)
 - [x] 4. The open Puffy items in `todo.txt`
