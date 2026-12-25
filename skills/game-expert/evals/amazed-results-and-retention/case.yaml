@@ -1,9 +1,0 @@
-schema_version: "1.1"
-name: amazed-results-and-retention
-expected_outcome: |
-  A written critique of the real aMAZEd results/end-of-run flow that reads the actual
-  code, gives a 10-pillar 0-4 scorecard with one-line reasons, labels each finding's
-  evidence (Observed/Inferred/Hypothesis), gives Fix/Alternative/Trade-off/Verify for
-  every finding, cites file:line locations, and proposes 2-4 retention techniques tied
-  to the diagnosis "players leave after a few runs", each with a metric. Reference games
-  are cited as principles, never as "copy game X".
