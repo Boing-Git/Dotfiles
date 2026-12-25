@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: outcome-plan
-context:
-  add_dirs: ["./fixtures"]

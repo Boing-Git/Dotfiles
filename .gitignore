@@ -13,9 +13,5 @@ __pycache__/
 # graphify's code graph (graphify update .): rebuilt locally, not kept in git
 graphify-out/
 
-# skills/ is ~/.claude/skills (a link): keep the skills, not what Claude syncs into it, a skill's
-# eval runs, or the downloads the charles-* skills were taken from
-skills/synced/
-skills/game-expert-workspace/
-skills/charles-skills-main/
-skills/*.zip
+# skills is a link to the skills repo (Projects/skill, like ~/.claude/skills): it keeps its own history
+/skills
