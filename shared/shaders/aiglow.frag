@@ -20,6 +20,8 @@ layout(std140, binding = 0) uniform buf {
     vec4 c1;
     vec4 c2;
     vec4 c3;
+    vec4 arc;        // a bar bent round a circle: its centre (px, in this item), radius, middle angle; radius 0: a box
+    vec4 bend;       // that bar's half length and half thickness, px, and 1 or -1: which way it reads
 };
 
 // how far round the rim p is, 0..1, clockwise from the top left corner's end
@@ -79,9 +81,18 @@ vec2 energyAt(vec2 p, vec2 h) {
 void main() {
     vec2 p = qt_TexCoord0 * size - size * 0.5;
     vec2 h = size * 0.5 - pad;
+    if (arc.z > 0.0) {
+        // the bar laid out straight: how far along it, and how far off its middle line
+        vec2 o = qt_TexCoord0 * size - arc.xy;
+        float turn = atan(o.y, o.x) - arc.w;
+        turn -= 6.2831853 * floor(turn / 6.2831853 + 0.5);
+        p = bend.z * vec2(turn * arc.z, arc.z - length(o));
+        h = bend.xy;
+    }
     float r = min(radius, min(h.x, h.y) - 0.01);
     vec2 q = abs(p) - h + r;
     float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    if (inside > 0.0 ? d > 1.0 : d > pad) { fragColor = vec4(0.0); return; }
     if (inside > 0.0) {
         // the ripples, as dots over a soft wash. The dots aren't a grid: a slow current carries
         // them along and bends their rows, and each one swells as a ripple's front goes through

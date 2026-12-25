@@ -14,29 +14,12 @@ waits for you (2026-12-24)
   - vim keys that stay in place (docs/keyboard.md): `dotfiles vim-keys show` after the rebuild. If Nix writes
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
-  - your OK to rename the GitHub releases (task 49)
+  - rename the GitHub releases (task 49): the commands are there
   - your OK to publish: `dotfiles publish` for nixos, screentime, emoji, clipboard (it pushes to
     their public repos)
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
   - upload the AUR package (task 1), or upload it again if it already is
-  - config/fastfetch/Logos/Untitled.jpg (a 3D NixOS logo) isn't used by anything: keep or delete?
-  - Dial-E, a matter of taste: the curved search bar puts every letter 9 px from the next, so an "i"
-    stands as wide as a "w" (primitive/SearchBar.qml, letterWidth); the media page's artist line
-    touches the pause button (controlcenter/MediaPlayer.qml:264); the wallpaper dial shows nothing
-    when there are no wallpapers
-  - Dial-E, two things to add (its interface is yours to build):
-    1. Guide, next to Settings (ControlCenter.qml:689):
-         { label: "Guide", icon: "menu_book", shape: "Circle", on: false, status: "none",
-           activate: () => { dial.arranging = false; dial.open = false
-                             Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/dial-e"]) } },
-    2. the AI glow on Ask. In quickshell/primitive:
-         ln -s ../../shared/AiGlow.qml . && ln -s ../../../shared/shaders/aiglow.frag.qsb shaders/
-       add `AiGlow 1.0 AiGlow.qml` to its qmldir, then behind Ask's box (controlcenter/AskControl.qml):
-         AiGlow { anchors.fill: <the box>; z: -1; radius: <its radius>; thinking: ask.busy
-                  theme: [Roles.primary, Roles.tertiary, Roles.secondary] }
-       and in the box, the first thing in it, the dots under the words:
-         AiGlow { of: <the one above's id>; anchors.fill: parent; radius: parent.radius }
 
 Puffy: the video watched, everything in it fixed (2026-12-25), the record is docs/plans/puffy.md
   Tested in the hidden rig, so on the real desktop please look at:
@@ -52,7 +35,10 @@ task 10: a sound for every action        [BUILT 2026-12-24, listen to it]
   Action sounds. Tested in the hidden rig; only measured, never heard: tune them in make.py.
 
 task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md → Versions)
-  Rule written. The renaming on GitHub (v3 → v0.40 and so on) waits for your OK.
+  Rule written. The titles can't be changed from a cloud session, so on your PC (the tags stay: a new
+  one would build and replace the files people download):
+    for r in Beta:v0.10 v2:v0.20 v2.1:v0.21 v2.11:v0.22 v2.12:v0.23 v2.13:v0.24 v2.5:v0.30 v2.51:v0.31 v3:v0.40; do
+      gh release edit "${r%%:*}" --repo Boing-Git/Dotfiles --title "${r##*:} (${r%%:*})"; done
 
 
 DONE
@@ -64,7 +50,11 @@ task 65: what was left in this file that needed no decision (2026-12-25)
   - .webp wallpapers show in Dial-E and Puffy too; Qt can't draw one without a plugin, so every
     picker (Droplet's as well) shows a PNG made from it once
   - the boot splash is drawn off screen: no small window in the middle of the screen
-  - two leftover files gone: an empty fish_variables copy, an old init.lua.backup
+  - files nothing used are gone (git's history has them): hypr/hyprglass.so (14 MB, the plugin comes from
+    Nix), two old reference pictures, two font lists, the spare logo, Puffy's unused NotificationPill,
+    screenpilot's old plans, an empty fish_variables copy, an old init.lua.backup, an empty hypr/scheme
+  - Dial-E, done for you: Guide next to Settings; the AI glow round Ask's curved bar; the search bar's
+    letters as wide as they are; the artist line clear of the play button; "No wallpapers yet"
 
 task 60: Wallpaper Maker, an app that draws wallpapers like the hills in Guide's pictures (2026-12-24)
   Asked: a tool that makes wallpapers like these, with settings. `dotfiles wallmaker`, or the
@@ -94,8 +84,7 @@ task 63: larger local models, and an AI that can change any dotfile (2026-12-24)
 
 task 61: the AI glows, as Gemini does (2026-12-24)
   shared/AiGlow.qml, in Droplet's AI bar, Guide, NixOS Manager, Wallpaper Maker and the screen AI's
-  overlay: a light round the box and dots in its colours over part of the inside. All shells → AI glow: the theme's Material colours, Google's, off. Dial-E's Ask is yours to add
-  (its UI): the lines are in shared/AiGlow.qml's comment.
+  overlay: a light round the box and dots in its colours over part of the inside. All shells → AI glow: the theme's Material colours, Google's, off. Dial-E's Ask has it too (task 65).
 
 task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)
   Super + F1, `dotfiles guide`, or "Guide" in the launcher (shared/guide, its README). Plan and what
@@ -105,7 +94,7 @@ task 59: Guide, an M3E app that explains the whole dotfiles (2026-12-24)
   Tested in the hidden rig, the AI against a stand-in; not seen on real Hyprland yet.
   [x] 1 skeleton  [x] 2 index  [x] 3 keys + settings map  [x] 4 feature catalog + test
   [x] 5 shells, apps, cards  [x] 6 search  [x] 7 ask the AI  [x] 8 under the hood  [x] 9 home
-  [x] 10 Settings → Guide  [x] 11 Droplet's entry (Dial-E's is yours: its UI) and Puffy's
+  [x] 10 Settings → Guide  [x] 11 Droplet's, Puffy's and Dial-E's entries
   [x] 12 M3E + audit checks
 
 task 58: the repo structured (2026-12-24)

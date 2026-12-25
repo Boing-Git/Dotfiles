@@ -42,8 +42,8 @@ Item {
     // the ring drawn around the bar while `searching`
     property real borderWidth: 3
 
-    // how much room one letter takes along the bar, px
-    property real letterWidth: 9
+    // extra room between letters, px, on top of each one's own width (they lean apart on the curve)
+    property real letterGap: 0.4
     property real fontSize: 14
 
     // the size of the shape that pops up behind a letter as you type it
@@ -52,8 +52,8 @@ Item {
     // how long the shape stays behind a freshly typed letter before shrinking away, ms
     property int blobHold: 2
 
-    // how many letters the fade at the start of the bar spreads over
-    property real fadeLetters: 3
+    // how far the fade at the start of the bar spreads, px
+    property real fadeLength: 27
 
     // letters sliding off the start fade down to this (0..1), then disappear
     property real fadeMin: 0.3
@@ -111,6 +111,12 @@ Item {
     // what's been typed
     property alias text: input.text
 
+    // ── the AI ── true while it works on what was typed here: the AI's light runs round the bar
+    // and dots flow in it (AiGlow.qml), in `aiColors`, the theme's three accents. No colours: no light
+    property bool thinking: false
+    property var aiColors: []
+    readonly property var aiArc: ({ cx: cx, cy: cy, radius: radius, midDeg: fromDeg + sweep / 2, sweepDeg: sweep, thickness: barWidth, flipped: flipped })
+
     // ── signals ──
     // the bar was clicked
     signal clicked()
@@ -150,14 +156,35 @@ Item {
         input.remove(i, c)
     }
 
-    // one letter's width as an angle (the same px is a smaller angle on a bigger circle)
-    readonly property real charDeg: letterWidth / radius * 180 / Math.PI
+    // one px along the bar as an angle (a smaller one on a bigger circle)
+    readonly property real pxDeg: 180 / Math.PI / radius
 
-    // how many letters fit in the bar
-    readonly property int maxChars: Math.floor(sweep / charDeg)
+    // the letters as SmoothText draws them, so measuring matches
+    FontMetrics {
+        id: fm
+        font: Qt.font({ family: Shared.textFont, pixelSize: bar.fontSize, hintingPreference: Font.PreferNoHinting })
+    }
 
-    // how many letters have slid off the start (0 while it all fits)
-    readonly property int slide: Math.max(0, input.text.length - maxChars)
+    // where each letter's middle sits along the text shown, px. Measured as a growing run,
+    // so kerning is kept
+    readonly property var spots: {
+        fm.font     // (a binding can't follow advanceWidth: a new font lays the letters out again)
+        const out = []
+        let run = "", before = 0
+        for (const c of (input.text === "" ? placeholder : input.text).split("")) {
+            run += c
+            const after = fm.advanceWidth(run)
+            out.push((before + after) / 2 + (out.length + 0.5) * letterGap)
+            before = after
+        }
+        return out
+    }
+
+    // how long the typed text is, px
+    readonly property real textLength: { fm.font; return input.text === "" ? 0 : fm.advanceWidth(input.text) + input.text.length * letterGap }
+
+    // how much of it has slid off the start (0 while it and the caret fit), px
+    readonly property real slide: Math.max(0, textLength + blobSize + 1 - sweep / pxDeg)
 
     // the shape library for the pop-up shapes
     M3Shapes { id: shapes }
@@ -178,10 +205,10 @@ Item {
     // It glides along on a spring as you type, morphs to the next shape of shapeQueue
     // on every keystroke and gives a little pop, so typing feels alive without a
     // separate shape jumping out of every letter
-    readonly property real caretAlong: charDeg * (input.text.length - slide + 0.5)
+    readonly property real caretAlong: pxDeg * (textLength - slide + blobSize / 2 + 1)
 
-    // the hint steps aside for it (in letters), so the caret never sits on its first one
-    property real hintShift: searching ? (blobSize + letterWidth) / 2 / letterWidth : 0
+    // the hint steps aside for it (px), so the caret never sits on its first letter
+    property real hintShift: searching ? blobSize + 4 : 0
     Behavior on hintShift { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
     SpringValue {
         id: caretSpring
@@ -245,14 +272,23 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
     }
 
-    // the bar: a border ring (only while searching) under one thick arc with round ends
+    // the AI's light, under the bar
+    Loader {
+        id: glowRound
+        anchors.fill: parent
+        active: bar.aiColors.length === 3
+        sourceComponent: AiGlow { arc: bar.aiArc; reach: 20; thinking: bar.thinking; theme: bar.aiColors }
+    }
+
+    // the bar: a border ring (only while searching, and not while the AI's light runs there)
+    // under one thick arc with round ends
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
             fillColor: "transparent"
-            strokeColor: bar.searching ? bar.borderColor : "transparent"
+            strokeColor: bar.searching && !bar.thinking ? bar.borderColor : "transparent"
             strokeWidth: bar.barWidth + bar.borderWidth * 2
             capStyle: ShapePath.RoundCap
             PathAngleArc {
@@ -297,6 +333,13 @@ Item {
         sweepDeg: bar.sweep
         tint: Prefs.liquidBody(bar.barColor, "ring")
         under: host ? Prefs.liquidBody(host.color, host.glassKind) : "transparent"
+    }
+
+    // its dots, in the bar and under the letters
+    Loader {
+        anchors.fill: parent
+        active: glowRound.item !== null
+        sourceComponent: AiGlow { of: glowRound.item; arc: bar.aiArc }
     }
 
     // Clicking the bar counts as "inside" only along the curved bar itself (see
@@ -413,29 +456,30 @@ Item {
                 // 1 while the letter is there, animated to 0 when it's deleted
                 property real life: 1
 
-                // where the letter would be from its index (only valid while it's still in the text)
-                readonly property real liveAlong: bar.charDeg * (index + (isPlaceholder ? bar.hintShift : 0) - bar.slide + 0.5)
+                // where the letter would be from its index (NaN once it's no longer in the text)
+                readonly property real liveAlong: index >= 0 && index < bar.spots.length
+                    ? bar.pxDeg * (bar.spots[index] + (isPlaceholder ? bar.hintShift : 0) - bar.slide) : NaN
 
                 // remember the last valid position, so a deleted letter stays where it was
-                onLiveAlongChanged: if (!slot.removing && index >= 0) slot.frozenAlong = liveAlong
+                onLiveAlongChanged: if (!slot.removing && !isNaN(liveAlong)) slot.frozenAlong = liveAlong
 
                 // a typed letter is a brand-new delegate (deleting never makes one), so
                 // each new letter plays its own pop-up effect once, start to finish
                 Component.onCompleted: {
-                    slot.frozenAlong = liveAlong
+                    if (!isNaN(liveAlong)) slot.frozenAlong = liveAlong
                     if (!isPlaceholder) typeAnim.start()
                 }
 
                 // this letter's position along the bar, in degrees from the start of the bar
-                readonly property real along: slot.removing ? slot.frozenAlong : liveAlong
+                readonly property real along: slot.removing || isNaN(liveAlong) ? slot.frozenAlong : liveAlong
 
                 // this letter's angle on the circle, in radians (cos/sin want radians)
                 readonly property real a: (bar.flipped ? bar.fromDeg + bar.sweep - along : bar.fromDeg + along) * Math.PI / 180
 
-                // 0 at the start of the bar, rising to 1 over `fadeLetters` letters; only
+                // 0 at the start of the bar, rising to 1 over `fadeLength` px; only
                 // while letters are sliding off (nothing to fade while all the text fits)
                 readonly property real edge: bar.slide > 0
-                    ? Math.max(0, Math.min(1, along / (bar.charDeg * bar.fadeLetters)))
+                    ? Math.max(0, Math.min(1, along / (bar.pxDeg * bar.fadeLength)))
                     : 1
 
                 // fadeMin at the start, up to 1 further in (eased); letters that slid

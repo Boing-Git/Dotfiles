@@ -177,7 +177,7 @@ QtObject {
     // the longest a line may run along the arc before it's cut with "…" (degrees)
     property real textMaxDeg: 70
 
-    // room kept clear between the text and the timeline
+    // room kept clear between the text and the timeline, and the play button on it
     property real textClearance: 10
 
     // moves both lines further out (px; negative: closer in). Unlike textGap, it doesn't resize the art
@@ -291,6 +291,8 @@ QtObject {
     readonly property real artDistance: artR * edgeReach + artEdgeMargin
 
     // the two text arcs (the title reads "above" the artist)
-    readonly property real nearTextR: artDistance + artR + textGap + textOffset
-    readonly property real farTextR: nearTextR + lineGap
+    // the further one stops short of the play button, which reaches in past the timeline
+    readonly property real farTextR: Math.min(artDistance + artR + textGap + textOffset + lineGap,
+                                              timelineRadius - gemSize / 2 - textClearance - Math.max(titleSize, artistSize) / 2)
+    readonly property real nearTextR: farTextR - lineGap
 }

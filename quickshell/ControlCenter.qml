@@ -689,6 +689,11 @@ PanelWindow {
                         activate: () => { dial.arranging = false; dial.open = false; Quickshell.execDetached([Vars.settingsApp, "dial-e"]) }
                     },
                     {
+                        // what everything here is and does (shared/guide), at Dial-E's page
+                        label: "Guide", icon: "menu_book", shape: "Circle", on: false, status: "none",
+                        activate: () => { dial.arranging = false; dial.open = false; Quickshell.execDetached([Vars.scriptsDir + "/guide", "shells/dial-e"]) }
+                    },
+                    {
                         // the place to re-learn: replays the tour, and every gesture's hint
                         // shows once more the next time you meet it
                         label: "Help", icon: "help", shape: "Circle", on: false, status: "none",
@@ -1167,6 +1172,8 @@ PanelWindow {
             counterColor: Roles.on_surface_variant
             searching: askControl.typing
             matched: askControl.typing
+            thinking: askControl.busy
+            aiColors: [Roles.primary, Roles.tertiary, Roles.secondary]
             opacity: askControl.typing ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }

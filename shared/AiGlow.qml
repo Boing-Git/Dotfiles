@@ -14,6 +14,8 @@ import QtQuick
 //
 //   AiGlow { of: theGlowAround; anchors.fill: parent; radius: box.radius }
 //
+// A bar bent round a dial (Dial-E's Ask): `arc` says where it runs, in this item's own px.
+//
 // The light round it draws only outside the box. Settings → All shells → AI glow picks the
 // theme's Material roles, Google's four colours, or none. Reduce motion: it all lights and fades
 // in place.
@@ -24,6 +26,7 @@ Item {
     property real radius: 28
     property real reach: 26                // how far the light gets, px
     property real line: 2
+    property var arc: null                 // { cx, cy, radius, midDeg, sweepDeg, thickness, flipped }, or null: a box
     property var theme: []                 // the theme's three accents, for "theme"
     property string look: Shared.aiGlow    // "theme", "google", "off"
     property bool still: Shared.reduceMotion
@@ -87,6 +90,9 @@ Item {
         property real line: glow.line
         property real reach: glow.reach
         property size size: Qt.size(width, height)
+        property vector4d arc: glow.arc ? Qt.vector4d(glow.arc.cx + pad, glow.arc.cy + pad, glow.arc.radius, glow.arc.midDeg * Math.PI / 180) : Qt.vector4d(0, 0, 0, 0)
+        // (its round ends stick out past the sweep)
+        property vector4d bend: glow.arc ? Qt.vector4d(glow.arc.radius * glow.arc.sweepDeg * Math.PI / 360 + glow.arc.thickness / 2, glow.arc.thickness / 2, glow.arc.flipped ? -1 : 1, 0) : Qt.vector4d(0, 0, 1, 0)
         property color c0: glow.from.colours[0]
         property color c1: glow.from.colours[1]
         property color c2: glow.from.colours[2]

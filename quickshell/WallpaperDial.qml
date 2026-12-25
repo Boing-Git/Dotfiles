@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell.Io
 import "primitive"
+import "controlcenter"
 import "variables.js" as Vars
 
 // The wallpaper dial: hover the corner, click to open, scroll to spin, click
@@ -260,6 +261,37 @@ DialDelegate {
         loadingBorderColor: dial.loadingColor
         selectedBorderColor: dial.selectedColor
         currentPath: dial.currentPath
+    }
+
+    // ── nothing to show ── says so, and where pictures go
+    Item {
+        visible: library.empty
+        x: dial.centerX
+        y: dial.centerY
+
+        SymbolIcon {
+            readonly property real out: dial.expandedSize * 0.25
+            x: out * Math.cos(dial.midDeg * Math.PI / 180) - width / 2
+            y: out * Math.sin(dial.midDeg * Math.PI / 180) - height / 2
+            text: "wallpaper"
+            size: 48
+            color: Roles.primary
+        }
+        CurvedText {
+            text: "No wallpapers yet"
+            radius: dial.expandedSize * (flipped ? 0.47 : 0.42)
+            centerDeg: dial.midDeg
+            font.pixelSize: 16          // M3 titleMedium
+            font.weight: 600
+            color: Roles.on_surface
+        }
+        CurvedText {
+            text: "Put pictures in " + library.reading.replace(Vars.home, "~")
+            radius: dial.expandedSize * (flipped ? 0.42 : 0.47)
+            centerDeg: dial.midDeg
+            font.pixelSize: 12          // M3 bodySmall
+            color: Roles.on_surface_variant
+        }
     }
 
     // ── curved search bar ──

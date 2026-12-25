@@ -26,6 +26,9 @@ Item {
     // every wallpaper in the folder
     readonly property int allCount: model.count
 
+    // true once the folder was read and there's no picture in it
+    readonly property bool empty: model.status === FolderListModel.Ready && allCount === 0
+
     // Show only some wallpapers: a list of positions in the full list (e.g. the
     // result of search()), or null for all of them. Everything that asks
     // count / urlAt / nameAt / ... then only sees those, in that order.

@@ -24,3 +24,4 @@ Mascot 1.0 Mascot.qml
 singleton GameMode 1.0 GameMode.qml
 singleton Shared 1.0 Shared.qml
 singleton Sounds 1.0 Sounds.qml
+AiGlow 1.0 AiGlow.qml
