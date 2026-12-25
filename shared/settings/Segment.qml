@@ -33,7 +33,7 @@ Rectangle {
     topRightRadius: topLeftRadius
     bottomLeftRadius: below ? inner : Look.cornerLarge
     bottomRightRadius: bottomLeftRadius
-    color: Qt.tint(picked ? Colors.secondary_container : Colors.surface_container,
+    color: Qt.tint(picked ? Colors.secondary_container : Look.pane(Colors.surface_container),
                    Look.alpha(picked ? Colors.on_secondary_container : Colors.on_surface, wash))
     Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
 

@@ -13,6 +13,9 @@ import "motion.js" as Motion
 // and again at once if Droplet is started after a crash while this Hyprland session was
 // locked (a note in ~/.local/state/droplet/locked carries the session's signature). There is
 // no unlock call: only the password opens it.
+//
+// In the Liquid Glass design the wallpaper lies softened behind it, and the drops gather in a pool of
+// glass that widens with every letter.
 Scope {
     id: root
 
@@ -108,12 +111,41 @@ Scope {
         function isLocked(): bool { return root.locked }
     }
 
+    // the wallpaper behind it, ready before it locks
+    LockPicture { id: paper; blur: 6 }
+    onLockedChanged: if (locked) paper.refresh()
+
     WlSessionLock {
         locked: root.locked
 
         WlSessionLockSurface {
             id: surface
             color: Colors.surface
+
+            readonly property bool glassy: Settings.liquid && paper.picture !== ""
+            Image {
+                id: wall
+                anchors.fill: parent
+                visible: surface.glassy
+                source: surface.glassy ? paper.picture : ""
+                fillMode: Image.PreserveAspectCrop
+                // (a veil of the surface, so the words read on any picture)
+                Rectangle { anchors.fill: parent; color: Colors.surface; opacity: 0.55 }
+            }
+            Glass { id: pane; anchors.fill: parent; on: surface.glassy; backdrop: wall; awake: root.count > 0 || root.wrong || root.opening || pool.width > 1 }
+            Rectangle {
+                id: pool
+                parent: pane.shapes
+                visible: surface.glassy
+                SpringValue { id: poolWidth; to: root.count === 0 ? 0 : 72 + (root.opening ? 0 : (root.count - 1) * row.gap); stiffness: Motion.springs.lockSlide.stiffness; dampingRatio: Motion.springs.lockSlide.dampingRatio; epsilon: 0.1 }
+                width: Math.max(0, poolWidth.value)
+                height: Math.min(72, width)
+                radius: height / 2
+                x: (surface.width - width) / 2
+                y: row.y + (row.height - height) / 2
+                antialiasing: true
+                color: pane.paint("neutral")
+            }
 
             SystemClock { id: clock; precision: SystemClock.Minutes }
 
@@ -131,7 +163,7 @@ Scope {
                 anchors.top: time.bottom
                 text: Shared.lockDateText(clock.date)
                 font.pixelSize: 22
-                color: Colors.on_surface_variant
+                color: surface.glassy ? Colors.on_surface : Colors.on_surface_variant
             }
 
             // ── the drops ── a row under the time. A new one buds out of the drop before it
@@ -296,7 +328,7 @@ Scope {
                 y: row.y + row.height + 12
                 text: root.note !== "" ? root.note : root.count === 0 ? "Type your password" : root.checking ? "Checking…" : ""
                 font.pixelSize: 16
-                color: root.note !== "" ? Colors.error : Colors.on_surface_variant
+                color: root.note !== "" ? Colors.error : surface.glassy ? Colors.on_surface : Colors.on_surface_variant
             }
 
             Item {

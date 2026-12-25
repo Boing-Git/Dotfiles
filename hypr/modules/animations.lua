@@ -147,6 +147,7 @@ for _, layer in ipairs(animated_layers) do
     table.insert(layer_rules, "animation " .. current_layer_style .. ", " .. layer)
 end
 table.insert(layer_rules, "noanim, quickshell")
+table.insert(layer_rules, "noanim, puffy")
 
 hl.config({
     layerrule = layer_rules

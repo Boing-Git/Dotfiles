@@ -44,6 +44,14 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md �
 DONE
 ----
 
+task 67: one design switch for the whole desktop (2026-12-25)
+  Settings app → All shells → Design (or `dotfiles design glass` / `material`): Dial-E, Puffy, Droplet,
+  the apps, Hyprland's windows and the lock screens. Dial-E only has its own two settings changed.
+  - Puffy's own "Liquid glass" look never worked: omniformis couldn't find the variable. Fixed
+  - Puffy's panels are glass through Hyprland's hyprglass, which only runs on the real desktop: please
+    look at them, and at an app's window, there (`hyprctl configerrors` says if hyprglass is too old)
+  - the skill .claude/skills/work-loop: how a request is worked through, for any project
+
 task 66: Liquid Glass for Droplet (2026-12-25)
   Settings app → Droplet → Design → Liquid Glass; colour, blur and bend have a slider each. One
   shader over the whole window (droplet/Glass.qml), so a drop and its neck have no seam. Tested in the

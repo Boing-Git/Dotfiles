@@ -14,7 +14,8 @@ PanelWindow {
     
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
-    WlrLayershell.namespace: "quickshell"
+    // (its own name: Hyprland turns this layer to glass, hypr/modules/plugins.lua)
+    WlrLayershell.namespace: "puffy"
     WlrLayershell.layer: WlrLayer.Top
     property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded
     WlrLayershell.keyboardFocus: hasAnyPopupOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

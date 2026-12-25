@@ -20,7 +20,7 @@ Rectangle {
     Layout.alignment: Qt.AlignTop
     implicitHeight: body.implicitHeight + 16
     radius: Look.cornerMedium
-    color: Colors.surface
+    color: Look.pane(Colors.surface)
     border.width: 1
     border.color: Colors.outline_variant
     activeFocusOnTab: true

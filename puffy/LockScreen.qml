@@ -86,24 +86,15 @@ Item {
     }
 
     function lockScreen() {
-        blurrer.running = true;
+        paper.refresh();
         Sounds.play("off");
         sessionLock.locked = true;
     }
 
-    // ── the wallpaper behind it ── the one on screen, blurred once with ImageMagick into a small
-    // file per wallpaper (no live blur: Qt 6.12's effects crash), made at start and again as it
-    // locks (a new wallpaper); the lock's own colour until it's there
-    property string picture: ""
-    Process {
-        id: blurrer
-        running: true
-        command: ["sh", "-c",
-            'img=$(awww query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -f "$img" ] || exit 1; ' +
-            'out=${XDG_CACHE_HOME:-$HOME/.cache}/puffy-lock/$(printf %s "$img" | md5sum | cut -c1-16).jpg; ' +
-            'test -s "$out" || { mkdir -p "${out%/*}" && magick "$img" -resize "1280x720^" -blur 0x16 -quality 92 "$out.part.jpg" && mv -f "$out.part.jpg" "$out"; } && printf %s "$out"']
-        stdout: StdioCollector { onStreamFinished: if (text !== "") root.picture = "file://" + text.split("/").map(encodeURIComponent).join("/") }
-    }
+    // ── the wallpaper behind it ── softened (sharper under Liquid Glass, for the field to bend); the
+    // lock's own colour until it's there
+    readonly property bool glassy: Vars._liquidGlass && Vars.isTranslucent()
+    LockPicture { id: paper; blur: root.glassy ? 6 : 16 }
     SystemClock { id: lockClock; precision: SystemClock.Minutes }
 
     WlSessionLock {
@@ -136,8 +127,9 @@ Item {
                 // the wallpaper, blurred, and a veil of the surface over it, so the clock and the
                 // field read on any picture
                 Image {
+                    id: wall
                     anchors.fill: parent
-                    source: root.picture
+                    source: paper.picture
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     opacity: status === Image.Ready ? 1 : 0
@@ -148,6 +140,8 @@ Item {
                     color: Theme.surface
                     opacity: 0.45
                 }
+                GlassBody { id: pane; anchors.fill: parent; on: root.glassy && wall.status === Image.Ready; palette: Theme; backdrop: wall }
+                GlassBox { of: passwordBox; glass: pane; nested: true; opacity: card.opacity; kind: "neutral" }
 
                 MouseArea {
                     anchors.fill: parent
@@ -287,7 +281,7 @@ Item {
                             Layout.preferredHeight: 64
                             radius: 32
                             antialiasing: true
-                            color: root.authError ? Theme.error_container : Theme.surface_container_highest
+                            color: root.authError ? Theme.error_container : pane.on ? "transparent" : Theme.surface_container_highest
                             border.color: passwordInput.activeFocus ? Theme.primary : "transparent"
                             border.width: 2
                             clip: true

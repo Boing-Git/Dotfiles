@@ -414,6 +414,12 @@ def theme_toggle():
     return run(["omniformis", "theme", "toggle"], timeout=60).strip() or "switched light / dark"
 
 
+# Material or Liquid Glass, everywhere (design.py, which sets each part through here)
+def design_set(design):
+    from . import design as whole
+    return whole.set_design(design)
+
+
 # ── apps and files ──
 def desktop_entries():
     dirs = [HOME / ".local/share/applications"] + [Path(d) / "applications" for d in
@@ -1062,6 +1068,8 @@ TOOLS = {
     "wallpapers": (wallpapers, "List wallpapers (pictures in ~/Pictures/Wallpapers), optionally by name.", {"query": p("string", "part of the file name")}, [], False),
     "wallpaper_set": (wallpaper_set, "Set the wallpaper and recolour the desktop from it.", {"path": p("string", "the picture's path")}, ["path"], False),
     "theme_toggle": (theme_toggle, "Switch the colours between light and dark.", {}, [], False),
+    "design_set": (design_set, "Put the whole desktop (every shell, the apps, the windows, the lock screens) in Liquid Glass or in Material.",
+                   {"design": p("string", "the design", ["material", "glass"])}, ["design"], False),
     "apps_search": (apps_search, "Find installed apps.", {"query": p("string", "part of the app's name")}, ["query"], False),
     "app_open": (app_open, "Open an app by name (Files, Firefox, Steam, Zed...).", {"name": p("string", "the app's name")}, ["name"], False),
     "files_search": (files_search, "Find files and folders by name under the home folder (hidden ones skipped).",

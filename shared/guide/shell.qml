@@ -223,7 +223,8 @@ ShellRoot {
         implicitWidth: 1280
         implicitHeight: 860
         minimumSize: Qt.size(640, 480)
-        color: Colors.surface
+        color: Look.window
+        surfaceFormat { opaque: false }   // (so it can turn to glass while it's open)
         onVisibleChanged: if (!visible) Qt.exit(0)
         onClosed: Qt.exit(0)
         Component.onCompleted: app.railOpen = width >= 1200

@@ -10,6 +10,7 @@ import Quickshell.Io
 // mode (lower CPU / GPU power, ~/Nixos quiet-mode.nix) is on: hypr/modules/hardware.lua
 // switches quiet mode to the opposite of this on every config load.
 //   GameMode.on        whether it's on (follows the file, whoever changed it)
+//   GameMode.lowSpec   weak hardware, as Hyprland decided it (hypr/modules/hardware.lua): no blur, no glass
 //   GameMode.toggle()  through omniformis, which reloads Hyprland and restarts the shell
 Singleton {
     id: root
@@ -22,6 +23,15 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onLoaded: root.on = /^\s*GameMode\s*=\s*true/m.test(text())
+    }
+
+    property bool lowSpec: false
+    FileView {
+        path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/omniformis-low-spec"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.lowSpec = text().trim() === "1"
     }
 
     function toggle() {

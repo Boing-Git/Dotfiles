@@ -24,3 +24,5 @@ SymbolIcon 1.0 SymbolIcon.qml
 AiGlow 1.0 AiGlow.qml
 Glass 1.0 Glass.qml
 GlassBox 1.0 GlassBox.qml
+GlassBody 1.0 GlassBody.qml
+LockPicture 1.0 LockPicture.qml

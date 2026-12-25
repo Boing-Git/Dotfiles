@@ -187,7 +187,8 @@ ShellRoot {
         implicitWidth: 1200
         implicitHeight: 780
         minimumSize: Qt.size(420, 560)
-        color: Colors.surface
+        color: Look.window
+        surfaceFormat { opaque: false }   // (so it can turn to glass while it's open)
         onClosed: Qt.exit(0)
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
         Shortcut { sequences: [StandardKey.Undo]; onActivated: app.undo() }
@@ -197,7 +198,7 @@ ShellRoot {
 
         // the picture being kept, under everything
         Hills { id: paper; visible: false }
-        Rectangle { anchors.fill: parent; color: Colors.surface }
+        Rectangle { anchors.fill: parent; visible: paper.visible; color: Colors.surface }
 
         readonly property bool wide: width >= 900
 

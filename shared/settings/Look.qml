@@ -10,6 +10,14 @@ QtObject {
     readonly property string mono: "Google Sans Code"
     readonly property string icons: "Material Symbols Rounded"
 
+    // ── the window ── in Liquid Glass (Settings → All shells → Design) it's see-through, and Hyprland
+    // makes what shows through it glass (hypr/modules/plugins.lua). Not where Hyprland
+    // doesn't blur: game mode and low-spec hardware
+    readonly property bool glass: Shared.design === "glass" && !GameMode.on && !GameMode.lowSpec
+    readonly property color window: Qt.rgba(Colors.surface.r, Colors.surface.g, Colors.surface.b, glass ? 0.75 : 1)
+    // a card on it, by its colour in Material: in glass a clear pane, a wash of the words' colour
+    function pane(c) { return glass ? Qt.rgba(Colors.on_surface.r, Colors.on_surface.g, Colors.on_surface.b, 0.07) : c }
+
     // ── type: M3's scale, [size, line height, tracking, weight, emphasized weight] (px) ──
     // use through Txt { role: "titleLarge" }
     readonly property var type: ({

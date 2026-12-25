@@ -87,8 +87,15 @@ local function configure_hyprglass()
     -- Layer surfaces: each call whitelists the namespace and configures it
     hg.layer("waybar", { preset = "subtle", mask_threshold = 0.05 })
     hg.layer("swaync")
-    -- hg.layer("quickshell", { preset = "apple", mask_threshold = 0.05 })
-    -- hg.layer("quickshell:bezel", { preset = "apple", mask_threshold = 0.05 })
+    -- Puffy's panels: each one gets its own edge and bend (contour), and their soft shadows stay out of
+    -- it (the threshold). An older hyprglass doesn't know contour, or layers at all: then as much as it
+    -- does know. Dial-E and Droplet draw their glass themselves
+    pcall(hg.config, { layers = { enabled = true } })
+    local puffy = { preset = vars.liquidGlassPreset or "apple", mask_threshold = 0.4, mask_mode = "contour" }
+    if not pcall(hg.layer, "puffy", puffy) then
+        puffy.mask_mode = nil
+        pcall(hg.layer, "puffy", puffy)
+    end
     hg.layer("debug-panel", { exclude = true })
 
     -- Presets

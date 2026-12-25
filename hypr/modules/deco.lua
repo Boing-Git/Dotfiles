@@ -28,6 +28,10 @@ local layer_rules = {
     "blur_popups, quickshell",
     "ignorealpha 0.5, quickshell",
     "ignorezero, quickshell",
+    "blur, puffy",
+    "blur_popups, puffy",
+    "ignorealpha 0.5, puffy",
+    "ignorezero, puffy",
     "blur, quickshell:bezel",
     "ignorealpha 0.5, quickshell:bezel",
     "ignorezero, quickshell:bezel"

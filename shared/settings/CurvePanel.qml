@@ -8,7 +8,7 @@ import "curves.js" as C
 Rectangle {
     id: panel
     radius: Look.panel
-    color: Colors.surface_container_low
+    color: Look.pane(Colors.surface_container_low)
     // inline (a narrow page): as tall as what it holds, inside the page's own scroll
     property bool inline: false
     implicitHeight: col.implicitHeight + 36

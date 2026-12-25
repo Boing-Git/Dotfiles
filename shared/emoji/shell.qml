@@ -48,7 +48,8 @@ ShellRoot {
         implicitWidth: 560
         implicitHeight: 600
         minimumSize: Qt.size(360, 360)
-        color: Colors.surface
+        color: Look.window
+        surfaceFormat { opaque: false }   // (so it can turn to glass while it's open)
         onClosed: Qt.exit(0)
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit, "Escape"]; onActivated: Qt.exit(0) }
 

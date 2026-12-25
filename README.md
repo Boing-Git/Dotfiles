@@ -48,6 +48,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 |---|---|
 | 🎛️ **Live settings** | Every setting applies the moment you change it, no shell restart unless it truly needs one |
 | ⚙️ **One settings app** | Hyprland, the theme, the three shells, Wi-Fi, Bluetooth and your apps in one window, whichever shell runs |
+| 💧 **One design switch** | `dotfiles design glass` puts all three shells, the apps, the windows and the lock screens in Liquid Glass; `material` brings them back |
 | 🤖 **A local AI** | Ask any shell for a change ("make the gaps bigger"): nothing leaves the computer ([docs](docs/assistant.md)) |
 | 🪟 **Attached panels** | Puffy's panels fuse into the screen edge with concave inverted corners that stay seamless while morphing |
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
@@ -64,7 +65,7 @@ One window for everything (`scripts/settings`, Super + , in every shell). No she
 
 * **Hyprland**: every variable, and every animation in its docs with its curve drawn (bezier handles and springs, applied live).
 * **Theme**: the colour schemes, light and dark.
-* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the action sounds, an equalizer.
+* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: the design (Material or Liquid Glass for the whole desktop), Do not disturb, the AI, Reduce motion, the font, the action sounds, an equalizer.
 * **System**: Wi-Fi, Bluetooth, a task manager, About.
 * **Apps**: WezTerm, cava, btop, fastfetch and Starship, written into their own files.
 * *Search everything* finds any setting, page or shortcut.

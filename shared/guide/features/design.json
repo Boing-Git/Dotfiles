@@ -1,0 +1,26 @@
+{
+  "id": "design",
+  "name": "One design for everything",
+  "shells": [
+    "dial-e",
+    "puffy",
+    "droplet"
+  ],
+  "kind": "feature",
+  "icon": "water_drop",
+  "say": "One switch puts the whole desktop in Liquid Glass or back in Material: all three shells, these apps, your windows and the lock screens. Each shell's own page can still change its part. Game mode and weak hardware turn glass off.",
+  "words": "liquid glass material theme look transparent blur apple switch whole desktop",
+  "settings": "shells/settings/Design",
+  "files": [
+    "scripts/parts/design.py",
+    "shared/GlassBody.qml",
+    "hypr/modules/plugins.lua"
+  ],
+  "picture": "docs/media/guide/design.jpg",
+  "see": [
+    "droplet-glass",
+    "dial-e-glass",
+    "game-mode",
+    "low-spec"
+  ]
+}

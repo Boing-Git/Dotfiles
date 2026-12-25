@@ -307,7 +307,7 @@ end
 
 hl.layer_rule({
     name = "quickshell-blur",
-    match = { namespace = "quickshell" },
+    match = { namespace = "^(quickshell|puffy)$" },
     blur = true,
     blur_popups = true,
     ignore_alpha = 0.1

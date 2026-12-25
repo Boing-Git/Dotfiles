@@ -15,7 +15,7 @@ Rectangle {
     Layout.bottomMargin: 12
     implicitHeight: column.implicitHeight + 48
     radius: Look.cornerExtraLarge
-    color: Colors.surface_container_high
+    color: Look.pane(Colors.surface_container_high)
 
     AiGlow { id: glow; anchors.fill: parent; z: -1; radius: card.radius; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
     AiGlow { of: glow; strength: 0.4; anchors.fill: parent; radius: card.radius }

@@ -73,7 +73,7 @@ Item {
             Layout.preferredWidth: page.width < 1000 ? 240 : 300
             Layout.fillHeight: true
             radius: Look.panel
-            color: Colors.surface_container_low
+            color: Look.pane(Colors.surface_container_low)
             ListView {
                 anchors.fill: parent
                 anchors.margins: 8
@@ -166,7 +166,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Look.panel
-            color: Colors.surface_container
+            color: Look.pane(Colors.surface_container)
             Txt {
                 role: "bodyLarge"
                 visible: page.error !== "" || !page.ready

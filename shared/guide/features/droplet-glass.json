@@ -11,11 +11,13 @@
   "settings": "droplet/settings/Design",
   "files": [
     "droplet/Glass.qml",
+    "shared/GlassBody.qml",
     "shared/shaders/dropglass.frag"
   ],
   "picture": "docs/media/guide/droplet-glass.jpg",
   "see": [
     "droplet-shapes",
+    "design",
     "dial-e-glass",
     "game-mode"
   ]

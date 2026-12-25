@@ -1,6 +1,6 @@
           .pragma library
 
-          var _liquidGlass = false;
+var _liquidGlass = false;
 var _translucent = true;
 var reduceMotion = false;
 var reduceTransparency = false;

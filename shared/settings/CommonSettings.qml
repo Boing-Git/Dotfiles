@@ -41,6 +41,8 @@ Item {
           value: Shared.lockDate, default: "long", options: ["long", "short", "numbers", "off"], optionLabels: ["Wednesday 16 December", "Wed 16 Dec", "16/12/2026", "Off"] },
         { id: "omniOpen", group: "OmniAction (Super + X)", label: "Open", help: "The copied file's menu offers Open, Open with and Annotate in Satty.", type: "bool", value: Shared.omniOpen, default: true },
         { id: "omniShare", group: "OmniAction (Super + X)", label: "Share", help: "The copied file's menu offers Share: LocalSend to a phone on this Wi-Fi, Telegram, KDE Connect, or an upload link (that one puts the file on 0x0.st, for anyone with the link).", type: "bool", value: Shared.omniShare, default: true },
+        { id: "design", group: "Look", label: "Design", help: "The whole desktop at once: every shell, these apps, the windows and the lock screens. Material: M3 Expressive. Liquid Glass: clear, bending what's behind it, with a lit rim. Each shell's own page can still change its part. Game mode turns glass off.", type: "choice",
+          value: Shared.design, default: "material", options: ["material", "glass"], optionLabels: ["Material", "Liquid Glass"] },
         { id: "reduceMotion", group: "Look", label: "Reduce motion", help: "Nothing bounces, spins or drifts in any shell: it settles straight into place. Windows have their own switch (Hyprland → Animations).", type: "bool", value: Shared.reduceMotion, default: false },
         { id: "textFont", group: "Look", label: "Text font", help: "The font of every shell's words.", type: "choice", value: Shared.textFont, default: "Google Sans Flex",
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
@@ -86,6 +88,7 @@ Item {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
             return
         }
+        if (id === "design") { run([dotfiles + "/scripts/dotfiles", "design", value]); return }
         if (id === "aiModel") {
             const key = Shared.aiEngine === "magnitude" ? "aiModelMagnitude" : "aiModel"
             if (dry) console.info("settings (dry): shared " + key + " " + value); else Shared.set(key, value)

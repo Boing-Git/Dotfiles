@@ -28,7 +28,7 @@ Singleton {
     // colour (0 clear), how blurred what's behind it is, and how far its rim bends it
     property string design: "material"
     readonly property var designs: ["material", "glass"]
-    readonly property bool liquid: design === "glass" && !GameMode.on
+    readonly property bool liquid: design === "glass" && !GameMode.on && !GameMode.lowSpec
     property real glassTint: 0.35
     property real glassFrost: 0.35
     property real glassBend: 0.6

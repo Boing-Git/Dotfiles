@@ -151,7 +151,7 @@ Item {
                 Layout.preferredWidth: page.width < 1150 ? 236 : 268
                 Layout.fillHeight: true
                 radius: Look.panel
-                color: Colors.surface_container_low
+                color: Look.pane(Colors.surface_container_low)
                 ListView {
                     id: tree
                     anchors.fill: parent
@@ -251,7 +251,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: Look.panel
-                color: Colors.surface_container
+                color: Look.pane(Colors.surface_container)
                 Flickable {
                     id: benchScroll
                     anchors.fill: parent

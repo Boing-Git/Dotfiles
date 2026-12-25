@@ -3,6 +3,7 @@ singleton Look 1.0 Look.qml
 singleton Hypr 1.0 Hypr.qml
 singleton Shells 1.0 Shells.qml
 singleton Shared 1.0 Shared.qml
+singleton GameMode 1.0 GameMode.qml
 singleton Sounds 1.0 Sounds.qml
 Icon 1.0 Icon.qml
 Toggle 1.0 Toggle.qml

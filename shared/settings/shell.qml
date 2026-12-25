@@ -178,7 +178,8 @@ ShellRoot {
         implicitHeight: 900
         // as small as a phone held sideways: the pages fold (M3's adaptive layouts)
         minimumSize: Qt.size(640, 480)
-        color: Colors.surface
+        color: Look.window
+        surfaceFormat { opaque: false }   // (so it can turn to glass while it's open)
         // closing the window ends the app (Qt.quit has no receiver in Quickshell)
         onVisibleChanged: if (!visible) Qt.exit(0)
         onClosed: Qt.exit(0)

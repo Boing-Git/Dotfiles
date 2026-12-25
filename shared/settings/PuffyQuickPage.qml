@@ -56,8 +56,8 @@ Page {
 
     readonly property string look: vars._liquidGlass ? "liquid" : vars._translucent ? "translucent" : "solid"
     function setLook(l) {
-        setAll([["qs", "_translucent", l === "translucent"], ["qs", "_liquidGlass", l === "liquid"],
-                ["hypr", "liquidGlass", l === "liquid"], ["hypr", "blur_enabled", l === "translucent"]])
+        setAll([["qs", "_translucent", l !== "solid"], ["qs", "_liquidGlass", l === "liquid"],
+                ["hypr", "liquidGlass", l === "liquid"], ["hypr", "blur_enabled", l !== "solid"]])
     }
 
     // ── presets ──

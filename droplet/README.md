@@ -133,8 +133,9 @@ second line under their name (the network, the level, the artist).
   cards turn into one body of clear glass that bends what's on the screen behind them, with a lit
   rim. How clear, how blurred and how bent are yours to set. What you've joined stays the accent, and
   what's behind is kept dark (or light) enough to read on. The screen is copied once as something
-  comes out, so a video under the glass stands still in it. The lock screen stays Material, and game
-  mode turns the glass off.
+  comes out, so a video under the glass stands still in it. On the lock screen the wallpaper shows,
+  and the drops lie in a pool of glass that widens with each letter. Game mode and low-spec hardware
+  turn the glass off. The whole desktop at once: Settings app → All shells → Design.
 - **Reduce motion** (All shells too): nothing bounces, wobbles or drifts, in any shell; circles
   settle straight into place.
 - **Desktop widgets** (Puffy's, through the `puffy` link: `puffy/desktop/DesktopWidgets.qml`):
@@ -159,7 +160,7 @@ It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` t
 - `Bubble.qml`: a circle (a drop: its springs, wobble, drift, cover, dot, label, and the
   liquid to its parent).
 - `Goo.qml`: the liquid between two circles (a neck that thins and pinches off, or a thread).
-- `Glass.qml`: the Liquid Glass design (its shader: `../shared/shaders/dropglass.frag`); `GlassBox.qml`:
+- `Glass.qml`: the Liquid Glass design: Droplet's settings on the shells' `../shared/GlassBody.qml` (its shader: `../shared/shaders/dropglass.frag`); `GlassBox.qml`:
   the glass under a card.
 - `Slider.qml`: the curved slider and seekbar; `SearchArc.qml`: the search bar bent round the
   circles.

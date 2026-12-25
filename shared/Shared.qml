@@ -12,6 +12,7 @@ Singleton {
     readonly property string textFont: store.textFont         // every shell's words
     readonly property real musicStretch: store.musicStretch   // how far the music stretches album art
     readonly property bool reduceMotion: store.reduceMotion   // nothing bounces, spins or drifts (SpringValue, each shell's loops)
+    readonly property string design: store.design             // the whole desktop's: "material", or "glass" (`dotfiles design` sets it, and each shell's own)
     readonly property real sounds: store.sounds               // how loud an action's sound is, 0..1 (Sounds.qml)
     readonly property bool assistant: store.assistant         // Ask the AI
     readonly property string aiGlow: store.aiGlow             // the light round the AI at work (AiGlow.qml): "theme", "google", "off"
@@ -48,6 +49,7 @@ Singleton {
             property string textFont: "Google Sans Flex"
             property real musicStretch: 0.3
             property bool reduceMotion: false
+            property string design: "material"
             property real sounds: 0.5
             property bool assistant: true
             property string aiGlow: "theme"
