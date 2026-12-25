@@ -151,8 +151,9 @@ QtObject {
     property real liquidShadow: Vars.liquid.shadowOpacity
     property int liquidShadowSpread: Vars.liquid.shadowSpread
     property int liquidShadowOffset: Vars.liquid.shadowOffsetY
-    // (off in game mode: the shader is the heaviest thing the shell draws)
-    readonly property bool liquidOn: liquidGlass !== "off" && !GameMode.on
+    // (off in game mode and on low-spec hardware: the shader is the heaviest thing the shell draws)
+    readonly property bool liquidOn: liquidGlass !== "off" && !GameMode.on && !GameMode.lowSpec
+    readonly property bool lockGlass: lockBackground === "glass" && !GameMode.on && !GameMode.lowSpec
 
     // what the glass bends: "wallpaper", "windows" (a grim snapshot of the screen) or
     // "live" (every window streamed, so video plays through it), see Backdrop.qml

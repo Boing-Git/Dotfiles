@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """`dotfiles design`: glass and Material reach every part's own setting and leave the rest of each file
-alone, a finer choice (Dial-E's "on") is kept, a part that is on its own is told, and a broken part
-doesn't stop the others. Also that what it sets is really read: each key exists where it's written.
+alone, Material puts back what glass needed on, a finer choice (Dial-E's "on") is kept, a part that is
+on its own is told, a broken part fails out loud without stopping the others, and a file that can't be
+read isn't written over. Also that what it sets is really read: each key exists where it's written.
 Run: python3 scripts/tests/design.test.py"""
 import contextlib
 import io
@@ -18,9 +19,11 @@ with tempfile.TemporaryDirectory() as d:
     sys.path.insert(0, str(ROOT / "scripts"))
     from parts import design, tools
     tools.current_shell = lambda: "droplet"
-    puffy, hypr, broken = {"_liquidGlass": False, "_translucent": False}, {"liquidGlass": False}, []
+    puffy, hypr, broken = {"_liquidGlass": False, "_translucent": False}, {"liquidGlass": False, "blur_enabled": False}, []
 
     def run(cmd, **_):
+        if cmd[0] == "hyprctl":
+            return "ok"
         _, where, what = cmd[:3]
         if what == "list":
             return json.dumps(puffy if where == "qs" else [{"key": k, "value": v} for k, v in hypr.items()])
@@ -42,8 +45,18 @@ with tempfile.TemporaryDirectory() as d:
     assert saved("droplet/settings.json") == {"edge": "left", "design": "glass"}
     assert saved("dotfiles-shared.json") == {"dnd": True, "design": "glass"}
     assert saved("dial-quickshell/settings.json") == {"liquidGlass": "button", "lockBackground": "glass"}
-    assert puffy == {"_liquidGlass": True, "_translucent": True} and hypr == {"liquidGlass": True}
+    assert puffy == {"_liquidGlass": True, "_translucent": True} and hypr == {"liquidGlass": True, "blur_enabled": True}
     assert set(design.now().values()) == {"glass"}
+
+    # twice glass, then Material: Puffy's solid panels and Hyprland without blur again
+    design.set_design("glass")
+    design.set_design("material")
+    assert puffy == {"_liquidGlass": False, "_translucent": False} and hypr == {"liquidGlass": False, "blur_enabled": False}
+    puffy["_translucent"] = hypr["blur_enabled"] = True
+    design.set_design("glass")
+    design.set_design("material")
+    assert puffy["_translucent"] and hypr["blur_enabled"]
+    design.set_design("glass")
 
     # Dial-E's own "on" stays; what went its own way is told
     design.write(tools.DIAL_SETTINGS, "liquidGlass", "on")
@@ -55,9 +68,16 @@ with tempfile.TemporaryDirectory() as d:
     assert out.getvalue() == "glass\n  Droplet: material\n", out.getvalue()
 
     broken.append("qs")
-    assert design.set_design("material") == "the whole desktop is in Material, except Puffy: no such variable"
+    with contextlib.redirect_stderr(io.StringIO()) as err:
+        assert design.main(["material"]) == 1
+    assert err.getvalue() == "Puffy: no such variable. The rest is in Material\n", err.getvalue()
     assert saved("dial-quickshell/settings.json") == {"liquidGlass": "off", "lockBackground": "blur"}
-    assert hypr == {"liquidGlass": False} and puffy["_translucent"]
+    assert not hypr["liquidGlass"] and saved("dotfiles-shared.json")["design"] == "material"
+    broken.clear()
+    design.DROPLET.write_text('{"edge": "left",}')
+    with contextlib.redirect_stderr(io.StringIO()):
+        assert design.main(["glass"]) == 1
+    assert design.DROPLET.read_text() == '{"edge": "left",}'
     try:
         design.set_design("wood")
         raise SystemExit("wood is no design")

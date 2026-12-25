@@ -41,7 +41,7 @@ Item {
           value: Shared.lockDate, default: "long", options: ["long", "short", "numbers", "off"], optionLabels: ["Wednesday 16 December", "Wed 16 Dec", "16/12/2026", "Off"] },
         { id: "omniOpen", group: "OmniAction (Super + X)", label: "Open", help: "The copied file's menu offers Open, Open with and Annotate in Satty.", type: "bool", value: Shared.omniOpen, default: true },
         { id: "omniShare", group: "OmniAction (Super + X)", label: "Share", help: "The copied file's menu offers Share: LocalSend to a phone on this Wi-Fi, Telegram, KDE Connect, or an upload link (that one puts the file on 0x0.st, for anyone with the link).", type: "bool", value: Shared.omniShare, default: true },
-        { id: "design", group: "Look", label: "Design", help: "The whole desktop at once: every shell, these apps, the windows and the lock screens. Material: M3 Expressive. Liquid Glass: clear, bending what's behind it, with a lit rim. Each shell's own page can still change its part. Game mode turns glass off.", type: "choice",
+        { id: "design", group: "Look", label: "Design", help: "The whole desktop at once: every shell, these apps, the windows and the lock screens. Material: M3 Expressive. Liquid Glass: clear, bending what's behind it, with a lit rim. Each shell's own page can still change its part. Game mode and low-spec mode turn glass off.", type: "choice",
           value: Shared.design, default: "material", options: ["material", "glass"], optionLabels: ["Material", "Liquid Glass"] },
         { id: "reduceMotion", group: "Look", label: "Reduce motion", help: "Nothing bounces, spins or drifts in any shell: it settles straight into place. Windows have their own switch (Hyprland → Animations).", type: "bool", value: Shared.reduceMotion, default: false },
         { id: "textFont", group: "Look", label: "Text font", help: "The font of every shell's words.", type: "choice", value: Shared.textFont, default: "Google Sans Flex",
@@ -115,8 +115,10 @@ Item {
         if (!dry) P.Prefs.set(id, value)
     }
     property var _then: null
+    property var _waiting: []   // (picked while the one before is still being set)
     function run(args, then) {
         if (dry) { console.info("settings (dry): " + JSON.stringify(args)); return }
+        if (setter.running) { _waiting = _waiting.concat([[args, then]]); return }
         _then = then || null
         setter.command = args
         setter.running = true
@@ -159,6 +161,7 @@ Item {
         onExited: code => {
             if (code !== 0) src.failed(err.text.trim().split("\n")[0] || "That didn't take")
             else if (src._then) src._then()
+            if (src._waiting.length) { const next = src._waiting[0]; src._waiting = src._waiting.slice(1); Qt.callLater(src.run, next[0], next[1]) }
         }
     }
 }

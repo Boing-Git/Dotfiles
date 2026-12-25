@@ -140,7 +140,7 @@ WlSessionLockSurface {
         radius: surface.sheetRadius
         backdrop: lockPictures
         force: true
-        allowed: Prefs.lockBackground === "glass"
+        allowed: Prefs.lockGlass
         under: surface.scrimColor
     }
 
@@ -149,7 +149,7 @@ WlSessionLockSurface {
     // are the one picture; the scrim over it goes in as each glass's `under`
     LiquidBackdrop {
         id: lockPictures
-        source: Prefs.liquidOn || Prefs.lockBackground === "glass" ? surface.lock.pictureUrl : ""
+        source: Prefs.liquidOn || Prefs.lockGlass ? surface.lock.pictureUrl : ""
         blurSource: ""
         live: false
         sourceSize: Qt.size(1280, -1)

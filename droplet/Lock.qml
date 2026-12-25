@@ -130,7 +130,7 @@ Scope {
                 source: surface.glassy ? paper.picture : ""
                 fillMode: Image.PreserveAspectCrop
                 // (a veil of the surface, so the words read on any picture)
-                Rectangle { anchors.fill: parent; color: Colors.surface; opacity: 0.55 }
+                Rectangle { anchors.fill: parent; color: Colors.surface; opacity: 0.68 }
             }
             Glass { id: pane; anchors.fill: parent; on: surface.glassy; backdrop: wall; awake: root.count > 0 || root.wrong || root.opening || pool.width > 1 }
             Rectangle {
@@ -328,7 +328,7 @@ Scope {
                 y: row.y + row.height + 12
                 text: root.note !== "" ? root.note : root.count === 0 ? "Type your password" : root.checking ? "Checking…" : ""
                 font.pixelSize: 16
-                color: root.note !== "" ? Colors.error : surface.glassy ? Colors.on_surface : Colors.on_surface_variant
+                color: surface.glassy ? Colors.on_surface : root.note !== "" ? Colors.error : Colors.on_surface_variant
             }
 
             Item {

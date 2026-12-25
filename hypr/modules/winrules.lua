@@ -307,7 +307,16 @@ end
 
 hl.layer_rule({
     name = "quickshell-blur",
-    match = { namespace = "^(quickshell|puffy)$" },
+    match = { namespace = "quickshell" },
+    blur = true,
+    blur_popups = true,
+    ignore_alpha = 0.1
+})
+
+-- Puffy's panels, the same (a rule of its own: Dial-E sets the one above again for itself, as it starts)
+hl.layer_rule({
+    name = "puffy-blur",
+    match = { namespace = "^puffy$" },
     blur = true,
     blur_popups = true,
     ignore_alpha = 0.1
