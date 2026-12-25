@@ -156,6 +156,8 @@ return {
     SettingsBind = "$MM + comma",
     -- Open the guide (what's in these dotfiles and how to use it)
     GuideBind = "$MM + F1",
+    -- Open the Wallpaper Maker (draws wallpapers to your settings)
+    WallmakerBind = "$MM + F2",
 
     -- Media
     -- Play or pause with the keyboard
@@ -369,17 +371,17 @@ return {
     -- See the whole canvas at once (click a window to go to it)
     InfiniteOverviewBind = "$MM + Tab",
 
-    -- Screen AI (screenpilot)
+    -- Screen AI (Free Hand)
     -- Stop the screen AI at once (works in every submap, and while locked)
-    ScreenpilotStopBind = "$MM + Escape",
+    FreehandStopBind = "$MM + Escape",
     -- Let the screen AI carry on after a stop
-    ScreenpilotResumeBind = "$QM + $TM + Escape",
+    FreehandResumeBind = "$QM + $TM + Escape",
     -- Ask the screen AI about what's on screen
-    ScreenpilotAskBind = "$MM + $TM + A",
+    FreehandAskBind = "$MM + $TM + A",
     -- Let the screen AI do something
-    ScreenpilotActBind = "$MM + $TM + D",
+    FreehandActBind = "$MM + $TM + D",
     -- Read the selected text aloud
-    ScreenpilotSayBind = "$MM + $TM + R",
+    FreehandSayBind = "$MM + $TM + R",
     -- Show or hide the screen AI's own desktop (the sandbox)
-    ScreenpilotSandboxBind = "$MM + $TM + W",
+    FreehandSandboxBind = "$MM + $TM + W",
 }

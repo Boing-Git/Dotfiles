@@ -95,11 +95,11 @@ QtObject {
         command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "status"]
         stdout: StdioCollector { onStreamFinished: root.screenTime = text.trim() !== "off" }
     }
-    // (the screen AI's model is shared with the other shells too: the truth is screenpilot's own)
+    // (the screen AI's model is shared with the other shells too: the truth is Free Hand's own)
     property bool screenAiClaude: false
     property Process _screenAiState: Process {
         running: true
-        command: ["screenpilot", "backend"]
+        command: ["freehand", "backend"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) root.screenAiClaude = text.trim() === "claude" }
     }
     property int notifyHold: Vars.notifyHold
@@ -130,8 +130,10 @@ QtObject {
     // brightens under the mouse and flattens while pressed); the rest are the liquid glass
     // library's own settings (variables.js: liquid)
     property string liquidGlass: Vars.liquid.mode
-    property real liquidBlur: Vars.liquid.blurAmount
-    property real liquidRefraction: Vars.liquid.refraction
+    // blur, bend and body fill are every shell's (Shared.qml, Settings app → All shells → Liquid glass),
+    // 0..1 there; here in the library's ranges: blur 0..3, refraction 0..2
+    readonly property real liquidBlur: Shared.glassFrost * 3
+    readonly property real liquidRefraction: Shared.glassBend * 2
     property real liquidChroma: Vars.liquid.chromAberration
     property real liquidEdge: Vars.liquid.edgeHighlight
     property real liquidSpecular: Vars.liquid.specular
@@ -140,7 +142,7 @@ QtObject {
     property int liquidDepth: Vars.liquid.zRadius
     property string liquidBevel: Vars.liquid.bevelMode
     property real liquidOpacity: Vars.liquid.opacity
-    property real liquidFill: Vars.liquid.bodyFill
+    readonly property real liquidFill: Shared.glassTint
 
     // the rings are liquid glass too; off: a flat wash with hairline edges (Apple never
     // stacks glass on glass)
@@ -377,7 +379,7 @@ QtObject {
         { key: "screenTime", group: "Extras", label: "Screen time", icon: "hourglass_top", type: "bool",
           help: "Counts how long each app is used, per day, and shows it in the Screen time control. One switch for every shell: off stops the counting too." },
         { key: "screenAiClaude", group: "Extras", label: "Screen AI: Claude", icon: "cloud", type: "bool",
-          help: "screenpilot (Super + Shift + A asks about the screen, Super + Shift + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
+          help: "Free Hand (Super + Shift + A asks about the screen, Super + Shift + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
         { key: "notifyHold", group: "Notify", label: "Stay", icon: "timer", type: "number", min: 2, max: 20, step: 1, unit: " s",
           help: "How long an arriving notification stays out." },
         { key: "osdVolume", group: "Dials", label: "Volume pop-up", icon: "volume_up", type: "bool",
@@ -420,14 +422,8 @@ QtObject {
         { key: "liquidSees", group: "Liquid", label: "Sees", icon: "visibility", type: "choice",
           options: [{ value: "wallpaper", label: "Wallpaper" }, { value: "windows", label: "Snapshot" }, { value: "live", label: "Live" }],
           help: "What the glass bends. Snapshot: a picture of the screen, taken again when the windows change and every few seconds. Live: the windows as they move, video too, while a dial is open (costs the most)." },
-        { key: "liquidBlur", group: "Liquid", label: "Blur", icon: "blur_on", type: "number", min: 0, max: 3, step: 0.05,
-          help: "How blurred what is seen through the glass is. 0: sharp, 1: the library's strongest, 3: heavy frost." },
         { key: "liquidRings", group: "Liquid", label: "Rings", icon: "trip_origin", type: "bool",
           help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." },
-        { key: "liquidFill", group: "Liquid", label: "Body fill", icon: "format_color_fill", type: "number", min: 0, max: 1, step: 0.05, percent: true,
-          help: "How much of the dial's own colour fills the glass (times its Look solidity). 0: clear, only what is behind it." },
-        { key: "liquidRefraction", group: "Liquid", label: "Refraction", icon: "lens", type: "number", min: 0, max: 2, step: 0.01,
-          help: "How much the glass bends the wallpaper behind it." },
         { key: "liquidChroma", group: "Liquid", label: "Aberration", icon: "looks", type: "number", min: 0, max: 0.3, step: 0.005,
           help: "Chromatic aberration: rainbow fringes where the glass bends most, at the rim." },
         { key: "liquidEdge", group: "Liquid", label: "Edge light", icon: "highlight", type: "number", min: 0, max: 1, step: 0.01,
@@ -525,7 +521,7 @@ QtObject {
     function _matching(group) {
         if (!_ready) return "default"
         for (const p of presetsOf(group)) {
-            const hit = Object.keys(p.values).every(k => { const r = check(k, p.values[k]); return r.ok && root[k] === r.value })
+            const hit = Object.keys(p.values).filter(k => entry(k)).every(k => { const r = check(k, p.values[k]); return r.ok && root[k] === r.value })
             if (hit) return p.value
         }
         const own = (Vars.presets[group] || []).some(p => p.value === "default")
@@ -659,7 +655,7 @@ QtObject {
 
             // screen time's switch is the shared one (every shell's): the counting follows it
             if (key === "screenTime") Quickshell.execDetached([Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", r.value ? "on" : "off"])
-            if (key === "screenAiClaude") Quickshell.execDetached(["screenpilot", "backend", r.value ? "claude" : "local"])
+            if (key === "screenAiClaude") Quickshell.execDetached(["freehand", "backend", r.value ? "claude" : "local"])
             if (key === "themeSource") _previewTheme()
         }
         return ""

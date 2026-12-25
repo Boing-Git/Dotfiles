@@ -5,9 +5,9 @@
 theme = custom.ini
 
 [general]
-bars = 4
+bars = 0
 sensitivity = 85
-bar_width = 1
+bar_width = 2
 # Framerate (1-144) - higher = smoother but more CPU intensive
 framerate = 60
 
@@ -39,7 +39,7 @@ style = stereo
 [smoothing]
 # Noise reduction (0-100) - higher = smoother but less responsive
 # 77 is default, 85 provides good balance for smooth visualization
-noise_reduction = 85
+noise_reduction = 81
 
 # Monstercat smoothing (0 or 1) - adds smoothing between adjacent bars
 monstercat = 1

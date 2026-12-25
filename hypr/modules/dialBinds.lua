@@ -16,3 +16,4 @@ bind("DialLockBind", hl.dsp.exec_cmd(dial .. "lock lock"), { description = "Lock
 bind("SettingsBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/settings \"$(~/Dotfiles/scripts/shell current)\""), { description = "Settings" })
 -- the Guide app (shared/guide), whichever shell runs, or none
 bind("GuideBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/guide"), { description = "Guide" })
+bind("WallmakerBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/wallmaker"), { description = "Wallpaper Maker" })

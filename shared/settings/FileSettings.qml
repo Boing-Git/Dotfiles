@@ -52,7 +52,7 @@ Item {
         onLoaded: { src.items = S.appItems(src.app, text()); src.error = "" }
         onFileChanged: reload()
         onLoadFailed: src.error = "Can't read " + src.info.file
-        onSaved: src.wrote()
+        onSaved: { if (src.info.after) Quickshell.execDetached(src.info.after); src.wrote() }
         onSaveFailed: err => src.failed("Couldn't write " + src.info.file + " (error " + err + ")")
     }
 }

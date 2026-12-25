@@ -76,7 +76,7 @@ within a week, as the README did.
 - Every shell: the AI, sounds, Reduce motion, game mode, low-spec mode, equalizer, the Infinite
   layout.
 - Apps: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction.
-- System: theming, wallpaper effects, the music wallpaper, dictation, screenpilot, automations,
+- System: theming, wallpaper effects, the music wallpaper, dictation, Free Hand, automations,
   Plymouth, Colemak-DH, Steam.
 
 ## The app

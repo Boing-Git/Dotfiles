@@ -56,6 +56,7 @@ TasksPage 1.0 TasksPage.qml
 AboutPage 1.0 AboutPage.qml
 PuffyQuickPage 1.0 PuffyQuickPage.qml
 ScreenTimePage 1.0 ScreenTimePage.qml
+ChatsPage 1.0 ChatsPage.qml
 WifiNets 1.0 WifiNets.qml
 BtDevices 1.0 BtDevices.qml
 SmoothText 1.0 SmoothText.qml

@@ -30,7 +30,8 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
 ## Where things are
 
 - `hypr/hyprland.lua`: monitors, and it loads `hypr/modules/`:
-  - `variables.lua`: the values the rest use (gaps, borders, rounding, opacity, blur, apps
+  - `variables.lua`: the values the rest use (gaps, borders, `rounding`: how
+    round a window's corners are, opacity, blur, apps
     like the terminal and editor, game mode). Prefer setting_set with source hyprland.
   - `keybinds.lua`: every shortcut, a named entry; `binds.lua` the apps they open;
     `dialBinds.lua` the shell's dials.

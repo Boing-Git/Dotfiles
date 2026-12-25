@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Claude Code's status line, in the same rounded pills and colours as the starship prompt
+# (settings.json → statusLine). Reads Claude's JSON on stdin; colours come from the live
+# starship palette, so it follows theme changes.
+in=$(cat)
+model=$(jq -r '.model.display_name // "Claude"' <<<"$in")
+effort=$(jq -r '.effort.level // empty' <<<"$in")
+dir=$(jq -r '.workspace.current_dir // .cwd // empty' <<<"$in"); dir=${dir:-$PWD}
+
+pal=~/.config/starship.toml
+col() { # hex of palette key $1 → "r;g;b" (a grey when the palette is missing)
+    local h; h=$(grep -m1 "^$1 = " "$pal" 2>/dev/null | grep -o '#[0-9a-fA-F]\{6\}')
+    h=${h:-#888888}; printf '%d;%d;%d' 0x${h:1:2} 0x${h:3:2} 0x${h:5:2}
+}
+pill() { # bg-key fg-key text
+    local b f; b=$(col "$1"); f=$(col "$2")
+    printf '\e[38;2;%sm\e[48;2;%s;38;2;%sm %s \e[0m\e[38;2;%sm\e[0m ' "$b" "$b" "$f" "$3" "$b"
+}
+
+short=${dir/#$HOME/\~}; [[ $short == */*/*/* ]] && short="…/${short#"${short%/*/*}/"}"
+out=$(pill primary on_primary "$model${effort:+ · $effort}")$(pill primary_container on_primary_container "$short")
+
+if branch=$(git -C "$dir" branch --show-current 2>/dev/null) && [[ -n $branch ]]; then
+    read -r ahead behind < <(git -C "$dir" rev-list --left-right --count HEAD...@{u} 2>/dev/null)
+    ((ahead)) && branch+=" ↑$ahead"; ((behind)) && branch+=" ↓$behind"
+    out+=$(pill secondary on_secondary " $branch")
+fi
+printf '%s' "$out"

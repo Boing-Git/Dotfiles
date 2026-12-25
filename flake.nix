@@ -26,9 +26,9 @@
       # Magnitude (docs/assistant.md): the local AI's other engine, for models bigger than the card
       nixosModules.magnitude = import ./nix/magnitude.nix;
 
-      # Free Hand, the screen AI (screenpilot is part of it, and still its service's name)
-      nixosModules.screenpilot = free-hand.nixosModules.default;
-      packages.x86_64-linux.screenpilot = free-hand.packages.x86_64-linux.default;
+      # Free Hand, the screen AI (services.freehand)
+      nixosModules.freehand = free-hand.nixosModules.default;
+      packages.x86_64-linux.freehand = free-hand.packages.x86_64-linux.default;
       # `nix develop`: Cargo and Rust, for the omniformis CLI (scripts/omniformis)
       devShells.x86_64-linux.default = import ./shell.nix { inherit pkgs; };
 

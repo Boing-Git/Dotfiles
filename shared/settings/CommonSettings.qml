@@ -17,6 +17,7 @@ Item {
     property bool screenTime: true
     property string screenModel: "local"
     signal failed(string text)
+    signal go(string where)
 
     readonly property var items: [
         { id: "shell", group: "Shell", label: "Shell", help: "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
@@ -27,10 +28,14 @@ Item {
           value: screenModel, default: "local", options: ["local", "magnitude", "claude"], optionLabels: ["Ollama", "Magnitude", "Claude"] },
         { id: "dnd", group: "Every shell", label: "Do not disturb", help: "New notifications don't pop out: they wait in the control center.", type: "bool", value: Shared.dnd, default: false },
         { id: "assistant", group: "Every shell", label: "Ask the AI", help: "The AI in every shell (Super + A): ask it a question, or for a change such as “bigger gaps”.", type: "bool", value: Shared.assistant, default: true },
-        { id: "aiEngine", group: "Every shell", label: "AI engine", help: "What runs the local AI. Magnitude spreads a model over the graphics card, the memory and the SSD, so one bigger than the card still runs, only slower (docs/assistant.md says how to get it)." + (ai.why ? "\n" + ai.why : ""), type: "choice",
+        { id: "aiEngine", group: "Every shell", label: "AI engine", help: (Shared.aiEngine === "magnitude" ? "Magnitude shares the graphics card with Ollama. Games short of memory? On NixOS set services.dotfiles-magnitude.vramReserve = \"4G\""
+              : "What runs the local AI. Magnitude spreads a model over the graphics card, the memory and the SSD, so one bigger than the card still runs, only slower (docs/assistant.md says how to get it).") + (ai.why && !ai.download ? "\n" + ai.why : ""), type: "choice",
           value: Shared.aiEngine, default: "ollama", options: ["ollama", "magnitude"], optionLabels: ["Ollama", "Magnitude"] },
-        { id: "aiModel", group: "Every shell", label: "AI model", help: "The model that answers, of those " + (Shared.aiEngine === "magnitude" ? "Magnitude" : "Ollama") + " has. A larger one follows long requests better and takes longer.", type: "choice", menu: true,
+        // (only while Magnitude's first model downloads)
+        { id: "aiDownload", group: "Every shell", label: ai.download === "paused" ? "Resume the download" : "Pause the download", help: (ai.why || "").replace(/ (Wait, or|Resume it in) .*/, "") + "\nShutting down is safe: it goes on by itself. Keep the drive it's on plugged in, and don't cancel it in Magnitude: that deletes what you have.", type: "link", icon: ai.download === "paused" ? "play_arrow" : "pause" },
+        { id: "aiModel", group: "Every shell", label: "AI model", help: "The model that answers, of those " + (Shared.aiEngine === "magnitude" ? "Magnitude" : "Ollama") + " has. A larger one follows long requests better and takes longer." + (Shared.aiEngine === "magnitude" ? " On NixOS Magnitude itself follows its latest version." : ""), type: "choice", menu: true,
           value: aiPick, default: "", options: aiModels, optionLabels: aiModels.map(m => m || (Shared.aiEngine === "magnitude" ? "The first it has" : "qwen3:8b (standard)")) },
+        { id: "aiChats", group: "Every shell", label: "Your chats with the AI", help: "Go on with one, or delete them. They are kept on this computer only.", type: "link" },
         { id: "aiGlow", group: "Every shell", label: "AI glow", help: "A light runs round whatever the AI is working in, with dots in its colours inside, and goes out with its answer.", type: "choice", value: Shared.aiGlow, default: "theme",
           options: ["theme", "google", "off"], optionLabels: ["Theme colours", "Google colours", "Off"] },
         { id: "automations", group: "Every shell", label: "Automations", help: "Runs of steps you keep (open Steam and Spotify, play…), in every shell. Ask the AI to make one.", type: "bool", value: Shared.automations, default: true },
@@ -46,6 +51,12 @@ Item {
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
         { id: "musicStretch", group: "Look", label: "Music stretch", help: "How far the loudest music stretches the album art in every shell (the highest pitch at 12 o'clock, the lowest at 6). 0: the music leaves it still.", type: "number",
           value: Shared.musicStretch, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
+        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell that has liquid glass (Droplet's Design, Dial-E's Liquid glass). 0: clear.", type: "number",
+          value: Shared.glassTint, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassFrost", group: "Liquid glass", label: "Glass blur", help: "How blurred what you see through the glass is. 0: sharp.", type: "number",
+          value: Shared.glassFrost, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassBend", group: "Liquid glass", label: "Glass bend", help: "How far the rim bends what's behind it.", type: "number",
+          value: Shared.glassBend, default: 0.6, min: 0, max: 1, step: 0.05, decimals: 2 },
         { id: "sounds", group: "Sound", label: "Action sounds", help: "How loud Dial-E, Droplet and these windows answer what you do: open, pick, switch, drop, throw away, lock, take a screenshot. A notification sounds too. 0: silent.", type: "number",
           value: Math.round(Shared.sounds * 100), default: 50, min: 0, max: 100, step: 5, unit: "%" },
         { id: "eq", group: "Equalizer", label: "Equalizer", help: "Five bands in front of all the sound, on whichever output plays it. Off: the sound as it comes.", type: "bool", value: eq.on },
@@ -53,7 +64,7 @@ Item {
           options: ["flat", "bass", "treble", "vocal", "loudness", "custom"], optionLabels: ["Flat", "Bass", "Treble", "Vocal", "Loudness", "Custom"] }
     ].concat(["Bass · 60 Hz", "Low mids · 230 Hz", "Mids · 910 Hz", "Upper mids · 3.6 kHz", "Treble · 14 kHz"].map((label, i) => (
         { id: "eq" + i, group: "Equalizer", needs: "eq", label: label, help: "How much louder (or quieter) this band is.", type: "number", unit: " dB",
-          value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 })))
+          value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 }))).filter(i => i.id !== "aiDownload" || !!ai.download)
 
     // the local AI's engine as it is now: the models it has, and why it can't answer, if so
     // (`dotfiles ask --models`, again after each change)
@@ -65,6 +76,8 @@ Item {
         target: Shared
         function onAiEngineChanged() { src.ai = { models: [], why: "" }; aiSoon.restart() }
     }
+    // Magnitude is picking its first model or downloading it: how far it is, every few seconds
+    Timer { interval: 4000; repeat: true; running: !!src.ai.busy; onTriggered: aiProc.running = true }
     // (once the settings file is written: that's where it reads the engine)
     Timer { id: aiSoon; interval: 300; onTriggered: { if (aiProc.running) restart(); else aiProc.running = true } }
 
@@ -81,9 +94,12 @@ Item {
     }
 
     function set(id, value) {
+        if (id === "aiChats") { go("shells/chats"); return }
+        if (id === "aiDownload") { run([dotfiles + "/scripts/dotfiles", "ask", ai.download === "paused" ? "--setup" : "--pause"], () => aiSoon.restart()); return }
         if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
-        if (["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
+        if (["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "glassTint", "glassFrost", "glassBend", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
+            if (id === "aiEngine" && value === "magnitude") aiSetup.restart()
             return
         }
         if (id === "aiModel") {
@@ -104,11 +120,10 @@ Item {
             eqRun(["band", id[2], String(value)])
             return
         }
-        if (id === "shell" && Shells.rework.indexOf(value) >= 0) { failed("That shell is being reworked: it can't be switched to for now"); return }
         if (id === "shell") { if (value !== Shells.running) run([dotfiles + "/scripts/shell", "switch", value], () => Shells.running = value); return }
         if (id === "screenTime") { screenTime = value; run([dotfiles + "/scripts/dotfiles", "screentime", value ? "on" : "off"]) }
         // (not Dial-E's copy of it: that one knows only Claude or not, and would set Ollama over Magnitude)
-        if (id === "screenModel") { screenModel = value; run(["screenpilot", "backend", value]); return }
+        if (id === "screenModel") { screenModel = value; run(["freehand", "backend", value]); return }
         if (!dry) P.Prefs.set(id, value)
     }
     property var _then: null
@@ -126,7 +141,7 @@ Item {
     }
     Process {
         running: true
-        command: ["screenpilot", "backend"]
+        command: ["freehand", "backend"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) src.screenModel = text.trim() }
     }
     Process {
@@ -135,6 +150,8 @@ Item {
         command: [src.dotfiles + "/scripts/dotfiles", "ask", "--models"]
         stdout: StdioCollector { onStreamFinished: { try { src.ai = JSON.parse(text) } catch (e) {} } }
     }
+    // its first model, picked and downloaded by itself if it has none (scripts/parts/magnitude.py)
+    Timer { id: aiSetup; interval: 600; onTriggered: src.run([src.dotfiles + "/scripts/dotfiles", "ask", "--setup"], () => aiSoon.restart()) }
     Process {
         id: eqProc
         running: true

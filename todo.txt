@@ -14,9 +14,9 @@ waits for you (2026-12-24)
   - vim keys that stay in place (docs/keyboard.md): `dotfiles vim-keys show` after the rebuild. If Nix writes
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
-  - rename the GitHub releases (task 49): the commands are there
-  - your OK to publish: `dotfiles publish` for nixos, screentime, emoji, clipboard (it pushes to
-    their public repos)
+  - your OK to rename the GitHub releases (task 49) and to delete the old branches (task 19)
+  - your OK to publish: `dotfiles publish all` (it makes the public repos wallpaper-maker
+    and omniaction, and pushes to nixos-manager, screen-time, emoji-picker, clipboard-history)
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
   - upload the AUR package (task 1), or upload it again if it already is
@@ -43,6 +43,13 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md �
 
 DONE
 ----
+
+task 67: Wallpaper Maker without its script, and each app its own repo (2026-12-24)
+  Asked: a shortcut for it, and a separate repo for each thing in shared. Super + F2 (WallmakerBind),
+  and it's in the launcher (Guide too: neither had been put there). On NixOS the launcher entries
+  come with the Home Manager module now. Repos: wallpaper-maker and omniaction are ready to publish,
+  the other four to update (see "waits for you"). Not split: settings and guide, which only read and
+  change these dotfiles, and the parts the shells share (each app's repo has a copy of those it uses).
 
 task 66: Liquid Glass for Droplet (2026-12-25)
   Settings app → Droplet → Design → Liquid Glass; colour, blur and bend have a slider each. One
@@ -72,14 +79,13 @@ task 62: a video with music for Reddit (2026-12-24)
   Asked: a video with music to put on Reddit. One minute, 1080p60, recorded in the hidden rig, music
   made for it. Not in the repo (13 MB): sent in the chat.
 
-task 64: Free Hand on Linux, with screenpilot merged in (2026-12-24)
+task 64: Free Hand on Linux (2026-12-24)
   https://github.com/Boing-Git/free-hand, a copy of ziyu's Mac app with a Linux version in linux/;
-  screenpilot/ moved there, and flake.nix takes it from there (docs/screen-ai.md). New: exact commands
+  its code lives there, and flake.nix takes it from there (docs/screen-ai.md). New: exact commands
   ("click Save") with no model, buttons and fields by name (GTK and Qt), Magnitude's models that can
   see, and copying text from an app into a notes file (it shows you the text before it saves).
   Settings → All shells → Screen AI model. Tried on real apps under sway: Hyprland, a real
-  Magnitude model, Firefox and Chromium are yours to try. The old Boing-Git/screenpilot repo is as it
-  was, and `dotfiles publish` no longer updates it.
+  Magnitude model, Firefox and Chromium are yours to try.
 
 task 63: larger local models, and an AI that can change any dotfile (2026-12-24)
   Settings → All shells → AI engine: Ollama or Magnitude (models bigger than the graphics card), and
@@ -425,7 +431,7 @@ task 55: Home Manager page, omniformis in the dotfiles CLI, tools as their own r
   [x] 2 omniformis merged into `dotfiles`: its commands straight from `dotfiles <command>`
   [x] 3 `dotfiles publish <tool>`: a self-contained copy of a tool (the Settings components it
         uses vendored in) pushed to github.com/Boing-Git/<repo>, public; Dotfiles stays the source
-  [x] 4 repos made and pushed: NixOS Manager, Screen Time, Emoji, Clipboard, screenpilot
+  [x] 4 repos made and pushed: NixOS Manager, Screen Time, Emoji, Clipboard
 
 task 56: NixOS Manager, a hidden job comes back (2026-12-17)
   [x] Hide shrinks the job sheet into a pill where it stood (the bottom edge): the job and running /

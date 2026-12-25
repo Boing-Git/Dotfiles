@@ -8,7 +8,7 @@ import QtQuick.Layouts
 // the default" button. `query` narrows the page to the settings with all its words in their name,
 // help or group.
 //   items: [{ id, label, help, group, type, value, default, options, optionLabels, min, max,
-//             step, decimals, unit }]      (type "link": a row that opens something, `changed` too)
+//             step, decimals, unit }]      (type "link": a row that opens or does something, `changed` too; `icon`: its icon)
 Item {
     id: page
     property var items: []
@@ -202,7 +202,7 @@ Item {
                                     opacity: 1   // the row dims it (not twice)
                                     onToggled: v => page.changed(row.it.id, v)
                                 }
-                                Icon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
+                                Icon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; name: row.it.icon || "chevron_right"; size: 24; color: Colors.on_surface_variant }
                                 // many choices: the value, opening the menu
                                 Rectangle {
                                     id: dropdown

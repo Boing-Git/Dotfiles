@@ -169,9 +169,8 @@ const screenTime = true;
 // clears across the bevel, so even a solid dial gets a liquid rim. Also in the Settings
 // control (Liquid glass), live. `mode`: "off", "on", or "button" (on, and a dial's glass
 // brightens under the mouse and flattens while pressed, the library's button mode).
-// The rest are the library's own settings, with its defaults:
-//   blurAmount       0 (sharp) .. 3 (1: the library's strongest): how blurred the wallpaper seen through it is
-//   refraction       0 .. 2: how much it bends the wallpaper behind it
+// The rest are the library's own settings, with its defaults (its blur, refraction and body fill
+// are every shell's: Shared.qml glassFrost, glassBend, glassTint):
 //   chromAberration  0 .. 0.3: colour fringing at the rim
 //   edgeHighlight    0 .. 1: rim lighting and the thin highlight just inside the edge
 //   specular         0 .. 1: highlights from four lights (Blinn-Phong)
@@ -179,8 +178,6 @@ const screenTime = true;
 //   distortion       0 .. 1: fine grain in the glass
 //   zRadius          1 .. 100 px: the bevel's depth (how far in the rim curves)
 //   bevelMode        "pill" (bends at both faces) or "dome" (flat below: a magnifier)
-//   bodyFill         0 .. 1: how much of the container's colour (its Glass solidity)
-//                    fills the body; 0: clear
 //   opacity          0 .. 1: how much it covers what's really behind (the windows, and
 //                    Hyprland's frost, show through below 1)
 //   saturation       -1 (grey) .. 1 (vivid)
@@ -201,8 +198,6 @@ const liquid = {
     windowsRefresh: 4000,
     liveFps: 60,
     liveMargin: 48,
-    blurAmount: 0,
-    refraction: 0.69,
     chromAberration: 0.05,
     edgeHighlight: 0.05,
     specular: 0,
@@ -211,7 +206,6 @@ const liquid = {
     zRadius: 40,
     bevelMode: "pill",
     opacity: 1,
-    bodyFill: 1,
     rings: true,
     saturation: 0,
     tintStrength: 0,
@@ -266,7 +260,7 @@ const design = {
 // bottom-right; a faint shadow; reacts to the pointer)
 const liquidApple = {
     liquidGlass: "button", liquidSees: "windows", liquidRings: false,
-    liquidBlur: 0.6, liquidFill: 0, liquidRefraction: 1, liquidChroma: 0.01, liquidEdge: 0.5,
+    liquidChroma: 0.01, liquidEdge: 0.5,
     liquidSpecular: 0.3, liquidFresnel: 0.4, liquidDistortion: 0, liquidDepth: 20,
     liquidBevel: "pill", liquidOpacity: 1, liquidSaturation: 0, liquidTint: 0,
     liquidBrightness: -0.06, liquidShadow: 0.1, liquidShadowSpread: 14, liquidShadowOffset: 2

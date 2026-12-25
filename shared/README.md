@@ -36,7 +36,7 @@ down. All but Settings take their look from it through a `settings` link.
 | Folder | What it does | Opened by |
 |---|---|---|
 | `settings/` | every setting of the desktop: Hyprland, the theme, the shells, the system and the apps ([its README](settings/README.md)) | `scripts/settings [place]`, Super + , |
-| `nixos/` | NixOS Manager: build and update the flake in `~/Nixos`, packages, options, Discover, Home Manager, generations, unused apps | `scripts/nixos [page]` |
+| `nixos/` | NixOS Manager: build and update the flake in `~/Nixos`, packages, sources (NUR, another nixpkgs, any flake), options, Discover, Home Manager, generations, unused apps | `scripts/nixos [page]` |
 | `screentime/` | how long each app had you today | `scripts/screentime` |
 | `emoji/` | pick an emoji and it's copied | `scripts/emoji`, Super + . |
 | `clipboard/` | pick something you copied and it's copied again | `scripts/clipboard`, Super + V |

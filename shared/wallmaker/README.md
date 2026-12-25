@@ -2,7 +2,7 @@
 
 Layered hills under a sky, drawn to your settings, whichever shell runs, or none.
 
-    scripts/wallmaker
+    scripts/wallmaker      (or Super + F2, or "Wallpaper Maker" in the launcher)
 
 - **Colours**: ten palettes and your theme's own, each shown on the hills you have now. *New
   colours* mixes five that go together; each one can be typed as #rrggbb too.

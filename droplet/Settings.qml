@@ -13,7 +13,7 @@ Singleton {
     readonly property bool mascot: Shared.mascot           // Droplet's mascot, hiding in plain sight
     property bool screenTime: true  // the Screen time circle, and the tracking itself
     readonly property bool automations: Shared.automations // the Automations circle (scripts/parts/automate.py)
-    property bool screenAiClaude: false // screenpilot's model: Claude, or the local one (shared by every shell)
+    property bool screenAiClaude: false // Free Hand's model: Claude, or the local one (shared by every shell)
     readonly property bool dnd: Shared.dnd                 // Do not disturb: a new notification doesn't come out (an urgent one still does)
 
     // how far the loudest music stretches the Media circle (a share of its radius; 0: it doesn't)
@@ -29,9 +29,10 @@ Singleton {
     property string design: "material"
     readonly property var designs: ["material", "glass"]
     readonly property bool liquid: design === "glass" && !GameMode.on
-    property real glassTint: 0.35
-    property real glassFrost: 0.35
-    property real glassBend: 0.6
+    // (every shell's: Settings app → All shells → Liquid glass)
+    readonly property real glassTint: Shared.glassTint
+    readonly property real glassFrost: Shared.glassFrost
+    readonly property real glassBend: Shared.glassBend
     // the circles' colours: by "kind" (a group secondary, a task tertiary), or all one: "primary",
     // "secondary", "tertiary", or a quiet "surface" (as Dial-E's Ring colours)
     property string circleColors: "secondary"
@@ -53,7 +54,7 @@ Singleton {
         if (["assistant", "mascot", "automations", "dnd"].indexOf(key) >= 0) { Shared.set(key, !root[key]); return }
         root[key] = !root[key]
         if (key === "screenTime") Quickshell.execDetached([screenTimeScript, "screentime", root.screenTime ? "on" : "off"])
-        else if (key === "screenAiClaude") Quickshell.execDetached(["screenpilot", "backend", root.screenAiClaude ? "claude" : "local"])
+        else if (key === "screenAiClaude") Quickshell.execDetached(["freehand", "backend", root.screenAiClaude ? "claude" : "local"])
         else _write()
     }
 
@@ -73,8 +74,6 @@ Singleton {
                 if (root.edges.indexOf(o.edge) >= 0) root.edge = o.edge
                 if (typeof o.frost === "number" && o.frost >= 0 && o.frost <= 0.6) root.frost = o.frost
                 if (root.designs.indexOf(o.design) >= 0) root.design = o.design
-                for (const k of ["glassTint", "glassFrost", "glassBend"])
-                    if (typeof o[k] === "number" && o[k] >= 0 && o[k] <= 1) root[k] = o[k]
                 if (root.circleColorses.indexOf(o.circleColors) >= 0) root.circleColors = o.circleColors
                 if (root.circleShapes.indexOf(o.circleShape) >= 0) root.circleShape = o.circleShape
             } catch (e) { /* none yet, or broken: the defaults */ }
@@ -87,7 +86,7 @@ Singleton {
     }
     Process {
         running: true
-        command: ["screenpilot", "backend"]
+        command: ["freehand", "backend"]
         stdout: StdioCollector { onStreamFinished: if (text.trim()) root.screenAiClaude = text.trim() === "claude" }
     }
 
@@ -96,6 +95,6 @@ Singleton {
     function _write() {
         writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
                      "sh", root.path, JSON.stringify({ edge: root.edge, frost: root.frost, circleColors: root.circleColors, circleShape: root.circleShape,
-                         design: root.design, glassTint: root.glassTint, glassFrost: root.glassFrost, glassBend: root.glassBend }, null, 2)])
+                         design: root.design }, null, 2)])
     }
 }

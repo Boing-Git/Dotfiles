@@ -11,6 +11,11 @@ Singleton {
     readonly property bool dnd: store.dnd                     // Do not disturb: notifications wait, unless urgent
     readonly property string textFont: store.textFont         // every shell's words
     readonly property real musicStretch: store.musicStretch   // how far the music stretches album art
+    // liquid glass, in every shell that has it (Droplet's Glass.qml, Dial-E's LiquidGlass), each 0..1:
+    // how much of the surface's colour is in it, how blurred what's behind is, how far the rim bends it
+    readonly property real glassTint: store.glassTint
+    readonly property real glassFrost: store.glassFrost
+    readonly property real glassBend: store.glassBend
     readonly property bool reduceMotion: store.reduceMotion   // nothing bounces, spins or drifts (SpringValue, each shell's loops)
     readonly property real sounds: store.sounds               // how loud an action's sound is, 0..1 (Sounds.qml)
     readonly property bool assistant: store.assistant         // Ask the AI
@@ -47,6 +52,9 @@ Singleton {
             property bool dnd: false
             property string textFont: "Google Sans Flex"
             property real musicStretch: 0.3
+            property real glassTint: 0.35
+            property real glassFrost: 0.35
+            property real glassBend: 0.6
             property bool reduceMotion: false
             property real sounds: 0.5
             property bool assistant: true

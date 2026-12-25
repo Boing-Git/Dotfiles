@@ -3,13 +3,11 @@
 An AI that **sees** your screen (ask it "what do I do here?") and **uses** your apps for you (click,
 type, press by name), with a cursor of its own and a STOP it can't get around. It has a repo of its
 own, [Boing-Git/free-hand](https://github.com/Boing-Git/free-hand): a copy of
-[ziyu's Free Hand](https://github.com/ziyu/free-hand) (a Mac app, MIT) with a Linux version that
-screenpilot was merged into. How it works, its options and its limits are in
+[ziyu's Free Hand](https://github.com/ziyu/free-hand) (a Mac app, MIT) with a Linux version.
+How it works, its options and its limits are in
 [its README](https://github.com/Boing-Git/free-hand/blob/main/linux/README.md).
 
-`freehand` and `screenpilot` are the same command. The service, its settings
-(`services.screenpilot`) and `~/.config/screenpilot/env` keep the old name, so nothing you set up
-changes.
+Its command, its service and its settings (`services.freehand`) are all called `freehand`.
 
 ## Using it
 
@@ -48,7 +46,7 @@ Settings → All shells → **Screen AI model**, or `freehand backend local|magn
 - **Magnitude**, for a model bigger than the graphics card (`docs/assistant.md` says how to get
   it). It takes the first model there that can see images. Slower than one that fits the card.
 - **Claude**: sends its screenshots to Anthropic; needs `ANTHROPIC_API_KEY` in
-  `~/.config/screenpilot/env`.
+  `~/.config/freehand/env`.
 
 ## Changing it
 

@@ -8,7 +8,7 @@ import QtQuick
 //   model: [{ header: "Shells" }, { id, label, icon, short }, ...]   (short: the collapsed label)
 // With a searchHint it carries a search under the menu button (NixOS Manager's search of the
 // whole app): M3's search bar when expanded (56 px, full round; 256 px here, under the bar's
-// 360 px minimum, to fit the rail), and when collapsed the bar's circle, a 56 px round button
+// 360 px minimum, to fit the rail), and when collapsed a 56 px rounded square (the FAB shape, 16 px corners)
 // in the same surface container high, where the FAB of an M3E rail would sit.
 Item {
     id: rail
@@ -59,7 +59,7 @@ Item {
         y: menu.y + menu.height + 12
         width: 56
         height: 56
-        radius: 28
+        radius: 16    // M3's FAB: a rounded square
         color: Colors.surface_container_high
         activeFocusOnTab: visible
         Keys.onSpacePressed: rail.searchClicked()
@@ -68,7 +68,7 @@ Item {
         Accessible.role: Accessible.Button
         Accessible.name: rail.searchHint
         Accessible.onPressAction: rail.searchClicked()
-        FocusRing { corner: 28 }
+        FocusRing { corner: findDot.radius }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius

@@ -534,7 +534,7 @@ const APPS = {
         { id: "use_fancy_tab_bar", group: "Tabs", label: "Fancy tab bar", help: "Native-looking tabs. Off: the compact retro bar.", type: "bool", at: lua("use_fancy_tab_bar"), default: true },
         { id: "automatically_reload_config", group: "This file", label: "Reload when this file changes", type: "bool", at: lua("automatically_reload_config"), default: true }
     ] },
-    visualizer: { name: "cava", file: "config/cava/config", note: "cava reads this when it starts.", settings: [
+    visualizer: { name: "cava", file: "config/cava/config", note: "A cava that runs takes each change at once.", after: ["pkill", "-USR1", "cava"], settings: [
         { id: "framerate", group: "Drawing", label: "Frame rate", help: "Higher is smoother and costs more CPU.", type: "number", min: 1, max: 144, step: 1, unit: "fps", at: ini("general", "framerate"), default: 60 },
         { id: "bars", group: "Drawing", label: "Bars", help: "0: as many as fit.", type: "number", min: 0, max: 200, step: 1, at: ini("general", "bars"), default: 0 },
         { id: "bar_width", group: "Drawing", label: "Bar width", type: "number", min: 1, max: 20, step: 1, unit: "chars", at: ini("general", "bar_width"), default: 2 },

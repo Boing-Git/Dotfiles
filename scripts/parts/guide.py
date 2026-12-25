@@ -210,7 +210,7 @@ def key_shells(calls):
     """the shells a shortcut works in, for those that don't work in every one: from what each
     bind runs (an IPC call, or a global only Puffy answers)"""
     out = {}
-    text = "\n".join(re.sub(r"^\s*--.*$", "", read(f"hypr/modules/{f}"), flags=re.M) for f in ("binds.lua", "dialBinds.lua", "quickshellBinds.lua", "screenpilot.lua"))
+    text = "\n".join(re.sub(r"^\s*--.*$", "", read(f"hypr/modules/{f}"), flags=re.M) for f in ("binds.lua", "dialBinds.lua", "quickshellBinds.lua", "freehand.lua"))
     for name, action in re.findall(r'^\s*bind\("(\w+)",\s*(.*)$', text, re.M):
         call = re.search(r'(?:dial \.\. "|shell ipc call )(\w+)', action)
         if 'global("quickshell:' in action:

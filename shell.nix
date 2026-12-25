@@ -10,8 +10,4 @@ pkgs.mkShell {
     # pkg-config
     # openssl
   ];
-
-  shellHook = ''
-    echo "OmniFormis dev shell loaded. Cargo is ready to use!"
-  '';
 }

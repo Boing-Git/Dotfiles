@@ -20,7 +20,7 @@ Singleton {
 
     property int revision: 0
     property string running: ""        // the shell running now (scripts/shell current)
-    // the shells being reworked: their settings stay, but this app won't switch to them
+    // the shells being reworked: marked so here, and still switched to (for working on them)
     readonly property var rework: ["puffy"]
     property string status: ""
     property string statusKind: ""

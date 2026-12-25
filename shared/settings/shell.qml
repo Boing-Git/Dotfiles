@@ -31,7 +31,7 @@ ShellRoot {
         { id: "shortcuts", label: "Shortcuts", icon: "keyboard", tabs: [{ id: "settings", label: "Shortcuts" }] },
         { id: "theme", label: "Theme", icon: "palette", tabs: [{ id: "scheme", label: "Scheme" }] },
         { header: "Shells" },
-        { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }] },
+        { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }, { id: "chats", label: "Chats" }] },
         { id: "widgets", label: "Widgets", icon: "widgets", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
@@ -150,7 +150,7 @@ ShellRoot {
     }
     DialSettings { id: dialSrc; onFailed: t => snack.show(t, "error") }
     DropletSettings { id: dropletSrc; onFailed: t => snack.show(t, "error") }
-    CommonSettings { id: commonSrc; onFailed: t => snack.show(t, "error") }
+    CommonSettings { id: commonSrc; onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) }
     GuideSettings { id: guideSrc; onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) }
 
     IpcHandler {
@@ -325,7 +325,7 @@ ShellRoot {
                         anchors.fill: parent
                         visible: app.page === "puffy/settings"
                         items: puffySrc.items.filter(i => !i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
-                        note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: its settings stay here, but it can't be switched to for now. " : "")
+                        note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: expect rough edges. " : "")
                             + "Saved in puffy/theme/variables.js. Puffy picks each change up as it's written. The desktop widgets are on the Widgets page."
                         onChanged: (id, v) => puffySrc.set(id, v)
                     }
@@ -383,6 +383,7 @@ ShellRoot {
                     Loader { anchors.fill: parent; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
                     Loader { anchors.fill: parent; active: app.page === "puffy/quick"; sourceComponent: Component { PuffyQuickPage { onFailed: t => snack.show(t, "error") } } }
                     Loader { anchors.fill: parent; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
+                    Loader { anchors.fill: parent; active: app.page === "shells/chats"; sourceComponent: Component { ChatsPage { onFailed: t => snack.show(t, "error"); onSaid: t => snack.show(t, "note") } } }
                     ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
                     ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }
                     ShellPage { anchors.fill: parent; visible: app.page === "droplet/motion"; shell: "droplet" }

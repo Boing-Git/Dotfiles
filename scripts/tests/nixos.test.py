@@ -138,6 +138,71 @@ with tempfile.TemporaryDirectory() as d:
     assert call(n.options.clear_options) == {"unset": []}
     n.options.save_settings(s)
 
+    # ── sources: other flakes to take packages from ──
+    S = n.sources
+    import datetime
+    assert [S.stable(datetime.date(*x)) for x in ((2026, 12, 1), (2027, 3, 1), (2027, 6, 2))] == ["nixos-26.11", "nixos-26.11", "nixos-27.05"]
+    for given, want in {"nix-community/NUR": "github:nix-community/NUR", "https://github.com/a/b.git": "github:a/b",
+                        "https://github.com/a/b/tree/my/branch": "github:a/b/my/branch", "git+https://x.org/y": "git+https://x.org/y"}.items():
+        assert S.tidy_url(given) == want and S.URL.fullmatch(want), (given, S.tidy_url(given))
+    for bad in ('github:a/b"; evil = "', "github:a/${b}", "http://x.org/y", "nonsense", "github:a/b c"):
+        assert not S.URL.fullmatch(S.tidy_url(bad)), bad
+    FLAKE = """{
+  # inputs = { fake.url = "x"; };
+  inputs = {
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";   # the system
+    hexecute = {
+      url = "github:a/hexecute";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    dots.url = "path:/dots";
+    spare.url = "github:a/spare";   # nothing uses it
+    spare.inputs.nixpkgs.follows = "nixpkgs";
+  };
+  outputs = inputs@{ nixpkgs, ... }: { x = inputs.dots.y; };
+}
+"""
+    ff = flake / "flake.nix"
+    ff.write_text(FLAKE)
+    keep, S.keep = S.keep, lambda text: ff.write_text(text)
+    assert call(S.add, "nur", "nix-community/NUR") == {"added": "nur", "url": "github:nix-community/NUR"}
+    assert ff.read_text() == FLAKE.replace('"nixpkgs";\n  };\n  outputs', '"nixpkgs";\n    nur.url = "github:nix-community/NUR";\n  };\n  outputs'), ff.read_text()
+    assert "already" in call(S.add, "nur", "a/b")["error"] and "can't be" in call(S.add, "a b", "a/b")["error"]
+    assert call(S.remove, "nur") == {"removed": "nur"} and ff.read_text() == FLAKE
+    assert S.used("hexecute") == ["modules/packages.nix"] and S.used("dots") == ["flake.nix"] and S.used("spare") == []
+    assert "still used in modules/packages.nix" in call(S.remove, "hexecute")["error"] and "stays" in call(S.remove, "nixpkgs")["error"]
+    assert call(S.remove, "spare")["removed"] == "spare" and "spare" not in ff.read_text() and "dots.url" in ff.read_text()
+    ff.write_text('{\n  inputs.nixpkgs.url = "github:a/nixpkgs";\n  outputs = _: { };\n}\n')      # the other way to write inputs
+    assert call(S.add, "nur", "a/b")["added"] == "nur" and '  inputs.nur.url = "github:a/b";\n  outputs' in ff.read_text(), ff.read_text()
+    # one that can't be fetched, or that your flake can't take, leaves both files as they were
+    S.keep, lockwas, real, ff_was = keep, (flake / "flake.lock").read_text(), subprocess.run, ff.read_text()
+    subprocess.run = lambda cmd, **k: (flake / "flake.lock").write_text("half") and subprocess.CompletedProcess(cmd, 1, "", "error: no such repo")
+    assert call(S.add, "gone", "a/gone")["error"] == "error: no such repo"
+    subprocess.run = real
+    assert ff.read_text() == ff_was and (flake / "flake.lock").read_text() == lockwas
+    # its packages go in as Nix that names the source, are read back by name, and come out again
+    l = json.loads(lockwas)
+    l["nodes"]["root"]["inputs"] |= {"nur": "nur", "stable": "stable"}
+    l["nodes"]["nur"] = {"locked": {"narHash": "n"}, "original": {"type": "github", "owner": "a", "repo": "NUR"}}
+    l["nodes"]["stable"] = {"locked": {"narHash": "s"}, "original": {"type": "github", "owner": "NixOS", "repo": "nixpkgs", "ref": "x"}}
+    (flake / "flake.lock").write_text(json.dumps(l))
+    n.base.nix_eval, evaluate = lambda apply: {"set": "legacyPackages"}, n.base.nix_eval
+    pk = (flake / "modules/packages.nix").read_text()
+    assert call(n.packages.add, "repos.me.tool", "system", "nur")["added"] == "repos.me.tool"
+    assert call(n.packages.add, "discord", "system", "stable")["added"] == "discord"
+    t = (flake / "modules/packages.nix").read_text()
+    assert "    inputs.nur.legacyPackages.${pkgs.stdenv.hostPlatform.system}.repos.me.tool\n    (import inputs.stable {" in t, t
+    notes = {p["name"]: (p["note"], p["removable"]) for p in n.packages.packages()}
+    assert notes["discord"] == ("from the flake input stable", True) and notes["repos.me.tool"] == ("from the flake input nur", True), notes
+    assert "already" in call(n.packages.add, "discord", "system", "stable")["error"] and "no source" in call(n.packages.add, "x", "system", "nope")["error"]
+    assert "doesn't take" in call(n.packages.add, "x", "home", "nur")["error"]
+    for name in ("discord", "repos.me.tool"):
+        assert call(n.packages.remove, "modules/packages.nix", line(name), name)["removed"]
+    assert (flake / "modules/packages.nix").read_text() == pk
+    n.base.nix_eval = evaluate
+    (flake / "flake.lock").write_text(lockwas)
+    ff.unlink()
+
     # ── what's missing, said before anything fails ──
     titles = lambda: [c["title"] for c in n.system.checks()]
     assert any("No flake at" in c for c in titles()), titles()

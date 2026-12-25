@@ -3,10 +3,12 @@ import json
 import re
 import subprocess
 
-from . import base
+from . import base, sources
 
 LISTS = re.compile(r"(environment\.systemPackages|home\.packages)\s*=\s*(with\s+pkgs\s*;\s*)?\[")
 ATTR = re.compile(r"[A-Za-z_][\w'-]*(?:\.[A-Za-z_][\w'-]*)*")
+# a package from another source, as sources.expression writes it (or you did)
+SOURCED = re.compile(r"(?:inputs\.([\w-]+)\.(?:legacyPackages|packages)\.\$\{[^}]*\}|\(import inputs\.([\w-]+) \{.*\}\))\.([\w.'-]+)", re.S)
 
 
 def scan(text):
@@ -58,6 +60,10 @@ def describe(expr):
     plain = expr[5:] if expr.startswith("pkgs.") else expr
     if ATTR.fullmatch(plain):
         return plain, ""
+    m = SOURCED.fullmatch(expr)
+    if m:
+        source = m.group(1) or m.group(2)
+        return source if m.group(3) == "default" else m.group(3), "from the flake input " + source
     m = re.match(r"inputs\.([\w-]+)\.", expr)
     if m:
         return m.group(1), "from the flake input " + m.group(1)
@@ -109,32 +115,43 @@ def packages():
     return res
 
 
-def main_list(kind):
-    """the longest list of that kind: where `add` puts a package"""
+def main_list(kind, inputs=False):
+    """the longest list of that kind: where `add` puts a package (`inputs`: in a file that takes the flake's inputs)"""
     best = None
     for f in base.nix_files():
         if not f.is_relative_to(base.FLAKE) or f.name == "shell.nix":
             continue
         text = f.read_text()
+        if inputs and not re.search(r"\{[^{}]*\binputs\b[^{}]*\}\s*:", text):
+            continue
         for lst in scan(text):
             if lst["kind"] == kind and (best is None or len(lst["items"]) > len(best[1]["items"])):
                 best = (f, lst)
     return best
 
 
-def add(attr, kind):
+def add(attr, kind, source="nixpkgs"):
     if not ATTR.fullmatch(attr):
         return base.fail(f"{attr} isn't a package name")
-    if attr not in index():
+    other = source != "nixpkgs"
+    if other and source not in base.inputs():
+        return base.fail(f"your flake has no source called {source}")
+    if not other and attr not in index():
         return base.fail(f"nixpkgs has no package called {attr}")
-    if any(p["name"] == attr and p["kind"] == kind for p in packages()):
-        return base.fail(f"{attr} is already in your {kind} packages")
-    best = main_list(kind)
+    name = source if other and attr == "default" else attr
+    if any(p["name"] == name and p["kind"] == kind for p in packages()):
+        return base.fail(f"{name} is already in your {kind} packages")
+    best = main_list(kind, other)
+    if not best and other and main_list(kind):
+        return base.fail("the file with your package list doesn't take the flake's inputs: add inputs to its first line, { pkgs, inputs, ... }:")
     if not best:
         return base.fail(f"your config has no {'environment.systemPackages' if kind == 'system' else 'home.packages'} list")
     f, lst = best
     text = f.read_text()
-    word = attr if lst["with"] else "pkgs." + attr
+    try:
+        word = sources.expression(source, attr) if other else attr if lst["with"] else "pkgs." + attr
+    except RuntimeError as e:
+        return base.fail(str(e))
     close = lst["close"]
     line_start = text.rfind("\n", 0, close) + 1
     if lst["items"] and text[line_start:close].strip() == "":
@@ -144,8 +161,8 @@ def add(attr, kind):
     else:                                                    # a one-line list: [ a b ]
         text = text[:close] + ("" if text[close - 1].isspace() else " ") + word + " " + text[close:]
     base.write(f, text)
-    keep_added([a for a in added() if (a.get("name"), a.get("kind")) != (attr, kind)] + [{"name": attr, "kind": kind}])
-    return base.out({"file": str(f.relative_to(base.FLAKE)), "added": attr})
+    keep_added([a for a in added() if (a.get("name"), a.get("kind")) != (name, kind)] + [{"name": name, "kind": kind}])
+    return base.out({"file": str(f.relative_to(base.FLAKE)), "added": name})
 
 
 def take_out(file, line, name=None):
@@ -194,31 +211,37 @@ def clear():
 
 # ── nixpkgs' packages ──
 
-def index():
-    """attr → [pname, version, description], for the nixpkgs the flake has locked"""
+def index(source="nixpkgs"):
+    """attr → [pname, version, description], for the nixpkgs (or other source) the flake has locked"""
+    node = base.inputs().get(source)
+    if not node:
+        raise RuntimeError(f"your flake has no source called {source}")
     def make():
-        r = subprocess.run(["nix", "search", "--no-write-lock-file", "--inputs-from", str(base.FLAKE), "nixpkgs", "^", "--json"],
+        if source != "nixpkgs" and not sources.is_nixpkgs(source):
+            return {n: ["", "", ""] for n in sources.names(source)}
+        r = subprocess.run(["nix", "search", "--no-write-lock-file", "--inputs-from", str(base.FLAKE), source, "^", "--json"],
                            capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(base.nix_error(r.stderr))
         return {k.split(".", 2)[2]: [v.get("pname", ""), v.get("version", ""), v.get("description", "")]
                 for k, v in json.loads(r.stdout).items()}
-    idx = base.cached("packages", base.key(base.inputs()["nixpkgs"]["locked"]["narHash"]), make)
+    idx = base.cached("packages" if source == "nixpkgs" else f"source-{source}@", base.key(node["locked"]["narHash"]), make)
     for v in idx.values():
         v[2] = base.clean(v[2])
     return idx
 
 
-def search(q):
+def search(q, source="nixpkgs"):
     words = q.lower().split()
     if not words:
         return base.out([])
     have = {(p["name"], p["kind"]) for p in packages()}
     hits = []
-    for attr, (pname, version, desc) in index().items():
+    for attr, (pname, version, desc) in index(source).items():
         r = base.rank(words, (attr, pname, desc))
         if r < 4:
             hits.append((r, len(attr), attr, pname, version, desc))
     hits.sort()
+    name = lambda a: source if a == "default" and source != "nixpkgs" else a
     return base.out([{"attr": a, "version": v, "description": d,
-                      "system": (a, "system") in have, "home": (a, "home") in have} for _, _, a, _, v, d in hits[:60]])
+                      "system": (name(a), "system") in have, "home": (name(a), "home") in have} for _, _, a, _, v, d in hits[:60]])

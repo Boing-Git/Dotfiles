@@ -90,8 +90,8 @@ local vars = {
     gaps_out = 13,
     -- Set the border size
     border_size = 4,
-    -- Set window rounding
-    rounding = 15,
+    -- Set window rounding (how round the corners are)
+    rounding = 20,
     -- Set rounding power (higher = larger area the rounding is applied)
     rounding_power = 10,
     -- Set active window opacity

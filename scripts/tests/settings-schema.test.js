@@ -26,7 +26,7 @@ test("every app's settings read out of its real file and write back in place", (
         for (const s of a.settings) {
             const v = S.readSetting(text, s), there = !!S.locate(text, s.at)
             if (there) assert.strictEqual(S.writeSetting(text, s, v), text, app + "." + s.id + ": the same value changes nothing")
-            const next = s.type === "bool" ? !v : s.type === "number" ? Math.min(s.max, (+v || 0) + s.step)
+            const next = s.type === "bool" ? !v : s.type === "number" ? (+v || 0) + (+v >= s.max ? -s.step : s.step)
                 : s.type === "choice" ? s.options.find(o => o !== v) : "a test value"
             const out = S.writeSetting(text, s, next)
             if (out === null) { assert.ok(!there, app + "." + s.id + ": one that's there can be written"); continue }

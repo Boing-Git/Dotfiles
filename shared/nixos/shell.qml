@@ -12,7 +12,7 @@ import "settings"
 // by scripts/parts/nixos.py; root jobs ask for your password here, once, and keep it only in
 // memory while the window is open.
 //
-//   scripts/nixos [page]          system | packages | options | discover | home | generations | unused
+//   scripts/nixos [page]          system | packages | sources | options | discover | home | generations | unused
 //
 // The sidebar's search looks through all of it at once (SearchPage).
 ShellRoot {
@@ -24,6 +24,7 @@ ShellRoot {
         { header: "Your system" },
         { id: "system", label: "Build & update", short: "Build", icon: "deployed_code_update" },
         { id: "packages", label: "Packages", icon: "package_2" },
+        { id: "sources", label: "Sources", icon: "hub" },
         { id: "options", label: "Options", icon: "tune" },
         { id: "discover", label: "Discover", icon: "explore" },
         { id: "home", label: "Home Manager", short: "Home", icon: "home" },
@@ -271,6 +272,7 @@ ShellRoot {
 
                     Loader { anchors.fill: parent; active: app.place === "system"; sourceComponent: Component { SystemPage {} } }
                     Loader { anchors.fill: parent; active: app.place === "packages"; sourceComponent: Component { PackagesPage {} } }
+                    Loader { anchors.fill: parent; active: app.place === "sources"; sourceComponent: Component { SourcesPage {} } }
                     Loader { anchors.fill: parent; active: app.place === "options"; sourceComponent: Component { OptionsPage {} } }
                     Loader { anchors.fill: parent; active: app.place === "discover"; sourceComponent: Component { DiscoverPage {} } }
                     Loader { anchors.fill: parent; active: app.place === "home"; sourceComponent: Component { HomePage {} } }

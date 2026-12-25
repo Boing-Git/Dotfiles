@@ -35,6 +35,20 @@ let
        else line;
   keybindsLua = concatStringsSep "\n" (map patchBindLine (splitString "\n" keybindsSource));
 
+  # a folder of the live checkout when there is one, so what the Settings app writes there applies at
+  # once; else a copy frozen at the last Home Manager switch
+  live = path:
+    if cfg.dotfilesDir != null then config.lib.file.mkOutOfStoreSymlink "${cfg.dotfilesDir}/${path}"
+    else ../. + "/${path}";
+
+  # the apps (Settings, Guide, Wallpaper Maker, ...) in every launcher
+  launcherEntries = pkgs.runCommandLocal "dotfiles-launcher-entries" { } ''
+    mkdir -p $out/share/applications
+    for f in ${../shared}/*/dotfiles-*.desktop; do
+      sed "s|/home/boing/Dotfiles|${toString cfg.dotfilesDir}|" "$f" > "$out/share/applications/''${f##*/}"
+    done
+  '';
+
   mkLuaVar = name: val: "    ${name} = ${toLua val},";
   variablesLua = concatStringsSep "\n" (mapAttrsToList mkLuaVar cfg.hyprland.settings);
 
@@ -48,7 +62,8 @@ in
       default = osCfg.dotfilesDir or null;
       description = ''
         Absolute path to a live OmniFormis-Shell checkout (e.g. ~/Dotfiles). When set,
-        `~/.config/hypr` is symlinked straight to this checkout's `hypr/` folder instead of a
+        `~/.config/hypr` (and WezTerm's, cava's, btop's and fastfetch's folders, which the Settings
+        app writes too) is symlinked straight to this checkout's `hypr/` folder instead of a
         frozen Nix store copy, so hand edits and the Quickshell Settings page (which both write
         through the omniformis CLI into hypr/modules/variables.lua and keybinds.lua) take effect
         on the next `hyprctl reload` instead of only after the next Home Manager switch. When
@@ -265,7 +280,7 @@ in
       message = "programs.omniformis.quickshell.enable needs programs.omniformis.dotfilesDir: clone the repo to ~/Dotfiles and give its path.";
     }];
 
-    home.packages = with pkgs; [
+    home.packages = optional (cfg.dotfilesDir != null) launcherEntries ++ (with pkgs; [
       (callPackage ./omniformis.nix { })
       (callPackage ./lyrics-fetcher.nix { })
       imagemagick
@@ -283,7 +298,7 @@ in
       # OmniAction: documents to PDF, and Share → Telegram
       libreoffice
       telegram-desktop
-    ];
+    ]);
     # OmniAction: Share → KDE Connect (the phone also needs ports 1714-1764 open: NixOS's
     # programs.kdeconnect.enable = true, in configuration.nix)
     services.kdeconnect.enable = true;
@@ -507,14 +522,14 @@ EOF
           '';
         }
       ))
-      (mkIf cfg.wezterm.enable { "wezterm".source = ../config/wezterm; })
+      (mkIf cfg.wezterm.enable { "wezterm".source = live "config/wezterm"; })
       (mkIf cfg.fish.enable { "fish".source = ../config/fish; })
-      (mkIf cfg.btop.enable { "btop".source = ../config/btop; })
-      (mkIf cfg.cava.enable { "cava".source = ../config/cava; })
+      (mkIf cfg.btop.enable { "btop".source = live "config/btop"; })
+      (mkIf cfg.cava.enable { "cava".source = live "config/cava"; })
       (mkIf cfg.nvim.enable { "nvim".source = ../config/nvim; })
       (mkIf cfg.spicetify.enable { "spicetify".source = ../spicetify; })
       (mkIf cfg.nvtop.enable { "nvtop".source = ../config/nvtop; })
-      (mkIf cfg.fastfetch.enable { "fastfetch".source = ../config/fastfetch; })
+      (mkIf cfg.fastfetch.enable { "fastfetch".source = live "config/fastfetch"; })
       (mkIf cfg.qt5ct.enable { "qt5ct".source = ../config/qt5ct; })
       (mkIf cfg.qt6ct.enable { "qt6ct".source = ../config/qt6ct; })
       (mkIf cfg.nwg-look.enable { "nwg-look".source = ../config/nwg-look; })

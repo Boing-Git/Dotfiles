@@ -4,7 +4,8 @@ Dotfiles stays the source: each repo is a copy made from it, with the Settings a
 tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
-    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | all
+    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | wallmaker |
+                                     omniaction | all
                                      (--dry: build the copy in ~/.cache/dotfiles-publish only)
 
 A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed.
@@ -43,6 +44,17 @@ TOOLS = {
                       about="Your clipboard history (cliphist) in a window: search, copy again, take out; pictures as thumbnails.",
                       files=["scripts/clipboard"], run="scripts/clipboard   (run it again to close it)",
                       needs="Quickshell, cliphist (storing your copies: wl-paste --watch cliphist store), wl-clipboard"),
+    "wallmaker": dict(repo="wallpaper-maker", app="shared/wallmaker", name="Wallpaper Maker",
+                      about="Draws wallpapers of layered hills, live, to your settings: colours, shape, sun or moon, stars, mist; or from words, with a local AI.",
+                      files=CLI + ["scripts/wallmaker", "scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/wallmaker.py", "scripts/parts/ask.py",
+                                   "scripts/parts/tools.py", "scripts/parts/context.md", "scripts/tests/wallmaker.test.py", "scripts/tests/wallmaker.test.js"],
+                      run="scripts/wallmaker",
+                      needs="Quickshell, Python 3, ImageMagick; awww to set the wallpaper and matugen (with your own config) to take the desktop's colours from it; Ollama with qwen3:8b for the words"),
+    "omniaction": dict(repo="omniaction", app="shared/omniaction", name="OmniAction",
+                       about="What to do with the file you copied, as a ring round the pointer: open, annotate, share, compress, extract, convert, set as wallpaper.",
+                       files=CLI + ["scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/omniaction.py", "scripts/tests/omniaction.test.py"],
+                       run="scripts/dotfiles omniaction   (with a file copied; bind it to a key)",
+                       needs="Quickshell, Python 3, Hyprland, wl-clipboard; Satty, ImageMagick, ffmpeg and LibreOffice for the actions that use them"),
 }
 COMMON = ["LICENSE"]
 SECRET = re.compile(r"gh[opsu]_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|[\w.+-]+@gmail\.com")

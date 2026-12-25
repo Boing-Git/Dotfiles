@@ -10,6 +10,9 @@ local vars = require("modules.variables")
 -- Or execute your favorite apps at launch like this:
 --
  hl.on("hyprland.start", function () 
+    -- the login unlocks GNOME's keyring, but its daemon quits after two minutes if nothing in the
+    -- session has started it (GNOME does this itself), and then apps ask for the password
+    hl.exec_cmd("command -v gnome-keyring-daemon && gnome-keyring-daemon --start --components=secrets")
     hl.exec_cmd("hyprctl setcursor " .. vars.cursor_theme .. " " .. tostring(vars.env_hyprcursor_size))
     -- the clipboard history (cliphist), pausable from the shells' Clipboard tile
     hl.exec_cmd("wl-paste --type text --watch ~/Dotfiles/scripts/clip-store.sh")

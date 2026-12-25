@@ -50,6 +50,9 @@ case ${o,,} in *.heic.png | *.heif.png | *.webp.png) o=${o%.png} ;; esac
 scheme=${2:-scheme-tonal-spot}
 source=${3:-saturation}
 config="$(dirname "$(readlink -f "$0")")/../matugen/config.toml"
+# (an app's own repo has no templates, scripts/publish: your matugen's, or no colours to change)
+[ -f "$config" ] || config=${XDG_CONFIG_HOME:-$HOME/.config}/matugen/config.toml
+[ -f "$config" ] || exit 0
 state="${XDG_STATE_HOME:-$HOME/.local/state}/theme-apply"
 mkdir -p "$state"
 log="$state/log"

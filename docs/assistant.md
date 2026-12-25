@@ -17,6 +17,14 @@ Downloads", "dark mode", "next song", "how long was I in Firefox today") and pre
 All three run the same `scripts/parts/ask.py`, and one switch hides it in all of them: Settings →
 All shells → Ask the AI.
 
+## Chats
+
+It remembers what was said in a chat, so "another one" or "undo that" works. Each chat is a file in
+`~/.local/state/dots-assistant/chats/` (your words, its answers and what its tools returned), the
+same one in every shell. Half an hour without a question begins a new one; so does asking for a
+"new chat". Settings → All shells → **Chats** lists them: click one to go on with it, or delete one
+or all. In a long chat the oldest questions are let go, to fit what the model can see at once.
+
 ## What it can do, and only that
 
 `scripts/parts/tools.py` is the whole list (37 commands). The model can call nothing else,
@@ -98,18 +106,25 @@ On NixOS it runs from its official container. In `~/Nixos`, next to the other om
 imports = [ inputs.omniformis.nixosModules.magnitude ];
 services.dotfiles-magnitude.enable = true;
 # services.dotfiles-magnitude.vramReserve = "4G";   # leave some of the card for games and Ollama
+# services.dotfiles-magnitude.modelsDir = "/mnt/games/magnitude-models";   # on another drive (it needs a fileSystems entry)
 ```
 
-Rebuild, then:
+Rebuild, then pick Settings → All shells → AI engine → Magnitude. It measures the computer, takes the
+best model it recommends that can use tools and fits the disk, and downloads it, all in the background
+(`scripts/parts/magnitude.py`, as `dotfiles-magnitude-setup.service`). Open the AI meanwhile and it
+says how far that is. Settings → All shells pauses and resumes it
+(`dotfiles ask --pause`, `--setup`); shutting down is fine too, it goes on from where it was. Keep the drive it's on
+plugged in, and don't cancel it in Magnitude: that deletes the part you have. A model you already have is never replaced. To choose another yourself:
 
 ```sh
 magnitude models recommend      # what suits this computer, with its size and speed
 magnitude models pull <id>
 ```
 
-and pick Settings → All shells → AI engine → Magnitude, then the model under it. NixOS Manager,
-Guide and Wallpaper Maker ask the same model. The screen AI keeps its own (Ollama, `qwen3-vl:8b`):
-it needs one that sees.
+then pick it under AI engine. `dotfiles ask --setup` starts the automatic choice again.
+
+NixOS Manager, Guide and Wallpaper Maker ask the same model. The screen AI keeps its own (Ollama,
+`qwen3-vl:8b`): it needs one that sees.
 
 Magnitude listens on 127.0.0.1:10100 only. The container wants a key; the module makes one and
 `ask.py` reads it. On another distribution, use Magnitude's own installer: no key, the same setting.

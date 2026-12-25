@@ -4,36 +4,12 @@
 palette = "colors"
 
 format = """
-[](fg:primary)\
-$os\
-$username\
-[](bg:primary_container fg:primary)\
-$directory\
-[](fg:primary_container bg:secondary)\
-$git_branch\
-$git_status\
-[](fg:secondary bg:secondary_container)\
-$c\
-$elixir\
-$elm\
-$golang\
-$gradle\
-$haskell\
-$java\
-$julia\
-$maven\
-$nodejs\
-$bun\
-$nim\
-$rust\
-$scala\
-[](fg:secondary_container bg:tertiary)\
-$docker_context\
-[](fg:tertiary bg:tertiary_container)\
-$time\
-[ ](fg:tertiary_container)\
-$character\
-"""
+[](fg:primary)$os$username[](fg:primary bg:primary_container)$directory[](fg:primary_container)\
+( [](fg:secondary)$git_branch$git_status[](fg:secondary))\
+( [](fg:secondary_container)$c$elixir$elm$golang$gradle$haskell$java$julia$maven$nodejs$bun$nim$rust$scala[](fg:secondary_container))\
+( [](fg:tertiary)$docker_context[](fg:tertiary))\
+( [](fg:tertiary_container)$time[](fg:tertiary_container))\
+ $character"""
 
 [character]
 success_symbol = ""
@@ -94,7 +70,11 @@ format = '[ $symbol $branch ]($style)'
 
 [git_status]
 style = "bg:secondary fg:on_secondary"
-format = '[$all_status$ahead_behind ]($style)'
+# only commits ahead/behind the remote; file states are lazygit's job
+format = '[($ahead_behind )]($style)'
+ahead = "↑${count}"
+behind = "↓${count}"
+diverged = "↑${ahead_count}↓${behind_count}"
 
 [golang]
 symbol = " "

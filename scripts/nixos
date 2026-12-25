@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# NixOS Manager: the app for your NixOS flake (shared/nixos): build and update it, packages,
+# NixOS Manager: the app for your NixOS flake (shared/nixos): build and update it, packages, other sources,
 # options, Discover, Home Manager, generations, unused apps. Opens it, or brings the open one to the page asked for.
 #
-#   nixos [page]      system | packages | options | discover | home | generations | unused
+#   nixos [page]      system | packages | sources | options | discover | home | generations | unused
 #
 # Its own Quickshell instance, beside whichever shell runs, like the Settings app.
 set -u

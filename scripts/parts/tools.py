@@ -248,9 +248,26 @@ def words(s):
     return re.sub(r"([a-z])([A-Z])", r"\1 \2", str(s)).lower()
 
 
-# the best dozen settings for some words: a hit in the key counts twice
+# the items whose text holds the most words of the query, whole words first: "anime cats" finds
+# cute-anime-cat.png. With `every`, only those holding all of them
+def closest(query, items, text=str, every=False):
+    split = lambda s: re.findall(r"[^\W_]+", words(s))
+    want = [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in split(query)]
+    if not want:
+        return list(items)
+    rows = []
+    for item in items:
+        low, have = text(item).lower(), set(split(text(item)))
+        rows.append((sum(w in low for w in want), sum(w in have or w + "s" in have for w in want), item))
+    best = len(want) if every else max((r[0] for r in rows), default=0) or 1
+    return [r[2] for r in sorted((r for r in rows if r[0] == best), key=lambda r: -r[1])]
+
+
+# the best dozen settings for some words: a hit in the key counts twice. A shell that isn't running
+# comes in only when it's named, or when nothing else fits
 def settings_search(query, source=""):
-    terms = words(query).split()
+    terms = [t[:-1] if len(t) > 3 and t.endswith("s") else t for t in words(query).split()]
+    off = [n for n in ("dial-e", "puffy") if n != current_shell() and n not in query.lower()]
     hits = []
     for s in all_settings():
         if source and s["source"] != source:
@@ -259,6 +276,8 @@ def settings_search(query, source=""):
         score = sum(t in text for t in terms) + sum(t in words(s["key"]) for t in terms)
         if score:
             hits.append((score, s))
+    if not source:
+        hits = [h for h in hits if not h[1]["source"].startswith(tuple(off))] or hits
     hits.sort(key=lambda h: -h[0])
     return [{k: v for k, v in h[1].items() if v not in (None, "", [])} for h in hits[:12]] or "no setting matches"
 
@@ -324,8 +343,7 @@ def coerce(row, value):
 # shortcuts whose description, name or keys hold every word
 def keybinds_search(query):
     binds = json.loads(run(["omniformis", "hypr", "binds", "--json"]))["binds"]
-    terms = query.lower().split()
-    hits = [b for b in binds if all(t in (b["description"] + " " + b["key"] + " " + " ".join(b["resolved"])).lower() for t in terms)]
+    hits = closest(query, binds, lambda b: " ".join([b["description"], b["key"], *b["resolved"]]))
     return [{"name": b["key"], "does": b["description"], "keys": ", ".join(b["resolved"]) or b["combo"]} for b in hits[:12]] or "no shortcut matches"
 
 
@@ -351,7 +369,7 @@ def shortcut_run(name):
     if "{n}" in b.get("combo", ""):  # one of ten (workspace 1..10): one name, no single action
         raise ToolError(f"'{b['description']}' is a numbered family of shortcuts: use workspace (go to one) "
                         "or window_move (move a window to one)")
-    if b["key"].startswith("Screenpilot") or not re.fullmatch(r"\w+", b["key"]):
+    if b["key"].startswith("Freehand") or not re.fullmatch(r"\w+", b["key"]):
         raise ToolError(f"'{b['description'] or b['key']}' is only for the user")
     run(["hyprctl", "eval", 'local d = (package.loaded["modules.keybind_engine"].dispatchers or {})["%s"] '
          'if d == nil then error("it has no action in the running Hyprland") '
@@ -401,16 +419,21 @@ def wallpaper_set(path):
     return f"wallpaper and colours from {p.name}"
 
 
-# pictures in ~/Pictures/Wallpapers whose name holds the words (20 at most)
+# pictures in ~/Pictures/Wallpapers whose name or folder fits the words best (20 at most)
 def wallpapers(query=""):
     root = HOME / "Pictures" / "Wallpapers"
-    pics = [p for p in root.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".gif")] if root.is_dir() else []
-    pics = [p for p in pics if query.lower() in p.name.lower()]
-    return [str(p) for p in pics[:20]] or f"no wallpaper matches in {root}"
+    pics = [p for p in root.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif")] if root.is_dir() else []
+    inside = lambda p: str(p.relative_to(root))
+    pics = sorted(p for p in pics if not re.search(r"(^|/)\.", inside(p)))   # (not the .thumbnails)
+    pics = closest(re.sub(r"(?i)\bwallpapers?\b", "", query), pics, inside)
+    return [str(p) for p in pics[:20]] or "no name holds any of those words: try another word for the same thing (kitten: cat)"
 
 
-# light <-> dark, through omniformis
-def theme_toggle():
+# light <-> dark, through omniformis; with a mode, only when it isn't that one already
+def theme_toggle(mode=""):
+    now = os.path.realpath(HOME / ".config/color-schemes/current/quickTheme.qml")
+    if mode and f"/{mode}/" in now:
+        return f"it is {mode} already"
     return run(["omniformis", "theme", "toggle"], timeout=60).strip() or "switched light / dark"
 
 
@@ -433,21 +456,21 @@ def desktop_entries():
 
 
 # installed apps whose name or id holds the words, shortest names first
+def find_apps(query, every=False):
+    return closest(query, sorted(desktop_entries().items(), key=lambda e: len(e[1])), lambda e: e[1] + " " + e[0][:-8], every)
+
+
 def apps_search(query):
-    q = query.lower()
-    hits = [(i, n) for i, n in desktop_entries().items() if q in n.lower() or q in i.lower()]
-    return [{"name": n, "id": i[:-8]} for i, n in sorted(hits, key=lambda h: len(h[1]))[:12]] or "no app matches"
+    return [{"name": n, "id": i[:-8]} for i, n in find_apps(query)[:12]] or "no app matches"
 
 
 # starts the best match with gtk-launch, detached
 def app_open(name):
-    entries = desktop_entries()
-    q = name.lower()
-    best = sorted((i for i, n in entries.items() if q in n.lower() or q in i.lower()), key=lambda i: len(entries[i]))
+    best = find_apps(name, every=True)
     if not best:
         raise ToolError(f"no app called {name}")
-    detach(["gtk-launch", best[0][:-8]])
-    return f"opened {entries[best[0]]}"
+    detach(["gtk-launch", best[0][0][:-8]])
+    return f"opened {best[0][1]}"
 
 
 # ── windows and window rules ──
@@ -732,7 +755,7 @@ def keep(p, rel):
 
 def text_files():
     for dirpath, dirnames, filenames in os.walk(FILES):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in ("node_modules", "__pycache__", "stubs"))
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in ("node_modules", "__pycache__", "stubs", "target", "graphify-out"))
         for n in sorted(filenames):
             yield Path(dirpath) / n
 
@@ -936,23 +959,28 @@ def files_search(query, folder="~"):
     root = Path(folder).expanduser()
     if not root.is_dir():
         raise ToolError(f"no folder {root}")
-    q = query.lower()
+    want = query.lower().split()
     out = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP and not d.startswith(".")]
         for n in dirnames + filenames:
-            if q in n.lower():
+            if all(w in n.lower() for w in want):
                 out.append(os.path.join(dirpath, n))
                 if len(out) >= 15:
                     return out
     return out or f"nothing called {query} in {root}"
 
 
-# a folder in the file manager the dotfiles name (Files), a file in its own app
+# a folder in the file manager the dotfiles name (Files), a file in its own app. A path that isn't
+# there but ends in a home folder's name is that folder ("downloads" is ~/Downloads)
 def open_path(path):
     p = Path(path).expanduser()
     if not p.exists():
-        raise ToolError(f"nothing at {p}")
+        home = sorted(d for d in HOME.iterdir() if d.is_dir() and not d.name.startswith("."))
+        near = closest(p.name, home, lambda d: d.name, every=True) if p.name else []
+        if not near:
+            raise ToolError(f"nothing at {p}. The home folders are {', '.join(d.name for d in home)}; files_search finds the rest")
+        p = near[0]
     if p.is_dir():
         try:
             fm = run(["omniformis", "hypr", "get", "Files"]).strip() or "nautilus"
@@ -978,6 +1006,8 @@ def volume(action, percent=None):
         if percent is None:
             raise ToolError("set needs a percent")
         run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{max(0, min(100, int(percent)))}%"])
+    elif action in ("up", "down"):
+        run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{max(1, min(100, int(percent or 10)))}%{'+' if action == 'up' else '-'}"])
     elif action == "mute":
         run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
     return run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]).strip() or "done"
@@ -1027,13 +1057,13 @@ def screen_time(days=1):
             "minutes_in_all": round(sum(totals.values()) / 60)}
 
 
-# the screen AI (Free Hand: docs/screen-ai.md; its command is still screenpilot), so the shells' own AI prompt holds it too: asking waits for its
+# the screen AI (Free Hand: docs/screen-ai.md), so the shells' own AI prompt holds it too: asking waits for its
 # answer (it looks at the screen); acting starts it and comes back at once (it shows its steps
 # top-right, Super + Escape stops it)
 def screen(action, text):
     if action == "ask":
-        return run(["screenpilot", "ask", text], timeout=180).strip() or "no answer"
-    detach(["screenpilot", "act", text])
+        return run(["freehand", "ask", text], timeout=180).strip() or "no answer"
+    detach(["freehand", "act", text])
     return "the screen AI is doing it: its steps show top-right, Super + Escape stops it"
 
 
@@ -1059,16 +1089,16 @@ TOOLS = {
     "shell_actions": (shell_actions, "List what the running shell can do (its IPC targets and functions).", {}, [], False),
     "shell_action": (shell_action, "Run one of the running shell's actions listed by shell_actions (each shell has its own).",
                      {"target": p("string", "IPC target"), "function": p("string", "function name"), "args": {"type": "array", "items": {"type": "string"}, "description": "its arguments"}}, ["target", "function"], False),
-    "wallpapers": (wallpapers, "List wallpapers (pictures in ~/Pictures/Wallpapers), optionally by name.", {"query": p("string", "part of the file name")}, [], False),
+    "wallpapers": (wallpapers, "List wallpapers (pictures in ~/Pictures/Wallpapers), optionally by name.", {"query": p("string", "what it shows, e.g. 'anime cat'")}, [], False),
     "wallpaper_set": (wallpaper_set, "Set the wallpaper and recolour the desktop from it.", {"path": p("string", "the picture's path")}, ["path"], False),
-    "theme_toggle": (theme_toggle, "Switch the colours between light and dark.", {}, [], False),
+    "theme_toggle": (theme_toggle, "Switch the colours between light and dark.", {"mode": p("string", "the one wanted; leave out for the other one", ["light", "dark"])}, [], False),
     "apps_search": (apps_search, "Find installed apps.", {"query": p("string", "part of the app's name")}, ["query"], False),
     "app_open": (app_open, "Open an app by name (Files, Firefox, Steam, Zed...).", {"name": p("string", "the app's name")}, ["name"], False),
     "files_search": (files_search, "Find files and folders by name under the home folder (hidden ones skipped).",
                      {"query": p("string", "part of the name"), "folder": p("string", "where to look, default ~")}, ["query"], False),
     "open_path": (open_path, "Open a file in its app, or a folder in the file manager.", {"path": p("string", "the path")}, ["path"], False),
     "media": (media, "Control the music or video playing.", {"action": p("string", "what to do", ["play_pause", "next", "previous", "status"])}, ["action"], False),
-    "volume": (volume, "Speaker volume.", {"action": p("string", "what to do", ["get", "set", "mute"]), "percent": p("integer", "0 to 100, for set")}, ["action"], False),
+    "volume": (volume, "Speaker volume.", {"action": p("string", "what to do", ["get", "set", "up", "down", "mute"]), "percent": p("integer", "0 to 100 for set; for up and down, how much (10 if left out)")}, ["action"], False),
     "workspace": (workspace, "Go to a workspace: a number, or a special workspace by name (music, scratchboard, sysinfo).",
                   {"number": p("integer", "the workspace number"), "name": p("string", "a special workspace, e.g. music")}, [], False),
     "power": (power, "Lock, suspend, log out, restart or shut down. Log out, restart and shut down ask the user first.",

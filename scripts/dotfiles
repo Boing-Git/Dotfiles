@@ -12,7 +12,7 @@ lyrics fetcher are their own programs.
     dotfiles screentime daemon|json|today|...     how long each app is used (every shell)
     dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
     dotfiles ask "make the gaps bigger"           the shells' local AI (--warm, --yes NAME JSON)
-    dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and screenpilot) may run
+    dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and Free Hand) may run
     dotfiles automate list|run|check|save ...     automations kept in ~/.config/automations
     dotfiles vim-keys [show | langmap [LAYOUT]]   vim keys that stay in place on any keyboard layout
     dotfiles steam                                Steam's games, for the launchers

@@ -6,22 +6,22 @@
   "icon": "visibility",
   "say": "An AI that sees the screen and uses your apps. Ask what something means, or have it click and type. “Click Save” or “search for Adele” it does at once by the button's name, with no model. It asks before acting, and one key stops it.",
   "order": 8,
-  "words": "screenpilot freehand claude magnitude vision click press fill read aloud",
+  "words": "freehand claude magnitude vision click press fill read aloud",
   "keys": [
-    "ScreenpilotAskBind",
-    "ScreenpilotActBind",
-    "ScreenpilotStopBind",
-    "ScreenpilotResumeBind",
-    "ScreenpilotSayBind",
-    "ScreenpilotSandboxBind"
+    "FreehandAskBind",
+    "FreehandActBind",
+    "FreehandStopBind",
+    "FreehandResumeBind",
+    "FreehandSayBind",
+    "FreehandSandboxBind"
   ],
   "open": {
-    "key": "ScreenpilotAskBind"
+    "key": "FreehandAskBind"
   },
   "settings": "shells/settings/Screen AI model",
   "files": [
     "docs/screen-ai.md",
-    "hypr/modules/screenpilot.lua"
+    "hypr/modules/freehand.lua"
   ],
   "see": [
     "ask-ai"
