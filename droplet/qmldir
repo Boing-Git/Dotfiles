@@ -24,3 +24,4 @@ SymbolIcon 1.0 SymbolIcon.qml
 AiGlow 1.0 AiGlow.qml
 Glass 1.0 Glass.qml
 GlassBox 1.0 GlassBox.qml
+Soften 1.0 Soften.qml

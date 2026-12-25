@@ -381,7 +381,7 @@ ShellRoot {
                     Loader { anchors.fill: parent; active: app.page === "bluetooth/settings"; sourceComponent: Component { BluetoothPage { query: app.query } } }
                     Loader { anchors.fill: parent; active: app.page === "tasks/settings"; sourceComponent: Component { TasksPage { query: app.query; onFailed: t => snack.show(t, "error") } } }
                     Loader { anchors.fill: parent; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
-                    Loader { anchors.fill: parent; active: app.page === "puffy/quick"; sourceComponent: Component { PuffyQuickPage { onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; active: app.page === "puffy/quick"; sourceComponent: Component { PuffyQuickPage { onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) } } }
                     Loader { anchors.fill: parent; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
                     ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
                     ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }

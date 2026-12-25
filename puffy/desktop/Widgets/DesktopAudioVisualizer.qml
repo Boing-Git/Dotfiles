@@ -86,6 +86,10 @@ PanelWindow {
         property int posY: 500
     }
 
+    // what its glass sees through itself: the wallpaper
+    property alias glassScene: scene
+    GlassScene { id: scene }
+
     M3Shapes { id: m3 }
     property var peaks: m3.getShapePeaks(window.maskShape)
     // Where each bar sits when arranged in Circular mode — evenly spaced by angle around
@@ -327,6 +331,7 @@ PanelWindow {
                 : Vars.radiusLarge
 
             Primitives.SquircleMask {
+                glass: true
                 anchors.fill: parent
                 visible: card.backgroundEnabled
                 antialiasing: true

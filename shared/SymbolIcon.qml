@@ -77,7 +77,8 @@ Item {
                     font.variableAxes: root.family === "Material Symbols Rounded"
                         ? ({ "FILL": root.fill, "wght": root.weight, "GRAD": root.grade })
                         : ({})
-                    x: (root.width - fm.advanceWidth(root.text)) / 2
+                    // (measured again once the font is set: a call alone doesn't follow it)
+                    x: { fm.font; return (root.width - fm.advanceWidth(root.text)) / 2 }
                     y: (root.height - measure.height) / 2
                 }
             }

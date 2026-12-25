@@ -73,11 +73,11 @@ DetailPage {
                     anchors.leftMargin: 64
                     anchors.rightMargin: 8
                     spacing: 8
-                    Rectangle {
+                    Primitives.Squircle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
                         radius: 20
-                        color: Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+                        color: Theme.part(Theme.surface_container_highest)
                         border.width: psk.activeFocus ? 2 : 0
                         border.color: Theme.primary
                         TextInput {

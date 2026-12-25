@@ -18,6 +18,7 @@ Item {
     property string screenModel: "local"
     signal failed(string text)
 
+    readonly property string finerGlass: "Liquid glass of Dial-E and Puffy"
     readonly property var items: [
         { id: "shell", group: "Shell", label: "Shell", help: "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
           value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet"],
@@ -46,6 +47,43 @@ Item {
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
         { id: "musicStretch", group: "Look", label: "Music stretch", help: "How far the loudest music stretches the album art in every shell (the highest pitch at 12 o'clock, the lowest at 6). 0: the music leaves it still.", type: "number",
           value: Shared.musicStretch, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
+        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell that has liquid glass (Droplet's Design, Dial-E's Liquid glass, Puffy's Global style). 0: clear.", type: "number",
+          value: Shared.glassTint, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassFrost", group: "Liquid glass", label: "Glass blur", help: "How blurred what you see through the glass is. 0: sharp.", type: "number",
+          value: Shared.glassFrost, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassBend", group: "Liquid glass", label: "Glass bend", help: "How far the rim bends what's behind it.", type: "number",
+          value: Shared.glassBend, default: 0.6, min: 0, max: 1, step: 0.05, decimals: 2 },
+        // the finer ones (Droplet's glass is one body of its own: it follows the three above)
+        { id: "glassSees", group: finerGlass, label: "Sees", help: "What the glass bends. Wallpaper: only that. Snapshot: the windows too, a picture taken again as they change. Live: the windows as they move, video too, while something is open (costs the most).", type: "choice",
+          value: Shared.glassSees, default: "windows", options: ["wallpaper", "windows", "live"], optionLabels: ["Wallpaper", "Snapshot", "Live"] },
+        { id: "glassOpacity", group: finerGlass, label: "Glass opacity", help: "How much the glass covers what is really behind it. Below 1 the windows show through it as they are.", type: "number",
+          value: Shared.glassOpacity, default: 1, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassBrightness", group: finerGlass, label: "Glass brightness", help: "Darker or lighter, what is seen through the glass. -0.3: dark glass.", type: "number",
+          value: Shared.glassBrightness, default: -0.06, min: -0.5, max: 0.5, step: 0.01, decimals: 2 },
+        { id: "glassSaturation", group: finerGlass, label: "Glass saturation", help: "The colour of what is seen through the glass. -1: grey, 0: as it is, 1: vivid.", type: "number",
+          value: Shared.glassSaturation, default: 0, min: -1, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassCool", group: finerGlass, label: "Cool tint", help: "A cool blue cast, like thick glass.", type: "number",
+          value: Shared.glassCool, default: 0, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassBevel", group: finerGlass, label: "Bevel", help: "Pill: curved on both faces, bending most at the rim. Dome: flat underneath, magnifying like a lens.", type: "choice",
+          value: Shared.glassBevel, default: "pill", options: ["pill", "dome"], optionLabels: ["Pill", "Dome"] },
+        { id: "glassDepth", group: finerGlass, label: "Bevel depth", help: "How far in from the edge the rim curves: a deep bevel bends more of the glass.", type: "number",
+          value: Shared.glassDepth, default: 20, min: 1, max: 100, step: 1, decimals: 0, unit: "px" },
+        { id: "glassEdge", group: finerGlass, label: "Edge light", help: "The glow along the rim and the thin line just inside the edge.", type: "number",
+          value: Shared.glassEdge, default: 0.5, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassSpecular", group: finerGlass, label: "Shine", help: "Specular highlights: four lights on the curve of the rim.", type: "number",
+          value: Shared.glassSpecular, default: 0.3, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassFresnel", group: finerGlass, label: "Rim whitening", help: "Fresnel: how white the glass turns where it curves away from you.", type: "number",
+          value: Shared.glassFresnel, default: 0.4, min: 0, max: 2, step: 0.05, decimals: 2 },
+        { id: "glassChroma", group: finerGlass, label: "Rainbow fringes", help: "Chromatic aberration: the colours come apart where the glass bends most.", type: "number",
+          value: Shared.glassChroma, default: 0.01, min: 0, max: 0.3, step: 0.005, decimals: 3 },
+        { id: "glassDistortion", group: finerGlass, label: "Grain", help: "Distortion: unevenness in the glass, as if made by hand. 0: flawless.", type: "number",
+          value: Shared.glassDistortion, default: 0, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassShadow", group: finerGlass, label: "Glass shadow", help: "How dark the shadow round the glass is. 0: none.", type: "number",
+          value: Shared.glassShadow, default: 0.1, min: 0, max: 1, step: 0.05, decimals: 2 },
+        { id: "glassShadowSpread", group: finerGlass, label: "Shadow spread", help: "How far the glass's shadow reaches.", type: "number",
+          value: Shared.glassShadowSpread, default: 14, min: 0, max: 40, step: 1, decimals: 0, unit: "px" },
+        { id: "glassShadowDrop", group: finerGlass, label: "Shadow drop", help: "How far down the glass's shadow falls (below 0: up).", type: "number",
+          value: Shared.glassShadowDrop, default: 2, min: -20, max: 20, step: 1, decimals: 0, unit: "px" },
         { id: "sounds", group: "Sound", label: "Action sounds", help: "How loud Dial-E, Droplet and these windows answer what you do: open, pick, switch, drop, throw away, lock, take a screenshot. A notification sounds too. 0: silent.", type: "number",
           value: Math.round(Shared.sounds * 100), default: 50, min: 0, max: 100, step: 5, unit: "%" },
         { id: "eq", group: "Equalizer", label: "Equalizer", help: "Five bands in front of all the sound, on whichever output plays it. Off: the sound as it comes.", type: "bool", value: eq.on },
@@ -82,7 +120,7 @@ Item {
 
     function set(id, value) {
         if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
-        if (["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
+        if (/^glass/.test(id) || ["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
             return
         }

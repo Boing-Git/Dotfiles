@@ -115,6 +115,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -188,7 +189,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 16
 
-                    Rectangle {
+                    Primitives.Squircle {
                         Layout.preferredWidth: 44
                         Layout.preferredHeight: 44
                         radius: 22
@@ -239,7 +240,7 @@ Item {
                 }
 
                 // Password Input
-                Rectangle {
+                Primitives.Squircle {
                     id: passwordBox
                     Layout.fillWidth: true
                     Layout.preferredHeight: 48
@@ -343,7 +344,7 @@ Item {
                     Layout.topMargin: 4
 
                     // Authenticate button
-                    Rectangle {
+                    Primitives.Squircle {
                         Layout.preferredWidth: authenticateLabel.implicitWidth + 48
                         Layout.preferredHeight: 40
                         radius: 20
@@ -383,7 +384,7 @@ Item {
                     }
 
                     // Cancel button
-                    Rectangle {
+                    Primitives.Squircle {
                         Layout.preferredWidth: cancelLabel.implicitWidth + 32
                         Layout.preferredHeight: 40
                         radius: 20

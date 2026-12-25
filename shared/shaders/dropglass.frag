@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : enable
 // Droplet's liquid glass (droplet/Glass.qml): every drop, neck and thread of a window as one body of
 // glass over the picture behind it. The body is whatever was drawn into `shapes`, so any shape
 // works. How deep a point lies in it is read from the same picture blurred: that is what makes a
@@ -36,17 +37,7 @@ layout(binding = 2) uniform sampler2D soft;
 layout(binding = 3) uniform sampler2D behind;
 layout(binding = 4) uniform sampler2D behindSoft;
 
-float light(vec3 c) { return dot(pow(c, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722)); }
-
-// what is seen through the glass, in one of its colours, kept light or dark enough for its words
-vec3 tinted(vec3 c, vec4 tint, vec2 range) {
-    c = mix(c, tint.rgb, tint.a);
-    float l = light(c);
-    if (l > range.y) c *= pow(range.y / l, 1.0 / 2.2);
-    float g = pow(l, 1.0 / 2.2), least = pow(range.x, 1.0 / 2.2);
-    if (g < least) c = mix(c, vec3(1.0), (least - g) / (1.0 - g));
-    return c;
-}
+#include "tinted.glsl"
 
 vec3 look(vec2 uv, float blur) {
     uv = clamp(uv, vec2(0.0), vec2(1.0));

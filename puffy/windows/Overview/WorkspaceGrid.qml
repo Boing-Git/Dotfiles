@@ -65,7 +65,7 @@ GridLayout {
                 bottomRightRadius: (wsContainer.visualRow === (rootContainer ? rootContainer.gridRows : 2) - 1 && wsContainer.visualCol === (rootContainer ? rootContainer.gridColumns : 5) - 1) ? rOuter : rInner
                 clip: true
 
-                color: wsContainer.hoveredWhileDragging ? (Vars.tColor(Theme.on_surface, Vars.componentOpacity)) : wsContainer.isFocused ? (Vars.tColorSelected(Theme.primary)) : (Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity))
+                color: wsContainer.hoveredWhileDragging ? (Vars.tColor(Theme.on_surface, Vars.componentOpacity)) : wsContainer.isFocused ? (Vars.tColorSelected(Theme.primary)) : Theme.part(Theme.surface_container_highest)
                 // border.width: (wsContainer.isFocused || wsContainer.hoveredWhileDragging) ? 2 : 0
                 // border.color: (wsContainer.isFocused || wsContainer.hoveredWhileDragging) ? Theme.primary : "transparent"
 

@@ -127,36 +127,40 @@ QtObject {
     property string lockFace: Vars.lockFace
 
     // ── liquid glass ── (LiquidGlass.qml) "off", "on" or "button" (on, and a dial's glass
-    // brightens under the mouse and flattens while pressed); the rest are the liquid glass
-    // library's own settings (variables.js: liquid)
+    // brightens under the mouse and flattens while pressed)
     property string liquidGlass: Vars.liquid.mode
-    property real liquidBlur: Vars.liquid.blurAmount
-    property real liquidRefraction: Vars.liquid.refraction
-    property real liquidChroma: Vars.liquid.chromAberration
-    property real liquidEdge: Vars.liquid.edgeHighlight
-    property real liquidSpecular: Vars.liquid.specular
-    property real liquidFresnel: Vars.liquid.fresnel
-    property real liquidDistortion: Vars.liquid.distortion
-    property int liquidDepth: Vars.liquid.zRadius
-    property string liquidBevel: Vars.liquid.bevelMode
-    property real liquidOpacity: Vars.liquid.opacity
-    property real liquidFill: Vars.liquid.bodyFill
 
     // the rings are liquid glass too; off: a flat wash with hairline edges (Apple never
     // stacks glass on glass)
     property bool liquidRings: Vars.liquid.rings
-    property real liquidSaturation: Vars.liquid.saturation
-    property real liquidTint: Vars.liquid.tintStrength
-    property real liquidBrightness: Vars.liquid.brightness
-    property real liquidShadow: Vars.liquid.shadowOpacity
-    property int liquidShadowSpread: Vars.liquid.shadowSpread
-    property int liquidShadowOffset: Vars.liquid.shadowOffsetY
+
     // (off in game mode: the shader is the heaviest thing the shell draws)
     readonly property bool liquidOn: liquidGlass !== "off" && !GameMode.on
 
+    // how the glass looks is every shell's (Shared.qml, Settings app → All shells → Liquid
+    // glass), here under the liquid glass library's names, blur 0..3 and refraction 0..2 in
+    // its ranges
+    readonly property real liquidBlur: Shared.glassFrost * 3
+    readonly property real liquidRefraction: Shared.glassBend * 2
+    readonly property real liquidFill: Shared.glassTint
+    readonly property real liquidChroma: Shared.glassChroma
+    readonly property real liquidEdge: Shared.glassEdge
+    readonly property real liquidSpecular: Shared.glassSpecular
+    readonly property real liquidFresnel: Shared.glassFresnel
+    readonly property real liquidDistortion: Shared.glassDistortion
+    readonly property real liquidDepth: Shared.glassDepth
+    readonly property string liquidBevel: Shared.glassBevel
+    readonly property real liquidOpacity: Shared.glassOpacity
+    readonly property real liquidSaturation: Shared.glassSaturation
+    readonly property real liquidTint: Shared.glassCool
+    readonly property real liquidBrightness: Shared.glassBrightness
+    readonly property real liquidShadow: Shared.glassShadow
+    readonly property real liquidShadowSpread: Shared.glassShadowSpread
+    readonly property real liquidShadowOffset: Shared.glassShadowDrop
+
     // what the glass bends: "wallpaper", "windows" (a grim snapshot of the screen) or
     // "live" (every window streamed, so video plays through it), see Backdrop.qml
-    property string liquidSees: Vars.liquid.sees
+    readonly property string liquidSees: Shared.glassSees
 
     // ── presets ── (Vars.presets) one per group that has any: the preset whose values are
     // all on, "default" when the whole group is as in variables.js, else "custom". Picking
@@ -416,47 +420,9 @@ QtObject {
           help: "Dial: the clock, and a bead on the ring per letter. Eclipse: the time in beads; each letter pulls one into the ring, so the clock thins as you type. Wrong sends them back, right sends them to your dials." },
         { key: "liquidGlass", group: "Liquid", label: "Liquid glass", icon: "water_drop", type: "choice",
           options: [{ value: "off", label: "Off" }, { value: "on", label: "On" }, { value: "button", label: "Button" }],
-          help: "Every dial, ring and pop-up turns to glass that bends the wallpaper. Button: brighter under the mouse, flatter while pressed." },
-        { key: "liquidSees", group: "Liquid", label: "Sees", icon: "visibility", type: "choice",
-          options: [{ value: "wallpaper", label: "Wallpaper" }, { value: "windows", label: "Snapshot" }, { value: "live", label: "Live" }],
-          help: "What the glass bends. Snapshot: a picture of the screen, taken again when the windows change and every few seconds. Live: the windows as they move, video too, while a dial is open (costs the most)." },
-        { key: "liquidBlur", group: "Liquid", label: "Blur", icon: "blur_on", type: "number", min: 0, max: 3, step: 0.05,
-          help: "How blurred what is seen through the glass is. 0: sharp, 1: the library's strongest, 3: heavy frost." },
+          help: "Every dial, ring and pop-up turns to glass that bends the wallpaper. Button: brighter under the mouse, flatter while pressed. How the glass looks is on the All shells page." },
         { key: "liquidRings", group: "Liquid", label: "Rings", icon: "trip_origin", type: "bool",
           help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." },
-        { key: "liquidFill", group: "Liquid", label: "Body fill", icon: "format_color_fill", type: "number", min: 0, max: 1, step: 0.05, percent: true,
-          help: "How much of the dial's own colour fills the glass (times its Look solidity). 0: clear, only what is behind it." },
-        { key: "liquidRefraction", group: "Liquid", label: "Refraction", icon: "lens", type: "number", min: 0, max: 2, step: 0.01,
-          help: "How much the glass bends the wallpaper behind it." },
-        { key: "liquidChroma", group: "Liquid", label: "Aberration", icon: "looks", type: "number", min: 0, max: 0.3, step: 0.005,
-          help: "Chromatic aberration: rainbow fringes where the glass bends most, at the rim." },
-        { key: "liquidEdge", group: "Liquid", label: "Edge light", icon: "highlight", type: "number", min: 0, max: 1, step: 0.01,
-          help: "The glow along the rim and the thin highlight just inside the edge, brighter on top." },
-        { key: "liquidSpecular", group: "Liquid", label: "Specular", icon: "flare", type: "number", min: 0, max: 1, step: 0.01,
-          help: "Shine from four lights on the curve of the rim." },
-        { key: "liquidFresnel", group: "Liquid", label: "Fresnel", icon: "light_mode", type: "number", min: 0, max: 2, step: 0.01,
-          help: "The whitening where the glass turns away from you, at the very rim." },
-        { key: "liquidDistortion", group: "Liquid", label: "Distortion", icon: "grain", type: "number", min: 0, max: 1, step: 0.01,
-          help: "Fine grain in the glass, like hand-made glass. 0: flawless." },
-        { key: "liquidDepth", group: "Liquid", label: "Bevel depth", icon: "height", type: "number", min: 1, max: 100, step: 1, unit: " px",
-          help: "How far in from the edge the rim curves: a deep bevel bends more of the glass." },
-        { key: "liquidBevel", group: "Liquid", label: "Bevel", icon: "rounded_corner", type: "choice",
-          options: [{ value: "pill", label: "Pill" }, { value: "dome", label: "Dome" }],
-          help: "Pill: curved on both faces, bending most at the rim. Dome: flat underneath, magnifying like a lens." },
-        { key: "liquidOpacity", group: "Liquid", label: "Opacity", icon: "opacity", type: "number", min: 0, max: 1, step: 0.01, percent: true,
-          help: "How much the liquid glass covers what is really behind it. Below 100% the windows (and Hyprland's frost) show through." },
-        { key: "liquidSaturation", group: "Liquid", label: "Saturation", icon: "palette", type: "number", min: -1, max: 1, step: 0.01,
-          help: "The colour of what is seen through the glass. -1: grey, 0: as it is, 1: vivid." },
-        { key: "liquidTint", group: "Liquid", label: "Cool tint", icon: "ac_unit", type: "number", min: 0, max: 1, step: 0.01,
-          help: "A cool blue cast, like thick glass." },
-        { key: "liquidBrightness", group: "Liquid", label: "Brightness", icon: "brightness_6", type: "number", min: -0.5, max: 0.5, step: 0.01,
-          help: "Darker or lighter, what is seen through the glass. -0.3: dark glass." },
-        { key: "liquidShadow", group: "Liquid", label: "Shadow", icon: "ev_shadow", type: "number", min: 0, max: 1, step: 0.01, percent: true,
-          help: "How dark the shadow under the glass is. 0: none." },
-        { key: "liquidShadowSpread", group: "Liquid", label: "Spread", icon: "blur_circular", type: "number", min: 0, max: 40, step: 1, unit: " px",
-          help: "How far the shadow under the glass spreads." },
-        { key: "liquidShadowOffset", group: "Liquid", label: "Drop", icon: "vertical_align_bottom", type: "number", min: -20, max: 20, step: 1, unit: " px",
-          help: "How far down the shadow falls (below 0: up)." },
         { key: "wallpaperSort", group: "Wallpaper", label: "Sort by", icon: "sort", type: "choice",
           options: [{ value: "name", label: "Name" }, { value: "time", label: "Time" }, { value: "size", label: "Size" },
                     { value: "type", label: "Type" }, { value: "none", label: "None" }],

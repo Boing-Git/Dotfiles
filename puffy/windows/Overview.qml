@@ -166,6 +166,14 @@ Item {
                 }
             }
 
+            // what its glass sees through itself
+            property alias glassScene: scene
+            GlassScene {
+                id: scene
+                awake: panelBackground.isBackgroundActive
+                area: awake ? Qt.rect(0, 0, width, height) : Qt.rect(0, 0, 0, 0)
+            }
+
             HyprlandFocusGrab {
                 id: focusGrab
                 windows: [overviewPanel]
@@ -191,9 +199,7 @@ Item {
             Primitives.SquircleMask {
                 id: panelBackground
                 property bool isBackgroundActive: overviewContainer.visibleState || (MorphState.openCount === 0 && MorphState.activeItem === panelBackground && MorphState.grown(panelBackground))
-                layer.enabled: true
-                layer.smooth: true
-                layer.samples: Vars.layerSamples
+                docked: true
 
                 // x/y are computed as one atomic expression per axis instead of six independently
                 // toggled anchor lines plus four margin lines, so a pillPosition change can't
@@ -334,95 +340,6 @@ Item {
 
                 } // End of expandedUI
             } // End of panelBackground
-
-            // === FRAME CORNERS ===
-            InvertedCorner {
-                anchors.top: panelBackground.top
-                anchors.right: panelBackground.left
-                side: "left"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && (!Vars.pillPosition || Vars.pillPosition === "Top")
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.top: panelBackground.top
-                anchors.left: panelBackground.right
-                side: "right"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && (!Vars.pillPosition || Vars.pillPosition === "Top")
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.bottom: panelBackground.bottom
-                anchors.right: panelBackground.left
-                side: "bottom-right"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Bottom"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.bottom: panelBackground.bottom
-                anchors.left: panelBackground.right
-                side: "bottom-left"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Bottom"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.bottom: panelBackground.top
-                anchors.left: panelBackground.left
-                side: "bottom-left"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Left"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.top: panelBackground.bottom
-                anchors.left: panelBackground.left
-                side: "top-left"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Left"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.bottom: panelBackground.top
-                anchors.right: panelBackground.right
-                side: "bottom-right"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Right"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
-
-            InvertedCorner {
-                anchors.top: panelBackground.bottom
-                anchors.right: panelBackground.right
-                side: "top-right"
-                visible: Vars.panelStyle === "Attached" && panelBackground.opacity > 0 && Vars.pillPosition === "Right"
-                color: panelBackground.color
-                opacity: panelBackground.opacity
-                radius: Math.max(0, Math.min(Vars.radiusExtraLarge, Math.min(panelBackground.width, panelBackground.height) / 2))
-                antialiasing: true
-            }
 
             // === KEYBOARD NAVIGATION ===
             Item {

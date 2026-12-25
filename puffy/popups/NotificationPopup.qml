@@ -74,6 +74,7 @@ Item {
     // The visual panel that morphs from clock pill
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples

@@ -250,7 +250,7 @@ Item {
             }
 
             // the one the keys are on
-            Rectangle {
+            Primitives.Squircle {
                 anchors.fill: parent
                 z: 1
                 visible: root.picked === winItem.address
@@ -328,7 +328,7 @@ Item {
     }
 
     // === FOCUSED WORKSPACE INDICATOR ===
-    Rectangle {
+    Primitives.Squircle {
         antialiasing: true
         id: focusedIndicator
         readonly property int activeWsId: Hyprland.focusedWorkspace?.id ?? 1

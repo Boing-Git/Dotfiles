@@ -280,7 +280,7 @@ Item {
                             color: Theme.on_surface
                         }
 
-                        Rectangle {
+                        Primitives.Squircle {
                             id: passwordBox
                             Layout.alignment: Qt.AlignHCenter
                             Layout.preferredWidth: 320

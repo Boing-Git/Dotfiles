@@ -145,6 +145,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -304,12 +305,12 @@ Item {
                 visible: opacity > 0
                 spacing: 2
                 
-                Rectangle {
+                Primitives.Squircle {
                     Layout.preferredHeight: 40
                     Layout.preferredWidth: logoLayout.implicitWidth + 16
                     radius: 20
                     antialiasing: true
-                    color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    color: Theme.part(Theme.surface_container_high)
                     clip: true
                     
                     RowLayout {
@@ -372,7 +373,7 @@ Item {
                                 id: trayRepeater
                                 model: SystemTray.items
 
-                                delegate: Rectangle {
+                                delegate: Primitives.Squircle {
                                     id: trayPill
                                     Layout.preferredWidth: 28
                                     Layout.preferredHeight: 28
@@ -436,12 +437,12 @@ Item {
                 
                 Item { Layout.fillWidth: true }
                 
-                Rectangle {
+                Primitives.Squircle {
                     Layout.preferredHeight: 40
                     Layout.preferredWidth: btnLayout.implicitWidth + 16
                     radius: 20
                     antialiasing: true
-                    color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    color: Theme.part(Theme.surface_container_high)
                     clip: true
                     
                     RowLayout {
@@ -538,7 +539,7 @@ Item {
                 }
             }
 
-            Rectangle {
+            Primitives.Squircle {
                 id: trayMenuPopup
                 x: Math.max(10, Math.min(expandedUI.width - width - 10, root.trayMenuX))
                 // under the tray icon, or over it when the header sits at the bottom (28: the icon's pill)
@@ -587,7 +588,7 @@ Item {
                                 visible: entry && entry.isSeparator
                             }
 
-                            Rectangle {
+                            Primitives.Squircle {
                                 anchors.fill: parent
                                 visible: entry && !entry.isSeparator
                                 color: entryMouseArea.pressed ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18) : (entryMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")

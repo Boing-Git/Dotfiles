@@ -33,9 +33,8 @@ Item {
         searchBar.forceActiveFocus();
     }
 
-    // plain search shows apps as a standing carousel; a command (/web, /ask, =, ./ files...) the
-    // wide list, and the panel morphs between the two
-    readonly property bool appsMode: !(searchText.startsWith("/") || searchText.startsWith("=") || searchText.indexOf("./") !== -1)
+    // The cards of a carousel: the apps, or a tool's rows (/web, /ask, /run, /emoji, /clipboard,
+    // = sums, ./ files; / lists them), all from LauncherModel.
     // the carousel lies along the pill's edge, its search on the inner side: standing up by a
     // left or right pill (text reading downward on the right, upward on the left), lying down by
     // a top or bottom one (text level)
@@ -44,23 +43,62 @@ Item {
     readonly property real textAngle: horizontal ? 0 : Vars.pillPosition === "Left" ? -90 : 90
     readonly property bool asking: searchText.startsWith("/ask") && Vars.assistant
     readonly property real barSize: 56   // M3E search bar height
-    // across the carousel and its bar; along it: as long as its apps (at least room for a
-    // turned-over one), up to most of the screen
+    // across the carousel and its bar; along it: as long as its cards (at least room for a
+    // turned-over one, more for an answer), up to most of the screen
     readonly property real appsThick: Vars.spacingMedium * 2 + barSize + 12 + carousel.heroSize + 8
-    readonly property real appsLong: Math.max(420, Math.min(horizontal ? 900 : 720, (root.parent ? (horizontal ? root.parent.width : root.parent.height) : 1080) - 120, carousel.restLength + Vars.spacingMedium * 2))
+    readonly property real appsLong: Math.max(asking ? 720 : 420, Math.min(horizontal ? 900 : 720, (root.parent ? (horizontal ? root.parent.width : root.parent.height) : 1080) - 120, carousel.restLength + Vars.spacingMedium * 2))
     readonly property real appsWidth: horizontal ? appsLong : appsThick
     readonly property real appsHeight: horizontal ? appsThick : appsLong
 
-    // new results: the best match is the hero again
-    onSearchTextChanged: carousel.reset()
-
+    // what a row does: a command runs and the launcher closes; "INTERNAL:…" is a tool's, and stays here
     function launch(itemData) {
+        const cmd = JSON.parse(itemData.commandStr);
+        switch (cmd[0]) {
+        case "INTERNAL:NOOP":
+            return;
+        case "INTERNAL:TYPE":   // on to a tool: its /word, ready to be typed after
+            searchBar.text = cmd[1];
+            searchBar.forceActiveFocus();
+            return;
+        case "INTERNAL:SETTINGS":
+            root.openSettingsRequested();
+            root.expanded = false;
+            return;
+        case "INTERNAL:ASK":
+            launcherModel.ask(cmd[1]);
+            return;
+        case "INTERNAL:ASK_YES":
+        case "INTERNAL:ASK_NO":
+            launcherModel.askConfirmed(cmd[0] === "INTERNAL:ASK_YES");
+            return;
+        case "INTERNAL:RUN":
+            launcherModel.runAutomation(cmd[1]);
+            Qt.callLater(() => carousel.reset());   // (how far it has got is the first card, once the rows have it)
+            return;
+        case "INTERNAL:CLEAR_CLIPBOARD":
+            launcherModel.clearClipboard();
+            return;
+        }
         Quickshell.execDetached({
-            command: JSON.parse(itemData.commandStr),
+            command: cmd,
             workingDirectory: itemData.workingDirectory
         });
         root.appLaunched();
         root.expanded = false;
+    }
+
+    // nothing matched: say so, and where else to look
+    readonly property string nothing: {
+        const words = "\u201c" + searchText.replace(/^\/(emoji|clipboard)\s*|\.\//, "").trim() + "\u201d";
+        if (searchText.startsWith("/clipboard"))
+            return words === "\u201c\u201d" ? "Nothing copied yet" : "Nothing copied matches " + words;
+        if (searchText.startsWith("/emoji"))
+            return "No emoji matches " + words;
+        if (searchText.startsWith("/"))
+            return "No tool is called " + words + "  \u00b7  / shows them all";
+        if (searchText.indexOf("./") >= 0)
+            return "No file matches " + words;
+        return "No app matches " + words + "  \u00b7  /web " + searchText + " searches the web";
     }
 
     signal appLaunched()
@@ -70,6 +108,8 @@ Item {
     LC.LauncherModel {
         id: launcherModel
         filterText: root.searchText
+        // the best match is the current one again
+        onNewResults: carousel.reset(start)
     }
 
 
@@ -117,6 +157,7 @@ Item {
     // The visual panel that animates
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         layer.enabled: false
         layer.samples: Vars.layerSamples
@@ -135,8 +176,8 @@ Item {
             return 0;
         }
         
-        property real targetWidth: root.appsMode ? root.appsWidth : 500
-        property real targetHeight: root.expanded ? (root.appsMode ? root.appsHeight : Math.max(80, Math.min(450, mainLayout.implicitHeight + (Vars.spacingLarge * 2)))) : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
+        property real targetWidth: root.appsWidth
+        property real targetHeight: root.expanded ? root.appsHeight : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
         width: root.expanded ? targetWidth : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
         height: targetHeight
         
@@ -176,6 +217,7 @@ Item {
             y: innerUI.y + searchBar.y
             width: searchBar.width
             height: searchBar.height
+            rotation: searchBar.rotation
             radius: root.barSize / 2
             reach: Vars.spacingMedium
             thinking: ready && (launcherModel.askBusy || launcherModel.askWaking)
@@ -197,47 +239,6 @@ Item {
             visible: root.expanded || opacity > 0
             Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.expanded) } }
 
-            ColumnLayout {
-                id: mainLayout
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                spacing: 6
-                opacity: root.appsMode ? 0 : 1
-                visible: opacity > 0
-                enabled: !root.appsMode
-                Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(!root.appsMode) } }
-
-                // the search bar's place in the wide list (the bar itself stands up in apps mode)
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.barSize
-                }
-
-                LC.AppList {
-                    id: appList
-                    launcherModel: launcherModel
-                    searchText: searchBar.text
-                    model: launcherModel.filteredModel
-                    searchFocused: searchBar.isActiveFocus
-                    outerTopLeftRadius: panel.topLeftRadius
-                    outerTopRightRadius: panel.topRightRadius
-                    outerBottomLeftRadius: panel.bottomLeftRadius
-                    outerBottomRightRadius: panel.bottomRightRadius
-                    containerPadding: Vars.spacingMedium
-                    
-                    onAppLaunched: root.appLaunched()
-                    onEscapePressed: root.expanded = false
-                    onFocusSearchBar: searchBar.forceActiveFocus()
-                    onOpenSettingsRequested: root.openSettingsRequested()
-                    
-                    onRequestSearchText: (t) => {
-                        searchBar.text = t;
-                    }
-                }
-            }
-
             Primitives.HeroCarousel {
                 id: carousel
                 horizontal: root.horizontal
@@ -245,56 +246,70 @@ Item {
                 y: root.horizontal && root.barFirst ? root.barSize + 12 : 0
                 width: root.horizontal ? root.appsLong - Vars.spacingMedium * 2 : heroSize + 8
                 height: root.horizontal ? heroSize + 8 : root.appsLong - Vars.spacingMedium * 2
-                // a command's results (hundreds of emoji) never build carousel items
-                model: root.appsMode ? launcherModel.filteredModel : null
+                model: launcherModel.filteredModel
                 textAngle: root.textAngle
-                opacity: root.appsMode ? 1 : 0
-                visible: opacity > 0
-                enabled: root.appsMode
-                Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.appsMode) } }
+                searchSide: root.horizontal ? (root.barFirst ? "up" : "down") : (root.barFirst ? "left" : "right")
                 onActivated: (index, itemData) => root.launch(itemData)
+                // a clip is forgotten (Delete, or a right click)
+                onDismissed: (index, itemData) => itemData.clipId !== "" ? launcherModel.deleteClipboardItem(itemData.clipId, itemData.fullLine) : searchBar.forceActiveFocus()
+                onSearchWanted: typed => {
+                    searchBar.forceActiveFocus();
+                    searchBar.searchInput.insert(searchBar.searchInput.length, typed);
+                }
+                onEscaped: root.expanded = false
 
-                // the app's icon, nothing else
+                // the row's picture, and where that is the same on every row, a little of what it says
                 // (a Loader stretches what it loads, so each side is a plain Item holding its parts)
                 front: Component {
                     Item {
                         id: frontSide
-                        Image {
+                        readonly property var row: parent ? parent.itemData : null
+                        readonly property bool faced: !!row && !!row.face
+                        readonly property color ink: parent && parent.hero ? Theme.onPicked(Theme.on_primary_container) : Theme.on_surface
+                        Column {
                             anchors.centerIn: parent
-                            width: Math.round(Math.min(frontSide.width, frontSide.height) * 0.58)
-                            height: width
-                            source: frontSide.parent && frontSide.parent.itemData && frontSide.parent.itemData.icon ? "image://icon/" + frontSide.parent.itemData.icon : "image://icon/application-x-executable"
-                            sourceSize.width: 96
-                            sourceSize.height: 96
-                            asynchronous: true
-                            cache: true
-                            mipmap: true
+                            width: Math.min(frontSide.width, frontSide.height) - 12
+                            rotation: root.textAngle
+                            LC.RowIcon {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: !frontSide.faced || frontSide.row.clipId === ""
+                                size: Math.round((parent.width + 12) * (frontSide.faced ? 0.36 : 0.58))
+                                row: frontSide.row
+                                ink: frontSide.ink
+                                rotation: -root.textAngle
+                            }
+                            QsText {
+                                width: parent.width
+                                visible: frontSide.faced
+                                text: frontSide.faced ? frontSide.row.face : ""
+                                font.pixelSize: 11
+                                color: frontSide.ink
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                maximumLineCount: frontSide.faced && frontSide.row.clipId === "" ? 2 : 4
+                                elide: Text.ElideRight
+                            }
                         }
                     }
                 }
-                // turned over: the icon, the name and what it is, standing on their side
+                // turned over: the picture, the name and a line about it, standing on their side
                 back: Component {
                     Item {
                         id: backSide
-                        readonly property var itemData: parent ? parent.itemData : null
+                        readonly property var row: parent ? parent.itemData : null
                         Item {
                             anchors.centerIn: parent
                             readonly property bool turned: Math.abs(rotation) === 90
                             width: turned ? backSide.height : backSide.width
                             height: turned ? backSide.width : backSide.height
                             rotation: backSide.parent ? backSide.parent.textAngle : 0
-                            Image {
+                            LC.RowIcon {
                                 id: backIcon
                                 x: 16
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 40
-                                height: 40
-                                source: backSide.itemData && backSide.itemData.icon ? "image://icon/" + backSide.itemData.icon : "image://icon/application-x-executable"
-                                sourceSize.width: 96
-                                sourceSize.height: 96
-                                asynchronous: true
-                                cache: true
-                                mipmap: true
+                                size: 40
+                                row: backSide.row
+                                ink: Theme.onPicked(Theme.on_primary_container)
                             }
                             Column {
                                 anchors.left: backIcon.right
@@ -303,21 +318,24 @@ Item {
                                 anchors.rightMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 2
+                                // shortcut: 4 lines of an answer (about 350 letters; Puffy is told to keep to a sentence or two), let the card scroll if they get longer
                                 QsText {
                                     width: parent.width
-                                    text: backSide.itemData ? (backSide.itemData.name || "") : ""
-                                    font.pixelSize: 16
+                                    text: backSide.row && backSide.row.name || ""
+                                    font.pixelSize: text.length > 80 ? 14 : 16
                                     setWeight: 600
-                                    color: Theme.on_primary_container
+                                    color: Theme.onPicked(Theme.on_primary_container)
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: about.visible ? 2 : 4
                                     elide: Text.ElideRight
-                                    maximumLineCount: 1
                                 }
                                 QsText {
+                                    id: about
                                     width: parent.width
-                                    text: backSide.itemData ? (backSide.itemData.comment || "") : ""
+                                    text: backSide.row && backSide.row.comment || ""
                                     visible: text !== ""
                                     font.pixelSize: 12
-                                    color: Theme.on_primary_container
+                                    color: Theme.onPicked(Theme.on_primary_container)
                                     opacity: 0.8
                                     wrapMode: Text.WordWrap
                                     maximumLineCount: 2
@@ -328,15 +346,14 @@ Item {
                     }
                 }
 
-                // nothing matched: say so, and where else to look
                 QsText {
                     anchors.centerIn: parent
                     width: (root.horizontal ? parent.width : parent.height) - 48
                     rotation: root.textAngle
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
-                    visible: root.appsMode && carousel.count === 0 && root.searchText !== ""
-                    text: "No app matches \u201c" + root.searchText + "\u201d  ·  /web " + root.searchText + " searches the web"
+                    visible: carousel.count === 0 && root.searchText !== ""
+                    text: root.nothing
                     font.pixelSize: 14
                     color: Theme.on_surface_variant
                 }
@@ -345,34 +362,23 @@ Item {
             SearchBar {
                 id: searchBar
                 expanded: root.expanded
-                // wide: across the top. apps: stood up along the inner side, so the bar travels
-                // and turns between the two as the panel morphs
+                // along the inner side
                 readonly property real stripLength: root.appsLong - Vars.spacingMedium * 2
                 readonly property real stripCentre: root.barFirst ? root.barSize / 2 : root.appsThick - Vars.spacingMedium * 2 - root.barSize / 2
-                width: root.appsMode ? stripLength : 500 - Vars.spacingMedium * 2
+                width: stripLength
                 height: root.barSize
-                x: root.appsMode && !root.horizontal ? stripCentre - stripLength / 2 : 0
-                y: !root.appsMode ? 0 : root.horizontal ? stripCentre - root.barSize / 2 : stripLength / 2 - root.barSize / 2
-                rotation: root.appsMode ? root.textAngle : 0
+                x: root.horizontal ? 0 : stripCentre - stripLength / 2
+                y: root.horizontal ? stripCentre - root.barSize / 2 : stripLength / 2 - root.barSize / 2
+                rotation: root.textAngle
                 Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-                Behavior on x { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                 Behavior on y { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on rotation { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
                 placeholderText: "Search apps, or /ask Puffy..."
                 showIcon: true
                 containerPadding: Vars.spacingMedium
-                // apps, and the AI: a full pill
-                readonly property real pill: root.barSize / 2 + Vars.spacingMedium
-                readonly property bool round: root.appsMode || root.asking
-                outerTopLeftRadius: round ? pill : panel.topLeftRadius
-                outerTopRightRadius: round ? pill : panel.topRightRadius
-                outerBottomLeftRadius: round ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomLeftRadius
-                outerBottomRightRadius: round ? pill : appList.count > 0 ? (4 + Vars.spacingMedium) : panel.bottomRightRadius
-            
-                Behavior on outerTopLeftRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on outerTopRightRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on outerBottomLeftRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on outerBottomRightRadius { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+                outerTopLeftRadius: root.barSize / 2 + Vars.spacingMedium
+                outerTopRightRadius: root.barSize / 2 + Vars.spacingMedium
+                outerBottomLeftRadius: root.barSize / 2 + Vars.spacingMedium
+                outerBottomRightRadius: root.barSize / 2 + Vars.spacingMedium
                 // the same light's dots in the bar, under the words
                 underlay: AiGlow { of: aiGlow; anchors.fill: parent; radius: parent.height / 2; opacity: aiGlow.opacity }
                 // in /ask the AI is Puffy: it watches the letters, bobs while it thinks, is
@@ -385,6 +391,7 @@ Item {
                     // left of the bar's clear button
                     anchors.rightMargin: 52
                     anchors.verticalCenter: parent.verticalCenter
+                    rotation: -root.textAngle   // (upright, also on a bar standing on its side)
                     opacity: root.asking && Vars.mascots ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -410,34 +417,13 @@ Item {
                     }
                 }
 
-                onDownPressed: {
-                    if (root.appsMode) {
-                        carousel.step(1);
-                        return;
-                    }
-                    if (appList.count > 0 && appList.currentIndex === -1) {
-                        appList.currentIndex = 0;
-                    }
-                    appList.forceActiveFocus();
-                }
-                // Enter launches the highlighted match (the top one while typing); Escape
-                // clears what's typed, then closes
-                onUpPressed: {
-                    if (root.appsMode)
-                        carousel.step(-1);
-                }
-                onReturnPressed: {
-                    if (root.appsMode) {
-                        carousel.activateCurrent();
-                        return;
-                    }
-                    if (appList.count === 0)
-                        return;
-                    if (appList.currentIndex < 0)
-                        appList.currentIndex = 0;
-                    if (appList.currentItem)
-                        appList.currentItem.triggerSelection();
-                }
+                // the arrows hand the keys to the cards (Left and Right once there's no letter left that
+                // way); Enter takes the current one (the best match while typing); Escape clears
+                // what's typed, then closes
+                onDownPressed: carousel.enter(1)
+                onUpPressed: carousel.enter(-1)
+                onPastEnd: way => carousel.enter(way)
+                onReturnPressed: carousel.activateCurrent()
                 onEscapePressed: {
                     if (searchBar.text !== "")
                         searchBar.text = "";

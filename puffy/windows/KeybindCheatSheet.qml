@@ -146,6 +146,7 @@ Item {
 
     Primitives.SquircleMask {
         id: panel
+        docked: true
         property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
         // x/y are computed as one atomic expression per axis instead of six independently
         // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
@@ -308,10 +309,10 @@ Item {
         implicitHeight: 56
         opacity: entry.active === false ? 0.55 : 1.0
 
-        Rectangle {
+        Primitives.Squircle {
             anchors.fill: parent
             antialiasing: true
-            color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+            color: Theme.part(Theme.surface_container_high)
             topLeftRadius: row.first ? Vars.radiusLarge : 4
             topRightRadius: row.first ? Vars.radiusLarge : 4
             bottomLeftRadius: row.last ? Vars.radiusLarge : 4
@@ -372,7 +373,7 @@ Item {
     }
 
     // A single key of a combination — sibling of CheatSheetRow since inline components cannot nest.
-    component KeyChip: Rectangle {
+    component KeyChip: Primitives.Squircle {
         id: chip
         property string token: ""
         readonly property bool variable: KeyCapture.isVariable(token)

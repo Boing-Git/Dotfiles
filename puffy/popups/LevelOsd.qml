@@ -103,12 +103,16 @@ Item {
         }
 
         onWheel: wheel => {
-            mainContainer.picked(Math.max(0.0, Math.min(1.0, mainContainer.level + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))));
+            // put away, it still lies over the middle of the launcher: the wheel is the launcher's
+            wheel.accepted = mainContainer.isVisible;
+            if (mainContainer.isVisible)
+                mainContainer.picked(Math.max(0.0, Math.min(1.0, mainContainer.level + (wheel.angleDelta.y > 0 ? 0.02 : -0.02))));
         }
     }
 
     Primitives.SquircleMask {
         id: osdBackground
+        docked: true
         anchors.centerIn: parent
         width: mainContainer.isVertical ? (mainContainer.slimNow ? 12 : 80) : (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132)
         height: mainContainer.isVertical ? (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132) : (mainContainer.slimNow ? 12 : 80)
@@ -118,13 +122,13 @@ Item {
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         // the panel while it's full; the slim bar has none, as Droplet's
-        color: mainContainer.slimNow ? "transparent" : Theme.surface
+        color: mainContainer.slimNow ? "transparent" : Vars.tColor(Theme.surface, Vars.panelOpacity)
         Behavior on color { enabled: !mainContainer.gameMode; ColorAnimation { duration: 150 } }
         
         layer.enabled: false
         layer.samples: Vars.layerSamples
 
-        opacity: mainContainer.isVisible ? (Vars.isTranslucent() ? Vars.panelOpacity : 1.0) : 0.0
+        opacity: mainContainer.isVisible ? 1.0 : 0.0
         visible: opacity > 0
 
         Behavior on width {

@@ -3,11 +3,23 @@ import Quickshell
 import Quickshell.Io
 import "../.."
 import "../../theme"
-import "../.."
-import "../../theme"
 
+// The launcher's rows (filteredModel) for what is typed (filterText): the apps, or a tool's (/web,
+// /ask, /run, /emoji, /clipboard, = sums, ./ files; / alone lists them). Launcher.qml shows them
+// as cards and does what they say
 Item {
     id: rootModel
+
+    // A row: its name and a line about it, what Enter runs (commandStr, JSON; "INTERNAL:…" is
+    // Launcher.launch()'s) and its picture: a symbol (iconName), an app's icon, an emoji (glyph) or
+    // a picture file. `face`: what its card says before it's turned over, where the picture is the
+    // same on every row; `words`: a row that is its words (an answer), turned over from the start;
+    // `key`: what stays the same while the words change (else its name)
+    function row(name, comment, command, iconName, more) {
+        return Object.assign({ key: name, name: name, comment: comment, commandStr: JSON.stringify(command),
+            workingDirectory: Quickshell.env("HOME"), icon: "", iconName: iconName, glyph: "", picture: "",
+            face: "", words: false, danger: false, clipId: "", fullLine: "" }, more);
+    }
 
     property string filterText: ""
     property var emojiModel: []
@@ -40,16 +52,7 @@ Item {
                                 glyph = line;
                             }
 
-                            arr.push({
-                                name: line,
-                                command: ["wl-copy", glyph],
-                                commandStr: JSON.stringify(["wl-copy", glyph]),
-                                workingDirectory: Quickshell.env("HOME"),
-                                icon: "",
-                                isFile: false,
-                                isSetting: true,
-                                iconName: "emoji_emotions"
-                            });
+                            arr.push(rootModel.row(line.substring(glyph.length).trim() || glyph, "Enter copies it", ["wl-copy", glyph], "", { key: glyph, glyph: glyph }));
                         }
                     }
                     rootModel.emojiModel = arr;
@@ -71,15 +74,7 @@ Item {
                     if (path.length > 0 && path !== Quickshell.env("HOME") && path !== Quickshell.env("HOME") + "/") {
                         var name = path.substring(path.lastIndexOf('/') + 1);
                         var isDir = (path.indexOf('.') === -1 || path.lastIndexOf('.') < path.lastIndexOf('/'));
-                        arr.push({
-                            name: name,
-                            command: ["xdg-open", path],
-                            commandStr: JSON.stringify(["xdg-open", path]),
-                            workingDirectory: Quickshell.env("HOME"),
-                            icon: "",
-                            isFile: true,
-                            isDir: isDir
-                        });
+                        arr.push(rootModel.row(name, path.replace(Quickshell.env("HOME"), "~"), ["xdg-open", path], isDir ? "folder" : "description", { key: path, face: name }));
                     }
                 }
                 rootModel.fileModel = arr;
@@ -131,20 +126,8 @@ Item {
                             else if (isFileUri)
                                 dispName = "File: " + cleanPath.substring(cleanPath.lastIndexOf('/') + 1);
 
-                            arr.push({
-                                name: dispName,
-                                clipId: id,
-                                fullLine: line,
-                                command: ["bash", "-c", "cliphist decode " + id + " | wl-copy"],
-                                commandStr: JSON.stringify(["bash", "-c", "cliphist decode " + id + " | wl-copy"]),
-                                workingDirectory: Quickshell.env("HOME"),
-                                icon: "",
-                                isFile: false,
-                                isDir: false,
-                                isMath: false,
-                                isClipboard: true,
-                                clipImagePath: clipImgPath
-                            });
+                            arr.push(rootModel.row(dispName, "Enter copies it again  \u00b7  Delete forgets it", ["bash", "-c", "cliphist decode " + id + " | wl-copy"], clipImgPath === "" ? "content_copy" : "",
+                                { key: "clip " + id, picture: clipImgPath, face: clipImgPath === "" ? dispName : "", clipId: id, fullLine: line }));
                         }
                     }
                 }
@@ -211,21 +194,8 @@ Item {
                     }
 
                     var finalCommand = Array.isArray(execCmd) && execCmd.length > 0 ? execCmd : ["bash", "-c", "gtk-launch " + (rApp.id || "")];
-                    out.push({
-                        name: rApp.name || "Unknown",
-                        // what the app is, shown when its item turns over in the launcher
-                        comment: rApp.comment || rApp.genericName || "",
-                        icon: iconStr,
-                        command: finalCommand,
-                        commandStr: JSON.stringify(finalCommand),
-                        workingDirectory: rApp.workingDirectory || Quickshell.env("HOME"),
-                        isFile: false,
-                        isDir: false,
-                        isSetting: false,
-                        isClearAll: false,
-                        isClipboard: false,
-                        isMath: false
-                    });
+                    out.push(rootModel.row(rApp.name || "Unknown", rApp.comment || rApp.genericName || "", finalCommand, "",
+                        { icon: iconStr || "application-x-executable", workingDirectory: rApp.workingDirectory || Quickshell.env("HOME") }));
                 }
             }
         }
@@ -250,103 +220,59 @@ Item {
         Qt.callLater(rootModel.runSync);
     }
 
+    // the row to open on: the first, but never the one that forgets the whole clipboard
+    property int start: 0
+    // the rows for something typed anew (not the same ones changed: a clip gone, an answer come)
+    signal newResults()
+    property string _shownFor: ""
+
     function runSync() {
-        var targetArray = computeTargetArray();
-        var keyProp = "name";
+        const wanted = {};
+        const rows = computeTargetArray().filter(r => !wanted[r.key] && (wanted[r.key] = true));
+        const before = dynamicModel.count;
+        for (let i = before - 1; i >= 0; i--)
+            if (!wanted[dynamicModel.get(i).key])
+                dynamicModel.remove(i);
 
-        // Build a set of target keys for O(1) lookups
-        var targetKeys = {};
-        for (var j = 0; j < targetArray.length; j++) {
-            var key = targetArray[j][keyProp];
-            if (key !== undefined) {
-                targetKeys[key] = true;
+        // each into its place: moved there, changed where it stands, or new. Its card stays the same
+        // one, so it glides instead of being built again
+        const keys = [];
+        for (let i = 0; i < dynamicModel.count; i++)
+            keys.push(dynamicModel.get(i).key);
+        rows.forEach((r, i) => {
+            const at = keys.indexOf(r.key, i);
+            if (at < 0) {
+                dynamicModel.insert(i, r);
+                keys.splice(i, 0, r.key);
+                return;
             }
-        }
-
-        // 1. Remove items not in targetArray
-        for (var i = dynamicModel.count - 1; i >= 0; i--) {
-            var item = dynamicModel.get(i);
-            if (item) {
-                var key = item[keyProp];
-                if (!targetKeys[key]) {
-                    dynamicModel.remove(i, 1);
-                }
+            if (at > i) {
+                dynamicModel.move(at, i, 1);
+                keys.splice(i, 0, keys.splice(at, 1)[0]);
             }
-        }
+            const old = dynamicModel.get(i);
+            if (["name", "comment", "commandStr", "iconName"].some(k => old[k] !== r[k]))
+                dynamicModel.set(i, r);
+        });
 
-        // Build a set of existing keys for O(1) lookups
-        var existingKeys = {};
-        for (var j = 0; j < dynamicModel.count; j++) {
-            var item = dynamicModel.get(j);
-            if (item) {
-                var key = item[keyProp];
-                if (key !== undefined) {
-                    existingKeys[key] = true;
-                }
-            }
-        }
-
-        // 2. Add items
-        var itemsToAdd = [];
-        for (var i = 0; i < targetArray.length; i++) {
-            var targetItem = targetArray[i];
-            var key = targetItem[keyProp];
-            if (key !== undefined && !existingKeys[key]) {
-                var toAdd = {
-                    name: targetItem.name || "",
-                    comment: targetItem.comment || "",
-                    command: targetItem.command || [],
-                    commandStr: targetItem.commandStr || "",
-                    workingDirectory: targetItem.workingDirectory || "",
-                    icon: targetItem.icon || "",
-                    isFile: targetItem.isFile || false,
-                    isDir: targetItem.isDir || false,
-                    isSetting: targetItem.isSetting || false,
-                    isClearAll: targetItem.isClearAll || false,
-                    isClipboard: targetItem.isClipboard || false,
-                    isMath: targetItem.isMath || false,
-                    iconName: targetItem.iconName || "",
-                    clipId: targetItem.clipId || "",
-                    fullLine: targetItem.fullLine || "",
-                    clipImagePath: targetItem.clipImagePath || ""
-                };
-                itemsToAdd.push(toAdd);
-                existingKeys[key] = true;
-            }
-        }
-
-        for (var k = 0; k < itemsToAdd.length; k++) {
-            dynamicModel.append(itemsToAdd[k]);
-        }
-
-        // 3. Move items using a shadow array to avoid O(N^2) dynamicModel.get() calls
-        var currentKeys = [];
-        for (var m = 0; m < dynamicModel.count; m++) {
-            var mItem = dynamicModel.get(m);
-            currentKeys.push(mItem ? mItem[keyProp] : null);
-        }
-
-        var maxItemsToMove = Math.min(targetArray.length, 50);
-        for (var i = 0; i < maxItemsToMove; i++) {
-            var targetItem = targetArray[i];
-            var key = targetItem[keyProp];
-
-            if (currentKeys[i] === key) {
-                continue;
-            }
-
-            var currentIndex = currentKeys.indexOf(key, i + 1);
-
-            if (currentIndex !== -1) {
-                dynamicModel.move(currentIndex, i, 1);
-                var movedKey = currentKeys.splice(currentIndex, 1)[0];
-                currentKeys.splice(i, 0, movedKey);
-            }
+        start = rows.length > 1 && rows[0].danger ? 1 : 0;
+        if (filterText !== _shownFor || before === 0) {
+            _shownFor = filterText;
+            newResults();
         }
     }
 
+    // the best matches for `words` first, at most 200: cards are walked one by one, and past that
+    // another letter finds it sooner
+    function best(rows, words) {
+        if (words === "")
+            return rows.slice(0, 200);
+        return rows.map((r, i) => ({ row: r, i: i, score: Vars.fuzzyMatchScore(words, r.name) })).filter(x => x.score > 0)
+            .sort((a, b) => b.score - a.score || a.i - b.i).slice(0, 200).map(x => x.row);
+    }
+
     // ── /ask ── the local AI (../scripts/parts/ask.py) in the launcher's own rows:
-    // "/ask bigger gaps", Enter on "Ask: …" asks; the steps it did and its answer come in as
+    // "/ask bigger gaps", Enter on the question asks; the steps it did and its answer come in as
     // rows; a step that asks first (log out, restart, shut down) adds Yes and No rows.
     // Settings → All shells turns it off.
     property string askQuestion: ""
@@ -388,7 +314,7 @@ Item {
                 var e;
                 try { e = JSON.parse(line); } catch (err) { return; }
                 if (e.type === "tool")
-                    // (with its arguments: the list merges rows that are named the same)
+                    // (with its arguments: rows named the same are one)
                     rootModel.askSteps = rootModel.askSteps.concat([{ ok: e.ok, name: e.name.replace(/_/g, " ").replace(/^./, c => c.toUpperCase())
                         + (e.args && Object.keys(e.args).length ? " · " + Object.values(e.args).join(" ") : "") + (e.ok ? "" : ": " + e.result) }]);
                 else if (e.type === "answer" || e.type === "error") {
@@ -429,32 +355,30 @@ Item {
     onAskAnswerChanged: scheduleSync()
     onAskConfirmChanged: scheduleSync()
     onAskBusyChanged: scheduleSync()
-    function askRow(name, command, iconName) {
-        return { name: name, command: command, commandStr: JSON.stringify(command), workingDirectory: Quickshell.env("HOME"),
-                 icon: "", isFile: false, isSetting: true, iconName: iconName };
-    }
     function askRows(question) {
+        const say = (key, name, comment, command, iconName) => row(name, comment, command, iconName, { key: "ask " + key, words: true });
+        const nothing = ["INTERNAL:NOOP"];
         if (Vars.assistant === false)
-            return [askRow("Ask the AI is off (Settings → All shells)", ["INTERNAL:NOOP"], "block")];
+            return [say("off", "Ask the AI is off", "Settings \u2192 All shells turns it on", nothing, "block")];
         var rows = [];
         if (question !== "" && (question !== askQuestion || (!askBusy && askAnswer === "" && askSteps.length === 0)))
-            rows.push(askRow("Ask: " + question, ["INTERNAL:ASK", question], "auto_awesome"));
+            rows.push(say("question", question, "Enter asks Puffy", ["INTERNAL:ASK", question], "auto_awesome"));
         if (question === askQuestion || question === "") {
             if (askConfirm) {
-                rows.push(askRow("Yes: " + askConfirm.question, ["INTERNAL:ASK_YES"], "check"));
-                rows.push(askRow("No", ["INTERNAL:ASK_NO"], "close"));
+                rows.push(say("yes", "Yes: " + askConfirm.question, "", ["INTERNAL:ASK_YES"], "check"));
+                rows.push(say("no", "No", "", ["INTERNAL:ASK_NO"], "close"));
             }
             if (askAnswer !== "")
-                rows.push(askRow(askAnswer, ["INTERNAL:NOOP"], "auto_awesome"));
+                rows.push(say("answer", askAnswer, "", nothing, "auto_awesome"));
             if (askBusy)
-                rows.push(askRow("Thinking…", ["INTERNAL:NOOP"], "hourglass_top"));
+                rows.push(say("busy", "Thinking\u2026", "", nothing, "hourglass_top"));
             else if (askWaking)
-                rows.push(askRow("Puffy is waking up…", ["INTERNAL:NOOP"], "hourglass_top"));
+                rows.push(say("hint", "Puffy is waking up\u2026", "", nothing, "hourglass_top"));
             for (var i = 0; i < askSteps.length; i++)
-                rows.push(askRow(askSteps[i].name, ["INTERNAL:NOOP"], askSteps[i].ok ? "check_circle" : "error"));
+                rows.push(say(askSteps[i].name, askSteps[i].name, "", nothing, askSteps[i].ok ? "check_circle" : "error"));
         }
         if (rows.length === 0)
-            rows.push(askRow("Ask, then Enter: \"make the gaps bigger\"", ["INTERNAL:NOOP"], "auto_awesome"));
+            rows.push(say("hint", "Ask Puffy anything", "Or for a change: \u201cmake the gaps bigger\u201d, then Enter", nothing, "auto_awesome"));
         return rows;
     }
 
@@ -502,24 +426,24 @@ Item {
     onRunEndedChanged: scheduleSync()
     onRunIdChanged: scheduleSync()
     function runRows(words) {
+        const nothing = ["INTERNAL:NOOP"];
         if (Vars.automations === false)
-            return [askRow("Automations are off (Settings → All shells)", ["INTERNAL:NOOP"], "block")];
+            return [row("Automations are off", "Settings \u2192 All shells turns them on", nothing, "block", { words: true })];
         var rows = [];
         if (runId !== "")
-            rows.push(askRow(runDoing, ["INTERNAL:NOOP"], "hourglass_top"));
+            rows.push(row(runDoing, "", nothing, "hourglass_top", { key: "run", words: true }));
         else if (runEnded !== "")
-            rows.push(askRow(runEnded, ["INTERNAL:NOOP"], runEnded.indexOf("Done") === 0 ? "check_circle" : "error"));
+            rows.push(row(runEnded, "", nothing, runEnded.indexOf("Done") === 0 ? "check_circle" : "error", { key: "run", words: true }));
         for (var i = 0; i < automations.length; i++) {
             var a = automations[i];
             if (words === "" || Vars.fuzzyMatch(words, a.name))
-                rows.push(askRow("Run: " + a.name + "  (" + a.steps + (a.steps === 1 ? " step)" : " steps)"), ["INTERNAL:RUN", a.id], a.icon || "bolt"));
+                rows.push(row(a.name, a.steps + (a.steps === 1 ? " step" : " steps") + "  \u00b7  Enter runs it", ["INTERNAL:RUN", a.id], a.icon || "bolt", { key: "automation " + a.id }));
         }
         // always last: how to make one (Enter starts the question for the AI)
-        var none = automations.length === 0 ? "None yet. " : "";
-        if (Vars.assistant !== false)
-            rows.push(askRow(none + "Make one: tell the AI \"make an automation that…\"", ["INTERNAL:ASK_MODE", "make an automation that "], "auto_awesome"));
-        else
-            rows.push(askRow(none + "Make one: a file in ~/.config/automations (or turn on Ask the AI in Settings → All shells)", ["INTERNAL:NOOP"], "bolt"));
+        var none = automations.length === 0;
+        rows.push(row(none ? "No automations yet" : "New automation",
+            Vars.assistant !== false ? "Tell Puffy: \u201cmake an automation that\u2026\u201d" : "Make a file in ~/.config/automations, or turn on Ask the AI in Settings \u2192 All shells",
+            Vars.assistant !== false ? ["INTERNAL:TYPE", "/ask make an automation that "] : nothing, "add", { key: "new automation", words: none }));
         return rows;
     }
 
@@ -531,6 +455,7 @@ Item {
         if (filterText === "/run" || filterText === "/run ")
             automationLister.running = true;
     }
+    onBaseAppsChanged: scheduleSync()
     onEmojiModelChanged: scheduleSync()
     onFileModelChanged: scheduleSync()
     onClipboardModelChanged: scheduleSync()
@@ -540,181 +465,62 @@ Item {
     }
 
     function computeTargetArray() {
-        var text = rootModel.filterText.toLowerCase();
+        const typed = rootModel.filterText.trim(), text = typed.toLowerCase();
 
         if (text.startsWith("=")) {
-            var expr = text.substring(1).trim();
-            if (expr.length > 0) {
-                try {
-                    // only sums: anything else (2x3, 2^3) gets no answer rather than a wrong one
-                    var safeExpr = /^[0-9+\-*/().%\s]+$/.test(expr) ? expr : "";
-                    if (safeExpr.length > 0) {
-                        var result = eval(safeExpr);
-                        if (result !== undefined && !isNaN(result)) {
-                            return [
-                                {
-                                    name: result.toString(),
-                                    command: ["wl-copy", result.toString()],
-                                    commandStr: JSON.stringify(["wl-copy", result.toString()]),
-                                    workingDirectory: Quickshell.env("HOME"),
-                                    icon: "",
-                                    isFile: false,
-                                    isDir: false,
-                                    isMath: true
-                                }
-                            ];
-                        }
-                    }
-                } catch (e) {}
-            }
-            return [];
+            const sum = text.substring(1).trim();
+            let result;
+            // only sums: anything else (2x3, 2^3) gets no answer rather than a wrong one
+            if (/^[0-9+\-*/().%\s]+$/.test(sum))
+                try { result = eval(sum); } catch (e) {}
+            const answer = typeof result === "number" && isFinite(result) ? result.toString() : "";
+            return [answer !== "" ? row(answer, "Enter copies it", ["wl-copy", answer], "calculate", { key: "sum", words: true })
+                : row(sum || "Type a sum", sum ? "Not a whole sum yet: numbers and + \u2212 * / ( )" : "12*4, (3+4)/2, 100/7", ["INTERNAL:NOOP"], "calculate", { key: "sum", words: true })];
         }
-
-        var settingsOptions = [
-            askRow("Ask Puffy", ["INTERNAL:ASK_MODE"], "auto_awesome"),
-            askRow("Automations", ["INTERNAL:RUN_MODE"], "bolt"),
-            {
-                name: "Settings",
-                command: ["INTERNAL:SETTINGS"],
-                commandStr: JSON.stringify(["INTERNAL:SETTINGS"]),
-                workingDirectory: Quickshell.env("HOME"),
-                icon: "",
-                isFile: false,
-                isSetting: true,
-                iconName: "settings"
-            },
-            {
-                name: "Clipboard Manager",
-                command: ["INTERNAL:CLIPBOARD"],
-                commandStr: JSON.stringify(["INTERNAL:CLIPBOARD"]),
-                workingDirectory: Quickshell.env("HOME"),
-                icon: "",
-                isFile: false,
-                isSetting: true,
-                iconName: "content_paste"
-            },
-            {
-                name: "Emoji Picker",
-                command: ["INTERNAL:EMOJI"],
-                commandStr: JSON.stringify(["INTERNAL:EMOJI"]),
-                workingDirectory: Quickshell.env("HOME"),
-                icon: "",
-                isFile: false,
-                isSetting: true,
-                iconName: "emoji_emotions"
-            },
-            {
-                name: "Calculator",
-                command: ["INTERNAL:CALCULATOR"],
-                commandStr: JSON.stringify(["INTERNAL:CALCULATOR"]),
-                workingDirectory: Quickshell.env("HOME"),
-                icon: "",
-                isFile: false,
-                isSetting: true,
-                iconName: "calculate"
-            },
-            {
-                name: "Search the Web",
-                command: ["INTERNAL:WEB_SEARCH"],
-                commandStr: JSON.stringify(["INTERNAL:WEB_SEARCH"]),
-                workingDirectory: Quickshell.env("HOME"),
-                icon: "",
-                isFile: false,
-                isSetting: true,
-                iconName: "travel_explore"
-            }
-        ];
 
         if (text.startsWith("/")) {
-            var query = text.substring(1).trim();
-            if (query === "") {
-                return settingsOptions;
-            }
+            const query = text.substring(1).trim();
+            // what's said to a tool, as typed (the rest here is in small letters)
+            const said = tool => typed.substring(1).trim().substring(tool.length).trim();
             if (query.startsWith("web")) {
-                var webQuery = query.substring(3).trim();
-                return [
-                    {
-                        name: "Search Google for: " + (webQuery === "" ? "..." : webQuery),
-                        command: webQuery === "" ? [] : ["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(webQuery)],
-                        workingDirectory: Quickshell.env("HOME"),
-                        icon: "",
-                        isFile: false,
-                        isSetting: true,
-                        iconName: "travel_explore"
-                    }
-                ];
+                const words = said("web");
+                return [row(words === "" ? "Search the web" : words, words === "" ? "Type what to look for" : "Enter asks Google, in your browser",
+                    words === "" ? ["INTERNAL:NOOP"] : ["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(words)], "travel_explore", { key: "web", words: true })];
             }
             if (query.startsWith("run"))
-                return runRows(query.substring(3).trim());
-            if (query.startsWith("ask")) {
-                // the question as typed (the query above is lowercased)
-                return askRows(rootModel.filterText.trim().substring(4).trim());
-            }
-            if (query.startsWith("emoji")) {
-                if (query === "emoji")
-                    return emojiModel;
-                var emojiQuery = query.substring(5).trim();
-                return emojiModel.filter(item => Vars.fuzzyMatch(emojiQuery, item.name));
-            }
+                return runRows(said("run").toLowerCase());
+            if (query.startsWith("ask"))
+                return askRows(said("ask"));
+            if (query.startsWith("emoji"))
+                return best(emojiModel, said("emoji"));
             if (query.startsWith("clipboard")) {
-                var clipQuery = query.substring(9).trim();
-                var results = [];
-                if (clipQuery === "") {
-                    results = clipboardModel;
-                } else {
-                    results = clipboardModel.filter(item => Vars.fuzzyMatch(clipQuery, item.name));
-                }
+                const words = said("clipboard");
+                if (words !== "" || clipboardModel.length === 0)
+                    return best(clipboardModel, words);
+                return [row("Clear Clipboard History", "Forgets everything you copied", ["INTERNAL:CLEAR_CLIPBOARD"], "delete", { danger: true })].concat(clipboardModel);
+            }
 
-                var finalResults = results.slice();
-                finalResults.unshift({
-                    name: "Clear Clipboard History",
-                    command: ["INTERNAL:CLEAR_CLIPBOARD"],
-                    commandStr: JSON.stringify(["INTERNAL:CLEAR_CLIPBOARD"]),
-                    workingDirectory: Quickshell.env("HOME"),
-                    icon: "",
-                    isFile: false,
-                    isSetting: false,
-                    isMath: false,
-                    isClipboard: false,
-                    isClearAll: true
-                });
-                return finalResults;
-            }
-            if (query.startsWith("tools")) {
-                var toolsQuery = query.substring(5).trim();
-                if (toolsQuery === "")
-                    return settingsOptions;
-                return settingsOptions.filter(item => Vars.fuzzyMatch(toolsQuery, item.name));
-            }
+            // the tools: all, or those whose /word starts with what's typed, then those whose name has it
+            const part = query.startsWith("tools") ? said("tools").toLowerCase() : query;
+            const tools = [
+                row("Ask Puffy", "/ask  \u00b7  A question, or a change like \u201cbigger gaps\u201d", ["INTERNAL:TYPE", "/ask "], "auto_awesome"),
+                row("Automations", "/run  \u00b7  Steps you keep, run in one go", ["INTERNAL:TYPE", "/run "], "bolt"),
+                row("Settings", "Puffy\u2019s, the desktop\u2019s and every shell\u2019s", ["INTERNAL:SETTINGS"], "settings"),
+                row("Clipboard Manager", "/clipboard  \u00b7  What you copied before", ["INTERNAL:TYPE", "/clipboard "], "content_paste"),
+                row("Emoji Picker", "/emoji  \u00b7  Find one by a word, Enter copies it", ["INTERNAL:TYPE", "/emoji "], "emoji_emotions"),
+                row("Calculator", "=  \u00b7  A sum: =12*4", ["INTERNAL:TYPE", "="], "calculate"),
+                row("Search the Web", "/web  \u00b7  Google, in your browser", ["INTERNAL:TYPE", "/web "], "travel_explore")
+            ];
+            const own = t => t.comment.startsWith("/" + part);
+            return part === "" ? tools : tools.filter(own).concat(tools.filter(t => !own(t) && t.name.toLowerCase().includes(part)));
         }
+
+        // ./ finds files
+        if (text.indexOf("./") !== -1)
+            return best(fileModel, text.replace(/\.\//g, "").trim());
 
         // Built once in rebuildBaseApps() and kept up to date via the DesktopEntries connection,
         // instead of being rebuilt (with JSON.stringify per app) on every keystroke.
-        var allApps = rootModel.baseApps;
-
-        if (text === "") {
-            return allApps;
-        }
-
-        var matchedApps = [];
-        for (var l = 0; l < allApps.length; l++) {
-            var score = Vars.fuzzyMatchScore(text, allApps[l].name);
-            if (score > 0) {
-                var appWithScore = Object.assign({}, allApps[l]);
-                appWithScore.score = score;
-                matchedApps.push(appWithScore);
-            }
-        }
-
-        matchedApps.sort(function (a, b) {
-            return b.score - a.score;
-        });
-        if (text.indexOf("./") !== -1) {
-            var fileQuery = text.replace(/\.\//g, "").trim();
-            var matchedFiles = fileQuery === "" ? rootModel.fileModel.slice(0, 50) : rootModel.fileModel.filter(file => Vars.fuzzyMatch(fileQuery, file.name));
-            return matchedApps.concat(matchedFiles);
-        }
-
-        return matchedApps;
+        return text === "" ? baseApps : best(baseApps, text);
     }
 }

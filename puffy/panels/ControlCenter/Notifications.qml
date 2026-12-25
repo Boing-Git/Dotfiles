@@ -65,13 +65,13 @@ Item {
         spacing: 2
 
         // Empty State
-        Rectangle {
+        Primitives.Squircle {
             Layout.fillWidth: true
             Layout.preferredHeight: 56
             Layout.topMargin: Vars.spacingSmall
             radius: Vars.radiusLarge
             antialiasing: true
-            color: Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+            color: Theme.part(Theme.surface_container_high)
             opacity: notificationsRoot.count === 0 ? 1.0 : 0.0
             visible: opacity > 0
             Behavior on opacity {
@@ -167,8 +167,8 @@ Item {
     Rectangle {
         id: fabContainer
         
-        property color opaqueSecondary: Vars.tColor(Theme.secondary_container, Vars.componentOpacity)
-        property color opaqueSurface: Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+        property color opaqueSecondary: Theme.part(Theme.secondary_container)
+        property color opaqueSurface: Theme.part(Theme.surface_container_highest)
 
         
         function getFlickable(item) {
@@ -204,7 +204,7 @@ Item {
             spacing: 8
             
             // Snooze button
-            Rectangle {
+            Primitives.Squircle {
                 property real targetWidth: snoozeHover.pressed ? 82 : (clearAllHover.pressed ? 46 : 64)
                 Layout.preferredWidth: targetWidth
                 Behavior on targetWidth { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -232,7 +232,7 @@ Item {
             }
 
             // Clear all button
-            Rectangle {
+            Primitives.Squircle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 48
                 radius: 24
@@ -265,7 +265,7 @@ Item {
             }
 
             // Settings button
-            Rectangle {
+            Primitives.Squircle {
                 property real targetWidth: settingsHover.pressed ? 82 : (clearAllHover.pressed ? 46 : 64)
                 Layout.preferredWidth: targetWidth
                 Behavior on targetWidth { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }

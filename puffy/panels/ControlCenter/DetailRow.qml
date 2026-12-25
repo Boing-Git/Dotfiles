@@ -25,12 +25,12 @@ Primitives.GroupedListItem {
         anchors.rightMargin: 12
         spacing: 12
 
-        Rectangle {
+        Primitives.Squircle {
             Layout.preferredWidth: 40
             Layout.preferredHeight: 40
             radius: row.selected ? 12 : 20
             antialiasing: true
-            color: row.selected ? Theme.primary : Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
+            color: row.selected ? Theme.primary : Theme.part(Theme.surface_container_highest)
             Behavior on radius { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
             Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
             SymbolIcon {

@@ -314,7 +314,7 @@ ColumnLayout {
         }
         Repeater {
             model: moduleGridRoot.cols * moduleGridRoot.rows
-            Rectangle {
+            Primitives.Squircle {
                 required property int index
                 visible: opacity > 0 && !activeGrid.taken[index]
                 x: (index % moduleGridRoot.cols) * (moduleGridRoot.baseCellWidth + moduleGridRoot.gap)
@@ -350,7 +350,7 @@ ColumnLayout {
                 Behavior on y { enabled: slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
                 Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
-                Rectangle {
+                Primitives.Squircle {
                     id: tile
                     readonly property string moduleId: slot.moduleId
                     // under the pointer while it's dragged, else in its place (settling back into it)
@@ -362,8 +362,8 @@ ColumnLayout {
                     height: slot.height
                     radius: tapArea.pressed ? 12 : isActive ? 16 : height / 2   // M3E press morph
                     antialiasing: true
-                    color: slot.dragged ? Vars.tColor(Theme.surface_container_highest, Vars.componentOpacity)
-                         : isActive ? Vars.tColorSelected(Theme.secondary_container) : Vars.tColor(Theme.surface_container_high, Vars.componentOpacity)
+                    color: slot.dragged ? Theme.part(Theme.surface_container_highest)
+                         : isActive ? Theme.picked(Theme.secondary_container) : Theme.part(Theme.surface_container_high)
                     scale: slot.dragged ? 1.05 : 1.0
                     opacity: slot.dragged && moduleGridRoot.overStash ? 0.6 : 1
                     Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
@@ -466,7 +466,7 @@ ColumnLayout {
                     }
 
                     // the state layer: hover and press
-                    Rectangle {
+                    Primitives.Squircle {
                         anchors.fill: parent
                         radius: parent.radius
                         antialiasing: true
@@ -485,7 +485,7 @@ ColumnLayout {
                         SymbolIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
                             size: 24
-                            color: tile.isActive ? Theme.primary : Theme.on_surface_variant
+                            color: tile.isActive ? Theme.onPicked(Theme.primary) : Theme.on_surface_variant
                             Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                             text: tile.mIcon
                         }
@@ -500,12 +500,12 @@ ColumnLayout {
                             Layout.preferredWidth: 64
                             Layout.preferredHeight: 64
                             Layout.alignment: Qt.AlignVCenter
-                            Rectangle {
+                            Primitives.Squircle {
                                 anchors.fill: parent
                                 anchors.margins: 8
                                 radius: Math.max(4, tile.radius - 8)
                                 antialiasing: true
-                                color: tile.isActive ? Theme.primary : Theme.surface_variant
+                                color: tile.isActive ? Theme.primary : Theme.part(Theme.surface_variant, true)
                                 Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 SymbolIcon {
@@ -530,13 +530,13 @@ ColumnLayout {
                                 font.family: Vars.fontFamily
                                 font.pixelSize: 14
                                 setWeight: 600
-                                color: tile.isActive ? Theme.on_surface : Theme.on_surface_variant
+                                color: tile.isActive ? Theme.onPicked(Theme.on_surface) : Theme.on_surface_variant
                                 Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                 elide: Text.ElideRight
                             }
                             QsText {
                                 Layout.fillWidth: true
-                                color: Theme.on_surface_variant
+                                color: tile.isActive ? Theme.onPicked(Theme.on_surface_variant) : Theme.on_surface_variant
                                 font.family: Vars.fontFamily
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -608,7 +608,7 @@ ColumnLayout {
                         Behavior on opacity { NumberAnimation { duration: 150 } }
                         Repeater {
                             model: [{ icon: "close", bad: true }]
-                            Rectangle {
+                            Primitives.Squircle {
                                 required property var modelData
                                 width: 22; height: 22; radius: 11
                                 antialiasing: true

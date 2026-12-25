@@ -4,7 +4,7 @@ import "../../theme"
 // Circular icon button (back buttons, close buttons, etc). Used throughout the Control Center
 // submenus (WifiMenu, BluetoothMenu, DiskMenu, DisplayMenu) and anywhere else that needs the
 // same hover/press-tinted circle.
-Rectangle {
+Squircle {
     id: root
 
     property string icon: ""

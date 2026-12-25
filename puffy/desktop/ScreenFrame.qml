@@ -35,55 +35,11 @@ PanelWindow {
             easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
         }
 
-    Item {
-        anchors.fill: parent
-        layer.enabled: Vars.isTranslucent()
-        layer.samples: Vars.layerSamples
-
-        Rectangle {
+        Squircle {
             anchors.fill: parent
-            color: "transparent"
-            border.color: Theme.surface
-            border.width: 0
+            hollow: true
             radius: Vars.radiusExtraLarge
-            antialiasing: true
-        }
-
-        InvertedCorner {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            side: "top-left"
-            radius: Vars.radiusExtraLarge
-            antialiasing: true
             color: Vars.tColor(Theme.surface, Vars.panelOpacity)
         }
-
-        InvertedCorner {
-            anchors.top: parent.top
-            anchors.right: parent.right
-            side: "top-right"
-            radius: Vars.radiusExtraLarge
-            antialiasing: true
-            color: Vars.tColor(Theme.surface, Vars.panelOpacity)
-        }
-
-        InvertedCorner {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            side: "bottom-left"
-            radius: Vars.radiusExtraLarge
-            antialiasing: true
-            color: Vars.tColor(Theme.surface, Vars.panelOpacity)
-        }
-
-        InvertedCorner {
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            side: "bottom-right"
-            radius: Vars.radiusExtraLarge
-            antialiasing: true
-            color: Vars.tColor(Theme.surface, Vars.panelOpacity)
-        }
-    }
     }
 }

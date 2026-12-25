@@ -167,7 +167,8 @@ const PUFFY_TITLES = {
     "panelOpacity": "Main panel opacity",
     "componentOpacity": "Inner component opacity",
     "radiusAmount": "Window corner radius scale",
-    "cornerPower": "Window corner curve power (Squircle)",
+    "cornerPower": "Corner curve (squircle)",
+    "componentColors": "Inner component colours",
     "fontWeight": "Interface font weight",
     "fontItalic": "Interface font italic",
     "fontRounding": "Interface font rounding",
@@ -243,7 +244,7 @@ const PUFFY_HELP = {
     "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, how far a shape gets pushed out of its cell on a loud beat — turn it up for a more energetic matrix, down to keep it settled. Has no effect in Linear or Lines mode.",
     "desktopAudioVisualizerPresets": "Save the current shape, layout, size, spacing and radius as a named preset, and reapply or delete saved ones.",
     "gameMode": "The Quickshell half of Game Mode — hides every desktop widget (clock, calendar, media player, system vitals, audio visualizer) and fully stops their polling and subprocesses instead of just pausing their animations, drops panel and card corners to lighter 4x anti-aliasing, and turns off translucency. Toggling the main Game Mode switch (under System & Apps) sets this automatically and restarts the shell to apply it; this one only exists to flip it on its own, without touching Hyprland's side.",
-    "reduceTransparency": "Forces card, panel and widget backgrounds fully opaque instead of blending them against whatever's behind them, for readability on busy wallpapers or just a flatter, higher-contrast look. Overrides the Global Style choice back to opaque without changing which one is selected (Solid / Translucent). Does not currently affect the separate Hyprland Liquid Glass plugin.",
+    "reduceTransparency": "Forces card, panel and widget backgrounds fully opaque instead of blending them against whatever's behind them, for readability on busy wallpapers or just a flatter, higher-contrast look. Overrides the Global Style choice back to opaque without changing which one is selected (Solid / Translucent / Liquid glass). Does not currently affect the separate Hyprland Liquid Glass plugin.",
     "animationDuration": "How long the shell's small animations take, in milliseconds.",
     "flickDeceleration": "How quickly a list slows down after you flick it.",
     "maximumFlickVelocity": "The fastest a list scrolls after a flick.",
@@ -251,7 +252,8 @@ const PUFFY_HELP = {
     "panelOpacity": "How solid the panels and floating windows are.",
     "componentOpacity": "How solid the buttons and lists inside panels are.",
     "radiusAmount": "Scales every rounded corner: higher is rounder.",
-    "cornerPower": "The shape of each corner: 2 is a quarter circle, higher is smoother and squarer.",
+    "cornerPower": "The shape of every corner, the panels' and what's in them: 2 is a quarter circle, 4 a smooth squircle, higher is squarer.",
+    "componentColors": "The tiles, sliders, buttons and lists inside panels. Black and white: white on a dark theme, black on a light one, whatever the scheme's colours. The panels keep their colour, and errors stay red.",
     "fontWeight": "How bold the text is, from 100 (thin) to 900 (black).",
     "fontItalic": "Sets the shell's text in italics.",
     "fontRounding": "Rounds the letters' corners (only fonts made for it change).",
@@ -297,11 +299,13 @@ const PUFFY_CHOICES = {
     clockSecondHandStyle: ["Orbiting Dot", "Traditional Line", "Hidden"],
     mediaPlayerOrientation: ["Horizontal", "Vertical"], mediaPlayerLyricsExpansion: ["Horizontal", "Vertical"],
     panelStyle: ["Floating", "Attached", "Framed"], clockPillMode: ["Always Visible", "Dodge Windows", "Auto Hide"],
-    pillPosition: ["Top", "Bottom", "Left", "Right"], controlCenterGrid: ["3x3", "3x4", "4x3", "4x4", "4x5", "5x3", "5x4", "6x3"], liquidGlassPreset: ["glass", "apple", "clear", "contrasted"],
+    pillPosition: ["Top", "Bottom", "Left", "Right"], controlCenterGrid: ["3x3", "3x4", "4x3", "4x4", "4x5", "5x3", "5x4", "6x3"], componentColors: ["scheme", "mono"],
     desktopAudioVisualizerLayout: ["Linear", "Circular", "Grid", "Lines"], desktopAudioVisualizerLineArrangement: ["Row", "Shape"],
     desktopAudioVisualizerShapeMode: ["Single", "All Shapes"], desktopAudioVisualizerColorMode: ["Theme", "Custom", "Gradient"],
     desktopAudioVisualizerLineDirection: ["Left to Right", "Right to Left", "Top to Bottom", "Bottom to Top"]
 }
+// (choices whose own word says too little)
+const PUFFY_WORDS = { scheme: "Theme", mono: "Black and white" }
 // a widget pinned to a point of the wallpaper's shape (its ids end in these)
 const ANCHOR_TEXT = {
     AnchorEnabled: ["Pin to the wallpaper's shape", "Puts the widget on a point of the wallpaper's shape, so it moves when the shape does."],
@@ -330,7 +334,7 @@ function puffyGroup(key) {
     if (key === "reduceTransparency") return "Accessibility"
     if (key === "clockPillMode" || key === "controlCenterGrid" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
     if (/^(desktop|clock|media|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
-    if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "liquidGlassPreset"].indexOf(key) >= 0) return "Theme"
+    if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "componentColors"].indexOf(key) >= 0) return "Theme"
     if (key === "flickDeceleration" || key === "maximumFlickVelocity") return "Scrolling"
     if (/^gameLibrary/.test(key)) return "Game library"
     return "General"
@@ -367,7 +371,7 @@ function puffyItems(vars) {
         const it = { id: key, label: PUFFY_TITLES[key] || a[0] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", value: value, help: PUFFY_HELP[key] || a[1] || "" }
         const choices = PUFFY_CHOICES[key] || (/AnchorPoint$/.test(key) ? ANCHORS : null)
         if (typeof value === "boolean") it.type = "bool"
-        else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }
+        else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => PUFFY_WORDS[o] || pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }
         else if (typeof value === "number") { it.type = "number"; ranged(it, puffyRange(key)) }
         else it.type = "text"
         if (widget) {   // under the widget's own heading its name isn't repeated

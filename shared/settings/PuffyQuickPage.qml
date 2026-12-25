@@ -13,6 +13,7 @@ import "schema.js" as S
 Page {
     id: page
     signal failed(string text)
+    signal go(string where)
     note: "Puffy's look in one choice, its wallpaper's colours and transition, and presets of all of it."
     readonly property string omni: 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" "$@"'
 
@@ -67,7 +68,7 @@ Page {
         "wallpaperMaskEnabled", "wallpaperMaskScale", "wallpaperMaskShape", "wallpaperMaskColor", "wallpaperMaskOffsetX",
         "wallpaperMaskOffsetY", "clockShape", "clockShowTicks", "clockShowCenterDot", "panelStyle", "pillPosition", "clockPillMode",
         "mediaPlayerShape", "mediaPlayerArtScale", "gameMode", "desktopClockEnabled", "desktopCalenderEnabled",
-        "desktopMediaPlayerEnabled", "desktopMediaPlayerAnchorExpandFix", "liquidGlassPreset"]
+        "desktopMediaPlayerEnabled", "desktopMediaPlayerAnchorExpandFix", "componentColors"]
     function savePreset() {
         const v = {}
         for (const k of snapshotKeys) if (k in vars) v[k] = vars[k]
@@ -85,7 +86,7 @@ Page {
             const val = p.variables[k]
             if (k === "translucent") { pairs.push(["hypr", "blur_enabled", val], ["qs", "_translucent", val]) }
             else if (k === "liquidGlass") { pairs.push(["hypr", "liquidGlass", val], ["qs", "_liquidGlass", val]) }
-            else pairs.push(["qs", k, val])
+            else if (k in vars) pairs.push(["qs", k, val])   // (one saved before a setting went would stop the rest)
         }
         if (pairs.length) setAll(pairs)
         if (p.matugenScheme) wallpaper.matugenScheme = p.matugenScheme
@@ -109,6 +110,15 @@ Page {
             current: page.look
             onPicked: id => page.setLook(id)
         }
+    }
+    ListRow {
+        visible: page.look === "liquid"
+        icon: "water_drop"
+        label: "How the glass looks"
+        help: "Its colour, blur, bend, light and shadow: on the All shells page, one glass for every shell"
+        clickable: true
+        onClicked: page.go("shells/settings/liquid glass")
+        Icon { name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
     }
 
     Heading { text: "Wallpaper" }
