@@ -68,11 +68,10 @@ Item {
         })
         if (!ok) fail("Couldn't draw the video's cards: keep Guide's window in sight until they're done")
     }
-    // (a frame or two for the new scene to be laid out and its shapes to be drawn; a mascot blinks as
-    // it comes on, so its eyes are given time to open)
+    // (a frame or two for the new scene to be laid out and its shapes to be drawn)
     Timer {
         id: settle
-        interval: film.scene && film.scene.kind === "feature" ? 60 : 300
+        interval: 60
         onTriggered: film.keep(card, film.name + ".png", () => {
             const picture = film.scene.kind === "feature" && !app.featureOf[film.scene.id].picture
             if (film.at === 0) film.keep(frame, film.plan.folder + "/frame.png", film.next)
