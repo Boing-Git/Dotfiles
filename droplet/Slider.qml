@@ -253,6 +253,7 @@ Item {
     // a level: the active and the inactive track, cut round the handle
     Shape {
         parent: root.glassy ? root.glass.shapes : root
+        z: root.glassy ? 0 : -1       // (under the handle and symbols, however often it moves)
         anchors.fill: parent
         visible: !root.seek
         preferredRendererType: Shape.CurveRenderer

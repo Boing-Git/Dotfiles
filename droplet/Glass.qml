@@ -28,6 +28,9 @@ Item {
 
     readonly property alias shapes: scene
 
+    // false: only coloured, with no picture of the screen in it (one taken now would be of something moving)
+    property bool clear: true
+
     // ── settings ── px: how far in the glass is rounded, how far the shapes are blurred to find
     // that, and how far what's behind is at the most frosted
     readonly property real bevel: 20
@@ -78,7 +81,7 @@ Item {
             ScreencopyView {
                 id: screenCopy
                 anchors.fill: parent
-                captureSource: body.QsWindow.window ? body.QsWindow.window.screen : null
+                captureSource: root.clear && body.QsWindow.window ? body.QsWindow.window.screen : null
                 live: false
                 paintCursor: false
                 onHasContentChanged: if (hasContent) body.copied = true
@@ -104,7 +107,7 @@ Item {
                 readonly property real bend: 48 * Settings.glassBend
                 readonly property real fringe: 0.12
                 readonly property real frost: Math.min(1, Settings.glassFrost * 20)
-                readonly property real seen: body.copied ? 1 : 0
+                readonly property real seen: body.copied && root.clear ? 1 : 0
                 readonly property real shade: 0.26
                 readonly property vector4d veil: root.tint(Colors.scrim, root.dim * 0.6)
 

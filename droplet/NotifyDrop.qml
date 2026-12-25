@@ -111,9 +111,12 @@ PanelWindow {
     // the glass it's all made of, in the Liquid Glass design (Glass.qml)
     Glass { id: pane; anchors.fill: parent; awake: pop.visible }
 
+    // (its place here when it isn't glass: a shape that comes back from the glass is put last, over everything)
+    Item { id: strand; anchors.fill: parent }
+
     // the strand of liquid from behind the edge to the drop (under it)
     Goo {
-        parent: pane.on ? pane.shapes : pane.parent
+        parent: pane.on ? pane.shapes : strand
         z: pane.on ? -1 : 0
         anchors.fill: parent
         visible: !!pop.drop
