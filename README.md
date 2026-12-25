@@ -393,7 +393,7 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 
-Tests: `scripts/tests/` (each file runs on its own), `automate/tests/`, and `cargo test` in `scripts/omniformis/`.
+Tests: `scripts/check` runs them all at once: `scripts/tests/` (each file runs on its own too), `automate/tests/`, and `cargo test` in `scripts/omniformis/`.
 
 ## 🙏 Credits
 - **Sensu: One-Hand Controls** by **Piyush M.** ([Google Play](https://play.google.com/store/apps/details?id=com.piyush.pie)): Dial-E's Sensu design (Settings → Dial-E → Design → Preset: Sensu) takes its look from Sensu's pie of controls: the control center's tiles and inner ring become slices of a pie, one quiet surface with the picked slice in colour, and the volume and brightness become sliders round the pie's rim. Sensu's design is Piyush M.'s; no code or artwork of theirs is used.

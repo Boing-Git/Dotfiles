@@ -17,4 +17,6 @@ if __import__("shutil").which("omniformis"):            # omniformis's commands,
     assert r.returncode == 0 and "Sarods2D" in r.stdout, r
     r = run("hypr", "--help")
     assert r.returncode == 0 and "Usage: omniformis hypr" in r.stdout.replace("\x1b[1m", "").replace("\x1b[0m", "").replace("\x1b[4m", ""), r.stdout
+else:
+    print("skipped omniformis's commands: it isn't installed")
 print("dotfiles: ok")
