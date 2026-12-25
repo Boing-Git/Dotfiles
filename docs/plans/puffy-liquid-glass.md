@@ -1,6 +1,6 @@
 # Puffy: launcher, squircle, Liquid Glass (handoff)
 
-Work in progress on `puffy/liquid-glass`, branched from `dev`. Not merged, and not on the live desktop.
+Merged with the local edits on `local-glass`; not in `dev` yet.
 
 ## Asked for
 1. Every way of moving round the wallpaper switcher also works in Puffy's new app launcher.
@@ -25,17 +25,17 @@ Work in progress on `puffy/liquid-glass`, branched from `dev`. Not merged, and n
 Glass on the pill, launcher, wallpapers, control center, colour schemes, power menu, clipboard, emoji, /ask, cheat sheet,
 overview and game library, over one wallpaper with the dark theme. Black and white on six of those.
 
+## Checked under Hyprland (nested in the hidden test desktop, 2026-12-26)
+Glass over real windows with Sees on Wallpaper, Snapshot and Live; Top, Left, Right, Bottom, Floating, Framed; dark theme, light theme
+on a bright wallpaper; black and white; the level OSD, a notification, the desktop widgets; Reduce transparency and Game mode turn
+the glass off; Droplet and Dial-E look as before; the Settings app's rows; the merge under a running Puffy.
+
 ## Not checked
-- The last edits: quieter words at 0.8 ink, the glass's light limit from `on_surface_variant`, washes for the Wi-Fi /
-  Bluetooth squares and the media tracks, the media card without cover art, the glass waiting for its scene.
-- This branch itself hasn't been run: the photos came from a copy that also had uncommitted local edits.
-- Glass over windows (Snapshot, Live): needs Hyprland. Light theme, bright wallpapers, Left / Right / Top, Floating.
-- Glass on the desktop widgets, notifications, media island, polkit, level OSD, workspaces; Reduce transparency, Game mode.
-- Dial-E after its settings moved, and Droplet after `Soften.qml` and `tinted.glsl` were split out of its glass.
-- The Settings app's new rows.
+Polkit, the media island with music playing, the workspaces pop-up, the lock screen, and Puffy's glass beside Hyprland's own (hyprglass).
 
 ## Left to do
-Nothing written is missing; what's under "Not checked" needs the real desktop.
+Nothing written is missing. An older bug, not from this work: with a notification in the control center, its "Clear all" row sits
+on the media card.
 
 Done since the first handoff:
 - `scripts/tests/droplet-glass.test.py` knows `Soften.qml`, `tinted.glsl`, Puffy's glass and squircle shaders and all the shared
