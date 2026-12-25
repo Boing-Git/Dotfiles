@@ -48,7 +48,7 @@ To go back: remove `boot.plymouth` and the kernel parameters, rebuild.
 
 They are baked in when the frames are made: the indicator in the theme's primary and
 primary-container, the background its surface. After changing the theme, run
-`scripts/build-plymouth.sh` in the desktop session (a small window opens for about 20 s), commit,
+`scripts/build-plymouth.sh` in the desktop session (it draws off screen, for about 20 s), commit,
 and rebuild as above.
 
 ## Not tested

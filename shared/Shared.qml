@@ -31,10 +31,10 @@ Singleton {
 
     function set(key, value) { store[key] = value }
 
-    // What Qt can draw for a wallpaper at `path`: the file, or for a HEIC / HEIF (which Qt can't
-    // read) the PNG scripts/wallpaper makes of it (`wallpaper readable`), the same in every picker
+    // What Qt can draw for a wallpaper at `path`: the file, or for a HEIC / HEIF / WebP (which Qt
+    // can't read as it comes) the PNG scripts/wallpaper makes of it (`wallpaper readable`), the same in every picker
     readonly property string heicDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/wallpaper-heic"
-    function picture(path) { return /\.hei[cf]$/i.test(path) ? heicDir + path + ".png" : path }
+    function picture(path) { return /\.(hei[cf]|webp)$/i.test(path) ? heicDir + path + ".png" : path }
 
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dotfiles-shared.json"

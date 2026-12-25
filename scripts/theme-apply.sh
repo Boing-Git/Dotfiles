@@ -16,7 +16,7 @@
 #     "source:<source> #colour" per source, in the desktop's current mode (Settings' dots)
 set -u
 
-# a file matugen reads: a HEIC / HEIF as scripts/wallpaper's PNG of it
+# a file matugen reads: a HEIC / HEIF / WebP as scripts/wallpaper's PNG of it
 readable() { "$(dirname "$(readlink -f "$0")")/wallpaper" readable "$1"; }
 
 # matugen's flags for a source
@@ -45,7 +45,7 @@ w=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
 # (and a HEIC's PNG, or a drawing of a HEIC, the HEIC)
 o=
 case $image in "${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic"/*) o=${image#"${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic"} ;; "$w"/*/*) o=/${image#"$w"/*/} ;; esac
-case ${o,,} in *.heic.png | *.heif.png) o=${o%.png} ;; esac
+case ${o,,} in *.heic.png | *.heif.png | *.webp.png) o=${o%.png} ;; esac
 [ -n "$o" ] && [ -f "$o" ] && image=$o
 scheme=${2:-scheme-tonal-spot}
 source=${3:-saturation}

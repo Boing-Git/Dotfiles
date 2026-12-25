@@ -58,4 +58,13 @@ w effect sketch
 w query | grep -q "image: $t/pic.heic$" || { echo "heic sketch: query names the drawing"; exit 1; }
 [ "$(magick identify -format %m "$(cat "$t/shown")")" = PNG ]
 
+# a WebP: shown itself (awww reads it), drawn from its PNG, which the pickers show too
+magick -size 64x48 xc:tomato "$t/pic.webp"
+w effect none && w "$t/pic.webp"
+[ "$(cat "$t/shown")" = "$t/pic.webp" ] || { echo "webp: shows $(cat "$t/shown")"; exit 1; }
+w effect sketch
+[ "$(cat "$t/shown")" = "$t/state/wallpaper/sketch-picture$t/pic.webp.png" ] || { echo "webp sketch: shows $(cat "$t/shown")"; exit 1; }
+w query | grep -q "image: $t/pic.webp$" || { echo "webp sketch: query names the drawing"; exit 1; }
+[ "$(magick identify -format %m "$(w readable "$t/pic.webp")")" = PNG ]
+
 echo "wallpaper: ok"

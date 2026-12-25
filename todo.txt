@@ -20,15 +20,11 @@ waits for you (2026-12-24)
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
   - upload the AUR package (task 1), or upload it again if it already is
-  - Material You dark's terminal: its 16 colours are the light roles, so red is 1.0 to 1.3:1 on the
-    background: error text and the prompt's âœ— can hardly be seen. The dark roles (as Gruvbox's file
-    has) give 5.5:1 and up: matugen/templates/dark/wezterm.lua
-  - files nothing uses, not deleted: config/fish/fish_variablesWt5Z2iXpxx, config/nvim/init.lua.backup,
-    config/fastfetch/Logos/Untitled.jpg
+  - config/fastfetch/Logos/Untitled.jpg (a 3D NixOS logo) isn't used by anything: keep or delete?
   - Dial-E, a matter of taste: the curved search bar puts every letter 9 px from the next, so an "i"
     stands as wide as a "w" (primitive/SearchBar.qml, letterWidth); the media page's artist line
     touches the pause button (controlcenter/MediaPlayer.qml:264); the wallpaper dial shows nothing
-    when there are no wallpapers, and leaves out .webp, which Droplet takes (WallpaperLibrary.qml)
+    when there are no wallpapers
   - Dial-E, two things to add (its interface is yours to build):
     1. Guide, next to Settings (ControlCenter.qml:689):
          { label: "Guide", icon: "menu_book", shape: "Circle", on: false, status: "none",
@@ -41,9 +37,6 @@ waits for you (2026-12-24)
                   theme: [Roles.primary, Roles.tertiary, Roles.secondary] }
        and in the box, the first thing in it, the dots under the words:
          AiGlow { of: <the one above's id>; anchors.fill: parent; radius: parent.radius }
-  - Dial-E's wallpaper dial also renders the boot splash (scripts/build-plymouth.sh), in a 240 px
-    window that stayed in the middle of the screen for some 17 s in the hidden rig. If you see it on
-    the real desktop too, it wants a window rule
 
 Puffy: the video watched, everything in it fixed (2026-12-25), the record is docs/plans/puffy.md
   Tested in the hidden rig, so on the real desktop please look at:
@@ -64,6 +57,14 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md â
 
 DONE
 ----
+
+task 65: what was left in this file that needed no decision (2026-12-25)
+  - Material You dark's terminal can be read: its 16 colours were the light roles (red 1.0:1 on the
+    background), now the dark ones (5.8:1 and up on five wallpapers). It shows after the next theme change
+  - .webp wallpapers show in Dial-E and Puffy too; Qt can't draw one without a plugin, so every
+    picker (Droplet's as well) shows a PNG made from it once
+  - the boot splash is drawn off screen: no small window in the middle of the screen
+  - two leftover files gone: an empty fish_variables copy, an old init.lua.backup
 
 task 60: Wallpaper Maker, an app that draws wallpapers like the hills in Guide's pictures (2026-12-24)
   Asked: a tool that makes wallpapers like these, with settings. `dotfiles wallmaker`, or the

@@ -283,9 +283,9 @@ Item {
                                 "DIR='" + resolvedDir.replace(/'/g, "'\\''") + "'; " +
                                 "if [ ! -d \"$DIR\" ]; then DIR='" + defaultDir + "'; fi; " +
                                 // (the trailing / lets a folder that is a link work too)
-                                // (a HEIC / HEIF gets the PNG its thumbnail is drawn from: made once)
-                                "list=$(find \"$DIR\"/ -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif|heic|heif)$'); " +
-                                "printf '%s\\n' \"$list\" | grep -iE '\\.hei[cf]$' | xargs -r -d '\\n' \"$HOME/Dotfiles/scripts/wallpaper\" readable >/dev/null; " +
+                                // (a HEIC / HEIF / WebP gets the PNG its thumbnail is drawn from: made once)
+                                "list=$(find \"$DIR\"/ -maxdepth 4 -type f | grep -iE '\\.(jpg|jpeg|png|gif|webp|heic|heif)$'); " +
+                                "printf '%s\\n' \"$list\" | grep -iE '\\.(hei[cf]|webp)$' | xargs -r -d '\\n' \"$HOME/Dotfiles/scripts/wallpaper\" readable >/dev/null; " +
                                 "printf '%s\\n' \"$list\""
                             ]
                             running: true

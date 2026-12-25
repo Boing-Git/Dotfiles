@@ -7,7 +7,8 @@
 #   wallpaper colours [NAME]             the colours in use, or use NAME: picture (its own) bw
 #   wallpaper query                      awww query, with each drawing named by its own picture
 #   wallpaper readable IMAGE...          each IMAGE as a file every tool reads: a HEIC / HEIF
-#                                        (which awww, matugen and Qt can't) as a PNG made once
+#                                        (which awww, matugen and Qt can't) or a WebP (Qt can't
+#                                        without a plugin) as a PNG made once
 #   wallpaper art [URL]                  the song's cover (file:// or https) as the wallpaper, big
 #                                        on itself blurred; the next song shows its own cover;
 #                                        again (or the music stopping) puts the picture back
@@ -24,10 +25,10 @@ colours="picture bw"
 paper="#ece8e1" ink="#26252a"
 heic=${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic
 
-# readable IMAGE: IMAGE, or for a HEIC / HEIF a PNG of its first picture at $heic<IMAGE>.png
+# readable IMAGE: IMAGE, or for a HEIC / HEIF / WebP a PNG of its first picture at $heic<IMAGE>.png
 readable() {
     case ${1,,} in
-        *.heic | *.heif)
+        *.heic | *.heif | *.webp)
             local out=$heic$1.png
             if ! [ "$out" -nt "$1" ]; then
                 mkdir -p "${out%/*}" && magick "$1[0]" -auto-orient -resize "3840x3840>" -define png:compression-level=1 "PNG:$out.tmp" && mv -f "$out.tmp" "$out" || { rm -f "$out.tmp"; return 1; }
@@ -44,7 +45,7 @@ chosen() {
     v=$(cat "$dir/$1" 2>/dev/null)
     case " $list " in *" $v "*) echo "$v" ;; *) echo "${list%% *}" ;; esac
 }
-query() { awww query 2>/dev/null | sed -e "s|image: $dir/[a-z-]*/|image: /|" -e "s|image: $heic/|image: /|" -e 's/\.\(heic\|heif\)\.png$/.\1/I'; }
+query() { awww query 2>/dev/null | sed -e "s|image: $dir/[a-z-]*/|image: /|" -e "s|image: $heic/|image: /|" -e 's/\.\(heic\|heif\|webp\)\.png$/.\1/I'; }
 
 # draw IMAGE EFFECT COLOURS OUT: IMAGE covering the biggest screen, drawn in EFFECT (black ink on
 # white, in greys), then in COLOURS: the picture's own on the ink with paper between, or ink on paper
@@ -87,11 +88,13 @@ show() {
     # (a HEIC's PNG, or a drawing of one, means the HEIC)
     o=
     case $img in "$heic"/*) o=${img#"$heic"} ;; "$dir"/*/*) o=/${img#"$dir"/*/} ;; esac
-    case ${o,,} in *.heic.png | *.heif.png) o=${o%.png} ;; esac
+    case ${o,,} in *.heic.png | *.heif.png | *.webp.png) o=${o%.png} ;; esac
     [ -n "$o" ] && [ -f "$o" ] && img=$o
     shift
-    src=$(readable "$img") || { echo "wallpaper: can't read $img" >&2; exit 1; }
     e=$(chosen effect) c=$(chosen colours)
+    # (awww reads a WebP itself, a moving one too)
+    case $e-$c${img,,} in none-picture*.webp) exec awww img "$img" "$@" ;; esac
+    src=$(readable "$img") || { echo "wallpaper: can't read $img" >&2; exit 1; }
     [ "$e-$c" = none-picture ] && exec awww img "$src" "$@"
     out=$dir/$e-$c$img
     [ "$src" = "$img" ] || out=$out.png

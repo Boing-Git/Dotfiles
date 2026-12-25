@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Dial-E boot animation (plymouth/dial-e) from the shell's own loading indicator:
-# renders one morph cycle as frames (a small window opens for ~20 s), bakes the current
+# renders one morph cycle as frames (off screen, ~20 s), bakes the current
 # theme's background and text colours into the script, and makes a preview GIF. Run it in the
 # desktop session after changing the theme, then rebuild NixOS (docs/plymouth.md).
 set -eu
@@ -8,8 +8,11 @@ here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 out="$here/plymouth/dial-e"
 theme="$HOME/.config/color-schemes/current/quickTheme.qml"
 
+# Off screen, so no window shows while it draws; in a window where Qt can't do that
+render() { BOOT_FRAMES_DIR="$out" timeout 90 qs -p "$here/quickshell/render-boot-frames.qml" >/dev/null 2>&1 || true; }
 rm -f "$out"/frame-*.png
-BOOT_FRAMES_DIR="$out" timeout 90 qs -p "$here/quickshell/render-boot-frames.qml" >/dev/null 2>&1 || true
+QT_QPA_PLATFORM=offscreen render
+[ -s "$out/frame-138.png" ] || { rm -f "$out"/frame-*.png; render; }
 frames=$(find "$out" -name 'frame-*.png' | wc -l)
 [ "$frames" -gt 0 ] || { echo "no frames rendered (is a Wayland session running?)" >&2; exit 1; }
 

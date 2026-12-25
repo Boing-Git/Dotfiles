@@ -14,12 +14,13 @@ from concurrent.futures import ThreadPoolExecutor
 EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tga", ".tiff", ".tif",
         ".pnm", ".pbm", ".pgm", ".ppm", ".pam", ".ff", ".farbfeld", ".webp", ".heic", ".heif"}
 WALLPAPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wallpaper")
-VERSION = 2     # of an entry: older ones are read again (1 got a 16-bit picture's colours wrong)
+VERSION = 3     # of an entry: older ones are read again (1 got a 16-bit picture's colours wrong,
+                # 2 made no PNG of a WebP)
 
 def main_colour(path):
     try:
-        # a HEIC: its PNG (made once, and Dial-E's thumbnail of it), read much faster than the HEIC
-        if path.lower().endswith((".heic", ".heif")):
+        # a HEIC or WebP: its PNG (made once, and Dial-E's thumbnail of it)
+        if path.lower().endswith((".heic", ".heif", ".webp")):
             path = subprocess.run([WALLPAPER, "readable", path], capture_output=True, text=True, timeout=120).stdout.strip() or path
         out = subprocess.run(
             # (8 bits a channel: a 16-bit picture's colours would print as #RRRRGGGGBBBB)

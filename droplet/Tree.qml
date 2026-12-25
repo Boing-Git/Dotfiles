@@ -600,8 +600,8 @@ Singleton {
     property var wallpaperFiles: []
     Process {
         id: wallLister
-        // (a HEIC / HEIF gets the PNG its picture is drawn from, Shared.picture: made once)
-        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -i "\\.hei[cf]$" | xargs -r -d "\\n" "$HOME/Dotfiles/scripts/wallpaper" readable >/dev/null; printf "%s\\n" "$list"']
+        // (a HEIC / HEIF / WebP gets the PNG its picture is drawn from, Shared.picture: made once)
+        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -iE "\\.(hei[cf]|webp)$" | xargs -r -d "\\n" "$HOME/Dotfiles/scripts/wallpaper" readable >/dev/null; printf "%s\\n" "$list"']
         stdout: StdioCollector { onStreamFinished: root.wallpaperFiles = text.split("\n").filter(l => l !== "") }
     }
     // (six at a time, the group's `page`: the shell's slider scrolls through the rest)

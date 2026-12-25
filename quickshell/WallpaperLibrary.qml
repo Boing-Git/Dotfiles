@@ -78,7 +78,11 @@ Item {
             try {
                 const raw = JSON.parse(text()), out = {}
                 const pal = {}
-                for (const p in raw) { out[p] = raw[p].color; pal[p] = raw[p].palette || [[raw[p].color, 1]] }
+                for (const p in raw) {
+                    // (a WebP read before the scan made PNGs of them: not yet, the scan reads it again)
+                    if (raw[p].v < 3 && /\.webp$/i.test(p)) continue
+                    out[p] = raw[p].color; pal[p] = raw[p].palette || [[raw[p].color, 1]]
+                }
                 root.colors = out
                 root.palettes = pal
             } catch (e) { /* not written yet */ }
@@ -117,7 +121,7 @@ Item {
             }
         }
         nameFilters: [
-            "*.jpg", "*.jpeg", "*.png", "*.gif",
+            "*.jpg", "*.jpeg", "*.png", "*.webp", "*.gif",
             "*.bmp", "*.tga", "*.tiff", "*.tif",
             "*.pnm", "*.pbm", "*.pgm", "*.ppm", "*.pam",
             "*.ff", "*.farbfeld", "*.heic", "*.heif"
@@ -152,11 +156,11 @@ Item {
         return model.get(_row(toAll(i)), "fileUrl")
     }
 
-    // What to draw for the wallpaper at position i: the file itself, or for a HEIC / HEIF the PNG
+    // What to draw for the wallpaper at position i: the file itself, or for a HEIC / WebP the PNG
     // of it (Shared.picture), which the colour scan makes: so once its colour is known
     function pictureAt(i) {
         const p = pathAt(i)
-        if (!/\.hei[cf]$/i.test(p)) return urlAt(i)
+        if (!/\.(hei[cf]|webp)$/i.test(p)) return urlAt(i)
         return colors[p] ? "file://" + P.Shared.picture(p) : ""
     }
 

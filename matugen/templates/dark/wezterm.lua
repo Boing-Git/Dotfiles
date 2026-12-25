@@ -9,24 +9,24 @@ return {
         selection_fg = "{{colors.on_secondary.dark.hex}}",
         split = "{{colors.secondary_fixed_dim.dark.hex}}",
         ansi = {
-            "{{ colors.surface_dim.light.hex }}",
-            "{{ colors.on_surface.light.hex | saturate: 70.0, hsl }}",
-            "{{ colors.secondary.light.hex | saturate: 20.0, hsl }}",
-            "{{ colors.tertiary.light.hex | saturate: 15.0, hsl }}",
-            "{{ colors.primary.light.hex }}",
-            "{{ colors.tertiary.light.hex }}",
-            "{{ colors.secondary_container.light.hex | saturate: 20.0, hsl }}",
-            "{{ colors.on_surface_variant.light.hex }}"
+            "{{ colors.on_surface.dark.hex }}",
+            "{{ colors.on_surface.dark.hex | saturate: 70.0, hsl }}",
+            "{{ colors.secondary.dark.hex | saturate: 20.0, hsl }}",
+            "{{ colors.tertiary.dark.hex | saturate: 15.0, hsl }}",
+            "{{ colors.primary.dark.hex }}",
+            "{{ colors.tertiary.dark.hex }}",
+            "{{ colors.on_secondary_container.dark.hex | saturate: 20.0, hsl }}",
+            "{{ colors.on_surface_variant.dark.hex }}"
         },
         brights = {
-            "{{ colors.surface_variant.light.hex }}",
-            "{{ colors.surface_tint.light.hex | saturate: 15.0, hsl }}",
-            "{{ colors.secondary.light.hex | auto_lightness: 10.0 | saturate: 20.0, hsl }}",
-            "{{ colors.tertiary.light.hex | auto_lightness: 10.0 | saturate: 15.0, hsl }}",
-            "{{ colors.primary.light.hex | auto_lightness: 10.0 }}",
-            "{{ colors.tertiary.light.hex | auto_lightness: 10.0 }}",
-            "{{ colors.primary_container.light.hex | saturate: 10.0, hsl }}",
-            "{{ colors.on_surface.light.hex }}"
+            "{{ colors.outline.dark.hex }}",
+            "{{ colors.surface_tint.dark.hex | saturate: 15.0, hsl }}",
+            "{{ colors.secondary.dark.hex | saturate: 20.0, hsl }}",
+            "{{ colors.tertiary.dark.hex | saturate: 15.0, hsl }}",
+            "{{ colors.primary.dark.hex }}",
+            "{{ colors.tertiary.dark.hex }}",
+            "{{ colors.on_primary_container.dark.hex | saturate: 10.0, hsl }}",
+            "{{ colors.on_surface.dark.hex }}"
         }
     }
 }
