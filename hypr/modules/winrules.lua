@@ -4,7 +4,9 @@
 
 local vars = require("modules.variables")
 local hw = require("modules.hardware")
-local windowOpacity = vars.windowOpacity or "0.9"
+local windowOpacity = vars.windowOpacity or 0.9
+-- Settings → Hyprland → Window design; the shells' own look is theirs
+local seeThrough = not hw.low_spec and vars.windowStyle ~= "solid"
 local singleWindowGapsOut = vars.GameMode and "0" or (vars.singleWindowGapsOut or "10")
 
 local has_virtual = false
@@ -22,13 +24,19 @@ end
 -- ## Global Window Rules
 --------------------------------------------------------------------------------
 
--- Low-spec hardware keeps windows opaque, blending each one over what's behind it is costly
-if not hw.low_spec then
+-- Solid windows are opaque, and so are all on low-spec hardware: blending each one over what's
+-- behind it is costly
+if seeThrough then
     hl.window_rule({
         name = "global-opacity",
         match = { fullscreen = false },
         opacity = windowOpacity .. " override " .. vars.inactive_opacity .. " override"
     })
+end
+
+-- The glass blurs what it shows by itself: Hyprland's blur stays on for the shells' panels only
+if vars.windowStyle == "liquid" and not hw.low_spec then
+    hl.window_rule({ name = "liquid-glass-windows", match = { class = ".*" }, no_blur = true })
 end
 
 hl.window_rule({
@@ -37,7 +45,7 @@ hl.window_rule({
     opaque = true
 })
 
-if not hw.low_spec then
+if seeThrough then
     hl.window_rule({
         name = "wezterm-lazygit-opacity",
         match = { class = "^(wezterm|org\\.wezfurlong\\.wezterm)$", title = ".*lazygit.*" },

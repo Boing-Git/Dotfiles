@@ -80,7 +80,7 @@ PanelWindow {
             
             var widgetY = targetY;
             var pt = window.anchorPoint;
-            var refHeight = window.anchorExpandFix ? ((playerLoader.item && playerLoader.item.isVertical ? 300 : 180) + 48) : playerContainer.height;
+            var refHeight = window.anchorExpandFix ? ((playerLoader.item ? playerLoader.item.restHeight : 180) + 48) : playerContainer.height;
             if (pt === "MiddleLeft" || pt === "Center" || pt === "MiddleRight") widgetY -= refHeight / 2;
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= refHeight;
             return widgetY;
@@ -91,7 +91,7 @@ PanelWindow {
     Item {
         id: playerContainer
         width: (playerLoader.item && playerLoader.item.isExpanded && playerLoader.item.isHorizontalExpansion ? 900 : 500) + 48
-        height: (playerLoader.item && playerLoader.item.isExpanded && !playerLoader.item.isHorizontalExpansion ? 650 : (playerLoader.item && playerLoader.item.isVertical ? 300 : 180)) + 48
+        height: (playerLoader.item && playerLoader.item.isExpanded && !playerLoader.item.isHorizontalExpansion ? 650 : (playerLoader.item ? playerLoader.item.restHeight : 180)) + 48
         x: computedX
         y: computedY
 

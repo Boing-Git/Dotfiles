@@ -74,7 +74,7 @@ local function configure_hyprglass()
     end
 
     hg.config({
-        enabled = (not vars.GameMode) and (not hw.low_spec) and vars.liquidGlass,
+        enabled = (not vars.GameMode) and (not hw.low_spec) and vars.windowStyle == "liquid",
         default_theme = system_theme,
         default_preset = vars.liquidGlassPreset or "glass",
         tint_color = tint_color,

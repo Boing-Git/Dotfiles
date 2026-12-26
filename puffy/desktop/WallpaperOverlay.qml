@@ -36,6 +36,7 @@ PanelWindow {
     // Low-spec mode drops the mask entirely: a fullscreen surface to blend every frame, and its
     // shape rasterised at up to 4096px in several layers, is too much for an old iGPU and 4 GB
     visible: !Vars.lowSpec
+    Component.onCompleted: Theme.masked = true
 
     Settings {
         id: wpSettings
@@ -209,26 +210,9 @@ PanelWindow {
             layer.enabled: true
             layer.smooth: true
             layer.samples: Vars.layerSamples
-            visible: false
+            opacity: 0   // (not hidden: see maskContainer)
             antialiasing: true
-            color: {
-                var c = root.currentMaskColor;
-                if (c === "transparent" || c === undefined)
-                    return "transparent";
-                if (c === "background")
-                    return Theme.background;
-                if (c === "primary")
-                    return Theme.primary;
-                if (c === "secondary")
-                    return Theme.secondary;
-                if (c === "tertiary")
-                    return Theme.tertiary;
-                if (c === "surface_variant")
-                    return Theme.surface_variant;
-                if (c === "error")
-                    return Theme.error;
-                return "transparent";
-            }
+            color: Theme.maskColor(root.currentMaskColor)
             Behavior on color {
                 ColorAnimation {
                     duration: 300

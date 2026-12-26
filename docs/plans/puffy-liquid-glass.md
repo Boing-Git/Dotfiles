@@ -16,7 +16,7 @@ Merged with the local edits on `local-glass`; not in `dev` yet.
 - 5, glass: `GlassScene.qml` (what is behind a window), `GlassBody.qml` (a panel's glass), `shared/shaders/puffyglass.*`,
   `puffy/daemons/Wallpapers.qml` (the picture on each screen, from awww's cache). On when `Vars.glass` is.
 - 5, settings: 15 finer `glass*` settings in `shared/Shared.qml`, on the Settings app's All shells page; Dial-E's `Prefs.liquid*`
-  now read them. On / off is Settings → Puffy → Quick & presets → Global style.
+  now read them. On / off is Settings → Puffy → Quick & presets → Shell style.
 - 5, black and white: `componentColors` ("scheme" | "mono"); `Theme.part()`, `picked()`, `onPicked()` in `puffy/theme/Theme.qml`.
 - Bugs fixed on the way: `_liquidGlass` was indented in `variables.js`, so the settings tool couldn't find it; hidden level
   OSDs took the wheel over the launcher; symbols were cut or off centre (`shared/SymbolIcon.qml`).
@@ -27,7 +27,7 @@ overview and game library, over one wallpaper with the dark theme. Black and whi
 
 ## Checked under Hyprland (nested in the hidden test desktop, 2026-12-26)
 Glass over real windows with Sees on Wallpaper, Snapshot and Live; Top, Left, Right, Bottom, Floating, Framed; dark theme, light theme
-on a bright wallpaper; black and white; the level OSD, a notification, the desktop widgets; Reduce transparency and Game mode turn
+on a bright wallpaper; black and white; the level OSD, a notification, the desktop widgets; Game mode turn
 the glass off; Droplet and Dial-E look as before; the Settings app's rows; the merge under a running Puffy.
 
 ## Not checked

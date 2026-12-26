@@ -90,7 +90,7 @@ A change never restarts a shell unless it has to:
 * **Attached style**: the panel is square where it meets the screen edge and blends into it through concave **inverted corners**. Framed and floating styles are supported too.
 * **No seams while morphing**: a panel and its inverted corners are one outline, drawn by [one shader](shared/shaders/squircle.glsl), so the springy resize never exposes a hairline gap.
 * **Squircle corners**: *Corner curve* (Settings → Puffy) shapes every corner, the panels' and those of what's in them, from a circle's arc to nearly square.
-* **Liquid glass** (Settings → Puffy → Quick & presets → Global style): the panels bend, frost and light up the wallpaper and the windows behind them. How the glass looks is under Settings → All shells.
+* **Liquid glass** (Settings → Puffy → Quick & presets → Shell style; windows have their own, under Settings → Hyprland → Window design): the panels bend, frost and light up the wallpaper and the windows behind them. How the glass looks is under Settings → All shells.
 * **Black and white parts**: *Inner component colours* turns the tiles, sliders and buttons to one ink, while the panels keep the scheme's colour.
 * **Content stays inside**: Launcher, Power Menu, Scheme Switcher, notification popup and Polkit dialog clip their content to the panel, even mid-animation.
 * **Quick & presets** (Settings → Puffy): save the whole look (wallpaper, scheme, panel settings) and put it back in one click.
@@ -210,7 +210,7 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 
 ### 🎨 Wallpaper Palette Engine
 
-Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen with this repo's templates, one run at a time, the newest request winning. Puffy can also let the wallpaper choose the scheme:
+Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen with this repo's templates, one run at a time, the newest request winning. Settings → Theme picks the kind of scheme (tonal spot, rainbow, fruit salad…), starts it from the wallpaper or a colour you make, and keeps the result as a theme of your own. Its Auto lets the wallpaper choose the scheme:
 
 * **Median saturation analysis** in [auto_scheme_matugen.sh](scripts/auto_scheme_matugen.sh) classifies wallpapers correctly, including dark or monochrome ones with tiny neon accents.
 * **Histogram accent extraction** pulls the most vibrant colours through a 16-colour quantisation, keeping accents punchy on dark and OLED themes.

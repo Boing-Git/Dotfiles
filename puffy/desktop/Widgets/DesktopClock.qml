@@ -46,6 +46,10 @@ PanelWindow {
         property int posY: 100
     }
 
+    // what its glass sees through itself: the wallpaper
+    property alias glassScene: scene
+    GlassScene { id: scene }
+
     M3Shapes { id: m3 }
     property var peaks: m3.getShapePeaks(window.maskShape)
 
@@ -96,7 +100,7 @@ PanelWindow {
         Loader {
             anchors.centerIn: parent
             active: window.active
-            sourceComponent: AnalogClock {}
+            sourceComponent: AnalogClock { place: Qt.point(clockContainer.x, clockContainer.y) }
         }
 
         DragHandler {

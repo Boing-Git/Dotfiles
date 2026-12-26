@@ -3,6 +3,7 @@ LoadingIndicator 1.0 LoadingIndicator.qml
 SearchBar 1.0 SearchBar.qml
 QsText 1.0 QsText.qml
 SquircleMask 1.0 SquircleMask.qml
+ShapeGlass 1.0 ShapeGlass.qml
 ClockPill 1.0 ClockPill.qml
 M3Shapes 1.0 M3Shapes.qml
 IconButton 1.0 IconButton.qml

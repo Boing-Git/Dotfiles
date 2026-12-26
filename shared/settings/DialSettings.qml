@@ -28,8 +28,8 @@ Item {
     Shot.ScreenshotSettings {}
     Lock.LockSettings {}
 
-    // the wallpaper on screen, which a running Dial-E's wallpaper dial tells Backdrop: Scheme and
-    // Theme from re-colour from it (Prefs.applyTheme), and a preset saved here holds it
+    // the wallpaper on screen, which a running Dial-E's wallpaper dial tells Backdrop: a preset
+    // saved here holds it
     Process {
         running: true
         command: [Quickshell.shellDir + "/../../scripts/wallpaper", "query"]   // (the picture, not its effect's drawing)

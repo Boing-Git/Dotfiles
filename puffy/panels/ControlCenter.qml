@@ -24,6 +24,7 @@ Item {
     Layout.preferredWidth: 100
     Layout.preferredHeight: 40
     
+    readonly property real screenHeight: parent ? parent.height : 1080
     property bool expanded: false
     property var focusWindow: null
     property bool forceHidePill: false
@@ -171,7 +172,7 @@ Item {
             if (root.currentSubMenu === "display") return Math.min(800, displayMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "disk") return Math.min(800, diskMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             // the dashboard fits what it holds, up to the sub-menus' 800 (then it scrolls)
-            return Math.min(800, mainDashboardFlickable.contentHeight + ccHeader.height + Vars.spacingMedium + Vars.spacingLarge * 3);
+            return Math.min(Math.max(560, root.screenHeight - 120), mainDashboardFlickable.contentHeight + ccHeader.height + Vars.spacingMedium + Vars.spacingLarge * 3);
         }
         
         width: root.expanded ? 600 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
@@ -220,7 +221,7 @@ Item {
                 // the expanded player that's overlapping on top rather than pushing. Without
                 // adding that overlap back in here, there was no way to scroll far enough to reach
                 // whatever of the expanded player extended past the collapsed wrapper's height.
-                contentHeight: mainDashboardView.implicitHeight + (Vars.mediaPlayerExpandOverlaps && mediaPlayer.isExpanded ? Math.max(0, mediaPlayer.height - (mediaPlayer.isVertical ? 300 : 180)) : 0)
+                contentHeight: mainDashboardView.implicitHeight + (Vars.mediaPlayerExpandOverlaps && mediaPlayer.isExpanded ? Math.max(0, mediaPlayer.height - mediaPlayer.restHeight) : 0)
                 interactive: true
                 
                 onContentYChanged: {
@@ -269,7 +270,7 @@ Item {
                     CC.Sliders { }
                     Item {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Vars.mediaPlayerExpandOverlaps ? (mediaPlayer.isVertical ? 300 : 180) : mediaPlayer.Layout.preferredHeight
+                        Layout.preferredHeight: Vars.mediaPlayerExpandOverlaps ? mediaPlayer.restHeight : mediaPlayer.Layout.preferredHeight
                         Layout.preferredWidth: Vars.mediaPlayerExpandOverlaps ? -1 : mediaPlayer.Layout.preferredWidth
                         
                         z: (mediaPlayer.isExpanded || mediaPlayer.playerDropdownVisible) ? 100 : 1
@@ -280,6 +281,8 @@ Item {
                         CC.MediaPlayer {
                             id: mediaPlayer
                             forceVerticalExpansion: true
+                            // (the name and progress bar under the cover stay on the panel on a small screen too)
+                            artMost: Math.max(148, root.screenHeight * 0.28)
                             shown: root.expanded
                             width: Vars.mediaPlayerExpandOverlaps ? (isExpanded && isHorizontalExpansion ? 900 : parent.width) : parent.width
                             height: Vars.mediaPlayerExpandOverlaps ? (isExpanded && !isHorizontalExpansion ? 650 : parent.height) : parent.height

@@ -40,7 +40,7 @@ Singleton {
             for (const e of Advanced.schema[f.type] || []) advanced[f.type][e.key] = Advanced.valueOf(f.type, e.key)
         }
         return { prefs: prefs, advanced: advanced, positions: Object.assign({}, Dials.moved),
-                 wallpaper: Backdrop.wallpaper, hyprland: hypr }
+                 wallpaper: Backdrop.wallpaper, theme: _theme, hyprland: hypr }
     }
 
     // "" when it worked, or why not (the file is written a moment later)
@@ -94,8 +94,13 @@ Singleton {
         if (s.wallpaper && s.wallpaper !== Backdrop.wallpaper) {
             Quickshell.execDetached([Vars.wallpaperScript, s.wallpaper, "--transition-type", "grow"])
             if (Dials.dials.wallpaper) Dials.dials.wallpaper.currentPath = s.wallpaper
-            Prefs.applyTheme(s.wallpaper)
         }
+        // the colours: every shell's choice now (Settings → Theme); an older preset has them in its prefs
+        const old = s.prefs || {}, t = s.theme || (old.themeScheme ? [old.themeScheme, old.themeSource || "0", ""] : _theme)
+        const picture = s.wallpaper || Backdrop.wallpaper
+        if (picture && t.length === 3)
+            Quickshell.execDetached(["sh", "-c", '"$0" set scheme "$2" source "$3" colour "$4" && exec "$0" "$1"', Vars.themeApplyScript, picture].concat(t))
+        else if (s.wallpaper) Prefs.applyTheme(s.wallpaper)
         if (s.hyprland) {
             // only what differs: each change reloads Hyprland once
             const args = []
@@ -107,6 +112,13 @@ Singleton {
     }
     function undo() { return apply(undoName) }
     property Process _hyprWriter: Process {}
+
+    // the theme as chosen in Settings → Theme: [scheme, source, colour]
+    property var _theme: []
+    property Process _themeReader: Process {
+        command: [Vars.themeApplyScript, "get"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.split("\n"); if (l.length > 3) root._theme = l.slice(0, 3) } }
+    }
 
     // Hyprland's values right now, kept fresh for apply's comparison and its undo point
     property var _hyprNow: ({})
@@ -161,7 +173,7 @@ Singleton {
         repeat: true
         running: true
         triggeredOnStart: true
-        onTriggered: { root._reader.running = true; root._hyprNowReader.running = true }
+        onTriggered: { root._reader.running = true; root._hyprNowReader.running = true; root._themeReader.running = true }
     }
 
     property IpcHandler _ipc: IpcHandler {

@@ -3,7 +3,6 @@
 var _liquidGlass = false;
 var _translucent = true;
 var reduceMotion = false;
-var reduceTransparency = false;
 var blurAmount = 22;
 var clockDateBadgeColor = "secondary";
 var clockDateShape = "12SidedCookie";

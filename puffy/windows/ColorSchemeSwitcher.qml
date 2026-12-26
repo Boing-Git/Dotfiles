@@ -297,10 +297,10 @@ Item {
                 placeholderText: "Search color schemes..."
                 showIcon: true
                 containerPadding: Vars.spacingMedium
-                outerTopLeftRadius: root.barSize / 2 + Vars.spacingMedium
-                outerTopRightRadius: root.barSize / 2 + Vars.spacingMedium
-                outerBottomLeftRadius: root.barSize / 2 + Vars.spacingMedium
-                outerBottomRightRadius: root.barSize / 2 + Vars.spacingMedium
+                outerTopLeftRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerTopRightRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerBottomLeftRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerBottomRightRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
                 Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
                 Behavior on y { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
 

@@ -218,7 +218,7 @@ Item {
             width: searchBar.width
             height: searchBar.height
             rotation: searchBar.rotation
-            radius: root.barSize / 2
+            radius: searchBar.topLeftRadius
             reach: Vars.spacingMedium
             thinking: ready && (launcherModel.askBusy || launcherModel.askWaking)
             theme: [Theme.primary, Theme.tertiary, Theme.secondary]
@@ -375,12 +375,12 @@ Item {
                 placeholderText: "Search apps, or /ask Puffy..."
                 showIcon: true
                 containerPadding: Vars.spacingMedium
-                outerTopLeftRadius: root.barSize / 2 + Vars.spacingMedium
-                outerTopRightRadius: root.barSize / 2 + Vars.spacingMedium
-                outerBottomLeftRadius: root.barSize / 2 + Vars.spacingMedium
-                outerBottomRightRadius: root.barSize / 2 + Vars.spacingMedium
+                outerTopLeftRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerTopRightRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerBottomLeftRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
+                outerBottomRightRadius: Vars.corner(root.barSize / 2) + Vars.spacingMedium
                 // the same light's dots in the bar, under the words
-                underlay: AiGlow { of: aiGlow; anchors.fill: parent; radius: parent.height / 2; opacity: aiGlow.opacity }
+                underlay: AiGlow { of: aiGlow; anchors.fill: parent; radius: searchBar.topLeftRadius; opacity: aiGlow.opacity }
                 // in /ask the AI is Puffy: it watches the letters, bobs while it thinks, is
                 // glad at an answer and sad at an error
                 Mascots.Mascot {

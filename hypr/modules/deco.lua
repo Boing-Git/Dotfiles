@@ -54,8 +54,9 @@ hl.config({
         dim_strength = 0.12,
         -- Change transparency of focused and unfocused windows (opaque on low-spec hardware,
         -- where blending every window over the ones behind it is the expensive part)
-        active_opacity   = hw.low_spec and 1.0 or vars.active_opacity,
-        inactive_opacity = hw.low_spec and 1.0 or vars.inactive_opacity,
+        -- (while windows are see-through, winrules.lua's global-opacity sets both)
+        active_opacity   = 1.0,
+        inactive_opacity = 1.0,
 
         shadow = {
             enabled      = (not vars.GameMode) and (not hw.low_spec) and vars.shadow_enabled,

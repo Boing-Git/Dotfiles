@@ -16,6 +16,12 @@ Singleton {
         return Qt.rgba(col.r, col.g, col.b, alpha);
     }
 
+    // the wallpaper's shaped mask (desktop/WallpaperOverlay.qml, Puffy's alone): whether this shell has it, and its colour
+    property bool masked: false
+    function maskColor(name) {
+        return ["background", "primary", "secondary", "tertiary", "surface_variant", "error"].indexOf(name) >= 0 ? theme[name] : "transparent";
+    }
+
     // the scheme's file again (it's re-linked or rewritten): after a moment, so a file still
     // being written isn't read half-done
     function reload() { settle.restart() }
@@ -156,19 +162,13 @@ Singleton {
         }
     }
 
-    // A wallpaper's colours (matugen; "scheme-auto" picks the scheme from the picture), then linked
-    // in for a mode (set-theme.sh, which has Puffy read them). image "" is the wallpaper on screen
-    // (the picture, not its effect's drawing: scripts/wallpaper query). A newer request replaces one still running
+    // A wallpaper's colours, in the scheme chosen in Settings → Theme, made and worn for a mode
+    // (scripts/theme-apply.sh wear, whose set-theme.sh has Puffy read them). image "" is the wallpaper on
+    // screen; `choices` ("scheme", "scheme-rainbow", …) are chosen first. A newer request replaces one still running
     readonly property bool generating: generator.running
-    function fromWallpaper(image, scheme, mode_) {
+    function fromWallpaper(image, mode_, choices) {
         generator.running = false;
-        generator.command = ["bash", "-c",
-            'img=$("$HOME/Dotfiles/scripts/wallpaper" query 2>/dev/null | sed -n "s/.*image: //p" | head -n1); [ -n "$1" ] && img=$1; ' +
-            '[ -f "$img" ] || { echo "no wallpaper to take colours from" >&2; exit 1; }; ' +
-            'case $2 in scheme-auto|auto) bash "$HOME/Dotfiles/scripts/auto_scheme_matugen.sh" "$("$HOME/Dotfiles/scripts/wallpaper" readable "$img")" "$3" >/dev/null ;; ' +
-            '*) bash "$HOME/Dotfiles/scripts/theme-apply.sh" "$img" "$2" saturation ;; esac && ' +
-            'exec bash "$HOME/.config/color-schemes/set-theme.sh" material-you "$3" >/dev/null',
-            "theme", String(image || "").replace(/^file:\/\//, ""), scheme || "scheme-tonal-spot", mode_ || theme.mode];
+        generator.command = [Quickshell.env("HOME") + "/Dotfiles/scripts/theme-apply.sh", "wear", String(image || "").replace(/^file:\/\//, ""), mode_ || theme.mode].concat(choices || []);
         generator.running = true;
     }
 

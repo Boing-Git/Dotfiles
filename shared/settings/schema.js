@@ -24,7 +24,7 @@ function ranged(item, r) {
 // ── Hyprland ──
 const HYPR_RANGES = {
     gaps_in: [0, 50, 1, "px"], gaps_out: [0, 100, 1, "px"], singleWindowGapsOut: [0, 100, 1, "px"], border_size: [0, 20, 1, "px"],
-    rounding: [0, 50, 1, "px"], rounding_power: [1, 10, 0.5], active_opacity: [0, 1, 0.05], inactive_opacity: [0, 1, 0.05],
+    rounding: [0, 50, 1, "px"], rounding_power: [1, 10, 0.5], windowOpacity: [0, 1, 0.05], inactive_opacity: [0, 1, 0.05],
     shadow_range: [0, 100, 1, "px"], shadow_render_power: [1, 4, 1], blur_size: [0, 20, 1], blur_passes: [0, 10, 1],
     blur_vibrancy: [0, 1, 0.05], gesture_fingers: [3, 5, 1], env_xcursor_size: [16, 64, 2, "px"], env_hyprcursor_size: [16, 64, 2, "px"],
     sensitivity: [-1, 1, 0.05], MasterSize: [0.1, 0.9, 0.05], ScrollingColumnWidth: [0.1, 1, 0.05], env_qt_scale_factor: [0.5, 3, 0.25]
@@ -36,20 +36,23 @@ const HYPR_CHOICES = {
     gesture_direction: { options: ["vertical", "horizontal", "both", "all", "none"] },
     KeyboardLayout: { options: ["us", "us(colemak_dh)", "us(colemak_dh_ortho)", "us(colemak)", "us(dvorak)", "us(workman)", "gb", "de", "fr", "es", "us(colemak_dh),us"],
         labels: ["QWERTY (US)", "Colemak-DH", "Colemak-DH, straight columns", "Colemak", "Dvorak", "Workman", "QWERTY (UK)", "German", "French", "Spanish", "Colemak-DH + QWERTY"] },
-    LowSpec: { options: ["auto", "on", "off"] }
+    LowSpec: { options: ["auto", "on", "off"] },
+    windowStyle: { options: ["solid", "translucent", "liquid"], labels: ["Solid", "Translucent", "Liquid glass"] }
 }
 const HYPR_LABELS = {
     MM: "Main modifier", SM: "Second modifier", TM: "Third modifier", QM: "Fourth modifier",
     AnimateStyle: "Style", SysInfo: "System info app", Term: "Terminal", kb_options: "Keyboard options",
     Editor: "Code editor", Files: "File manager", KeyboardLayout: "Keyboard layout", VimKeysInPlace: "Vim keys stay in place", LowSpec: "Low-spec mode", GameMode: "Game mode", vrr: "Variable refresh rate",
     env_qt_scale_factor: "Qt scale factor", env_xcursor_size: "X cursor size", env_hyprcursor_size: "Hyprland cursor size",
-    groupBar: "Group bar", vimkeys: "Vim keys", windowOpacity: "Window rule opacity", liquidGlass: "Liquid glass",
-    liquidGlassPreset: "Liquid glass preset", xwayland_force_zero_scaling: "XWayland: no scaling",
+    groupBar: "Group bar", vimkeys: "Vim keys", windowOpacity: "Active window opacity", inactive_opacity: "Other windows' opacity", windowStyle: "Window style",
+    liquidGlassPreset: "Glass", xwayland_force_zero_scaling: "XWayland: no scaling",
     xwayland_use_nearest_neighbor: "XWayland: nearest-neighbour scaling", allow_session_lock_restore: "Restore the lock after a crash",
     session_lock_xray: "Lock grows over the desktop", disable_hyprland_logo: "Hide Hyprland's logo",
     enableSingleWindowGaps: "Gaps round a single window", enableSpecialWorkspaceGaps: "Gaps on the special workspace",
     singleWindowGapsOut: "Single window's outer gap", touchpad_natural_scroll: "Touchpad natural scroll"
 }
+// what only does something in some of the window styles: greyed out in the others
+const HYPR_STYLES = { windowOpacity: ["translucent", "liquid"], inactive_opacity: ["translucent", "liquid"], liquidGlassPreset: ["liquid"] }
 // help the Lua comment says at more length than a row has room for
 const HYPR_HELP = {
     KeyboardLayout: "For the whole desktop: every app, the lock and, after a rebuild, the login screen. With two layouts, Alt + Shift switches. Any other: dotfiles hypr set KeyboardLayout 'us(NAME)' in a terminal.",
@@ -86,9 +89,10 @@ function hyprItems(list) {
         else it.type = "text"
         if (it.type === "choice" && it.options.indexOf(it.value) < 0 && it.value !== undefined) it.options = it.options.concat([it.value])
         if (it.type === "choice" && !it.optionLabels) it.optionLabels = it.options.map(o => typeof o === "string" ? pretty(o) : String(o))
+        if (HYPR_STYLES[x.key]) { it.needs = "windowStyle"; it.needsValue = HYPR_STYLES[x.key] }
         it.help = useful(HYPR_HELP[x.key] || it.help, it.label)
         return it
-    })
+    }).sort((a, b) => (b.id === "windowStyle") - (a.id === "windowStyle"))   // (before what depends on it)
 }
 
 // ── Dial-E (its Prefs, over IPC: { key, group, label, type: choice | number | bool, value, default, help, options, min, max }) ──
@@ -159,14 +163,13 @@ const PUFFY_TITLES = {
     "desktopAudioVisualizerRadius": "Audio visualizer radius / movement",
     "desktopAudioVisualizerPresets": "Audio visualizer layout presets",
     "gameMode": "Game mode optimization",
-    "reduceTransparency": "Reduce transparency",
     "animationDuration": "Master animation duration",
     "flickDeceleration": "Scroll deceleration rate",
     "maximumFlickVelocity": "Max scroll velocity",
-    "blurAmount": "Window blur intensity",
+    "blurAmount": "Picture blur",
     "panelOpacity": "Main panel opacity",
     "componentOpacity": "Inner component opacity",
-    "radiusAmount": "Window corner radius scale",
+    "radiusAmount": "Corner roundness",
     "cornerPower": "Corner curve (squircle)",
     "componentColors": "Inner component colours",
     "fontWeight": "Interface font weight",
@@ -182,9 +185,6 @@ const PUFFY_TITLES = {
     "border_size": "Window border size",
     "rounding": "Window corner rounding",
     "rounding_power": "Rounding super-ellipse power",
-    "active_opacity": "Active window opacity",
-    "inactive_opacity": "Inactive window opacity",
-    "windowOpacity": "Global window opacity",
     "follow_mouse": "Follow mouse focus",
     "sensitivity": "Cursor sensitivity",
     "touchpad_natural_scroll": "Touchpad natural scrolling",
@@ -218,9 +218,9 @@ const PUFFY_HELP = {
     "wallpaperMaskOffsetX": "Moves the shape left or right.",
     "wallpaperMaskOffsetY": "Moves the shape up or down.",
     "mediaPlayerShape": "The shape the album art is cut to.",
-    "mediaPlayerArtScale": "How far the album art is zoomed in.",
+    "mediaPlayerArtScale": "How big the album art is. Upright, it stays above the song's name and progress bar, and the card grows with it.",
     "mediaPlayerArtOffsetX": "Moves the album art left or right.",
-    "mediaPlayerArtOffsetY": "Moves the album art up or down.",
+    "mediaPlayerArtOffsetY": "Moves the album art up or down. Upright, only up: it never covers the progress bar.",
     "mediaPlayerWaveThickness": "How thick the wavy progress line is.",
     "mediaPlayerOrientation": "Choose between a Horizontal or Vertical layout for the Media Player.",
     "mediaPlayerLyricsExpansion": "Direction in which the media player expands to show lyrics.",
@@ -244,14 +244,13 @@ const PUFFY_HELP = {
     "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, how far a shape gets pushed out of its cell on a loud beat — turn it up for a more energetic matrix, down to keep it settled. Has no effect in Linear or Lines mode.",
     "desktopAudioVisualizerPresets": "Save the current shape, layout, size, spacing and radius as a named preset, and reapply or delete saved ones.",
     "gameMode": "The Quickshell half of Game Mode — hides every desktop widget (clock, calendar, media player, system vitals, audio visualizer) and fully stops their polling and subprocesses instead of just pausing their animations, drops panel and card corners to lighter 4x anti-aliasing, and turns off translucency. Toggling the main Game Mode switch (under System & Apps) sets this automatically and restarts the shell to apply it; this one only exists to flip it on its own, without touching Hyprland's side.",
-    "reduceTransparency": "Forces card, panel and widget backgrounds fully opaque instead of blending them against whatever's behind them, for readability on busy wallpapers or just a flatter, higher-contrast look. Overrides the Global Style choice back to opaque without changing which one is selected (Solid / Translucent / Liquid glass). Does not currently affect the separate Hyprland Liquid Glass plugin.",
     "animationDuration": "How long the shell's small animations take, in milliseconds.",
     "flickDeceleration": "How quickly a list slows down after you flick it.",
     "maximumFlickVelocity": "The fastest a list scrolls after a flick.",
-    "blurAmount": "How much is blurred behind see-through panels and windows.",
+    "blurAmount": "How blurred Puffy's own pictures are: the cover behind the player, the wallpaper round its shape. What Hyprland blurs is on its page, under Blur.",
     "panelOpacity": "How solid the panels and floating windows are.",
     "componentOpacity": "How solid the buttons and lists inside panels are.",
-    "radiusAmount": "Scales every rounded corner: higher is rounder.",
+    "radiusAmount": "Scales every rounded corner of the shell: higher is rounder. Windows have their own, on the Hyprland page.",
     "cornerPower": "The shape of every corner, the panels' and what's in them: 2 is a quarter circle, 4 a smooth squircle, higher is squarer.",
     "componentColors": "The tiles, sliders, buttons and lists inside panels. Black and white: white on a dark theme, black on a light one, whatever the scheme's colours. The panels keep their colour, and errors stay red.",
     "fontWeight": "How bold the text is, from 100 (thin) to 900 (black).",
@@ -267,8 +266,6 @@ const PUFFY_HELP = {
     "border_size": "How thick the coloured outline round windows is.",
     "rounding": "How round windows' corners are.",
     "rounding_power": "The shape of windows' corners: 2 is a quarter circle, higher is smoother and squarer.",
-    "active_opacity": "How solid the window you're using is.",
-    "inactive_opacity": "How solid the other windows are.",
     "follow_mouse": "Which window you type into. Off: the one you click. Always: the one under the pointer. Loose: scrolling follows the pointer, typing waits for a click. Separate: neither moving nor clicking changes it.",
     "sensitivity": "Pointer speed: below 0 is slower, above 0 is faster.",
     "touchpad_natural_scroll": "Content follows your fingers on the touchpad, as on a phone.",
@@ -331,7 +328,6 @@ function puffyRange(key) {
     return null
 }
 function puffyGroup(key) {
-    if (key === "reduceTransparency") return "Accessibility"
     if (key === "clockPillMode" || key === "controlCenterGrid" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
     if (/^(desktop|clock|media|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
     if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "componentColors"].indexOf(key) >= 0) return "Theme"

@@ -62,8 +62,12 @@ test("Hyprland's settings: choices read out of the help, ranges, words for the n
         { key: "vrr", category: "Misc", type: "number", value: 0, enums: [], help: "Set variable refresh rate" },
         { key: "AnimateStyle", category: "Animation Style", type: "string", value: "custom", enums: ["expressive", "custom"], help: "Select style" },
         { key: "Layout", category: "General", type: "string", value: "B", enums: [], help: 'Select layout for hyprland ("A", "B"). B: the second one' },
-        { key: "LowSpec", category: "General", type: "string", value: "auto", enums: [], help: 'For old hardware ("auto", "on", "off")' }
+        { key: "LowSpec", category: "General", type: "string", value: "auto", enums: [], help: 'For old hardware ("auto", "on", "off")' },
+        { key: "liquidGlassPreset", category: "Window design", type: "string", value: "apple", enums: ["apple"], help: "Which glass" },
+        { key: "windowStyle", category: "Window design", type: "string", value: "solid", enums: ["solid", "translucent", "liquid"], help: "How windows look" }
     ])
+    assert.strictEqual(items[0].id, "windowStyle", "the style comes before what depends on it")
+    assert.strictEqual(JSON.stringify(items.find(i => i.id === "liquidGlassPreset").needsValue), '["liquid"]')
     const by = id => items.find(i => i.id === id)
     assert.strictEqual(JSON.stringify(by("MasterOrientation").options), '["left","right","top"]')
     assert.strictEqual(by("MasterOrientation").help, "Master: where the master area sits")

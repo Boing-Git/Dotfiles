@@ -7,13 +7,13 @@ import Quickshell.Widgets
 import "../.."
 import "../../theme"
 
-// What a window's liquid glass sees through itself (GlassBody): the wallpaper on its screen and, as Settings app →
+// What a window's liquid glass sees through itself (GlassBody): the wallpaper on its screen in its shaped mask and, as Settings app →
 // All shells → Glass sees has it, the windows over it. A layer can't see what is under it, and a picture of the whole
 // screen would have the glass in it, so it is put together here, once for all the glass of a window:
 //   GlassScene { id: scene; area: … }
 //   property alias glassScene: scene      (in the window: its glass looks there)
-// shortcut: the wallpaper's shaped mask and the desktop widgets aren't in it, so a panel over one of them doesn't show it;
-// give them to this scene too if that is ever missed.
+// shortcut: the desktop widgets aren't in it, so a panel over one of them doesn't show it; give them to this scene
+// too if that is ever missed.
 Item {
     id: root
     anchors.fill: parent
@@ -77,6 +77,23 @@ Item {
                     fillMode: Image.PreserveAspectCrop   // as awww fills the screen
                     asynchronous: true
                     retainWhileLoading: true
+                }
+                // the mask round it: its colour with the shape cut out, on the shape's own 0..100 grid
+                Image {
+                    readonly property real across: Math.min(root.width, root.height) * Vars.wallpaperMaskScale
+                    readonly property real unit: 100 / Math.max(1, across)
+                    readonly property color fill: Theme.maskColor(Vars.wallpaperMaskColor)
+                    anchors.fill: parent
+                    visible: Theme.masked && Vars.wallpaperMaskEnabled && !Vars.lowSpec && fill.a > 0
+                    sourceSize: Qt.size(root.width, root.height)
+                    source: {
+                        if (!visible) return "";
+                        const x = 50 - (root.width / 2 + Vars.wallpaperMaskOffsetX) * unit, y = 50 - (root.height / 2 + Vars.wallpaperMaskOffsetY) * unit;
+                        const w = root.width * unit, h = root.height * unit;
+                        return `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='${root.width}' height='${root.height}' viewBox='${x} ${y} ${w} ${h}'>`
+                            + `<path d='M ${x} ${y} h ${w} v ${h} h ${-w} Z ${shapes.getPath(Vars.wallpaperMaskShape)}' fill='rgb(${[fill.r, fill.g, fill.b].map(v => Math.round(v * 255))})' fill-rule='evenodd'/></svg>`;
+                    }
+                    M3Shapes { id: shapes }
                 }
                 Repeater {
                     id: seen

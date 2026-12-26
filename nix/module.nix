@@ -215,9 +215,8 @@ in
         border_size = 2;
         rounding = 35;
         rounding_power = 13;
-        active_opacity = 1.0;
         inactive_opacity = 0.95;
-        windowOpacity = "0.9";
+        windowOpacity = 0.9;
         enableSingleWindowGaps = false;
         singleWindowGapsOut = 30;
         enableSpecialWorkspaceGaps = false;
@@ -228,7 +227,7 @@ in
         blur_size = 4;
         blur_passes = 4;
         blur_vibrancy = 0.1696;
-        liquidGlass = false;
+        windowStyle = "translucent";
         liquidGlassPreset = "apple";
         groupBar = true;
         resize_on_border = true;

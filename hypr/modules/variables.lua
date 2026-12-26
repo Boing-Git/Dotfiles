@@ -94,12 +94,10 @@ local vars = {
     rounding = 20,
     -- Set rounding power (higher = larger area the rounding is applied)
     rounding_power = 10,
-    -- Set active window opacity
-    active_opacity = 1.0,
     -- Set inactive window opacity
     inactive_opacity = 0.95,
-    -- Set window opacity for window rules
-    windowOpacity = "0.9",
+    -- Set the opacity of the window you're using
+    windowOpacity = 0.9,
     -- Enable gap size for single window
     enableSingleWindowGaps = false,
     -- Set gap size for single window
@@ -125,8 +123,10 @@ local vars = {
     -- Set blur vibrancy
     blur_vibrancy = 0.1696,
 
-    -- Liquid Glass
-    liquidGlass = false,
+    -- Window design
+    -- How windows look ("solid", "translucent", "liquid"). The shells have their own on their pages.
+    windowStyle = "translucent",
+    -- Which glass liquid windows are made of ("apple", "glass", "clear", "contrasted")
     liquidGlassPreset = "apple",
 
     -- Groupbar

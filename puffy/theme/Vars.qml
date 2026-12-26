@@ -22,6 +22,8 @@ QtObject {
     property real radiusMedium: baseRadiusSmall * 1.5 * (radiusAmount * 2)
     property real radiusLarge: baseRadiusSmall * 2 * (radiusAmount * 2)
     property real radiusExtraLarge: baseRadiusSmall * 3.5 * (radiusAmount * 2)
+    // a part's own corner in step with those (its size at M3E's scale): the launcher's cards, a player's buttons…
+    function corner(r) { return r * radiusAmount * 2; }
     property real cornerPower: RawVars.cornerPower !== undefined ? RawVars.cornerPower : 0
     property real spacingSmall: RawVars.spacingSmall !== undefined ? RawVars.spacingSmall : 0
     property real spacingMedium: RawVars.spacingMedium !== undefined ? RawVars.spacingMedium : 0
@@ -99,7 +101,6 @@ QtObject {
     property string clockPillMode: RawVars.clockPillMode !== undefined ? RawVars.clockPillMode : "Always Visible"
     property bool gameMode: RawVars.gameMode !== undefined ? RawVars.gameMode : false
     property bool reduceMotion: RawVars.reduceMotion !== undefined ? RawVars.reduceMotion : false
-    property bool reduceTransparency: RawVars.reduceTransparency !== undefined ? RawVars.reduceTransparency : false
     property bool desktopClockEnabled: RawVars.desktopClockEnabled !== undefined ? RawVars.desktopClockEnabled : false
     property bool desktopClockAnchorEnabled: RawVars.desktopClockAnchorEnabled !== undefined ? RawVars.desktopClockAnchorEnabled : false
     property string desktopClockAnchorPoint: RawVars.desktopClockAnchorPoint !== undefined ? RawVars.desktopClockAnchorPoint : ""
@@ -233,7 +234,6 @@ QtObject {
         if (root.clockPillMode !== RawVars.clockPillMode) root.clockPillMode = RawVars.clockPillMode;
         if (root.gameMode !== RawVars.gameMode) root.gameMode = RawVars.gameMode;
         if (root.reduceMotion !== RawVars.reduceMotion) root.reduceMotion = RawVars.reduceMotion;
-        if (root.reduceTransparency !== RawVars.reduceTransparency) root.reduceTransparency = RawVars.reduceTransparency;
         if (root.desktopClockEnabled !== RawVars.desktopClockEnabled) root.desktopClockEnabled = RawVars.desktopClockEnabled;
         if (root.desktopClockAnchorEnabled !== RawVars.desktopClockAnchorEnabled) root.desktopClockAnchorEnabled = RawVars.desktopClockAnchorEnabled;
         if (root.desktopClockAnchorPoint !== RawVars.desktopClockAnchorPoint) root.desktopClockAnchorPoint = RawVars.desktopClockAnchorPoint;
@@ -295,8 +295,8 @@ QtObject {
     function fuzzyMatchScore(pattern, str) { return RawVars.fuzzyMatchScore(pattern, str); }
     // These read Vars' own properties instead of RawVars, so bindings that call them update when
     // translucency, game mode or low-spec mode changes
-    function isTranslucent() { return (root._translucent || root._liquidGlass) && !root.gameMode && !root.lowSpec && !root.reduceTransparency; }
-    // the panels are liquid glass (GlassBody; Settings app → Puffy → Quick & presets → Global style)
+    function isTranslucent() { return (root._translucent || root._liquidGlass) && !root.gameMode && !root.lowSpec; }
+    // the panels are liquid glass (GlassBody; Settings app → Puffy → Quick & presets → Shell style)
     readonly property bool glass: _liquidGlass && isTranslucent()
     function tColor(baseColor, alpha) {
         if (!root.isTranslucent()) return baseColor;

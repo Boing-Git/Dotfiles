@@ -34,6 +34,11 @@ Item {
     // brings the slider back
     property bool slim: false
     readonly property bool slimNow: slim && !hoverArea.containsMouse && !bg.pressed
+    // the slim bar's thickness and the room either side of it: without that it, and its handle, lie on
+    // the screen's edge
+    readonly property int slimBar: 12
+    readonly property int slimMargin: 16
+    readonly property int slimAcross: slimBar + 2 * slimMargin
     property bool preventShow: false
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
     property alias panel: osdBackground
@@ -114,8 +119,8 @@ Item {
         id: osdBackground
         docked: true
         anchors.centerIn: parent
-        width: mainContainer.isVertical ? (mainContainer.slimNow ? 12 : 80) : (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132)
-        height: mainContainer.isVertical ? (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132) : (mainContainer.slimNow ? 12 : 80)
+        width: mainContainer.isVertical ? (mainContainer.slimNow ? mainContainer.slimAcross : 80) : (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132)
+        height: mainContainer.isVertical ? (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132) : (mainContainer.slimNow ? mainContainer.slimAcross : 80)
         property real targetRad: mainContainer.slimNow ? 6 : 20
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
@@ -206,8 +211,8 @@ Item {
     // the slim bar, as Droplet's (core/primitives/SlimBar.qml)
     Primitives.SlimBar {
         anchors.centerIn: osdBackground
-        width: mainContainer.isVertical ? 12 : 260
-        height: mainContainer.isVertical ? 260 : 12
+        width: mainContainer.isVertical ? mainContainer.slimBar : 260
+        height: mainContainer.isVertical ? 260 : mainContainer.slimBar
         value: mainContainer.smoothLevel
         opacity: mainContainer.isVisible && mainContainer.slimNow ? 1.0 : 0.0
         visible: opacity > 0

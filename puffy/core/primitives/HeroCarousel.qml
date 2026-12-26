@@ -339,7 +339,7 @@ Item {
                         Squircle {
                             id: body
                             anchors.fill: parent
-                            radius: Math.min(width, height) * 0.3
+                            radius: Vars.corner(Math.min(width, height) * 0.3)
                             antialiasing: true
                             opacity: card.showBack ? 0 : 1
                             color: root.heroFill && slot.hero ? Theme.picked(Theme.primary_container) : Theme.part(Theme.surface_container_high)

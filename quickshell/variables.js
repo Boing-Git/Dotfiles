@@ -249,13 +249,8 @@ const lockStatePath = stateDir + "/locked";
 // so locking never waits for a blur
 const lockCachePath = cacheDir + "/lock";
 
-// What a new wallpaper's colours become (Prefs.themeScheme / themeSource): matugen's scheme
-// type, and which of the wallpaper's colours it starts from ("0".."3": the most common
-// first; or "saturation", "less-saturation", "lightness", "darkness")
-const themeScheme = "scheme-tonal-spot";
-const themeSource = "0";
-
-// the one script every shell themes through (matugen, never prompting, one run at a time)
+// the one script every shell themes through (matugen, never prompting, one run at a time), in the
+// scheme chosen in Settings → Theme
 const themeApplyScript = scriptsDir + "/theme-apply.sh";
 // and the one every shell shows a wallpaper through (awww, in the effect chosen in Settings → Theme)
 const wallpaperScript = scriptsDir + "/wallpaper";

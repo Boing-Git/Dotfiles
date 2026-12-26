@@ -39,7 +39,7 @@ def effects(qml, name):
     return out
 
 
-for name, file in [("dropglass.frag", "droplet/Glass.qml"), ("soften.frag", "shared/Soften.qml"),
+for name, file in [("dropglass.frag", "droplet/Glass.qml"), ("dropglass.frag", "puffy/core/primitives/ShapeGlass.qml"), ("soften.frag", "shared/Soften.qml"),
                    ("puffyglass.vert", "puffy/core/primitives/GlassBody.qml"), ("puffyglass.frag", "puffy/core/primitives/GlassBody.qml"),
                    ("squircle.frag", "puffy/core/primitives/Squircle.qml"), ("squirclecut.frag", "puffy/core/primitives/SquircleCut.qml")]:
     wanted = reads(source(shaders / name))

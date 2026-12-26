@@ -5,7 +5,7 @@ import "../../theme"
 
 // M3E's search bar (m3e-ui skill): 56 px, fully round, surface_container_high, the search symbol
 // leading, the hint in on_surface_variant; focus shows only as the cursor (no colour change, no
-// border). Inside a panel's corner it takes that corner, inset (concentric: outer − padding).
+// border), squarer with the corner settings. Inside a panel's corner it takes that corner, inset (concentric: outer − padding).
 Item {
     id: root
 
@@ -27,16 +27,16 @@ Item {
     property int borderWidth: 0
     property color borderColor: Theme.primary
     property int fontWeight: -1
-    property real outerTopLeftRadius: height / 2 + containerPadding
-    property real outerTopRightRadius: height / 2 + containerPadding
-    property real outerBottomLeftRadius: height / 2 + containerPadding
-    property real outerBottomRightRadius: height / 2 + containerPadding
+    property real outerTopLeftRadius: Vars.corner(height / 2) + containerPadding
+    property real outerTopRightRadius: Vars.corner(height / 2) + containerPadding
+    property real outerBottomLeftRadius: Vars.corner(height / 2) + containerPadding
+    property real outerBottomRightRadius: Vars.corner(height / 2) + containerPadding
     property real containerPadding: Vars.spacingLarge
 
-    property real topLeftRadius: Math.max(0, outerTopLeftRadius - containerPadding)
-    property real topRightRadius: Math.max(0, outerTopRightRadius - containerPadding)
-    property real bottomLeftRadius: Math.max(0, outerBottomLeftRadius - containerPadding)
-    property real bottomRightRadius: Math.max(0, outerBottomRightRadius - containerPadding)
+    property real topLeftRadius: Math.min(height / 2, Math.max(0, outerTopLeftRadius - containerPadding))
+    property real topRightRadius: Math.min(height / 2, Math.max(0, outerTopRightRadius - containerPadding))
+    property real bottomLeftRadius: Math.min(height / 2, Math.max(0, outerBottomLeftRadius - containerPadding))
+    property real bottomRightRadius: Math.min(height / 2, Math.max(0, outerBottomRightRadius - containerPadding))
 
     // something drawn on the bar, under its words
     property alias underlay: under.data

@@ -34,7 +34,6 @@ Item {
     Settings {
         id: settings
         category: "WallpaperSwitcher"
-        property string matugenScheme: "scheme-tonal-spot"
         property string wallpaperDir: ""
         property string currentWallpaper: ""
         property string awwwTransitionType: "wipe"
@@ -365,7 +364,7 @@ Item {
             "--transition-type", settings.awwwTransitionType || "wipe",
             "--transition-angle", settings.awwwTransitionAngle || "30",
             "--transition-step", settings.awwwTransitionStep || "90"]);
-        Theme.fromWallpaper(filePath, settings.matugenScheme || "scheme-auto", Theme.mode);
+        Theme.fromWallpaper(filePath, Theme.mode);
     }
 
 }

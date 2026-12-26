@@ -51,7 +51,7 @@ Item {
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
         { id: "musicStretch", group: "Look", label: "Music stretch", help: "How far the loudest music stretches the album art in every shell (the highest pitch at 12 o'clock, the lowest at 6). 0: the music leaves it still.", type: "number",
           value: Shared.musicStretch, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
-        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell that has liquid glass (Droplet's Design, Dial-E's Liquid glass, Puffy's Global style). 0: clear.", type: "number",
+        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell that has liquid glass (Droplet's Design, Dial-E's Liquid glass, Puffy's Shell style). 0: clear.", type: "number",
           value: Shared.glassTint, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
         { id: "glassFrost", group: "Liquid glass", label: "Glass blur", help: "How blurred what you see through the glass is. 0: sharp.", type: "number",
           value: Shared.glassFrost, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },

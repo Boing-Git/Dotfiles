@@ -172,8 +172,8 @@ Item {
                         width: group.width
                         height: group.size(index)
                         // full outside, small inside (smaller still while pressed)
-                        readonly property real inner: 8 - 4 * ctl.push
-                        readonly property real outer: width / 2
+                        readonly property real inner: Vars.corner(8 - 4 * ctl.push)
+                        readonly property real outer: Math.min(width / 2, Vars.corner(width / 2))
                         topLeftRadius: index === 0 ? outer : inner
                         topRightRadius: index === 0 ? outer : inner
                         bottomLeftRadius: index === 2 ? outer : inner
@@ -530,7 +530,7 @@ Item {
                 Primitives.Squircle {
                     width: 30
                     height: 30
-                    radius: 15
+                    radius: Math.min(15, Vars.corner(15))
                     x: (parent.width - width) / 2
                     y: parent.height - height - 4
                     color: Theme.secondary_container

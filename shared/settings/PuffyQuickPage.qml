@@ -7,21 +7,20 @@ import "puffy/theme" as PuffyTheme
 import "schema.js" as S
 
 // Puffy's Quick page, in the app's look: what its Settings tab doesn't hold. Its look as one
-// choice (solid, translucent, liquid glass), the wallpaper's colours and transition (Puffy's
-// wallpaper switcher keeps them in its QSettings, shared here), and its presets: a snapshot of its
-// look, the wallpaper, its scheme and the mode, to put back with one click.
+// choice (solid, translucent, liquid glass; windows have theirs on the Hyprland page), the wallpaper's
+// transition (Puffy's wallpaper switcher keeps it in its QSettings, shared here), and its presets: a
+// snapshot of its look, the wallpaper, its colours and the mode, to put back with one click.
 Page {
     id: page
     signal failed(string text)
     signal go(string where)
-    note: "Puffy's look in one choice, its wallpaper's colours and transition, and presets of all of it."
+    note: "Puffy's look in one choice, how its wallpapers come in, and presets of all of it. The wallpaper's colours are on the Theme page, for every shell."
     readonly property string omni: 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec "$bin" "$@"'
 
     // the same QSettings Puffy's wallpaper switcher and presets use (shell.qml takes Puffy's identity)
     Settings {
         id: wallpaper
         category: "WallpaperSwitcher"
-        property string matugenScheme: "scheme-tonal-spot"
         property string currentWallpaper: ""
         property string awwwTransitionType: "wipe"
         property string awwwTransitionStep: "90"
@@ -47,6 +46,13 @@ Page {
         stderr: StdioCollector { id: runErr }
         onExited: code => { if (code !== 0) page.failed(runErr.text.trim().split("\n")[0] || "That didn't take"); lister.running = true }
     }
+    // the colours chosen on the Theme page, for a new preset: [scheme, source, colour]
+    property var theme: []
+    Process {
+        running: page.visible
+        command: [Quickshell.shellDir + "/../../scripts/theme-apply.sh", "get"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.split("\n"); if (l.length > 3) page.theme = l.slice(0, 3) } }
+    }
     // pairs of [ "qs" | "hypr", key, value ], one omniformis call each, in order
     readonly property bool dry: Quickshell.env("MOTION_DRY") === "1"
     function setAll(pairs) {
@@ -57,8 +63,9 @@ Page {
 
     readonly property string look: vars._liquidGlass ? "liquid" : vars._translucent ? "translucent" : "solid"
     function setLook(l) {
-        setAll([["qs", "_translucent", l === "translucent"], ["qs", "_liquidGlass", l === "liquid"],
-                ["hypr", "liquidGlass", l === "liquid"], ["hypr", "blur_enabled", l === "translucent"]])
+        // (translucent panels need Hyprland's blur; nothing here changes the windows)
+        setAll([["qs", "_translucent", l === "translucent"], ["qs", "_liquidGlass", l === "liquid"]]
+            .concat(l === "translucent" ? [["hypr", "blur_enabled", true]] : []))
     }
 
     // ── presets ──
@@ -77,33 +84,36 @@ Page {
         const list = presets.slice()
         list.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2, 7), name: "Preset " + (list.length + 1),
                     timestamp: "Saved " + new Date().toLocaleString(Qt.locale(), "d MMM, hh:mm"), wallpaper: wallpaper.currentWallpaper,
-                    matugenScheme: wallpaper.matugenScheme, colorMode: PuffyTheme.Theme.mode, variables: v })
+                    theme: theme, colorMode: PuffyTheme.Theme.mode, variables: v })
         store.savedPresetsJson = JSON.stringify(list)
     }
     function applyPreset(p) {
         const pairs = []
         for (const k in p.variables || {}) {
             const val = p.variables[k]
-            if (k === "translucent") { pairs.push(["hypr", "blur_enabled", val], ["qs", "_translucent", val]) }
-            else if (k === "liquidGlass") { pairs.push(["hypr", "liquidGlass", val], ["qs", "_liquidGlass", val]) }
+            if (k === "translucent") { pairs.push(["qs", "_translucent", val]); if (val) pairs.push(["hypr", "blur_enabled", true]) }
+            else if (k === "liquidGlass") pairs.push(["qs", "_liquidGlass", val])
             else if (k in vars) pairs.push(["qs", k, val])   // (one saved before a setting went would stop the rest)
         }
         if (pairs.length) setAll(pairs)
-        if (p.matugenScheme) wallpaper.matugenScheme = p.matugenScheme
+        // (a preset from before the Theme page had them holds only the scheme)
+        const t = p.theme || (p.matugenScheme ? [p.matugenScheme, "saturation", ""] : [])
+        const choices = t.length === 3 ? ["scheme", t[0], "source", t[1], "colour", t[2]] : []
+        if (choices.length) theme = t
         const wp = String(p.wallpaper || "").replace(/^file:\/\//, "")
         if (wp) {
             wallpaper.currentWallpaper = wp
             Quickshell.execDetached([Quickshell.shellDir + "/../../scripts/wallpaper", wp, "--transition-type", wallpaper.awwwTransitionType || "wipe",
                 "--transition-angle", wallpaper.awwwTransitionAngle || "30", "--transition-step", wallpaper.awwwTransitionStep || "90"])
-            PuffyTheme.Theme.fromWallpaper(wp, wallpaper.matugenScheme, p.colorMode || PuffyTheme.Theme.mode)
+            PuffyTheme.Theme.fromWallpaper(wp, p.colorMode || PuffyTheme.Theme.mode, choices)
         } else if (p.colorMode && p.colorMode !== PuffyTheme.Theme.mode) PuffyTheme.Theme.setMode(p.colorMode)
     }
     function removePreset(p) { store.savedPresetsJson = JSON.stringify(presets.filter(x => x.id !== p.id)) }
 
     Heading { text: "Look" }
     ListRow {
-        label: "Global style"
-        help: "Solid panels, translucent ones over Hyprland's blur, or liquid glass"
+        label: "Shell style"
+        help: "Puffy's panels: solid, translucent over Hyprland's blur, or liquid glass"
         under: ButtonGroup {
             model: [{ id: "solid", label: "Solid", icon: "layers_clear" }, { id: "translucent", label: "Translucent", icon: "layers" },
                     { id: "liquid", label: "Liquid glass", icon: "water_drop" }]
@@ -121,22 +131,18 @@ Page {
         Icon { name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
     }
 
+    ListRow {
+        icon: "desktop_windows"
+        label: "Window style"
+        help: "Windows have their own solid, translucent or liquid glass, on the Hyprland page"
+        clickable: true
+        onClicked: page.go("hyprland/settings/window design")
+        Icon { name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
+    }
+
     Heading { text: "Wallpaper" }
-    readonly property var schemes: ["scheme-tonal-spot", "scheme-content", "scheme-expressive", "scheme-fidelity", "scheme-fruit-salad",
-                                    "scheme-monochrome", "scheme-neutral", "scheme-rainbow"]
     readonly property var transitions: ["none", "fade", "wipe", "wave", "grow"]
     function pretty(s) { return S.pretty(s.replace("scheme-", "")) }
-    ListRow {
-        label: "Colours from the wallpaper"
-        help: "The matugen scheme Puffy's wallpaper switcher themes with"
-        Button {
-            id: schemeBtn
-            variant: "text"
-            text: page.pretty(wallpaper.matugenScheme)
-            onClicked: page.menu.open(schemeBtn, page.schemes, page.schemes.map(page.pretty), wallpaper.matugenScheme,
-                v => { wallpaper.matugenScheme = v; PuffyTheme.Theme.fromWallpaper("", v, PuffyTheme.Theme.mode) })
-        }
-    }
     ListRow {
         label: "Transition"
         help: "How a new wallpaper comes in (awww)"

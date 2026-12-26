@@ -5,11 +5,15 @@ import QtQuick.Shapes
 import "../../"
 import Quickshell
 import "../../theme"
+import "../../core/primitives" as Primitives
 
 Item {
     id: root
     width: 300
     height: 300
+
+    // where it is in its window, for its glass
+    property point place: Qt.point(0, 0)
 
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
 
@@ -49,6 +53,16 @@ Item {
         id: m3
     }
 
+    // the face as liquid glass while that's Puffy's look
+    readonly property Item glassScene: Vars.glass ? QsWindow.window?.glassScene ?? null : null
+    readonly property bool glass: !!glassScene && glassScene.ready
+    Loader {
+        id: glassFace
+        anchors.fill: parent
+        active: root.glass
+        sourceComponent: Primitives.ShapeGlass { scene: root.glassScene; place: root.place; path: clockFace.currentPath; grown: clockFace.scale }
+    }
+
     Image {
         id: clockFace
         anchors.fill: parent
@@ -60,7 +74,7 @@ Item {
 
         property color bg: Theme.surface_container_high
         property string pathColor: "rgb(" + Math.round(bg.r * 255) + "," + Math.round(bg.g * 255) + "," + Math.round(bg.b * 255) + ")"
-        property real pathOpacity: root.currentTranslucent ? Vars.panelOpacity : 1.0
+        property real pathOpacity: root.glass && glassFace.item?.ready ? 0 : root.currentTranslucent ? Vars.panelOpacity : 1.0
 
         property string currentPathName: root.currentClockShape
         // the shape on show: it changes at the bottom of the shrink (shapeAnim), so the new shape

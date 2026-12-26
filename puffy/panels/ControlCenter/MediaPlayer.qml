@@ -62,6 +62,13 @@ Rectangle {
     property bool isLoadingLyrics: false
     property string currentLyricsTrack: ""
     property bool isVertical: Vars.mediaPlayerOrientation === "Vertical"
+    // the cover stands above the song's name and progress bar when the card is upright: it gets the room its
+    // size (Art scale) asks for, and the card grows by that. With the lyrics open it is its plain size
+    property real artMost: 400
+    readonly property real artGrown: Math.max(48, Math.min(width - 32, artMost, 148 * currentMediaPlayerArtScale))
+    readonly property real artSize: isVertical && !isExpanded ? artGrown : 148
+    // the card's height with the lyrics closed
+    readonly property real restHeight: isVertical ? 152 + artGrown : 180
     property bool isHorizontalExpansion: !forceVerticalExpansion && !isVertical && Vars.mediaPlayerLyricsExpansion === "Horizontal"
     property var syncedLyricsLines: []
     property int currentLyricIndex: -1
@@ -187,7 +194,7 @@ Rectangle {
 
     Layout.fillWidth: isExpanded && isHorizontalExpansion ? false : true
     Layout.preferredWidth: isExpanded && isHorizontalExpansion ? 900 : -1
-    Layout.preferredHeight: isExpanded && !isHorizontalExpansion ? 650 : (isVertical ? 300 : 180)
+    Layout.preferredHeight: isExpanded && !isHorizontalExpansion ? 650 : restHeight
     Behavior on Layout.preferredHeight {
         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
     }
@@ -199,7 +206,7 @@ Rectangle {
     Primitives.SquircleMask {
         id: rootMaskShape
         anchors.fill: parent
-        property real targetRad: 32
+        property real targetRad: Vars.corner(32)
         topLeftRadius: targetRad
         topRightRadius: targetRad
         bottomLeftRadius: targetRad
@@ -238,7 +245,10 @@ Rectangle {
         layer.enabled: true
         layer.smooth: true
         layer.samples: Vars.layerSamples
-        visible: false
+        // at opacity 0 rather than hidden: a hidden layer never passes on a new picture, so the background
+        // was gone after the look (or the cover) changed
+        opacity: 0
+        visible: !pane.visible
 
         // Base background for when there is no album art or in opaque mode
         Rectangle {
@@ -284,7 +294,7 @@ Rectangle {
         visible: glass && Vars.glass
         glass: mediaPlayerRoot.onDesktop
         anchors.fill: parent
-        radius: 32
+        radius: Vars.corner(32)
         color: Vars.tColor(mediaPlayerRoot.cardColor, Vars.panelOpacity)
     }
 
@@ -366,8 +376,8 @@ Rectangle {
 
                 // Left: Album Art with upward glow
                 Item {
-                    Layout.preferredWidth: 148
-                    Layout.preferredHeight: 148
+                    Layout.preferredWidth: mediaPlayerRoot.artSize
+                    Layout.preferredHeight: mediaPlayerRoot.artSize
                     Layout.alignment: isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
 
                 Item {
@@ -376,7 +386,8 @@ Rectangle {
                     height: parent.height
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: mediaPlayerRoot.currentMediaPlayerArtOffsetX
-                    anchors.verticalCenterOffset: mediaPlayerRoot.currentMediaPlayerArtOffsetY
+                    // (upright, never down over the words and the progress bar)
+                    anchors.verticalCenterOffset: mediaPlayerRoot.isVertical ? Math.min(0, mediaPlayerRoot.currentMediaPlayerArtOffsetY) : mediaPlayerRoot.currentMediaPlayerArtOffsetY
                     
                     Behavior on anchors.horizontalCenterOffset {
                         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
@@ -385,7 +396,7 @@ Rectangle {
                         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
                     }
 
-                    scale: mediaPlayerRoot.currentMediaPlayerArtScale
+                    scale: mediaPlayerRoot.isVertical ? 1 : mediaPlayerRoot.currentMediaPlayerArtScale
                     Behavior on scale {
                         NumberAnimation {
                             duration: Vars.animationDuration
@@ -534,7 +545,7 @@ Rectangle {
                         Layout.preferredWidth: playerSelectorRow.implicitWidth + 24
                         Layout.preferredHeight: 36
                         Layout.minimumWidth: Layout.preferredWidth
-                        radius: 18
+                        radius: Vars.corner(18)
                         antialiasing: true
                         // Tonal, so play/pause stays the one filled primary action on the card
                         color: Theme.secondary_container
@@ -578,7 +589,7 @@ Rectangle {
                         Layout.preferredWidth: 52
                         Layout.preferredHeight: 52
                         Layout.minimumWidth: 52
-                        radius: 16      // M3E large
+                        radius: Vars.corner(16)      // M3E large
                         antialiasing: true
                         color: Theme.primary
 
