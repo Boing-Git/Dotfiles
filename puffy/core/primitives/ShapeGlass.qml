@@ -58,6 +58,7 @@ Item {
         ShaderEffect {
             id: glass
             anchors.fill: parent
+            opacity: Shared.glassOpacity
             fragmentShader: Qt.resolvedUrl("../../theme/shaders/dropglass.frag.qsb")
             onStatusChanged: if (status === ShaderEffect.Error) console.warn("ShapeGlass:", log)
 
@@ -67,8 +68,10 @@ Item {
             readonly property Item behindSoft: softTexture
 
             readonly property size size: Qt.size(Math.max(1, width), Math.max(1, height))
-            readonly property real sigma: Math.max(2, bevel * 0.4)
-            readonly property real bevel: Math.max(1, Shared.glassDepth)
+            // (the shader reads how deep a point lies from the blurred shape: right up to 2 sigma in. A deeper bevel, or a
+            // wider blur in 8 bits, is only noise, which the glass shows as dents)
+            readonly property real sigma: Math.max(2, bevel * 0.5)
+            readonly property real bevel: Math.max(1, Math.min(24, Shared.glassDepth))
             readonly property real bend: 48 * Shared.glassBend
             readonly property real fringe: Shared.glassChroma * 2
             readonly property real frost: 1   // (the scene's soft picture is as frosted as the setting has it)

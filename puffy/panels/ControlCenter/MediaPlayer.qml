@@ -396,7 +396,8 @@ Rectangle {
                         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
                     }
 
-                    scale: mediaPlayerRoot.isVertical ? 1 : mediaPlayerRoot.currentMediaPlayerArtScale
+                    // (upright, a tenth of its room is for the music to swell it into)
+                    scale: mediaPlayerRoot.isVertical ? 0.9 : mediaPlayerRoot.currentMediaPlayerArtScale
                     Behavior on scale {
                         NumberAnimation {
                             duration: Vars.animationDuration
