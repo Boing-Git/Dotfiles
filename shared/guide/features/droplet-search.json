@@ -5,6 +5,7 @@
     "droplet"
   ],
   "kind": "feature",
+  "job": "Search",
   "icon": "search",
   "say": "Just type: a search bar bends round the circles on offer and Enter takes the first one that's left. It works on every circle.",
   "order": 5,

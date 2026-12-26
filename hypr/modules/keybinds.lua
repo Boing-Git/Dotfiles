@@ -110,7 +110,7 @@ return {
      QsLauncherBind = "$SM + Q",
      -- Open the Quickshell screenshot tool (off: the shared DialScreenshotBind reaches every shell)
      QsScreenshotBind = "",
-     -- Open circle to search
+     -- Open circle to search (its own app: any shell, or none)
      QsLensBind = "$MM + $TM + X",
      -- Open the wallpaper switcher (off: the shared DialWallpaperBind reaches every shell)
      QsWallpaperBind = "",

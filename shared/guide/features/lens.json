@@ -1,0 +1,25 @@
+{
+  "id": "lens",
+  "name": "Circle to search",
+  "shells": [],
+  "kind": "feature",
+  "icon": "image_search",
+  "say": "Draw round anything on the screen, or click a window, then look it up on Google Lens, copy its words, translate them or copy the picture. The words are read on this computer.",
+  "words": "google lens image search ocr text recognition translate",
+  "keys": [
+    "QsLensBind"
+  ],
+  "open": {
+    "command": [
+      "lens"
+    ]
+  },
+  "files": [
+    "shared/lens",
+    "scripts/lens"
+  ],
+  "see": [
+    "screen-ai",
+    "screenshot"
+  ]
+}

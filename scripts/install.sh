@@ -58,7 +58,7 @@ elif grep -qi "arch" /etc/os-release; then
         git wezterm ttf-space-mono-nerd papirus-icon-theme nautilus unzip curl fontconfig \
         file-roller jq btop eza zoxide wl-clipboard cliphist xdg-utils gtk3 \
         desktop-file-utils cairo pango tree gobject-introspection cbonsai lua \
-        ffmpeg fuzzel loupe grim slurp playerctl satty blanket github-cli hypridle \
+        ffmpeg imagemagick wf-recorder tesseract tesseract-data-eng fuzzel loupe grim slurp playerctl satty blanket github-cli hypridle \
         cmake ninja pkgconf qt6-base qt6-declarative ddcutil brightnessctl \
         lm_sensors networkmanager pipewire fish bash swappy libqalculate aubio \
         cava fftw xkeyboard-config ttf-cascadia-code-nerd \

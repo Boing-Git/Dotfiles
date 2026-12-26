@@ -5,6 +5,7 @@
     "puffy"
   ],
   "kind": "feature",
+  "job": "Getting around",
   "icon": "web_asset",
   "say": "Panels fuse into the screen's edge through corners that curve inwards, and stay joined while they change size. Framed and floating styles are there too, and Corner curve makes every corner rounder or squarer.",
   "order": 1,

@@ -24,7 +24,9 @@ optdepends=(
     'nwg-look: GTK theme settings'
     'whisper.cpp: voice dictation (scripts/dictate)'
     'wtype: voice dictation types the words'
-    'ffmpeg: OmniAction converts sound and video'
+    'ffmpeg: OmniAction converts sound and video, Guide makes its overview video'
+    'tesseract-data-eng: Circle to search reads the words in it'
+    'wf-recorder: Guide records the shells for its overview video'
 )
 makedepends=(cargo)
 provides=(omniformis)

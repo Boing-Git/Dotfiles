@@ -44,12 +44,24 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md �
 DONE
 ----
 
-task 67: Wallpaper Maker without its script, and each app its own repo (2026-12-24)
+task 69: Wallpaper Maker without its script, and each app its own repo (2026-12-24)
   Asked: a shortcut for it, and a separate repo for each thing in shared. Super + F2 (WallmakerBind),
   and it's in the launcher (Guide too: neither had been put there). On NixOS the launcher entries
   come with the Home Manager module now. Repos: wallpaper-maker and omniaction are ready to publish,
   the other four to update (see "waits for you"). Not split: settings and guide, which only read and
   change these dotfiles, and the parts the shells share (each app's repo has a copy of those it uses).
+
+task 68: Circle to search in every shell, and a list of what isn't (2026-12-25)
+  Super + Shift + X now works in every shell, or none (shared/lens): draw round something or click a
+  window, change the frame, then search it on Google Lens, copy its words, translate them, or copy the picture.
+  Copying words needs tesseract: rebuild first. Tested in the hidden rig; Google Lens itself couldn't be
+  reached from there. The list: Guide → Shells → Not in every shell (shared/guide/differences.json)
+
+task 67: Guide makes an overview video, and Puffy is out of rework (2026-12-25)
+  Home → Overview video, or `dotfiles guide video`: what the shells do differently, side by side, then every
+  feature, in your theme. From the guide's pictures, or with your screen recorded (needs wf-recorder: rebuild
+  first). No sound. Puffy can be switched to again in Settings and Guide. Tested in the hidden rig, not on
+  real Hyprland: there, see that recording moves to an empty workspace and comes back
 
 task 66: Liquid Glass for Droplet (2026-12-25)
   Settings app → Droplet → Design → Liquid Glass; colour, blur and bend have a slider each. One

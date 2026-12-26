@@ -337,6 +337,12 @@ hl.layer_rule({
     match = { namespace = "^quickshell-wallpaper$" },
     no_anim = true
 })
+-- Circle to search holds the screen still: its picture of it mustn't slide or fade in
+hl.layer_rule({
+    name = "dotfiles-lens",
+    match = { namespace = "^dotfiles-lens$" },
+    no_anim = true
+})
 
 --------------------------------------------------------------------------------
 -- ## Rules added from the shells' AI

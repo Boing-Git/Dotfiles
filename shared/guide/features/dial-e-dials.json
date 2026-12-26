@@ -5,6 +5,7 @@
     "dial-e"
   ],
   "kind": "feature",
+  "job": "Getting around",
   "icon": "radio_button_checked",
   "say": "Everything lives on dials in the corners and on the edges of the screen. Turn a ring with the wheel or by dragging it, click what comes to the mark, or type to search.",
   "order": 1,

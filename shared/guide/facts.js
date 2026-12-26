@@ -53,6 +53,10 @@ function plain(md) {
         .replace(/^\s*\|?[\s|:-]+\|?\s*$/gm, " ").replace(/[`*|#>]/g, " ").replace(/\s+/g, " ").trim()
 }
 
+// the M3E shape a feature's icon is on, where it has no picture: always the same one
+const LOOKS = ["12SidedCookie", "Sunny", "4SidedCookie", "Pentagon", "9SidedCookie", "Gem", "8LeafClover", "Clamshell"]
+function shapeOf(id) { return LOOKS[Array.from(id).reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 0) % LOOKS.length] }
+
 // ── one list of everything, for the search ──
 //   { kind, title, sub (what it is), text (its words), icon, keys, go (what opening it does), weight }
 function entries(index, all) {
@@ -73,6 +77,10 @@ function entries(index, all) {
     for (const s of all)
         out.push({ kind: "setting", title: s.label, sub: "Setting  ·  " + s.place + "  ·  " + s.group, text: s.help, words: s.place + " " + s.group, icon: "tune",
                    go: { settings: s.link }, weight: s.fine ? 0.55 : 1 })
+    out.push({ kind: "video", title: "Make the overview video", sub: "Guide", text: "A video of what the shells do differently, then every feature, one after the other.", words: "movie film record trailer showcase tour",
+               icon: "movie", go: { over: "video" }, weight: 1 })
+    out.push({ kind: "differences", title: "Not in every shell", sub: "Guide", text: "What one or two of the shells can do and the others can't.", words: "missing only difference compare lacks parity",
+               icon: "compare", go: { page: "shells", tab: "some" }, weight: 1 })
     for (const c of index.commands)
         out.push({ kind: "command", title: c.usage, sub: "Command", text: sentence(plain(c.say)), icon: "terminal", go: { page: "hood", tab: "commands" }, weight: 0.7 })
     for (const f of index.folders)

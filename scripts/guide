@@ -2,7 +2,7 @@
 # Guide: what's in these dotfiles, how to use it and how it works (shared/guide),
 # whichever shell runs, or none. Opens it, or brings the open one forward.
 #
-#   guide [PAGE]     home, shells, apps, keys, map, hood, ask, feature/ID or ask/WORDS
+#   guide [PAGE]     home, shells, apps, keys, map, hood, ask, video, feature/ID or ask/WORDS
 #   guide --login    at login: only if Settings → Guide → Open at the next login is on
 set -u
 here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
