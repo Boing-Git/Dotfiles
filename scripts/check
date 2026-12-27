@@ -19,8 +19,10 @@ if [ ! -e shared/settings/Colors.qml ]; then
     done | tar -c --null -T - | tar -x -C "$copy"
     git ls-files | while IFS= read -r f; do
         [ -L "$f" ] && [ ! -e "$f" ] && [ -f "$theme/$(basename "$(readlink "$f")")" ] &&
+            mkdir -p "$copy/$(dirname "$f")" &&
             cp "$theme/$(basename "$(readlink "$f")")" "$copy/$f"
     done
+    git init -q "$copy" && git -C "$copy" add -A && git -C "$copy" -c user.name=check -c user.email=check commit -qm check
     export HOME=$logs/home
     cd "$copy" || exit 1
 fi
@@ -58,7 +60,10 @@ syntax() {
 }
 export -f spacing syntax
 
-for f in scripts/tests/*.test.py; do run "$(basename "$f")" python3 "$f" & done
+# (screentime's test times itself to a tenth of a second, so it has the machine to itself, at the end)
+for f in scripts/tests/*.test.py; do
+    [ "$f" = scripts/tests/screentime.test.py ] || run "$(basename "$f")" python3 "$f" &
+done
 for f in scripts/tests/*.test.js; do run "$(basename "$f")" node "$f" & done
 for f in scripts/tests/*.test.sh; do run "$(basename "$f")" bash "$f" & done
 for f in automate/tests/test_*.py; do run "$(basename "$f")" python3 "$f" & done
@@ -72,6 +77,7 @@ else
     echo "SKIPPED omniformis-rust (needs cargo)" > "$logs/omniformis-rust.result"
 fi
 wait
+run screentime.test.py python3 scripts/tests/screentime.test.py
 
 cat "$logs"/*.result
 failed=$(cat "$logs"/*.result | grep -c '^FAILED')
