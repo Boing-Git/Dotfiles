@@ -40,8 +40,10 @@ r = subprocess.run([f.with_name("dotfiles"), "publish", "no-such-tool"], capture
 assert r.returncode == 1 and r.stderr.startswith("publish: "), r.stderr
 
 # a shell that forces colours changes nothing: gh colours and spreads its JSON then, also into a pipe
-code = "import sys; from importlib.machinery import SourceFileLoader as L; from types import ModuleType as M; m = M('p'); L('p', sys.argv[1]).exec_module(m); print(m.run('sh', '-c', 'echo $CLICOLOR_FORCE$GH_FORCE_TTY$NO_COLOR').stdout)"
-r = subprocess.run([sys.executable, "-c", "__file__ = None; " + code, f], capture_output=True, text=True,
+code = """import sys, importlib.util as u, importlib.machinery as m
+spec = u.spec_from_loader("p", m.SourceFileLoader("p", sys.argv[1])); p = u.module_from_spec(spec); spec.loader.exec_module(p)
+print(p.run("sh", "-c", "echo $CLICOLOR_FORCE$GH_FORCE_TTY$NO_COLOR").stdout)"""
+r = subprocess.run([sys.executable, "-c", code, f], capture_output=True, text=True,
                    env=dict(os.environ, CLICOLOR_FORCE="8", GH_FORCE_TTY="9"))
 assert r.stdout.strip() == "1", r
 
