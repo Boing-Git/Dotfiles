@@ -182,8 +182,13 @@ class Failed(Exception):
     """what went wrong with one thing; the others go on"""
 
 
+# gh colours and spreads out its answers when a shell forces that, even into a pipe
+PLAIN = {k: v for k, v in os.environ.items() if k not in ("CLICOLOR_FORCE", "GH_FORCE_TTY", "GH_DEBUG", "DEBUG")}
+PLAIN |= {"NO_COLOR": "1", "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "LC_MESSAGES": "C"}
+
+
 def run(*cmd, check=True):
-    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True)
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, env=PLAIN)
     if check and r.returncode:
         raise Failed((r.stderr or r.stdout).strip() or f"{cmd[0]} failed")
     return r
@@ -337,9 +342,11 @@ def main(args):
     for name, job in jobs:
         try:
             print(f"{name}: {job()}", flush=True)
-        except (Failed, OSError) as e:
+        except KeyboardInterrupt:
+            sys.exit(f"\n{name}: stopped")
+        except Exception as e:                 # whatever it is, the others go on
             failed = 1
-            print(f"{name}: FAILED, {e}", file=sys.stderr, flush=True)
+            print(f"{name}: FAILED, {e if isinstance(e, (Failed, OSError)) else repr(e)}", file=sys.stderr, flush=True)
     return failed
 
 
