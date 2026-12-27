@@ -2,10 +2,10 @@
 
 An AI that **sees** your screen (ask it "what do I do here?") and **uses** your apps for you (click,
 type, press by name), with a cursor of its own and a STOP it can't get around. It has a repo of its
-own, [Boing-Git/free-hand](https://github.com/Boing-Git/free-hand): a copy of
+own, [Boing-Git/free-hand-linux](https://github.com/Boing-Git/free-hand-linux/tree/dotfiles) (its `dotfiles` branch): a copy of
 [ziyu's Free Hand](https://github.com/ziyu/free-hand) (a Mac app, MIT) with a Linux version.
 How it works, its options and its limits are in
-[its README](https://github.com/Boing-Git/free-hand/blob/main/linux/README.md).
+[its README](https://github.com/Boing-Git/free-hand-linux/blob/dotfiles/linux/README.md).
 
 Its command, its service and its settings (`services.freehand`) are all called `freehand`.
 
