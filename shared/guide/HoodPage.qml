@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "settings"
 import "facts.js" as Facts
 
-// How it's made: the README's map of the folders, the commands (`dotfiles --help`), what the local
+// How it's made: the README's map of the folders, the commands (the list in scripts/dotfiles), what the local
 // AI may do (`dotfiles tools list`), your automations, and the docs by their headings.
 Page {
     id: page
