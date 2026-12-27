@@ -10,7 +10,8 @@
 #                                that added or moved something. No password, no packages
 #
 # On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
-# programs are the lists in aur/PKGBUILD, and the system is brought up to date first.
+# programs are the lists in aur/PKGBUILD, and the system is brought up to date first. It asks for your
+# password once, at the start, and never keeps it: sudo's own approval is renewed until this ends.
 # On a computer without the dotfiles: scripts/install.sh, which gets them and starts this.
 set -euo pipefail
 
@@ -29,6 +30,53 @@ link() { # link SRC DST
     elif [ -e "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
     ln -s "$1" "$2"
 }
+
+# ---- the password, once ----
+
+# Sudo remembers that you gave your password, for some minutes, and never the password. The builds take
+# longer than that, so the approval is renewed until this ends, however it ends, and dropped then.
+renewing= quiet= drop=-k
+ask_once() {
+    trap forget EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'drop=-K; exit 129' HUP            # (the terminal is gone, and with it which approval was its own)
+    if ! sudo -n true 2>/dev/null; then
+        say "Your password, once for all of this"
+        sudo -v || die "Without it nothing can be installed."
+        # (asked from another process, as the renewing is)
+        if ! bash -c 'sudo -n true; exit $?' 2>/dev/null; then
+            echo "Sudo is set up here to ask every time (timestamp_timeout or timestamp_type in sudoers), so it will."
+            return
+        fi
+    fi
+    # makepkg and hyprpm throw the approval away each time they use it (sudo -k): not in here
+    quiet=$(mktemp -d)
+    printf '#!/bin/sh\n[ "$1" != -k ] || shift\n[ $# -gt 0 ] || exit 0\nexec %q "$@"\n' "$(command -v sudo)" > "$quiet/sudo"
+    chmod 755 "$quiet" "$quiet/sudo"
+    renew &
+    renewing=$!
+}
+
+# (-n: it never asks, and fails instead)
+renew() {
+    trap - EXIT INT HUP
+    trap exit TERM
+    exec >/dev/null 2>&1 8<> <(:)           # a pipe nothing is written to: reading it is a sleep of its own
+    while read -rt "${DOTFILES_SUDO_EVERY:-20}" -u 8; [ $? -gt 128 ] && kill -0 $$; do sudo -n -v || true; done
+    rm -rf "$quiet"                         # this was killed outright, so nobody else cleans up
+    sudo -K
+}
+
+forget() {
+    trap '' INT TERM HUP
+    [ -z "$renewing" ] || { kill "$renewing"; wait "$renewing"; } 2>/dev/null || true
+    [ -z "$quiet" ] || rm -rf "$quiet"
+    sudo $drop 2>/dev/null || true
+}
+
+# runs a program that would throw the approval away
+approved() { PATH=${quiet:+$quiet:}$PATH "$@"; }
 
 # ---- the links ----
 
@@ -139,13 +187,14 @@ aur_helper() {
     for aur in yay paru; do has $aur && return; done
     local dir
     aur=yay dir=$(mktemp -d)
-    git clone https://aur.archlinux.org/yay.git "$dir/yay" && (cd "$dir/yay" && makepkg -si --noconfirm) || true
+    git clone https://aur.archlinux.org/yay.git "$dir/yay" && (cd "$dir/yay" && approved makepkg -si --noconfirm) || true
     rm -rf "$dir"
     has yay
 }
 
 arch() {
     local lacking tool
+    ask_once
     say "Installing what the desktop needs"
     sudo pacman -Syu --needed --noconfirm base-devel git
     mapfile -t lacking < <(pacman -T $(listed depends))
@@ -168,7 +217,7 @@ arch() {
 
     if has hyprpm; then
         say "Adding the glass for windows (hyprglass)"
-        hyprpm update && hyprpm add https://github.com/hyprnux/hyprglass && hyprpm enable hyprglass ||
+        approved hyprpm update && approved hyprpm add https://github.com/hyprnux/hyprglass && approved hyprpm enable hyprglass ||
             echo "Hyprglass wasn't added. From inside Hyprland: hyprpm update; hyprpm add https://github.com/hyprnux/hyprglass; hyprpm enable hyprglass"
     fi
     # the QML language server: Quickshell fills this file in while the shell runs
@@ -258,7 +307,7 @@ main() {
         *" arch "*) system=arch ;;
         *) die "These dotfiles install on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
     esac
-    [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password when it needs it."
+    [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password itself."
     [ "$repo" -ef "$HOME/Dotfiles" ] || die "The desktop runs from ~/Dotfiles, and these are in $repo: move or link them there first."
     if [ "$what" = links ]; then
         links_everywhere
