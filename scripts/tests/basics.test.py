@@ -165,6 +165,14 @@ flat = "/usr/bin/flatpak run --command=firefox --file-forwarding org.mozilla.fir
 assert basics("use", "org.mozilla.firefox.desktop").returncode == 0 and f"omniformis hypr set Browser {flat}\n" in calls(), calls()
 assert now()["browser"]["yours"] == "org.mozilla.firefox.desktop"
 (T / "home/.local/share/applications/org.mozilla.firefox.desktop").unlink()
+# its icon: Papirus's, also for one that isn't installed; none: the page draws its first letter
+icons = T / "home/.local/share/icons/Papirus/64x64/apps"
+assert all(b["icon"] == "" for b in now()["browser"]["offer"])
+icons.mkdir(parents=True)
+for n in ("chromium", "org.gnome.Epiphany"):
+    (icons / f"{n}.svg").touch()
+assert {b["id"]: b["icon"] for b in now()["browser"]["offer"] if b["icon"]} == {
+    "chromium": str(icons / "chromium.svg"), "epiphany": str(icons / "org.gnome.Epiphany.svg")}
 # another one that was there already is offered too, and picked with no password
 (T / "home/.local/share/applications/zen.desktop").write_text("[Desktop Entry]\nName=Zen\nExec=zen-browser %u\nCategories=WebBrowser;\n")
 assert now()["browser"]["offer"][0]["name"] == "Zen"

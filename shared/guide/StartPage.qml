@@ -191,7 +191,7 @@ Page {
     Heading { text: "Web browser" }
     ListRow {
         visible: !page.now || !!page.yours && !page.choosing || page.noBrowser || !!app.basics.failed.browser || page.nixos && !page.yours && page.offer.length === 0
-        appIcon: page.yours && !page.noBrowser ? page.yours.id : ""
+        appIcon: page.yours && !page.noBrowser ? page.yours.icon || page.yours.id : ""
         icon: "public"
         label: !page.now ? "Looking…" : page.yours && !page.noBrowser ? page.yours.name : page.nixos ? "None yet" : page.noBrowser ? "None for now" : "Not installed"
         help: app.basics.failed.browser ? app.basics.failed.browser
@@ -210,7 +210,7 @@ Page {
             id: one
             required property var modelData
             readonly property bool coming: app.basics.which === modelData.id
-            appIcon: modelData.id.replace(/\.desktop$/, "")
+            appIcon: modelData.icon || modelData.id      // (none found: its first letter)
             label: modelData.name
             help: coming ? app.basics.doing || "Getting it" : modelData.say
             picked: coming || page.yours === modelData

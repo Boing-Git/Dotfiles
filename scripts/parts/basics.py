@@ -118,12 +118,25 @@ def command(line):
     return shlex.join(words)
 
 
+def data_dirs():
+    return [d for d in [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"),
+                        *(os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")] if d]
+
+
+def icon(*names):
+    """the file of an app's icon, or "". Papirus has them for browsers that aren't installed yet too, and comes
+    with the desktop; a fresh system has no icon theme chosen, so it's looked up here"""
+    if names[0].startswith("/"):
+        return names[0] if Path(names[0]).exists() else ""
+    places = ["icons/Papirus/64x64/apps", *(f"icons/hicolor/{s}/apps" for s in ("scalable", "128x128", "64x64", "48x48")), "pixmaps"]
+    return next((str(f) for place in places for d in data_dirs() for n in names for f in (Path(d, place, n + ".svg"), Path(d, place, n + ".png"))
+                 if f.exists()), "")
+
+
 def entries():
-    """every browser there is a launcher entry of: { "firefox.desktop": (name, command) }"""
-    data = [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")]
-    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    """every browser there is a launcher entry of: { "firefox.desktop": (name, command, icon) }"""
     found = {}
-    for f in (f for d in data if d for f in sorted(Path(d, "applications").glob("*.desktop"))):
+    for f in (f for d in data_dirs() for f in sorted(Path(d, "applications").glob("*.desktop"))):
         try:
             main = re.split(r"^\[(?!Desktop Entry\])", f.read_text(errors="replace"), flags=re.M)[0]
         except OSError:
@@ -131,7 +144,7 @@ def entries():
         has = dict(re.findall(r"^(\w+)\s*=\s*(.*)$", main, re.M))
         runs = command(has.get("Exec", ""))
         if "WebBrowser" in has.get("Categories", "").split(";") and has.get("NoDisplay") != "true" and runs:
-            found.setdefault(f.name, (has.get("Name", f.stem), runs))
+            found.setdefault(f.name, (has.get("Name", f.stem), runs, has.get("Icon") or f.stem))
     return found
 
 
@@ -154,13 +167,13 @@ def browser():
     there = entries()
     # yours: links open in it and the shortcut does. (gio names one that's installed when none was ever chosen)
     yours = said("gio", "mime", "x-scheme-handler/https").split("\n")[0].rsplit(" ", 1)[-1].strip("“”")
-    if there.get(yours, ("", None))[1] != shortcut():
+    if there.get(yours, ("", None, ""))[1] != shortcut():
         yours = ""
     size = sizes() if system() == "arch" else {}
-    offer = [dict(b, installed=b["desktop"] in there, size=size.get(b["id"], "")) for b in BROWSERS]
+    offer = [dict(b, installed=b["desktop"] in there, size=size.get(b["id"], ""), icon=icon(b["id"], b["desktop"][:-8])) for b in BROWSERS]
     known = {b["desktop"] for b in BROWSERS}
-    offer = [{"id": d, "name": n, "say": "Already on this computer", "desktop": d, "installed": True, "size": ""}
-             for d, (n, _) in there.items() if d not in known] + offer
+    offer = [{"id": d, "name": n, "say": "Already on this computer", "desktop": d, "installed": True, "size": "", "icon": icon(i, d[:-8])}
+             for d, (n, _, i) in there.items() if d not in known] + offer
     return {"yours": yours if yours in there else "", "offer": offer}
 
 
