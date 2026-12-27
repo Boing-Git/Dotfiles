@@ -43,11 +43,12 @@ local function plain()
 end
 
 local function mouse(name, key, description, is_plain)
-    -- (a release counts for the press before it, also when the modifiers went up first)
+    -- transparent: without it Hyprland drops the release of a key that was still held while another
+    -- key changed (a second arrow, or the modifiers let go first), and the cursor never stops
     bind(name, function()
         held[key] = nil
         tell()
-    end, { release = true })
+    end, { release = true, transparent = true })
     bind(name, function()
         if is_plain then plain() end
         held[key] = true
