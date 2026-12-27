@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# install: these dotfiles on this computer, NixOS or Arch Linux (and what is based on it:
+# install: OmniFormis on this computer, NixOS or Arch Linux (and what is based on it:
 # EndeavourOS, CachyOS ...). Running it again is safe: it only adds what is missing, and whatever
 # was in the way of a link is kept as <name>.bak-<time>.
 #
-#   dotfiles install             everything: the newest dotfiles, the programs they need, the links
-#                                into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
-#   dotfiles install --no-apps   the same without those apps and tweaks (Arch)
-#   dotfiles install links       only the links, the fonts and the launcher entries: after a pull
-#                                that added or moved something. No password, no packages
+#   omniformis install             everything: the newest OmniFormis, the programs it needs, the links
+#                                  into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
+#   omniformis install --no-apps   the same without those apps and tweaks (Arch)
+#   omniformis install links       only the links, the fonts and the launcher entries: after a pull
+#                                  that added or moved something. No password, no packages
 #
 # On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
 # programs are the lists in aur/PKGBUILD, and the system is brought up to date first. It asks for your
 # password once, at the start, and never keeps it: sudo's own approval is renewed until this ends.
-# On a computer without the dotfiles: scripts/install.sh, which gets them and starts this.
+# On a computer without OmniFormis: scripts/install.sh, which gets it and starts this.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -98,7 +98,7 @@ links_everywhere() {
     fi
     # (Home Manager can have linked this one)
     [ -e "$cfg/spicetify" ] && [ "$system" = nixos ] || link "$repo/spicetify" "$cfg/spicetify"
-    link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles
+    link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles       # the old name of `omniformis`, which works the same
 }
 
 # the rest of nix/module.nix's work
@@ -160,13 +160,13 @@ nixos() {
         else nixos-generate-config --show-hardware-config; fi > "$flake/hosts/nixos/hardware-configuration.nix"
         host='#nixos'
     else
-        say "Almost there: your NixOS config has to load the dotfiles"
+        say "Almost there: your NixOS config has to load OmniFormis"
         echo "Boing's own system flake only builds for a user called boing, so it wasn't fetched. Add the"
         echo "Home Manager module to yours (README: Nix Flake / Home Manager), then rebuild."
         return
     fi
     say "Rebuilding NixOS"
-    # (its flake.lock remembers the dotfiles as they were at its last update, and refuses any other)
+    # (its flake.lock remembers OmniFormis as it was at its last update, and refuses any other)
     if grep -qs '^ *omniformis' "$flake/flake.nix"; then
         nix --extra-experimental-features 'nix-command flakes' flake update omniformis --flake "$flake"
     fi
@@ -234,7 +234,7 @@ arch() {
     mapfile -t lacking < <(pacman -T $(listed depends))
     [ ${#lacking[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm "${lacking[@]}"
 
-    say "Linking the dotfiles"
+    say "Linking OmniFormis"
     links_everywhere
     links_arch
     services
@@ -257,13 +257,14 @@ arch() {
     [ -z "$apps" ] || boings_apps
 
     say "Done. Restart, then log in to Hyprland"
-    echo "Switch shells with: ~/.local/bin/dotfiles shell switch <dial-e|puffy|droplet>"
+    echo "Switch shells with: ~/.local/bin/omniformis shell switch <dial-e|puffy|droplet>"
     [ -z "$glass_later" ] || echo "For the glass on windows, run this again once from inside Hyprland"
-    echo "The Guide opens by itself the first time: it gets you online and lets you pick a web browser"
+    ! grep -qs '"start": true' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json" ||
+        echo "The Guide opens by itself then: it gets you online and lets you pick a web browser"
     [ ${#missed[@]} -eq 0 ] || echo "Not installed (gone, renamed, or it didn't build): ${missed[*]}"
 }
 
-# not needed by the desktop: the apps and tweaks of the computer these dotfiles are from
+# not needed by the desktop: the apps and tweaks of the computer OmniFormis is from
 boings_apps() {
     local f ext
     say "Installing Boing's own apps (--no-apps leaves them out)"
@@ -314,12 +315,12 @@ boings_apps() {
 
 # ---- what was asked ----
 
-# the newest dotfiles first; when that brought anything, this starts again as the new one
+# the newest OmniFormis first; when that brought anything, this starts again as the new one
 newest() {
     [ -z "${DOTFILES_PULLED:-}" ] || return 0
     local head
     head=$(git -C "$repo" rev-parse HEAD)
-    git -C "$repo" pull -q --ff-only || { echo "Couldn't get the newest dotfiles (see above): going on with the ones here"; return 0; }
+    git -C "$repo" pull -q --ff-only || { echo "Couldn't get the newest OmniFormis (see above): going on with the one here"; return 0; }
     [ "$(git -C "$repo" rev-parse HEAD)" = "$head" ] || DOTFILES_PULLED=1 exec bash "$repo/scripts/install" "$@"
 }
 
@@ -335,10 +336,10 @@ main() {
     case " $ID $ID_LIKE " in
         *" nixos "*) system=nixos ;;
         *" arch "*) system=arch ;;
-        *) die "These dotfiles install on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
+        *) die "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
     esac
     [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password itself."
-    [ "$repo" -ef "$HOME/Dotfiles" ] || die "The desktop runs from ~/Dotfiles, and these are in $repo: move or link them there first."
+    [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
     if [ "$what" = links ]; then
         links_everywhere
         [ $system = nixos ] || links_arch

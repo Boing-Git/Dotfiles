@@ -8,8 +8,8 @@ import "settings"
 Page {
     id: page
     note: info.since
-        ? "Windows are counted since " + new Date(info.since * 1000).toLocaleDateString(Qt.locale(), "d MMMM") + " (screen time), commands from your fish history. What your Dotfiles call is never listed."
-        : "Windows are counted by screen time (it has no days yet), commands from your fish history. What your Dotfiles call is never listed."
+        ? "Windows are counted since " + new Date(info.since * 1000).toLocaleDateString(Qt.locale(), "d MMMM") + " (screen time), commands from your fish history. What OmniFormis calls is never listed."
+        : "Windows are counted by screen time (it has no days yet), commands from your fish history. What OmniFormis calls is never listed."
     property var info: ({})
     property bool loading: true
     property int days: 30

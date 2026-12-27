@@ -2,7 +2,7 @@
 # Spotify, from a copy of its own in ~/.local/share, which Spicetify can theme (the installed one
 # belongs to the system). Makes the copy at the first start, and again when Spotify was updated.
 #
-# `dotfiles install` puts it in the launcher as ~/.local/bin/spotify.
+# `omniformis install` puts it in the launcher as ~/.local/bin/spotify.
 set -u
 copy=$HOME/.local/share/spotify-spicetify
 

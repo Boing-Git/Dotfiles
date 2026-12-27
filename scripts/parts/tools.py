@@ -6,9 +6,9 @@ as a tool. They go through what the dotfiles already have: the omniformis CLI (H
 variables, Puffy's settings, shortcuts), Dial-E's Prefs (live over IPC, else its settings
 file), scripts/shell, and the usual desktop tools (playerctl, wpctl, gtk-launch, xdg-open).
 
-    dotfiles tools list                      every tool, as Ollama's `tools` JSON
-    dotfiles tools call <name> '<json>'      run one; prints its result
-    dotfiles tools call <name> '<json>' --yes   run one that asks first (power off, reboot, log out)
+    omniformis tools list                      every tool, as Ollama's `tools` JSON
+    omniformis tools call <name> '<json>'      run one; prints its result
+    omniformis tools call <name> '<json>' --yes   run one that asks first (power off, reboot, log out)
 
 DOTS_DRY_RUN=1 prints the commands that would run instead of running them (the tests use it).
 """
@@ -596,7 +596,7 @@ def read_rules():
 
 
 def write_rules(rules):
-    text = ("-- Window rules added from the shells' AI (`dotfiles tools`: window_rule_add),\n"
+    text = ("-- Window rules added from the shells' AI (`omniformis tools`: window_rule_add),\n"
             "-- one per line; hypr/modules/winrules.lua loads them. Edit or delete lines freely.\n"
             "return {\n" + "".join(rule_line(r) + "\n" for r in rules) + "}\n")
     USER_RULES.write_text(text)

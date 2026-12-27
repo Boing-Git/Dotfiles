@@ -1,4 +1,4 @@
-"""dotfiles, the one command: its parts, the scripts and the programs are all reached."""
+"""omniformis (or dotfiles, its old name), the one command: its parts, the scripts and the programs are all reached."""
 import importlib.machinery
 import importlib.util
 import os
@@ -19,16 +19,17 @@ m = importlib.util.module_from_spec(importlib.util.spec_from_loader("d", importl
 m.__spec__.loader.exec_module(m)
 have = {f.name.removesuffix(".sh") for f in m.HERE.iterdir() if m.script(f.name)} | m.PARTS.keys() | m.PROGRAMS.keys() | m.OMNIFORMIS
 listed = {n for line in m.__doc__.splitlines() for n in m.names(line)}
+have -= {"omniformis"}                                   # (`dotfiles omniformis ...` still works, but nobody needs it)
 assert have == listed, f"not in the list: {have - listed}, listed but not there: {listed - have}"
 files = [f for f in m.HERE.iterdir() if f.is_file() and f.read_bytes()[:2] == b"#!" and f.name != "install.sh"]
 assert all(os.access(f, os.X_OK) for f in files), [f.name for f in files if not os.access(f, os.X_OK)]
 for n in filter(m.here, have - m.PROGRAMS.keys() - m.OMNIFORMIS):
     r = run("help", n)
-    assert r.returncode == 0 and r.stdout.startswith("dotfiles " + n), (n, r)
+    assert r.returncode == 0 and r.stdout.startswith("omniformis " + n), (n, r)
 assert "shell switch <name>" in run("shell", "--help").stdout
 assert "publish\t" in run("help", "--names").stdout
 r = run("nixos", "values")                               # with words it's the helper, not the app
-assert r.returncode == 1 and "dotfiles nixos info" in r.stderr, r.stderr
+assert r.returncode == 1 and "omniformis nixos info" in r.stderr, r.stderr
 r = run("comment-spacing", "--check")                    # a Python part
 assert "Traceback" not in r.stderr, r.stderr
 if __import__("shutil").which("omniformis"):            # omniformis's commands, merged in

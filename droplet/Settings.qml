@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // Droplet's settings, kept in ~/.local/state/droplet/settings.json (the Settings app's Droplet
-// page writes them). What every shell shares comes from there: Screen time (`dotfiles screentime
+// page writes them). What every shell shares comes from there: Screen time (`omniformis screentime
 // on | off`), the screen AI's model, and the rest in Shared.qml (Settings app → All shells).
 Singleton {
     id: root

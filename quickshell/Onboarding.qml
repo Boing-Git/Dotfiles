@@ -76,7 +76,7 @@ PanelWindow {
         })
         list.push({
             title: "Hands on",
-            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help. Everything else these dotfiles do is in their README (Dotfiles/README.md).",
+            body: "Every ring can be grabbed: hold and spin it, let go fast to throw it. Turning a knob, pull the hand further out for finer steps. Pull an app off the launcher's ring onto a workspace to open it there. In the control center, pull a device pill outwards: drop it on Media to play through it, or flick it away to dismiss it; a notification's pill flicks away the same way.\n\nReplay this tour any time:  Control center → Dials → Help. Everything else OmniFormis does is in its README (Dotfiles/README.md).",
             dial: ""
         })
         steps = list

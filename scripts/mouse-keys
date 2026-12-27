@@ -3,9 +3,9 @@
 are held. hypr/modules/mousekeys.lua tells it which ones; the keys are in the Settings app
 (Shortcuts → Mouse from the keyboard).
 
-    dotfiles mouse-keys NUMBER [KEY ...]     what is held now (left right up down wheel-left
-                                             wheel-right wheel-up wheel-down click right-click
-                                             middle-click); no key lets go of everything
+    omniformis mouse-keys NUMBER [KEY ...]     what is held now (left right up down wheel-left
+                                               wheel-right wheel-up wheel-down click right-click
+                                               middle-click); no key lets go of everything
 
 It is a pointer of its own (zwlr_virtual_pointer_v1), so a held click drags, and menus, drag and
 drop and every app take it for a real mouse. The first call starts it; it stays for a while after

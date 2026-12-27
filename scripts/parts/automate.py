@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """automate: small desktop automations, kept as JSON files, for any shell (or none).
 
-    dotfiles automate list [--json]            the automations: id, name, steps
-    dotfiles automate run <id> [--dry-run]     runs one; a JSON line per step (shells show them)
-    dotfiles automate show <id>                one, as JSON
-    dotfiles automate save <id> '<json>'       checks one and saves it (a script or an AI can write them)
-    dotfiles automate check <id | file>        what's wrong with one, if anything
-    dotfiles automate remove <id>
+    omniformis automate list [--json]            the automations: id, name, steps
+    omniformis automate run <id> [--dry-run]     runs one; a JSON line per step (shells show them)
+    omniformis automate show <id>                one, as JSON
+    omniformis automate save <id> '<json>'       checks one and saves it (a script or an AI can write them)
+    omniformis automate check <id | file>        what's wrong with one, if anything
+    omniformis automate remove <id>
 
 An automation is a file <id>.json in $AUTOMATIONS_DIR (default ~/.config/automations):
 

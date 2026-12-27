@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Starts the installer on a fresh computer: gets git, then these dotfiles into ~/Dotfiles, and runs
-# their own installer (scripts/install, which is `dotfiles install` from then on).
+# Starts the installer on a fresh computer: gets git, then OmniFormis into ~/Dotfiles, and runs
+# its own installer (scripts/install, which is `omniformis install` from then on).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/install.sh | bash
 set -euo pipefail
@@ -17,9 +17,9 @@ case " ${ID:-} ${ID_LIKE:-} " in
     *" arch "*)
         command -v git >/dev/null || sudo pacman -Sy --needed --noconfirm git ;;
     *)
-        echo "These dotfiles install on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." >&2
+        echo "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." >&2
         exit 1 ;;
 esac
 eval "$get"
-[ -e "${installer[0]}" ] || git -C ~/Dotfiles pull --ff-only          # dotfiles from before it
+[ -e "${installer[0]}" ] || git -C ~/Dotfiles pull --ff-only          # a copy from before it
 exec bash "${installer[@]}"

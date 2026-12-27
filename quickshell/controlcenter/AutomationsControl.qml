@@ -6,7 +6,7 @@ import "../primitive"
 import "../variables.js" as Vars
 
 // The Automations control of the control center: runs of steps kept as JSON files in
-// ~/.config/automations (`dotfiles automate`, scripts/parts/automate.py, an app of its own that works in any shell or none).
+// ~/.config/automations (`omniformis automate`, scripts/parts/automate.py, an app of its own that works in any shell or none).
 // The inner ring has a pill per automation (a click runs it; it spins while it runs); the card
 // in the middle says the one at the mark: its steps, or how far a run has got. The tile reads
 // the files again. The last pill, Make one, opens Ask with "make an automation that " begun;
@@ -89,7 +89,7 @@ Item {
             note: running ? "Step " + auto.step + " of " + auto.of : finished ? auto.ended : a ? a.steps + (a.steps === 1 ? " step" : " steps") : ""
             title: a ? a.name : auto.atMakeOne ? "Make one" : "Automations"
             body: running ? auto.doing
-                : a ? (a.ok ? a.says.join("\n") : "Something in its file is wrong: dotfiles automate check " + a.id)
+                : a ? (a.ok ? a.says.join("\n") : "Something in its file is wrong: omniformis automate check " + a.id)
                 : auto.atMakeOne ? "Click, then tell the AI what it should do: \"make an automation that opens Spotify and plays\". It shows up here."
                 : auto.list.length === 0 ? "None yet. Ask the AI: \"make an automation that opens Spotify and plays\", or put one in ~/.config/automations."
                 : "Turn to one; a click runs it."

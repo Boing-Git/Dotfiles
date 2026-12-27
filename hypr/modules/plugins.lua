@@ -13,7 +13,7 @@ end
 
 -- The liquid glass shader is too heavy for low-spec GPUs, so it isn't loaded there at all
 if not hw.low_spec then
-    -- (on Arch it is hyprpm's, which `dotfiles install` sets up)
+    -- (on Arch it is hyprpm's, which `omniformis install` sets up)
     if file_exists(plugin_path) then
         os.execute("hyprctl plugin load " .. plugin_path .. " &")
     else

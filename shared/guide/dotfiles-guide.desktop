@@ -2,9 +2,9 @@
 Type=Application
 Name=Guide
 GenericName=Desktop guide
-Comment=What's in these dotfiles, how to use it and how it works
+Comment=What's in OmniFormis, how to use it and how it works
 Exec=/home/boing/Dotfiles/scripts/guide
 Icon=help-browser
 Categories=Utility;
-Keywords=guide;help;manual;shortcuts;keys;how;dotfiles;tour;
+Keywords=guide;help;manual;shortcuts;keys;how;omniformis;dotfiles;tour;
 StartupWMClass=dotfiles.guide

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks Guide's search (shared/guide/search.js) over what it really searches: this repo's facts
-// (`dotfiles guide index`), named by facts.js. A question in your own words finds its answer.
+// (`omniformis guide index`), named by facts.js. A question in your own words finds its answer.
 //   node scripts/tests/guide-search.test.js
 const fs = require("fs"), os = require("os"), path = require("path"), vm = require("vm"), assert = require("assert")
 const { execFileSync } = require("child_process")

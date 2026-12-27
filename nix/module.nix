@@ -55,13 +55,13 @@ let
 in
 {
   options.programs.omniformis = {
-    enable = mkEnableOption "OmniFormis Shell configuration";
+    enable = mkEnableOption "OmniFormis";
 
     dotfilesDir = mkOption {
       type = types.nullOr types.path;
       default = osCfg.dotfilesDir or null;
       description = ''
-        Absolute path to a live OmniFormis-Shell checkout (e.g. ~/Dotfiles). When set,
+        Absolute path to a live OmniFormis checkout (e.g. ~/Dotfiles). When set,
         `~/.config/hypr` (and WezTerm's, cava's, btop's and fastfetch's folders, which the Settings
         app writes too) is symlinked straight to this checkout's `hypr/` folder instead of a
         frozen Nix store copy, so hand edits and the Quickshell Settings page (which both write

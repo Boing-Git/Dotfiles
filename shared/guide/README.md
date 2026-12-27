@@ -1,6 +1,6 @@
 # Guide
 
-An app that says what's in these dotfiles, how to use it and how it works. It runs beside any
+An app that says what's in OmniFormis, how to use it and how it works. It runs beside any
 shell, or none.
 
     scripts/guide [home | start | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
@@ -16,9 +16,9 @@ file (`~/.cache/dotfiles-guide/index.json`), and again when one of the files cha
 | Shortcuts | `omniformis hypr binds --json` (`hypr/modules/keybinds.lua`), and which shells answer each one (their IPC targets and `binds.lua`) |
 | Settings | the Settings app's own lists and `schema.js`, `omniformis hypr / qs list --json`, Dial-E's `Prefs` and Advanced |
 | Apps | `shared/*/dotfiles-*.desktop` |
-| Commands, AI tools, folders | `dotfiles --help`, `dotfiles tools list`, the README's structure |
+| Commands, AI tools, folders | `omniformis --help`, `omniformis tools list`, the README's structure |
 | Docs | each heading of the README and the other notes |
-| The running shell, what's new, automations | `scripts/shell list`, `git log`, `dotfiles automate list` (read when the window opens or comes forward) |
+| The running shell, what's new, automations | `scripts/shell list`, `git log`, `omniformis automate list` (read when the window opens or comes forward) |
 
 ## Adding a feature
 
@@ -50,7 +50,7 @@ One file in `features/`, named by its `id`:
 - `words`: what people might call it that `say` doesn't.
 - `keys`: names in `keybinds.lua`.
 - `open`, what *Try it* does: `ipc` (the shell, or `any`; the target; the function; its arguments),
-  `command` (after `dotfiles`), or `key` (does what that shortcut does).
+  `command` (after `omniformis`), or `key` (does what that shortcut does).
 - `settings`: `place`, `place/tab` or `place/tab/words`, as `scripts/settings` takes it.
 - `order`: a shell's main features first (1, 2, 3…); the rest go by name.
 
@@ -65,7 +65,7 @@ out. The overview video shows the list too.
 
 ## The overview video
 
-Home → Overview video, `dotfiles guide video`, or `qs ipc -p shared/guide call guide video "" false` (a
+Home → Overview video, `omniformis guide video`, or `qs ipc -p shared/guide call guide video "" false` (a
 shell's id for only that one; `true` records your screen): what the shells do differently, side by side,
 then every feature, out of the same catalog, so a new feature is in the next one. It's saved in your Videos.
 

@@ -7,7 +7,7 @@ import Quickshell.Io
 import "settings"
 
 // Screen Time: how long each app had you today, in a window of its own. The tracker runs beside
-// any shell (Hyprland starts `dotfiles screentime daemon`), so this works whichever shell runs,
+// any shell (Hyprland starts `omniformis screentime daemon`), so this works whichever shell runs,
 // or none. It's the Settings app's Screen time page (shared/settings/ScreenTimePage.qml).
 //
 //   scripts/screentime

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dotfiles install, in empty home folders: the links, a second run, and both systems with stand-ins
+# omniformis install, in empty home folders: the links, a second run, and both systems with stand-ins
 # for everything that would change the computer. bash scripts/tests/install.test.sh
 set -u
 here=$(cd "$(dirname "$0")/../.." && pwd)

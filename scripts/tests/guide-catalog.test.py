@@ -61,7 +61,7 @@ def problems(f, ids):
     if "key" in does and does["key"] not in binds:
         out.append(f"no shortcut called {does['key']}")
     if "command" in does and does["command"][0] not in parts and not (ROOT / "scripts" / does["command"][0]).exists():
-        out.append(f"no command dotfiles {does['command'][0]}")
+        out.append(f"no command omniformis {does['command'][0]}")
     if "ipc" in does:
         shell, target, function = does["ipc"][:3]
         for s in guide.SHELLS if shell == "any" else [shell]:

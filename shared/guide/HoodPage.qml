@@ -4,7 +4,7 @@ import "settings"
 import "facts.js" as Facts
 
 // How it's made: the README's map of the folders, the commands (the list in scripts/dotfiles), what the local
-// AI may do (`dotfiles tools list`), your automations, and the docs by their headings.
+// AI may do (`omniformis tools list`), your automations, and the docs by their headings.
 Page {
     id: page
     readonly property var tabList: [{ id: "folders", label: "Folders" }, { id: "commands", label: "Commands" }, { id: "ai", label: "The AI" },
@@ -22,10 +22,10 @@ Page {
         wrapMode: Text.Wrap
         color: Colors.on_surface_variant
         text: page.tab === "folders" ? "~/Dotfiles, folder by folder. Click one to open it in " + (app.index.editor || "your editor") + "."
-            : page.tab === "commands" ? "Everything is one command: dotfiles, in any terminal. Click one to copy it."
+            : page.tab === "commands" ? "Everything is one command: omniformis, in any terminal. Click one to copy it."
             : page.tab === "ai" ? "What the AI in every shell can do for you, and only this. It runs on this computer (Ollama)."
             : page.tab === "automations" ? (app.live.automations.length ? "Runs of steps you keep in ~/.config/automations." : "None yet. Ask the AI in any shell: “make an automation that opens Steam and Spotify”.")
-            : "The README and the other notes in these dotfiles, heading by heading."
+            : "The README and the other notes in OmniFormis, heading by heading."
     }
 
     Repeater {

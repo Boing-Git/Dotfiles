@@ -98,7 +98,7 @@ Item {
           value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 }))).filter(i => i.id !== "aiDownload" || !!ai.download)
 
     // the local AI's engine as it is now: the models it has, and why it can't answer, if so
-    // (`dotfiles ask --models`, again after each change)
+    // (`omniformis ask --models`, again after each change)
     property var ai: ({ models: [], why: "" })
     readonly property string aiPick: Shared.aiEngine === "magnitude" ? Shared.aiModelMagnitude : Shared.aiModel
     readonly property var aiModels: [""].concat(ai.models, aiPick && ai.models.indexOf(aiPick) < 0 ? [aiPick] : [])

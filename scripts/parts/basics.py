@@ -1,12 +1,12 @@
 """basics: what a new computer needs before the rest is of any use (Guide's first start): the network,
 Bluetooth and a web browser.
 
-    dotfiles guide basics                       how they are now, as JSON
-    dotfiles guide basics do network            NetworkManager on (what the shells' Wi-Fi pages speak to),
+    omniformis guide basics                       how they are now, as JSON
+    omniformis guide basics do network            NetworkManager on (what the shells' Wi-Fi pages speak to),
                                                 in place of whatever runs the network now
-    dotfiles guide basics do bluetooth          Bluetooth on
-    dotfiles guide basics do browser ID         installs one of BROWSERS and makes it yours
-    dotfiles guide basics use DESKTOP           makes one that's installed yours (firefox.desktop)
+    omniformis guide basics do bluetooth          Bluetooth on
+    omniformis guide basics do browser ID         installs one of BROWSERS and makes it yours
+    omniformis guide basics use DESKTOP           makes one that's installed yours (firefox.desktop)
 
 The jobs are for Arch: on NixOS all three belong in the system's config. They read your password from
 stdin (an empty line where sudo asks for none), hand it to sudo and keep it nowhere; a wrong one ends

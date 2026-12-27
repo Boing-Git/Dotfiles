@@ -46,7 +46,7 @@ PanelWindow {
           story: "Hi, I'm Dial-E! I'm round because everything here is: your tools are dials in the corners and on the edges, and they spin. Try flicking a ring, pulling an app off the launcher onto a workspace, or turning a knob with your hand further out for finer steps." },
         { name: "puffy", title: "Puffy", body: Roles.tertiary_container, ink: Roles.on_tertiary_container, accent: Roles.tertiary,
           line: "A bar, panels and a big settings app: everything in reach.",
-          story: "Puff! I'm Puffy, the shell these dotfiles started as (OmniFormis). I puff up when you open things and calm down when you close them. Try my control center's quick toggles, the game library and the overview. Click me twice up here to switch, or run scripts/shell switch puffy." },
+          story: "Puff! I'm Puffy, the shell OmniFormis started as. I puff up when you open things and calm down when you close them. Try my control center's quick toggles, the game library and the overview. Click me twice up here to switch, or run scripts/shell switch puffy." },
         { name: "droplet", title: "Droplet", body: Roles.secondary_container, ink: Roles.on_secondary_container, accent: Roles.secondary,
           line: "Nothing is clicked: drag one drop onto the next.",
           story: "Blup. I'm Droplet. In my shell you pull a drop out of the right edge and drag it onto circles, and the chain joins like water: Apps onto a workspace, Wi-Fi onto a network. Click me twice up here to switch, or run scripts/shell switch droplet." }

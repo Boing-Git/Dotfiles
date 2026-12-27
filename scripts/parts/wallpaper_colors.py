@@ -3,7 +3,7 @@
 # cache: { "/full/path.png": {color, palette, mtime, v}, ... }. Pictures already in the cache
 # (and unchanged since) are skipped, so only new ones cost time.
 #
-#   dotfiles wallpaper-colors <folder> <cache.json>
+#   omniformis wallpaper-colors <folder> <cache.json>
 #
 # Needs ImageMagick (`magick`). The "main colour" is the most common of 5
 # colours the picture is reduced to, ignoring near-black/near-white when a

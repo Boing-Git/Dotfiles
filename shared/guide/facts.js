@@ -2,7 +2,7 @@
 .import "settings/schema.js" as S
 .import "settings/keycapture.js" as K
 
-// What the pages show, out of the index (`dotfiles guide index`). Settings are named and grouped
+// What the pages show, out of the index (`omniformis guide index`). Settings are named and grouped
 // by the Settings app's own schema.js, so both say the same.
 
 // every setting of every place: { at (its place), place (that place's name), group, label, help,

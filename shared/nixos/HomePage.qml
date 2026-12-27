@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "settings"
 
-// Home Manager: what it does for your user, read from the config (`dotfiles nixos home`): the
+// Home Manager: what it does for your user, read from the config (`omniformis nixos home`): the
 // programs and services it runs, the home options this app set, the packages it installs and
 // the files it links into your home. Yours is a NixOS module, so every rebuild builds it too.
 // A program or setting opens on the Options page; packages are added and removed on Packages

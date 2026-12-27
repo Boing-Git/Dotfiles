@@ -1,6 +1,6 @@
-# 🤝 Contributing to Boing's Dotfiles
+# 🤝 Contributing to OmniFormis
 
-First off, thank you for considering contributing to my dotfiles! Your help in making this environment better and more performant is greatly appreciated.
+First off, thank you for considering contributing to OmniFormis, my desktop! Your help in making this environment better and more performant is greatly appreciated.
 
 ## 🛠️ How to Contribute
 
@@ -28,7 +28,7 @@ It would be incredibly helpful if you could try to follow these general guidelin
 
 ## 🏷️ Versions
 
-Releases are tagged `vX.YZ`, always with two decimals (`v0.40`, `v0.41`), and counted by what someone using the dotfiles notices, not by lines changed:
+Releases are tagged `vX.YZ`, always with two decimals (`v0.40`, `v0.41`), and counted by what someone using OmniFormis notices, not by lines changed:
 
 * **+0.01, a little change:** a fix, a tweak, clearer wording, one more setting on a page that exists. `v0.41` → `v0.42`.
 * **+0.10, a feature:** something new you'd tell people about (a new app, page or shell feature). The last digit goes back to 0: `v0.47` → `v0.50`.
