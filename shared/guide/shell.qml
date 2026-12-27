@@ -14,7 +14,7 @@ import "search.js" as Search
 // (`dotfiles guide index`), made again when one of them changes. Built from the Settings app's
 // components (shared/settings). Its settings are Settings → Guide (settings/GuideSettings.qml).
 //
-//   scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
+//   scripts/guide [home | start | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
 ShellRoot {
     id: app
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/guide\/?$/, "")
@@ -40,7 +40,7 @@ ShellRoot {
     }
     property alias place: kept.place
     readonly property var trail: JSON.parse(kept.trail)
-    readonly property string over: trail.length ? trail[trail.length - 1] : ""     // "feature/ID", "doc/N", "video"
+    readonly property string over: trail.length ? trail[trail.length - 1] : ""     // "feature/ID", "doc/N", "video", "start"
     readonly property var placeInfo: places.find(p => p.id === place)
     readonly property var tabs: JSON.parse(kept.tabs)
     function pickTab(id) { const t = Object.assign({}, tabs); t[place] = id; kept.tabs = JSON.stringify(t) }
@@ -54,7 +54,7 @@ ShellRoot {
     // "keys", "shells/droplet", "feature/droplet-chains", "ask/how do I…"
     function show(where) {
         const cut = where.indexOf("/"), page = cut < 0 ? where : where.slice(0, cut), rest = cut < 0 ? "" : where.slice(cut + 1)
-        if (page === "feature" || page === "video") openOver(where)
+        if (page === "feature" || page === "video" || page === "start") openOver(where)
         else if (page === "ask" && rest) Qt.callLater(() => app.askFor(rest))
         else if (places.find(p => p.id === page)) go(page, rest)
     }
@@ -97,7 +97,7 @@ ShellRoot {
     // the running shell ("" when none does), what's new, the automations
     property var live: ({ shell: "", news: [], automations: [] })
     property bool liveRead: false
-    Component.onCompleted: { refresh(); if (Quickshell.env("GUIDE_LOGIN") === "1") prefs.set("login", false) }
+    Component.onCompleted: { refresh(); if (Quickshell.env("GUIDE_LOGIN") === "1") prefs.openedAtLogin() }
     Connections {
         target: win.contentItem.Window.window
         function onActiveChanged() { if (target.active && app.liveRead) app.refresh() }
@@ -173,6 +173,10 @@ ShellRoot {
     property var ask: null
     property string password: ""
     property bool wrongPassword: false
+    // the first start: the network, Bluetooth and a browser, as they are and getting them
+    readonly property bool starting: over === "start"
+    property alias basics: basics
+    Basics { id: basics }
     function switchTo(id) {
         const s = index.shells.find(x => x.id === id), now = index.shells.find(x => x.id === live.shell)
         if (s.rework) { say(s.name + " is being reworked: it can't be switched to for now", "note"); return }
@@ -233,7 +237,7 @@ ShellRoot {
 
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
         Shortcut { sequences: ["Alt+Left", "Escape", StandardKey.Back]; enabled: app.over !== "" && !app.ask; onActivated: app.back() }
-        Shortcut { sequences: [StandardKey.Find, "/"]; onActivated: app.focusSearch() }
+        Shortcut { sequences: [StandardKey.Find, "/"]; enabled: !app.starting; onActivated: app.focusSearch() }
 
         // typing anywhere on a page starts a search
         Item {
@@ -242,7 +246,7 @@ ShellRoot {
             focus: true
             Keys.onPressed: e => {
                 // (any one character that shows; Qt's regular expressions don't know \p{L})
-                if (app.ask || e.modifiers & ~Qt.ShiftModifier || !/^[^\s\x00-\x1f\x7f]$/.test(e.text)) return
+                if (app.ask || app.starting || e.modifiers & ~Qt.ShiftModifier || !/^[^\s\x00-\x1f\x7f]$/.test(e.text)) return
                 e.accepted = true
                 const text = e.text
                 if (app.railWide) { rail.searchText = text; app.focusSearch() }
@@ -255,6 +259,7 @@ ShellRoot {
 
                 NavRail {
                     id: rail
+                    visible: !app.starting      // (nothing to go to yet: one thing at a time)
                     Layout.fillHeight: true
                     Layout.preferredWidth: implicitWidth
                     model: app.places
@@ -272,6 +277,7 @@ ShellRoot {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.leftMargin: app.starting ? 24 : 0
                     Layout.rightMargin: 24
                     spacing: 0
 
@@ -296,7 +302,7 @@ ShellRoot {
                             text: {
                                 const f = app.over.startsWith("feature/") ? app.featureOf[app.over.slice(8)] : null
                                 const d = app.over.startsWith("doc/") ? app.index.docs[app.over.slice(4)] : null
-                                return f ? f.name : d ? d.title : app.over === "video" ? "Overview video" : app.placeInfo.label
+                                return f ? f.name : d ? d.title : app.over === "video" ? "Overview video" : app.starting ? "First start" : app.placeInfo.label
                             }
                         }
                         IconButton {
@@ -349,9 +355,10 @@ ShellRoot {
                             Loader {
                                 required property string modelData
                                 anchors.fill: parent
-                                sourceComponent: modelData.startsWith("doc/") ? docC : modelData === "video" ? videoC : featureC
+                                sourceComponent: modelData.startsWith("doc/") ? docC : modelData === "video" ? videoC : modelData === "start" ? startC : featureC
                                 Component { id: featureC; FeaturePage { f: app.featureOf[app.over.slice(8)] || null } }
                                 Component { id: videoC; VideoPage {} }
+                                Component { id: startC; StartPage {} }
                                 Component { id: docC; DocPage { doc: app.index.docs[app.over.slice(4)] || null } }
                             }
                         }

@@ -191,9 +191,18 @@ end ]]
 -- ## Core Applications (Mapped dynamically to variables.lua options)
 --------------------------------------------------------------------------------
 
-bind("TermBind", hl.dsp.exec_cmd("app2unit -- " .. Term))
-bind("BrowserBind", hl.dsp.exec_cmd("app2unit -- " .. Browser))
-bind("FilesBind", hl.dsp.exec_cmd("app2unit -- " .. Files))
+-- a program in a systemd unit of its own (app2unit), or by itself where that isn't installed. One that
+-- isn't installed either: `missing` runs in its place
+local function app(program, missing)
+    local name = program:match("%S+")
+    return hl.dsp.exec_cmd("if ! command -v " .. name .. "; then " .. (missing or "notify-send '" .. name .. " is not installed' 'Settings, Hyprland says which program this shortcut opens'")
+        .. "; elif command -v app2unit; then app2unit -- " .. program .. "; else " .. program .. "; fi")
+end
+
+bind("TermBind", app(Term))
+-- (no browser yet: the Guide's first start asks which one you want)
+bind("BrowserBind", app(Browser, "~/Dotfiles/scripts/guide start"))
+bind("FilesBind", app(Files))
 
 --------------------------------------------------------------------------------
 -- ## Utilities

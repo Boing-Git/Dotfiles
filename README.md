@@ -256,7 +256,7 @@ curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/ins
 
 It gets the dotfiles and runs `dotfiles install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
 
-* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything. My own apps come with it (Spotify, VSCodium, virtual machines, …); for only the desktop, put ` -s -- --no-apps` after `bash`.
+* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything. My own apps come with it (Spotify, VSCodium, virtual machines, …); for only the desktop, put ` -s -- --no-apps` after `bash`. At the first login the Guide opens by itself and gets you online, turns Bluetooth on and installs the web browser you pick.
 * **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there keeps its config: only its `flake.lock` moves to these dotfiles, before the rebuild.
 * **Any other distribution**: it says so, and changes nothing.
 
@@ -364,7 +364,7 @@ The shared settings, mascots, icons, sounds and springs in [shared/](shared/READ
 
 | Type | What happens |
 |---|---|
-| `dotfiles settings`, `dotfiles guide` | the Settings app, or the Guide to all of this |
+| `dotfiles settings`, `dotfiles guide` | the Settings app, or the Guide to all of this (`dotfiles guide open start`: the first start again) |
 | `dotfiles shell switch droplet` | another desktop shell |
 | `dotfiles update` | the newest version, and the NixOS rebuild if it's needed |
 | `dotfiles ask "make the gaps bigger"` | the local AI does it |

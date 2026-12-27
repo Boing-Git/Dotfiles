@@ -3,7 +3,7 @@
 An app that says what's in these dotfiles, how to use it and how it works. It runs beside any
 shell, or none.
 
-    scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
+    scripts/guide [home | start | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
 
 ## Where its facts come from
 
@@ -75,10 +75,19 @@ screen* it also starts each shell on an empty workspace, opens what has an `open
 and records it with wf-recorder; the rest, and what fails, shows its picture or its icon. Your shell, workspace
 and Do not disturb are put back, also when it's stopped.
 
+## The first start
+
+`StartPage.qml`: what a fresh install lacks, in the order it's needed: the network, Bluetooth, a web browser.
+`scripts/install` writes `"login"` and `"start"` into Guide's settings when a home gets the dotfiles for the first
+time, so it opens at the first login, once; `scripts/guide start` opens it again. `Basics.qml` keeps the state and
+the jobs, which `scripts/parts/basics.py` does: as root with your password on stdin, on after the window is closed,
+and with the network put back if NetworkManager can't take over. On NixOS it only says what is on and where that's
+set. Dial-E's own tour waits until the window is closed.
+
 ## Files
 
 `shell.qml` is the window, where you are, and doing things; a page is `*Page.qml`; `facts.js` turns
 the index into what the pages and the search show; `search.js` is the search. The components are the
 Settings app's (`settings` links there), and so are its settings (`settings/GuideSettings.qml`).
-Tests: `guide.test.py` (the facts, the AI against a stand-in), `guide-search.test.js`,
+Tests: `basics.test.py` (the first start, on a made-up computer), `guide.test.py` (the facts, the AI against a stand-in), `guide-search.test.js`,
 `guide-catalog.test.py`, `guide-film.test.py`.

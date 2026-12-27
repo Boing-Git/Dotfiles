@@ -10,6 +10,7 @@
                                         what the app's search found)
     dotfiles guide video                the app, at its overview video
     dotfiles guide film plan|make ...   what makes that video (scripts/parts/film.py)
+    dotfiles guide basics [do|use ...]  the first start: network, Bluetooth and a browser (scripts/parts/basics.py)
     dotfiles guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
 
 Nothing here is written by hand: shortcuts come from keybinds.lua, settings from the Settings
@@ -442,6 +443,9 @@ def main(args):
     elif what == "film":
         from . import film
         return film.main(rest)
+    elif what == "basics":
+        from . import basics
+        return basics.main(rest)
     elif what == "edit" and len(rest) == 1:
         why = edit(rest[0])
         if why:

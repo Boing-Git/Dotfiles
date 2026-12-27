@@ -1,0 +1,291 @@
+"""basics: what a new computer needs before the rest is of any use (Guide's first start): the network,
+Bluetooth and a web browser.
+
+    dotfiles guide basics                       how they are now, as JSON
+    dotfiles guide basics do network            NetworkManager on (what the shells' Wi-Fi pages speak to),
+                                                in place of whatever runs the network now
+    dotfiles guide basics do bluetooth          Bluetooth on
+    dotfiles guide basics do browser ID         installs one of BROWSERS and makes it yours
+    dotfiles guide basics use DESKTOP           makes one that's installed yours (firefox.desktop)
+
+The jobs are for Arch: on NixOS all three belong in the system's config. They read your password from
+stdin (an empty line where sudo asks for none), hand it to sudo and keep it nowhere; a wrong one ends
+them with 3. Once started they finish, also when the window that asked is closed.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from fnmatch import fnmatch
+from pathlib import Path
+
+DOTS = Path(__file__).resolve().parents[2]
+SYS = Path(os.environ.get("BASICS_SYS", "/sys/class"))          # (the tests bring their own)
+ROUTES = Path(os.environ.get("BASICS_ROUTES", "/proc/net/route"))
+
+# from Arch's own repos, so one password is enough (the AUR's are built, and ask again)
+BROWSERS = [
+    {"id": "firefox", "name": "Firefox", "say": "Independent, with the most add-ons", "desktop": "firefox.desktop"},
+    {"id": "chromium", "name": "Chromium", "say": "What Chrome is made from, without Google's extras", "desktop": "chromium.desktop"},
+    {"id": "vivaldi", "name": "Vivaldi", "say": "The most to adjust: tab stacks, side panels, notes", "desktop": "vivaldi-stable.desktop"},
+    {"id": "librewolf", "name": "LibreWolf", "say": "Firefox with its privacy settings turned up", "desktop": "librewolf.desktop"},
+    {"id": "epiphany", "name": "GNOME Web", "say": "Small and plain", "desktop": "org.gnome.Epiphany.desktop"},
+]
+# what else can run the network: only one of them may, or they fight over the same adapters
+OTHERS = ["systemd-networkd*", "iwd*", "dhcpcd*", "connman*", "netctl*", "wicd*", "wpa_supplicant@*", "wpa_supplicant-*"]
+C = dict(os.environ, LC_ALL="C")
+
+
+def said(*cmd, fallback=""):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, env=C, timeout=20).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return fallback
+
+
+def system():
+    text = Path(os.environ.get("OS_RELEASE", "/etc/os-release"))
+    text = text.read_text() if text.exists() else ""
+    ids = " ".join(re.findall(r'^ID(?:_LIKE)?="?([^"\n]*)', text, re.M)).split()
+    return next((s for s in ("nixos", "arch") if s in ids), "other")
+
+
+# ── the network ──
+def way_out():
+    """the adapter the internet is reached through, or "" """
+    try:
+        rows = [l.split() for l in ROUTES.read_text().splitlines()[1:]]
+    except OSError:
+        return ""
+    return next((r[0] for r in rows if len(r) > 7 and r[1] == "00000000" and r[7] == "00000000"), "")
+
+
+def wireless(adapter):
+    return bool(adapter) and (SYS / "net" / adapter / "wireless").exists()
+
+
+def others():
+    """the units of another network service that are running"""
+    rows = said("systemctl", "list-units", "--plain", "--no-legend", "--state=active", *OTHERS).splitlines()
+    units = [r.split()[0] for r in rows if r.split()]
+    units = [u for u in units if u.endswith((".service", ".socket"))]
+    # NetworkManager can be set up to use iwd for its Wi-Fi: then the two belong together
+    if any("iwd" in u for u in units) and "wifi.backend=iwd" in said("NetworkManager", "--print-config").replace(" ", ""):
+        units = [u for u in units if not u.startswith("iwd")]
+    return units
+
+
+def network():
+    on = said("systemctl", "is-active", "NetworkManager") == "active"
+    out = way_out()
+    names = [] if on else sorted({p.rstrip("*@-") for u in others() for p in OTHERS if fnmatch(u, p)})
+    return {"on": on, "online": out != "", "wifi": wireless(out), "other": " and ".join(names)}
+
+
+# ── Bluetooth ──
+def bluetooth():
+    return {"adapter": any(SYS.glob("bluetooth/hci*")), "on": said("systemctl", "is-active", "bluetooth") == "active"}
+
+
+# ── browsers ──
+def entries():
+    """every browser there is a launcher entry of: { "firefox.desktop": (name, command) }"""
+    data = [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")]
+    data += (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    found = {}
+    for f in (f for d in data if d for f in sorted(Path(d, "applications").glob("*.desktop"))):
+        try:
+            main = re.split(r"^\[(?!Desktop Entry\])", f.read_text(errors="replace"), flags=re.M)[0]
+        except OSError:
+            continue
+        has = dict(re.findall(r"^(\w+)\s*=\s*(.*)$", main, re.M))
+        words = has.get("Exec", "").split()
+        if "WebBrowser" in has.get("Categories", "").split(";") and has.get("NoDisplay") != "true" and words:
+            found.setdefault(f.name, (has.get("Name", f.stem), words[0].strip('"')))
+    return found
+
+
+def sizes():
+    """how much each download is: { "firefox": "75 MiB" }"""
+    text = said("pacman", "-Si", *[b["id"] for b in BROWSERS])
+    return {n: re.sub(r"(\d\d)\.\d+", r"\1", s) for n, s in re.findall(r"^Name\s*: (\S+)$.*?^Download Size\s*: (.+?)$", text, re.M | re.S)}
+
+
+def browser():
+    there = entries()
+    yours = said("gio", "mime", "x-scheme-handler/https").split("\n")[0].rsplit(" ", 1)[-1].strip("“”")
+    size = sizes() if system() == "arch" else {}
+    offer = [dict(b, installed=b["desktop"] in there, size=size.get(b["id"], "")) for b in BROWSERS]
+    known = {b["desktop"] for b in BROWSERS}
+    offer = [{"id": d, "name": n, "say": "Already on this computer", "desktop": d, "installed": True, "size": ""}
+             for d, (n, _) in there.items() if d not in known] + offer
+    return {"yours": yours if yours in there else "", "offer": offer}
+
+
+def state():
+    return {"system": system(), "network": network(), "bluetooth": bluetooth(), "browser": browser(),
+            # does sudo ask for a password here?
+            "asks": subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0 if shutil.which("sudo") else True}
+
+
+# ── the jobs ──
+class Stop(Exception):
+    pass
+
+
+def tell(line):
+    """what the window shows meanwhile (it may be gone by now)"""
+    try:
+        print(line, flush=True)
+    except OSError:
+        pass
+
+
+class Root:
+    """commands as root. -k: sudo uses and keeps no approval of its own, so the password is always read"""
+    def __init__(self, password):
+        self.password = password
+        if not password:
+            if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode:
+                sys.exit(3)
+            return
+        r = subprocess.run(["sudo", "-S", "-k", "-v", "-p", ""], input=password + "\n", text=True, capture_output=True, env=C)
+        if "sudoers" in r.stderr or "may not run sudo" in r.stderr:
+            raise Stop("Your account isn't allowed to change the system (sudo)")
+        if r.returncode:
+            sys.exit(3)
+
+    def __call__(self, *cmd, each=None):
+        sudo = ["sudo", "-S", "-k", "-p", ""] if self.password else ["sudo", "-n"]
+        p = subprocess.Popen([*sudo, "env", "LC_ALL=C", *cmd], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        try:
+            p.stdin.write(self.password + "\n" if self.password else "")
+            p.stdin.close()
+        except OSError:
+            pass
+        lines = []
+        for line in p.stdout:
+            lines.append(line.strip())
+            if each:
+                each(line.strip())
+        return p.wait() == 0, [l for l in lines if l]
+
+
+def why(lines):
+    return next((re.sub(r"^(error|Failed to \S+ unit): ", "", l) for l in reversed(lines) if l), "it gave no reason")
+
+
+def do_network(root):
+    out = way_out()
+    running = others()
+    enabled = [u for u in running if said("systemctl", "is-enabled", u) == "enabled"]
+    if running:
+        tell("Handing the network over")
+        root("systemctl", "disable", "--now", *running)
+    tell("Turning NetworkManager on")
+    ok, lines = root("systemctl", "enable", "--now", "NetworkManager")
+    # a cable comes back by itself. Wi-Fi doesn't: its password is with the other service
+    if ok and out and not wireless(out):
+        tell("Waiting for the connection")
+        end = time.monotonic() + float(os.environ.get("BASICS_WAIT", 30))
+        while not way_out() and time.monotonic() < end:
+            time.sleep(0.5)
+        ok, lines = bool(way_out()), ["it didn't get online in time"]
+    if ok:
+        return
+    if running:
+        tell("Putting it back as it was")
+        root("systemctl", "disable", "--now", "NetworkManager")
+        if enabled:
+            root("systemctl", "enable", *enabled)
+        root("systemctl", "start", *running)
+        raise Stop(f"NetworkManager couldn't take over ({why(lines)}), so your network is as it was")
+    raise Stop(f"NetworkManager didn't start: {why(lines)}")
+
+
+def do_bluetooth(root):
+    tell("Turning Bluetooth on")
+    ok, lines = root("systemctl", "enable", "--now", "bluetooth")
+    if not ok:
+        raise Stop(f"Bluetooth didn't start: {why(lines)}")
+    # (switched off by a laptop's key or an earlier system)
+    if shutil.which("rfkill"):
+        root("rfkill", "unblock", "bluetooth")
+
+
+def do_browser(root, which):
+    b = next((b for b in BROWSERS if b["id"] == which), None)
+    if not b:
+        raise Stop(f"No browser called {which} on offer")
+
+    def each(line):
+        what = re.match(r"(?:\(\s*\d+/\d+\)\s*)?(downloading|installing|upgrading) (\S+?)\.*$", line) or re.match(r"(\S+?)-[\d:].* (downloading)\.\.\.$", line)
+        if what:
+            a, c = what.groups()
+            tell(f"Downloading {a}" if c == "downloading" else f"{a.capitalize()} {c}")
+
+    tell(f"Getting {b['name']}")
+    ok, lines = root("pacman", "-S", "--needed", "--noconfirm", which, each=each)
+    if not ok and way_out() and any("failed retrieving" in l or "404" in l for l in lines):
+        # the list of packages is older than the mirror. Arch only works with all of it as new
+        tell("Bringing the system up to date first")
+        ok, lines = root("pacman", "-Syu", "--needed", "--noconfirm", which, each=each)
+    if not ok:
+        raise Stop(f"{b['name']} wasn't installed: " + ("there's no internet" if not way_out() else why(lines)))
+    use(b["desktop"])
+
+
+def use(desktop):
+    """links open in it, and so does the browser's shortcut"""
+    entry = entries().get(desktop)
+    if not entry:
+        raise Stop(f"{desktop} isn't installed")
+    for kind in ("x-scheme-handler/https", "x-scheme-handler/http", "text/html"):
+        subprocess.run(["gio", "mime", kind, desktop], capture_output=True)
+    cli = shutil.which("omniformis") or str(Path.home() / ".local/bin/omniformis")
+    try:
+        r = subprocess.run([cli, "hypr", "set", "Browser", Path(entry[1]).name], capture_output=True, text=True)
+        wrong = r.returncode and (r.stderr or r.stdout).strip()
+    except OSError as e:
+        wrong = str(e)
+    if wrong:
+        raise Stop(f"Links open in {entry[0]} now, but its shortcut couldn't be set: {wrong}")
+
+
+def do(what, rest):
+    if system() != "arch":
+        raise Stop("On NixOS this belongs in your system's config" if system() == "nixos" else "This only works on Arch Linux")
+    jobs = {("network", 0): do_network, ("bluetooth", 0): do_bluetooth, ("browser", 1): do_browser}
+    job = jobs.get((what, len(rest)))
+    if not job:
+        sys.exit(__doc__)
+    job(Root(sys.stdin.readline().rstrip("\n")), *rest)
+
+
+def main(args):
+    if not args:
+        print(json.dumps(state(), ensure_ascii=False))
+        return 0
+    if args[0] == "do" and len(args) > 1:
+        # a session of its own: closing the window stops the one waiting here, never the work
+        child = os.fork()
+        if child:
+            return os.waitstatus_to_exitcode(os.waitpid(child, 0)[1])
+        os.setsid()
+    try:
+        if args[0] == "do" and len(args) > 1:
+            do(args[1], args[2:])
+        elif args[0] == "use" and len(args) == 2:
+            use(args[1])
+        else:
+            sys.exit(__doc__)
+    except Stop as e:
+        try:
+            print(e, file=sys.stderr, flush=True)
+        except OSError:
+            pass
+        return 1
+    return 0

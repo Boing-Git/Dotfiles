@@ -2,17 +2,20 @@
 # Guide: what's in these dotfiles, how to use it and how it works (shared/guide),
 # whichever shell runs, or none. Opens it, or brings the open one forward.
 #
-#   guide [PAGE]     home, shells, apps, keys, map, hood, ask, video, feature/ID or ask/WORDS
-#   guide --login    at login: only if Settings → Guide → Open at the next login is on
+#   guide [PAGE]     home, start, shells, apps, keys, map, hood, ask, video, feature/ID or ask/WORDS
+#   guide --login    at login: only if Settings → Guide → Open at the next login is on. The first
+#                    login after an install (scripts/install turns it on) opens the first start
 set -u
 here=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 app="$here/shared/guide"
 page="${1:-}"
 
 if [ "$page" = "--login" ]; then
-    grep -q '"login": true' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json" 2>/dev/null || exit 0
+    settings="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json"
+    grep -q '"login": true' "$settings" 2>/dev/null || exit 0
     export GUIDE_LOGIN=1
     page=
+    ! grep -q '"start": true' "$settings" || page=start
 fi
 
 if qs ipc -p "$app" call guide open "$page" >/dev/null 2>&1; then

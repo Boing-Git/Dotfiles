@@ -56,6 +56,8 @@ OS_RELEASE="$tmp/ubuntu" bash "$here/scripts/install.sh" >"$tmp/out" 2>&1 && fai
 new_home links
 mkdir -p ~/.config/hypr && echo mine >~/.config/hypr/hyprland.conf
 run cachyos links || fail "links failed"
+guide=~/.local/state/dotfiles-guide/settings.json
+grep -q '"start": true' $guide && grep -q '"login": true' $guide || fail "the Guide won't open at the first login"
 [ "$(cat ~/.config/hypr.bak-*/hyprland.conf)" = mine ] || fail "the old Hyprland config is gone"
 for l in hypr quickshell matugen spicetify wezterm fish cava btop fastfetch starship.toml; do [ -e ~/.config/$l ] || fail "~/.config/$l isn't there"; done
 dead=$(find -L ~/.config ~/.local ~/Dotfiles/{quickshell,puffy,droplet,shared,config,spicetify} -type l -not -path '*/.bak*' 2>/dev/null)
@@ -67,6 +69,8 @@ called sudo && fail "links asked for a password"
 before=$(find ~/.config ~/.local | sort)
 run cachyos links || fail "a second time failed"
 [ "$before" = "$(find ~/.config ~/.local | sort)" ] || fail "a second time changed something"
+# (a home that has the dotfiles already isn't a first start)
+rm $guide; run cachyos links; [ ! -e $guide ] || fail "the Guide opens again on a computer that had the dotfiles"
 
 # everything, on Arch: what the package lists, and one name that is gone doesn't stop the rest
 new_home arch
@@ -77,6 +81,8 @@ grep -q "Not installed.*: cbonsai$" "$tmp/out" || fail "it doesn't say what is m
 called "cargo install --locked --path $HOME/Dotfiles/scripts/omniformis" && called "scripts/lyrics_tool" || fail "the programs weren't built"
 [ -e ~/.config/hypr ] || fail "not linked"
 called "hyprpm update" && fail "hyprpm can do nothing before Hyprland runs"
+called "sudo systemctl enable bluetooth" || fail "Bluetooth stays off"
+called "enable NetworkManager" && fail "NetworkManager was on already"
 : >"$CALLS"
 HYPRLAND_INSTANCE_SIGNATURE=x run arch --no-apps && called "hyprpm add" && called "hyprpm enable hyprglass" || fail "no glass from inside Hyprland"
 # the password: asked once, the approval dropped at the end, and nothing left running
@@ -93,6 +99,15 @@ git -C "$HOME/Dotfiles" branch -q -u "origin/$(git -C "$HOME/Dotfiles" branch --
 run arch --no-apps || fail "it stopped after getting newer dotfiles"
 tail -n 1 ~/Dotfiles/scripts/install | grep -q "# newer" || fail "it didn't get the newer dotfiles"
 [ "$(asked)" = 1 ] && gone || fail "getting newer dotfiles made it ask $(asked) times"
+# the network: NetworkManager from the next start on, unless something else runs it
+stub systemctl 'case $1 in is-enabled) exit 1 ;; list-unit-files) echo "$UNITS" ;; esac'
+new_home alone
+UNITS= run arch --no-apps && called "sudo systemctl enable NetworkManager" || fail "nothing runs the network, and NetworkManager stays off"
+new_home networkd
+UNITS="systemd-networkd.service enabled enabled" run arch --no-apps || fail "it stopped at another network service"
+called "enable NetworkManager" && fail "two network services at once"
+grep -q "runs on systemd-networkd, so" "$tmp/out" || fail "it doesn't say why NetworkManager stays off"
+stub systemctl
 # without the password: nothing installed
 new_home refused
 cp "$tmp/bin/sudo" "$tmp/sudo" && stub sudo exit\ 1

@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""The Guide's first start (scripts/parts/basics.py): the network, Bluetooth and a browser, on a made-up
+computer: stand-ins for systemctl, sudo, pacman ... that write down how they were called.
+Run: python3 scripts/tests/basics.test.py"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+tmp = tempfile.TemporaryDirectory()
+T = Path(tmp.name)
+S = T / "state"
+for d in ("bin", "state", "home/.local/share/applications", "sys/net/eth0", "sys/net/wlan0/wireless", "sys/bluetooth"):
+    (T / d).mkdir(parents=True)
+HEAD = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\n"
+ROUTE = HEAD + "{}\t00000000\t0100A8C0\t0003\t0\t0\t100\t00000000\n"
+
+
+def stub(name, does):
+    f = T / "bin" / name
+    f.write_text(f'#!/usr/bin/env bash\necho "{name} $*" >>"$S/calls"\n{does}\n')
+    f.chmod(0o755)
+
+
+# (a unit is on when there's a file of its name; NetworkManager gets online unless `broken` is there)
+stub("systemctl", '''
+case "$1" in
+is-active) [ -e "$S/$2" ] && echo active || echo inactive ;;
+is-enabled) echo enabled ;;
+list-units) for u in systemd-networkd.service systemd-networkd.socket; do [ ! -e "$S/$u" ] || echo "$u loaded active running it"; done ;;
+disable) rm -f "$S/systemd-networkd."* "$S/NetworkManager"; printf '%s' "$NO_ROUTE" >"$S/route" ;;
+enable|start) shift; for u; do case $u in --now) ;; *) touch "$S/$u" ;; esac; done
+    [ -e "$S/broken" ] && [ -e "$S/NetworkManager" ] || printf '%s' "$BACK" >"$S/route" ;;
+esac''')
+stub("sudo", '''
+[ "$*" != "-n true" ] || { [ -e "$S/free" ]; exit; }
+[ "$1" != -n ] || { shift; exec "$@"; }
+while :; do case "$1" in -S|-k|-v) shift ;; -p) shift 2 ;; *) break ;; esac; done
+read -r p; [ "$p" = right ] || exit 1
+[ $# -eq 0 ] || exec "$@"''')
+stub("pacman", '''
+case "$1" in
+-Si) printf 'Name : firefox\\nDownload Size : 75.31 MiB\\n\\nName : epiphany\\nDownload Size : 1.92 MiB\\n' ;;
+-S) [ ! -e "$S/old" ] || { echo "error: failed retrieving file 'firefox.pkg' from mirror : The requested URL returned error: 404"; exit 1; } ;;&
+-S*) echo " firefox-162.0-1-x86_64 downloading..."; echo "(1/1) installing firefox..."; [ ! -e "$S/slow" ] || sleep 1.5
+    printf '[Desktop Entry]\\nType=Application\\nName=Firefox\\nExec=/usr/lib/firefox/firefox %%u\\nCategories=Network;WebBrowser;\\n\\n[Desktop Action new]\\nName=New Window\\nExec=x\\n' >"$HOME/.local/share/applications/firefox.desktop" ;;
+esac''')
+stub("gio", '''f="$S/default"; [ $# -lt 3 ] || echo "$3" >"$f"; [ ! -e "$f" ] || echo "Default application for “$2”: $(cat "$f")"''')
+stub("omniformis", "")
+stub("rfkill", "")
+(T / "arch").write_text("ID=arch\n")
+(T / "nixos").write_text('ID=nixos\nPRETTY_NAME="NixOS"\n')
+env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS="",
+           BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
+env.pop("XDG_DATA_HOME", None)
+command = [sys.executable, ROOT / "scripts/dotfiles", "guide", "basics"]
+
+
+def basics(*args, password="right", **more):
+    (S / "calls").write_text("")
+    return subprocess.run([*command, *args], input=password + "\n", capture_output=True, text=True, timeout=30, env={**env, **more})
+
+
+def now(**more):
+    r = basics(**more)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+calls = lambda: (S / "calls").read_text()
+
+# ── a fresh Arch: nothing on, nothing there ──
+(S / "route").write_text(HEAD)
+new = now()
+assert new["system"] == "arch" and new["asks"] is True
+assert new["network"] == {"on": False, "online": False, "wifi": False, "other": ""}, new["network"]
+assert new["bluetooth"] == {"adapter": False, "on": False} and new["browser"]["yours"] == ""
+assert [b["size"] for b in new["browser"]["offer"] if b["id"] in ("firefox", "epiphany")] == ["75 MiB", "1.92 MiB"]
+
+# a wrong password stops before anything is done, and is never on a command line
+r = basics("do", "browser", "firefox", password="hunter2")
+assert r.returncode == 3 and "pacman" not in calls() and "hunter2" not in calls(), (r, calls())
+# only what's on offer is installed
+assert basics("do", "browser", "rm -rf").returncode == 1 and "pacman" not in calls()
+
+# ── the network ── off, and nothing else runs it
+r = basics("do", "network")
+assert r.returncode == 0, r.stderr
+assert now()["network"] == {"on": True, "online": True, "wifi": False, "other": ""}
+(S / "NetworkManager").unlink()
+# systemd-networkd runs it: one hands over to the other
+for u in ("service", "socket"):
+    (S / f"systemd-networkd.{u}").touch()
+assert now()["network"]["other"] == "systemd-networkd"
+r = basics("do", "network")
+assert r.returncode == 0 and "disable --now systemd-networkd.service systemd-networkd.socket" in calls(), (r, calls())
+assert now()["network"] == {"on": True, "online": True, "wifi": False, "other": ""}
+# it can't get online: everything is back as it was
+(S / "NetworkManager").unlink()
+(S / "broken").touch()
+for u in ("service", "socket"):
+    (S / f"systemd-networkd.{u}").touch()
+r = basics("do", "network")
+assert r.returncode == 1 and "as it was" in r.stderr, r
+assert now()["network"] == {"on": False, "online": True, "wifi": False, "other": "systemd-networkd"}
+# on Wi-Fi it can't come back by itself (the password is with the other service): that's no failure
+(S / "route").write_text(ROUTE.format("wlan0"))
+assert now()["network"]["wifi"] is True
+r = basics("do", "network")
+assert r.returncode == 0 and (S / "NetworkManager").exists(), r
+(S / "broken").unlink()
+
+# ── Bluetooth ──
+(T / "sys/bluetooth/hci0").mkdir()
+assert now()["bluetooth"] == {"adapter": True, "on": False}
+assert basics("do", "bluetooth").returncode == 0 and "rfkill unblock bluetooth" in calls()
+assert now()["bluetooth"] == {"adapter": True, "on": True}
+
+# ── a browser ── installed, links open in it, and the shortcut does
+(S / "route").write_text(ROUTE.format("eth0"))
+r = basics("do", "browser", "firefox")
+assert r.returncode == 0 and r.stdout.splitlines() == ["Getting Firefox", "Downloading firefox", "Installing firefox"], r
+assert "pacman -S --needed --noconfirm firefox" in calls() and "omniformis hypr set Browser firefox\n" in calls(), calls()
+b = now()["browser"]
+assert b["yours"] == "firefox.desktop" and next(o for o in b["offer"] if o["id"] == "firefox")["installed"], b
+# the mirror has moved on: the whole system with it, as Arch wants it
+(S / "old").touch()
+r = basics("do", "browser", "firefox")
+assert r.returncode == 0 and "pacman -Syu --needed --noconfirm firefox" in calls(), (r, calls())
+(S / "route").write_text(HEAD)
+r = basics("do", "browser", "firefox")
+assert r.returncode == 1 and "no internet" in r.stderr and "-Syu" not in calls(), r
+(S / "old").unlink()
+# another one that was there already is offered too, and picked with no password
+(T / "home/.local/share/applications/zen.desktop").write_text("[Desktop Entry]\nName=Zen\nExec=zen-browser %u\nCategories=WebBrowser;\n")
+assert now()["browser"]["offer"][0]["name"] == "Zen"
+assert basics("use", "zen.desktop", password="").returncode == 0 and "omniformis hypr set Browser zen-browser\n" in calls() and "sudo" not in calls()
+
+# ── sudo that asks for nothing ──
+(S / "free").touch()
+assert now()["asks"] is False and basics("do", "bluetooth", password="").returncode == 0
+(S / "free").unlink()
+
+# ── the window is closed halfway: the work goes on ──
+(T / "home/.local/share/applications/firefox.desktop").unlink()
+(S / "slow").touch()
+p = subprocess.Popen([*command, "do", "browser", "firefox"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+p.stdin.write("right\n")
+p.stdin.close()
+assert "Getting" in p.stdout.readline()
+time.sleep(0.5)
+p.send_signal(signal.SIGKILL)
+p.wait()
+p.stdout.close()
+end = time.monotonic() + 8
+while (S / "default").read_text().strip() != "firefox.desktop" and time.monotonic() < end:
+    time.sleep(0.1)
+assert (S / "default").read_text().strip() == "firefox.desktop", "it stopped with the window"
+
+# ── NixOS: nothing is done ──
+r = basics("do", "bluetooth", OS_RELEASE=str(T / "nixos"))
+assert r.returncode == 1 and "config" in r.stderr and "sudo" not in calls(), r
+
+print("basics: ok")

@@ -39,6 +39,9 @@ Item {
         o[id] = value
         write(file, saved = o)
     }
+    // it opened by itself at the login: once is enough, and the first start (`start`, from
+    // scripts/install) comes only once too, whether you go through it or close it
+    function openedAtLogin() { write(file, saved = Object.assign({}, saved, { login: false, start: false })) }
     // a feature was opened in Guide
     function mark(id) {
         if (!value("count") || seen[id]) return
