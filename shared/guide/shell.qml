@@ -11,7 +11,7 @@ import "search.js" as Search
 // Guide: what's in these dotfiles, how to use it and how it works, in a window of its own beside
 // any shell, or none. It holds no fact of its own but the feature catalog (features/*.json):
 // shortcuts, settings, commands and docs come from the files that own them, as one JSON file
-// (`dotfiles guide index`), made again when one of them changes. Built from the Settings app's
+// (`omniformis guide index`), made again when one of them changes. Built from the Settings app's
 // components (shared/settings). Its settings are Settings → Guide (settings/GuideSettings.qml).
 //
 //   scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
@@ -122,7 +122,7 @@ ShellRoot {
         onFileChanged: reload()
     }
 
-    // ── doing things ── call(args, done) runs `dotfiles guide args…`: done(its words, why it failed)
+    // ── doing things ── call(args, done) runs `omniformis guide args…`: done(its words, why it failed)
     Component {
         id: callC
         Process {

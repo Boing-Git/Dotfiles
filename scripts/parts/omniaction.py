@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """OmniAction: a menu of things to do with the file you copied (Super + X, in any shell).
 
-    dotfiles omniaction                  the menu (shared/omniaction) for the file(s) on the clipboard;
-                                   pressed again while it's open, it closes
-    dotfiles omniaction menu             that menu as JSON, without showing it
-    dotfiles omniaction run ID FILE...   do one of its items (the menu runs this, detached)
+    omniformis omniaction                  the menu (shared/omniaction) for the file(s) on the clipboard;
+                                     pressed again while it's open, it closes
+    omniformis omniaction menu             that menu as JSON, without showing it
+    omniformis omniaction run ID FILE...   do one of its items (the menu runs this, detached)
 
 A file manager's copy is on the clipboard as file:// URIs (text/uri-list, or GNOME's
 x-special/gnome-copied-files); a copied path (/..., ~/..., file://...) counts too.

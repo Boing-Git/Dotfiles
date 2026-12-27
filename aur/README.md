@@ -2,7 +2,7 @@
 
 `omniformis-dotfiles-git` installs what OmniFormis needs, the `omniformis` CLI and the lyrics fetcher. Each
 user then runs `omniformis-dotfiles-setup`, which gets OmniFormis into `~/Dotfiles` and links it.
-`dotfiles install` reads its two lists of packages too, so a new dependency goes in `PKGBUILD` and nowhere else.
+`omniformis install` reads its two lists of packages too, so a new dependency goes in `PKGBUILD` and nowhere else.
 
 It builds what is on `main`, so merge before you upload.
 

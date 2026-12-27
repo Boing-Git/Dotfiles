@@ -4,13 +4,13 @@ OmniFormis stays the source: each repo is a copy made from it, with the Settings
 tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
-    dotfiles publish                 everything: takes the newest OmniFormis, updates each repo that is
-                                     on GitHub, releases FileManuplator if its version is new, and
-                                     offers the rebuild if NixOS is behind it
-    dotfiles publish TOOL            one: nixos | screentime | emoji | clipboard | wallmaker |
-                                     omniaction. Only this makes a repo (public) that isn't there yet
-    dotfiles publish [TOOL] --dry    only builds the copies, in ~/.cache/dotfiles-publish
-    dotfiles update                  only OmniFormis and the rebuild; publishes nothing
+    omniformis publish                 everything: takes the newest OmniFormis, updates each repo that is
+                                       on GitHub, releases FileManuplator if its version is new, and
+                                       offers the rebuild if NixOS is behind it
+    omniformis publish TOOL            one: nixos | screentime | emoji | clipboard | wallmaker |
+                                       omniaction. Only this makes a repo (public) that isn't there yet
+    omniformis publish [TOOL] --dry    only builds the copies, in ~/.cache/dotfiles-publish
+    omniformis update                  only OmniFormis and the rebuild; publishes nothing
 
 A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed, and a file
 that isn't in git here yet is left out of it.
@@ -154,6 +154,9 @@ def build(key):
         (dst / "qmldir").write_text("\n".join(keep) + "\n")
         for f in t["files"]:
             copy(DOTS / f, out / f)
+        for f in (out / "scripts").rglob("*"):       # there is no omniformis there: its commands go by the file's name
+            if f.is_file() and f.name != "dotfiles":     # (which sees to that itself)
+                f.write_text(re.sub(r"\bomniformis (?=(ask|tools|nixos|screentime|wallmaker|omniaction)\b)", "dotfiles ", f.read_text()))
         for f in out.rglob("*.desktop"):
             f.write_text(re.sub(r"/home/\w+/Dotfiles", f"/path/to/{t['repo']}", f.read_text()))
     for f in COMMON:
@@ -201,7 +204,7 @@ sed "s#/path/to#$HOME#" ~/{repo}/{app}/{entry.name} > ~/.local/share/application
     parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. Link it to a matugen output to follow your wallpaper.
 - **Sounds:** at half volume. `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json` turns them off.
 - **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [OmniFormis](https://github.com/{OWNER}/Dotfiles), made by its
-`dotfiles publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like
+`omniformis publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like
 OmniFormis: see [LICENSE](LICENSE)."""]
     return "\n\n".join(parts) + "\n"
 
@@ -259,7 +262,7 @@ def publish(key, dry=False, create=False):
     slug = f"{OWNER}/{t['repo']}"
     exists = not dry and github(f"repos/{slug}") is not None
     if not dry and not exists and not create:
-        return f"not on GitHub; `dotfiles publish {key}` makes it a public repo"
+        return f"not on GitHub; `omniformis publish {key}` makes it a public repo"
     if exists:
         if git(out, "remote", "get-url", "origin", check=False).returncode or not (out / ".git").exists():
             shutil.rmtree(out, ignore_errors=True)
@@ -337,11 +340,12 @@ def newest():
 
 
 def behind(base):
-    """whether NixOS was built before OmniFormis's Nix files last changed, or with other inputs"""
+    """whether NixOS was built before OmniFormis's Nix files or programs last changed, or with other inputs"""
     system = Path("/nix/var/nix/profiles/system")
     if not os.path.lexists(system) or not (base.FLAKE / "flake.lock").exists():
         return False
-    changed = git(DOTS, "log", "-1", "--format=%ct", "--", "flake.nix", "flake.lock", "nix").stdout.strip()
+    changed = git(DOTS, "log", "-1", "--format=%ct", "--", "flake.nix", "flake.lock", "nix",
+                  "scripts/omniformis", "scripts/lyrics_tool").stdout.strip()
     if int(changed or 0) > system.lstat().st_mtime:
         return True
     ours, theirs = json.loads((DOTS / "flake.lock").read_text())["nodes"], base.lock()["nodes"]

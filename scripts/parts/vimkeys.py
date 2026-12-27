@@ -1,8 +1,8 @@
 """Vim keys that stay in place: whatever the keyboard layout, the key where QWERTY has j moves down.
 
-    dotfiles vim-keys              set them up for the layout in use, and follow it when it is switched
-    dotfiles vim-keys show         the layout, the keys and which editors have them
-    dotfiles vim-keys langmap      the map itself (LAYOUT after it: another layout's, like "us(dvorak)")
+    omniformis vim-keys              set them up for the layout in use, and follow it when it is switched
+    omniformis vim-keys show         the layout, the keys and which editors have them
+    omniformis vim-keys langmap      the map itself (LAYOUT after it: another layout's, like "us(dvorak)")
 
 The map is read by key code from XKB, the system Hyprland's own layout comes from, so any layout
 works: for each key, what it types now and what QWERTY types there. It is vim's `langmap`: typed
@@ -328,7 +328,7 @@ def show():
     print("Vim keys in place:", "on" if setting("VimKeysInPlace", True) is not False else "off")
     print("h j k l are typed:", " ".join(found[now][1][k][0] for k in HJKL.values()))
     print("Windows move with:", " ".join(setting(n, d) for n, d in zip(HJKL, SHIPPED)))
-    print("Map:", (STATE / "langmap").read_text() if (STATE / "langmap").exists() else "not made yet: run dotfiles vim-keys")
+    print("Map:", (STATE / "langmap").read_text() if (STATE / "langmap").exists() else "not made yet: run omniformis vim-keys")
     for name, user in editors():
         text = (user / "settings.json").read_text() if (user / "settings.json").exists() else ""
         print(f"{name}:", "has a map" if re.search(r'"vim\.langmap"\s*:\s*"[^"]', text) else "has no map")

@@ -2,43 +2,43 @@
 prints JSON. It learns what can be written from your own config's docs: every NixOS option of
 every module you import (yours included) and every Home Manager option, plus nixpkgs' packages.
 
-    dotfiles nixos info                        the flake, its inputs, this system, and what's missing
-    dotfiles nixos discover                    niche options and apps (discover.json) your config has
-    dotfiles nixos browse options|apps FROM COUNT [az|za] [WORDS]
-                                               everything else, a page at a time (Discover's endless
-                                               part): every option you can set, every nixpkgs app
-                                               (only those with all the WORDS, when given)
-    dotfiles nixos packages                    every package in the config's package lists
-    dotfiles nixos search WORDS                nixpkgs packages that match (the index takes ~30 s once)
-    dotfiles nixos add ATTR [system|home]      put a package in your main system (or home) list
-                                               (search and add take --from SOURCE: a flake input's
-                                               packages instead of nixpkgs')
-    dotfiles nixos sources                     the flake's inputs: what they are and where they're
-                                               used, and popular ones to add
-    dotfiles nixos source add NAME ADDRESS     another place for packages: owner/repo, a GitHub link
-                                               or any flake address; fetched and checked first
-    dotfiles nixos source remove NAME          take an input nothing uses out again
-    dotfiles nixos remove FILE LINE [NAME]     take out the package that starts on that line (if
-                                               it's still NAME)
-    dotfiles nixos clear packages              take out every package `add` put in (your own stay)
-    dotfiles nixos home                        Home Manager: the programs, services, files and packages
-                                               it gives you, and the home options set in this app
-    dotfiles nixos options WORDS               NixOS and Home Manager options that match
-    dotfiles nixos option NAME                 one option: its docs, its value now, where it's set
-    dotfiles nixos values NAME...              options' values now (booleans, numbers, words), at once
-    dotfiles nixos ask WORDS                   ask the local AI how to do it: options (with values)
-                                               and apps from your config and nixpkgs; sets nothing
-    dotfiles nixos set NAME VALUE [--nix]      set it in the app's file (VALUE is JSON, or Nix with
-                                               --nix); the config is evaluated, and a value it
-                                               refuses is taken back out
-    dotfiles nixos unset NAME                  take the app's setting out again
-    dotfiles nixos clear options               take out every setting the app wrote
-    dotfiles nixos unused [DAYS]               listed apps not used in DAYS (30) days
-    dotfiles nixos diff OLD NEW                what changed between two system generations
-    dotfiles nixos run WHAT                    root jobs, the password on stdin (never stored):
-                                               switch | boot | test | rollback N | clean KEEP;
-                                               update and fix need no password (fix: do what the
-                                               evaluation warnings say, then check it evaluates)
+    omniformis nixos info                        the flake, its inputs, this system, and what's missing
+    omniformis nixos discover                    niche options and apps (discover.json) your config has
+    omniformis nixos browse options|apps FROM COUNT [az|za] [WORDS]
+                                                 everything else, a page at a time (Discover's endless
+                                                 part): every option you can set, every nixpkgs app
+                                                 (only those with all the WORDS, when given)
+    omniformis nixos packages                    every package in the config's package lists
+    omniformis nixos search WORDS                nixpkgs packages that match (the index takes ~30 s once)
+    omniformis nixos add ATTR [system|home]      put a package in your main system (or home) list
+                                                 (search and add take --from SOURCE: a flake input's
+                                                 packages instead of nixpkgs')
+    omniformis nixos sources                     the flake's inputs: what they are and where they're
+                                                 used, and popular ones to add
+    omniformis nixos source add NAME ADDRESS     another place for packages: owner/repo, a GitHub link
+                                                 or any flake address; fetched and checked first
+    omniformis nixos source remove NAME          take an input nothing uses out again
+    omniformis nixos remove FILE LINE [NAME]     take out the package that starts on that line (if
+                                                 it's still NAME)
+    omniformis nixos clear packages              take out every package `add` put in (your own stay)
+    omniformis nixos home                        Home Manager: the programs, services, files and packages
+                                                 it gives you, and the home options set in this app
+    omniformis nixos options WORDS               NixOS and Home Manager options that match
+    omniformis nixos option NAME                 one option: its docs, its value now, where it's set
+    omniformis nixos values NAME...              options' values now (booleans, numbers, words), at once
+    omniformis nixos ask WORDS                   ask the local AI how to do it: options (with values)
+                                                 and apps from your config and nixpkgs; sets nothing
+    omniformis nixos set NAME VALUE [--nix]      set it in the app's file (VALUE is JSON, or Nix with
+                                                 --nix); the config is evaluated, and a value it
+                                                 refuses is taken back out
+    omniformis nixos unset NAME                  take the app's setting out again
+    omniformis nixos clear options               take out every setting the app wrote
+    omniformis nixos unused [DAYS]               listed apps not used in DAYS (30) days
+    omniformis nixos diff OLD NEW                what changed between two system generations
+    omniformis nixos run WHAT                    root jobs, the password on stdin (never stored):
+                                                 switch | boot | test | rollback N | clean KEEP;
+                                                 update and fix need no password (fix: do what the
+                                                 evaluation warnings say, then check it evaluates)
 
 NIXOS_FLAKE is the flake's folder (~/Nixos), NIXOS_HOST its configuration (this host's name).
 Every path input (OmniFormis) is evaluated as it is now, so the lock never goes stale.

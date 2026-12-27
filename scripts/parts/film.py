@@ -2,11 +2,11 @@
 """film: the overview video Guide makes (shared/guide/Film.qml): what the shells do differently, then
 every feature of the catalog (shared/guide/features).
 
-    dotfiles guide film plan [SHELL] [--live]    a folder for it, and the scenes, as JSON (SHELL: only
-                                                 that one's)
-    dotfiles guide film make FOLDER COLOUR       the video, once Guide has drawn the cards into that
-                                                 folder (gone after): a JSON line for each step, the
-                                                 last {"done": the video}
+    omniformis guide film plan [SHELL] [--live]    a folder for it, and the scenes, as JSON (SHELL: only
+                                                   that one's)
+    omniformis guide film make FOLDER COLOUR       the video, once Guide has drawn the cards into that
+                                                   folder (gone after): a JSON line for each step, the
+                                                   last {"done": the video}
 
 A scene is a card of words Guide draws, and for a feature also what it looks like: with --live your
 screen while the shell does it, else the catalog's picture, else its icon. For the live ones each

@@ -1,4 +1,7 @@
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
+use std::ffi::OsString;
+use std::os::unix::process::CommandExt;
+use std::path::Path;
 
 mod bezier;
 mod canvas;
@@ -181,7 +184,33 @@ enum BezierCommands {
     List,
 }
 
+/// Whether `args` (what was typed after `omniformis`) are for the whole command, scripts/dotfiles: nothing,
+/// a plea for help, or a command that isn't one of those above (settings, guide, shell, ...).
+fn for_the_front(args: &[OsString]) -> bool {
+    match args.first().map(|a| a.to_string_lossy()) {
+        None => true,
+        Some(a) if matches!(a.as_ref(), "help" | "-h" | "--help") => true,
+        Some(a) => !a.starts_with('-') && Cli::command().find_subcommand(a.as_ref()).is_none(),
+    }
+}
+
+/// `omniformis` is the one command for everything: what this program doesn't do itself, the checkout's
+/// scripts/dotfiles does. That one runs this program for the commands above and says so in
+/// OMNIFORMIS_FRONT, so
+/// neither can send a command back and forth. Without a checkout this program is all there is.
+fn hand_over(front: &Path) {
+    let from_the_front = std::env::var_os("OMNIFORMIS_FRONT").is_some();
+    std::env::remove_var("OMNIFORMIS_FRONT"); // (not for the shells and apps started from here)
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if from_the_front || !for_the_front(&args) || !front.is_file() {
+        return;
+    }
+    let why = std::process::Command::new(front).args(args).exec(); // comes back only when it couldn't
+    utils::die(&format!("couldn't run {}: {why}", front.display()));
+}
+
 fn main() {
+    hand_over(&utils::dotfiles_dir().join("scripts/dotfiles"));
     let cli = Cli::parse();
 
     match cli.command {
@@ -229,5 +258,18 @@ fn main() {
         Commands::Kill => qs::kill(),
         Commands::Launch { detached } => qs::launch(detached),
         Commands::Reload => qs::reload(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_its_own_commands_stay_here() {
+        let front = |args: &[&str]| for_the_front(&args.iter().map(OsString::from).collect::<Vec<_>>());
+        assert!(front(&[]) && front(&["--help"]) && front(&["help", "hypr"]));
+        assert!(front(&["settings"]) && front(&["ask", "make the gaps bigger"]) && front(&["hyr"]));
+        assert!(!front(&["hypr", "--help"]) && !front(&["reload"]) && !front(&["--version"]));
     }
 }

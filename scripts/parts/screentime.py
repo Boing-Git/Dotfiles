@@ -6,11 +6,11 @@ event socket and adds the time to that app (its window class). Time doesn't coun
 are away (hypridle runs `screentime.py idle` / `active`), while the machine sleeps (time is
 added in short ticks, and a gap longer than a few ticks isn't), or while it is switched off.
 
-    dotfiles screentime daemon             follow the focused window (one at a time; autostart)
-    dotfiles screentime json [days]        the last <days> days (default 7), today first, as JSON
-    dotfiles screentime today              today, as text
-    dotfiles screentime on | off | status  the one switch every shell's Screen time setting turns
-    dotfiles screentime idle | active      from hypridle
+    omniformis screentime daemon             follow the focused window (one at a time; autostart)
+    omniformis screentime json [days]        the last <days> days (default 7), today first, as JSON
+    omniformis screentime today              today, as text
+    omniformis screentime on | off | status  the one switch every shell's Screen time setting turns
+    omniformis screentime idle | active      from hypridle
 
 Kept in ~/.local/state/screentime/<date>.json as {"<window class>": seconds}; delete a file
 to forget a day. Nothing leaves the machine.

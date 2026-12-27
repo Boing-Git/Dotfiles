@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """guide: the facts behind the Guide app (shared/guide), read out of the files that own them.
 
-    dotfiles guide [open [PAGE]]        the app itself (scripts/guide), at PAGE
-    dotfiles guide index [--force]      every fact as one JSON file, made again when a file it was
-                                        read from has changed; prints the file's path
-    dotfiles guide now                  what changes by the minute: the running shell, what's new,
-                                        your automations
-    dotfiles guide ask QUESTION FACTS   the local AI's answer, from FACTS only (JSON: [{title, text}],
-                                        what the app's search found)
-    dotfiles guide video                the app, at its overview video
-    dotfiles guide film plan|make ...   what makes that video (scripts/parts/film.py)
-    dotfiles guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
+    omniformis guide [open [PAGE]]        the app itself (scripts/guide), at PAGE
+    omniformis guide index [--force]      every fact as one JSON file, made again when a file it was
+                                          read from has changed; prints the file's path
+    omniformis guide now                  what changes by the minute: the running shell, what's new,
+                                          your automations
+    omniformis guide ask QUESTION FACTS   the local AI's answer, from FACTS only (JSON: [{title, text}],
+                                          what the app's search found)
+    omniformis guide video                the app, at its overview video
+    omniformis guide film plan|make ...   what makes that video (scripts/parts/film.py)
+    omniformis guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
 
 Nothing here is written by hand: shortcuts come from keybinds.lua, settings from the Settings
 app's own lists, commands from the list in scripts/dotfiles. The one hand-written part is the feature
@@ -249,11 +249,11 @@ def folders():
 
 
 def commands():
-    """`dotfiles`' own list, a line each"""
+    """`omniformis`' own list, a line each"""
     out = []
     doc = re.search(r'"""(.*?)"""', read("scripts/dotfiles"), re.S)
     for line in (doc.group(1) if doc else "").splitlines():
-        m = re.match(r"^    (dotfiles .+?)(?:\s{2,}(.+))?$", line)
+        m = re.match(r"^    (omniformis .+?)(?:\s{2,}(.+))?$", line)
         if m:
             out.append({"usage": m.group(1), "say": m.group(2) or ""})
         elif out and re.match(r"^\s{30,}\S", line):

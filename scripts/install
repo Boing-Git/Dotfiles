@@ -3,14 +3,15 @@
 # EndeavourOS, CachyOS ...). Running it again is safe: it only adds what is missing, and whatever
 # was in the way of a link is kept as <name>.bak-<time>.
 #
-#   dotfiles install             everything: the newest OmniFormis, the programs it needs, the links
-#                                into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
-#   dotfiles install --no-apps   the same without those apps and tweaks (Arch)
-#   dotfiles install links       only the links, the fonts and the launcher entries: after a pull
-#                                that added or moved something. No password, no packages
+#   omniformis install             everything: the newest OmniFormis, the programs it needs, the links
+#                                  into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
+#   omniformis install --no-apps   the same without those apps and tweaks (Arch)
+#   omniformis install links       only the links, the fonts and the launcher entries: after a pull
+#                                  that added or moved something. No password, no packages
 #
 # On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
-# programs are the lists in aur/PKGBUILD, and the system is brought up to date first.
+# programs are the lists in aur/PKGBUILD, and the system is brought up to date first. It asks for your
+# password once, at the start, and never keeps it: sudo's own approval is renewed until this ends.
 # On a computer without OmniFormis: scripts/install.sh, which gets it and starts this.
 set -euo pipefail
 
@@ -30,6 +31,53 @@ link() { # link SRC DST
     ln -s "$1" "$2"
 }
 
+# ---- the password, once ----
+
+# Sudo remembers that you gave your password, for some minutes, and never the password. The builds take
+# longer than that, so the approval is renewed until this ends, however it ends, and dropped then.
+renewing= quiet= drop=-k
+ask_once() {
+    trap forget EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'drop=-K; exit 129' HUP            # (the terminal is gone, and with it which approval was its own)
+    if ! sudo -n true 2>/dev/null; then
+        say "Your password, once for all of this"
+        sudo -v || die "Without it nothing can be installed."
+        # (asked from another process, as the renewing is)
+        if ! bash -c 'sudo -n true; exit $?' 2>/dev/null; then
+            echo "Sudo is set up here to ask every time (timestamp_timeout or timestamp_type in sudoers), so it will."
+            return
+        fi
+    fi
+    # makepkg and hyprpm throw the approval away each time they use it (sudo -k): not in here
+    quiet=$(mktemp -d)
+    printf '#!/bin/sh\n[ "$1" != -k ] || shift\n[ $# -gt 0 ] || exit 0\nexec %q "$@"\n' "$(command -v sudo)" > "$quiet/sudo"
+    chmod 755 "$quiet" "$quiet/sudo"
+    renew &
+    renewing=$!
+}
+
+# (-n: it never asks, and fails instead)
+renew() {
+    trap - EXIT INT HUP
+    trap exit TERM
+    exec >/dev/null 2>&1 8<> <(:)           # a pipe nothing is written to: reading it is a sleep of its own
+    while read -rt "${DOTFILES_SUDO_EVERY:-20}" -u 8; [ $? -gt 128 ] && kill -0 $$; do sudo -n -v || true; done
+    rm -rf "$quiet"                         # this was killed outright, so nobody else cleans up
+    sudo -K
+}
+
+forget() {
+    trap '' INT TERM HUP
+    [ -z "$renewing" ] || { kill "$renewing"; wait "$renewing"; } 2>/dev/null || true
+    [ -z "$quiet" ] || rm -rf "$quiet"
+    sudo $drop 2>/dev/null || true
+}
+
+# runs a program that would throw the approval away
+approved() { PATH=${quiet:+$quiet:}$PATH "$@"; }
+
 # ---- the links ----
 
 # on both systems: what programs write into, which Home Manager can't link
@@ -43,7 +91,7 @@ links_everywhere() {
     fi
     # (Home Manager can have linked this one)
     [ -e "$cfg/spicetify" ] && [ "$system" = nixos ] || link "$repo/spicetify" "$cfg/spicetify"
-    link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles
+    link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles       # the old name of `omniformis`, which works the same
 }
 
 # the rest of nix/module.nix's work
@@ -96,7 +144,7 @@ nixos() {
     local flake=${NIXOS_FLAKE:-$HOME/Nixos} host=
     links_everywhere
     if [ -e "$flake" ]; then
-        say "$flake is there already: left as it is"
+        say "$flake is there already: your config stays as it is"
     elif [ "$(id -un)" = boing ]; then
         say "Getting the system flake into $flake"
         git clone https://github.com/Boing-Git/My-NixOs-Dotfiles "$flake"
@@ -111,7 +159,7 @@ nixos() {
         return
     fi
     say "Rebuilding NixOS"
-    # (the flake remembers the dotfiles as they were at its last update, and refuses any other)
+    # (its flake.lock remembers OmniFormis as it was at its last update, and refuses any other)
     if grep -qs '^ *omniformis' "$flake/flake.nix"; then
         nix --extra-experimental-features 'nix-command flakes' flake update omniformis --flake "$flake"
     fi
@@ -139,13 +187,29 @@ aur_helper() {
     for aur in yay paru; do has $aur && return; done
     local dir
     aur=yay dir=$(mktemp -d)
-    git clone https://aur.archlinux.org/yay.git "$dir/yay" && (cd "$dir/yay" && makepkg -si --noconfirm) || true
+    git clone https://aur.archlinux.org/yay.git "$dir/yay" && (cd "$dir/yay" && approved makepkg -si --noconfirm) || true
     rm -rf "$dir"
     has yay
 }
 
+# the glass for windows: hyprpm builds it for the Hyprland that is running, so only from inside it
+glass_later=
+glass() {
+    has hyprpm || return 0
+    if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        glass_later=yes
+        return 0
+    fi
+    say "Adding the glass for windows (hyprglass)"
+    approved hyprpm update || true
+    # (it asks whether you trust the plugin: this one is the installer's own choice)
+    hyprpm list | grep -qi hyprglass || approved hyprpm add https://github.com/hyprnux/hyprglass <<<y || true
+    approved hyprpm enable hyprglass || echo "Hyprglass wasn't added, see above"
+}
+
 arch() {
     local lacking tool
+    ask_once
     say "Installing what the desktop needs"
     sudo pacman -Syu --needed --noconfirm base-devel git
     mapfile -t lacking < <(pacman -T $(listed depends))
@@ -166,25 +230,22 @@ arch() {
     aur_helper || die "Couldn't build yay, which installs from the AUR. The desktop itself is installed: run this again for the rest."
     get $(listed optdepends)
 
-    if has hyprpm; then
-        say "Adding the glass for windows (hyprglass)"
-        hyprpm update && hyprpm add https://github.com/hyprnux/hyprglass && hyprpm enable hyprglass ||
-            echo "Hyprglass wasn't added. From inside Hyprland: hyprpm update; hyprpm add https://github.com/hyprnux/hyprglass; hyprpm enable hyprglass"
-    fi
+    glass
     # the QML language server: Quickshell fills this file in while the shell runs
     touch "$repo"/{quickshell,puffy,droplet}/.qmlls.ini
 
     [ -z "$apps" ] || boings_apps
 
     say "Done. Restart, then log in to Hyprland"
-    echo "Switch shells with: dotfiles shell switch <dial-e|puffy|droplet>"
+    echo "Switch shells with: ~/.local/bin/omniformis shell switch <dial-e|puffy|droplet>"
+    [ -z "$glass_later" ] || echo "For the glass on windows, run this again once from inside Hyprland"
     for tool in NetworkManager bluetooth; do
         systemctl is-enabled -q $tool 2>/dev/null || echo "Its Wi-Fi and Bluetooth pages need this once: sudo systemctl enable --now $tool"
     done
     [ ${#missed[@]} -eq 0 ] || echo "Not installed (gone, renamed, or it didn't build): ${missed[*]}"
 }
 
-# not needed by the desktop: the apps and tweaks of the computer these dotfiles are from
+# not needed by the desktop: the apps and tweaks of the computer OmniFormis is from
 boings_apps() {
     local f ext
     say "Installing Boing's own apps (--no-apps leaves them out)"
@@ -235,7 +296,7 @@ boings_apps() {
 
 # ---- what was asked ----
 
-# the newest dotfiles first; when that brought anything, this starts again as the new one
+# the newest OmniFormis first; when that brought anything, this starts again as the new one
 newest() {
     [ -z "${DOTFILES_PULLED:-}" ] || return 0
     local head
@@ -258,7 +319,7 @@ main() {
         *" arch "*) system=arch ;;
         *) die "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
     esac
-    [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password when it needs it."
+    [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password itself."
     [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
     if [ "$what" = links ]; then
         links_everywhere

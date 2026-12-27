@@ -1,5 +1,5 @@
 -- -------------------------------------------------------------------
--- Vim keys that stay in place on any keyboard layout: the langmap that `dotfiles vim-keys` reads
+-- Vim keys that stay in place on any keyboard layout: the langmap that `omniformis vim-keys` reads
 -- from the layout's key codes. An open Neovim follows a change. (docs/keyboard.md)
 -- -------------------------------------------------------------------
 local keys_dir = (os.getenv("XDG_STATE_HOME") or os.getenv("HOME") .. "/.local/state") .. "/dotfiles-vim-keys"

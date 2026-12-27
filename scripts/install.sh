@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Starts the installer on a fresh computer: gets git, then OmniFormis into ~/Dotfiles, and runs
-# its own installer (scripts/install, which is `dotfiles install` from then on).
+# its own installer (scripts/install, which is `omniformis install` from then on).
 #
 #   curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/install.sh | bash
 set -euo pipefail
 
 installer=("$HOME/Dotfiles/scripts/install" "$@")
-get='[ -e ~/Dotfiles ] || git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles'
+# (without the old versions of every file, which git gets when you look at one: 8 MB, not 220)
+get='[ -e ~/Dotfiles ] || git clone --filter=blob:none https://github.com/Boing-Git/Dotfiles ~/Dotfiles'
 
 . "${OS_RELEASE:-/etc/os-release}"
 case " ${ID:-} ${ID_LIKE:-} " in

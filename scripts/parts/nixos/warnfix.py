@@ -1,5 +1,5 @@
 """Evaluation warnings that say what to do, done for you. A build that printed some offers it in
-its job sheet; `dotfiles nixos run fix` does it from a terminal.
+its job sheet; `omniformis nixos run fix` does it from a terminal.
 
     'old' has been renamed to 'new'                          the package, wherever code names it
     The option `a' defined in `f' has been renamed to `b'    the option, in the files it names

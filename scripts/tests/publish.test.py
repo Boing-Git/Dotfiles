@@ -25,6 +25,11 @@ if (p.SETTINGS / "Colors.qml").exists():                     # (made by the them
     need = p.used(["SearchBar { }  Txt { color: Colors.primary }"])
     assert {"SearchBar.qml", "Txt.qml", "Colors.qml", "Look.qml"} <= need, need          # and what they use
     assert "ThemePage.qml" not in need and "HyprPage.qml" not in need, need
+    with tempfile.TemporaryDirectory() as d:                 # a copy has no omniformis: its commands go by its own file's name
+        out, p.OUT = p.OUT, Path(d)
+        r = subprocess.run([p.build("screentime") / "scripts/dotfiles", "help", "screentime"], capture_output=True, text=True)
+        assert "dotfiles screentime today" in r.stdout and "omniformis" not in r.stdout, r
+        p.OUT = out
 assert p.used(["// nothing from settings"]) == set()
 
 with tempfile.TemporaryDirectory() as d:
@@ -37,7 +42,7 @@ with tempfile.TemporaryDirectory() as d:
 said = p.notes(["Fix it\n\n- one thing\n\nCo-Authored-By: X <x@y>", "Version 1.2", "Merge pull request #1"], "1.2")
 assert said == "## Fix it\n\n- one thing", said
 
-# reached through `dotfiles publish`, as it's typed (this only prints how it's used)
+# reached through `omniformis publish`, as it's typed (this only prints how it's used)
 r = subprocess.run([f.with_name("dotfiles"), "publish", "no-such-tool"], capture_output=True, text=True)
 assert r.returncode == 1 and r.stderr.startswith("publish: "), r.stderr
 

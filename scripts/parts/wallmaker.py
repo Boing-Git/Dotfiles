@@ -1,9 +1,9 @@
 """The Wallpaper Maker's helper (shared/wallmaker draws the pictures; this keeps them).
 
-    dotfiles wallmaker save PICTURE NAME [--set]   keep it as a JPEG among your wallpapers, and with
-                                                   --set show it and take the colours from it
-    dotfiles wallmaker ask WORDS                   the local AI turns words ("a foggy night in the
-                                                   mountains") into settings
+    omniformis wallmaker save PICTURE NAME [--set]   keep it as a JPEG among your wallpapers, and with
+                                                     --set show it and take the colours from it
+    omniformis wallmaker ask WORDS                   the local AI turns words ("a foggy night in the
+                                                     mountains") into settings
 
 Prints one JSON object: { path } or { error }; for ask, the settings.
 """

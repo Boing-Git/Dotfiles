@@ -3,7 +3,7 @@ import Quickshell.Io
 import "settings"
 import "facts.js" as Facts
 
-// Makes the overview video: asks for its scenes (`dotfiles guide film plan`), draws a card for
+// Makes the overview video: asks for its scenes (`omniformis guide film plan`), draws a card for
 // each (FilmCard) into the plan's folder, then has them put together with what each feature looks
 // like (`film make`). It carries on while you're on another page; closing Guide stops it.
 Item {

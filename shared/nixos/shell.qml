@@ -72,7 +72,7 @@ ShellRoot {
     function loadInfo() { call(["info"], j => { if (!j.error) app.info = j; else app.say(j.error, "error") }) }
     Component.onCompleted: loadInfo()
 
-    // ── the helper: call(args, done) runs `dotfiles nixos args…`, done(json); json.error on failure ──
+    // ── the helper: call(args, done) runs `omniformis nixos args…`, done(json); json.error on failure ──
     Component {
         id: callC
         Process {

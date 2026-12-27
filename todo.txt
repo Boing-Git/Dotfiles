@@ -49,7 +49,8 @@ DONE
 task 72: one name, OmniFormis (2026-12-28)
   Asked: call the dotfiles OmniFormis again, everywhere, never "OmniFormis Shell". The apps, their help, the README and
   docs, the Nix module, the Arch package's texts, the installer and the six app READMEs (at the next publish) say it.
-  Still named as before, because something runs on it: ~/Dotfiles, the GitHub addresses, omniformis-dotfiles-git, the
+  The command is `omniformis` too: the Rust program hands what it doesn't do itself to scripts/dotfiles, and `dotfiles`
+  still works. Still named as before, because something runs on it: ~/Dotfiles, the GitHub addresses, omniformis-dotfiles-git, the
   settings and state files, and the apps' window classes (dotfiles.settings ...).
 
 task 71: the installer is `dotfiles install`, and the Arch package brought up to date (2026-12-28)
