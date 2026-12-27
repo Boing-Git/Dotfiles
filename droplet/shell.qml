@@ -954,13 +954,16 @@ Scope {
             }
             GlassBox { of: where; glass: pane; kind: where.telling ? "quiet2" : "neutral" }
 
+            // (its place here when it isn't glass: a shape that comes back from the glass is put last, over everything)
+            Item { id: neck; anchors.fill: parent }
+
             // ── the liquid ── under the circles
             // the seed's neck to the edge: it stretches as the drop is pulled out, and pinches
             // off about where the drop comes free. The body of liquid it is drawn from sits
             // behind the edge, level with the drop, and stays there whatever the pull (it is
             // filled too, so the neck runs into the edge with no gap)
             Goo {
-                parent: pane.on ? pane.shapes : web
+                parent: pane.on ? pane.shapes : neck
                 z: pane.on ? -1 : 0
                 anchors.fill: parent
                 visible: seed.out > 1

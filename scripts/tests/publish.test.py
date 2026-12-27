@@ -14,6 +14,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+for k in ("GIT_AUTHOR_", "GIT_COMMITTER_"):                   # (publish keeps the environment it starts in)
+    os.environ.update({k + "NAME": "t", k + "EMAIL": "t@t"})
 f = Path(__file__).resolve().parents[1] / "publish"
 spec = importlib.util.spec_from_loader("publish", importlib.machinery.SourceFileLoader("publish", str(f)))
 p = importlib.util.module_from_spec(spec)
@@ -54,16 +56,25 @@ with tempfile.TemporaryDirectory() as d:
     for name in ("a.qml", "b.js"):
         (d / name).write_text("x")
     dots, p.DOTS = p.DOTS, d
+    (d / "dir").mkdir()
+    (d / "dir/mine.frag").write_text("not yet")
+    (d / "dir/ours.frag").write_text("x")
+    (d / ".git/info/exclude").write_text("copy/\nb.js")
+    subprocess.run(["git", "-C", d, "add", "a.qml", "dir/ours.frag"], check=True)
+    p.NEW = None
     p.copy(d / "a.qml", d / "copy/a.qml")
-    assert p.uncommitted() == ["a.qml"], p.uncommitted()
-    p.DOTS = dots
+    p.copy(d / "dir", d / "copy/dir")
+    p.copy(d / "b.js", d / "copy/b.js")
+    assert p.uncommitted() == ["a.qml", "dir/ours.frag"], p.uncommitted()
+    # a folder's file that isn't in git here yet stays here
+    assert [f.name for f in (d / "copy/dir").iterdir()] == ["ours.frag"] and p.LEFT == {d / "dir/mine.frag", d / "b.js"}, p.LEFT
+    p.DOTS, p.NEW = dots, None
     p.TAKEN.clear()
+    p.LEFT.clear()
 
 # the whole run, on two tools: git is real, GitHub is folders here
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
-    for k in ("GIT_AUTHOR_", "GIT_COMMITTER_"):
-        os.environ.update({k + "NAME": "t", k + "EMAIL": "t@t"})
     real, calls, releases, online = p.run, [], {"v0.1"}, True
     p.OUT = d / "cache"
     for repo in ("emoji-picker", "screen-time"):

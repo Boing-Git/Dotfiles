@@ -358,7 +358,7 @@ Item {
             parent: root.glassy ? root.glass.shapes : body
             x: root.glassy ? root.x : 0
             y: root.glassy ? root.y : 0
-            z: root.glassy ? root.z : 0
+            z: root.glassy ? root.z : -1      // (under the icon, however often it moves)
             width: root.r * 2
             height: root.r * 2
             scale: root.glassy ? body.scale : 1

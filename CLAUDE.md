@@ -1,3 +1,13 @@
+## How we work
+
+- **The user says what they want; how is yours.** If a message says how, do it that way, and say in one line which goal you read in it and any better way there.
+- **Every change goes round this loop** (a typo or a one-line fix can stop after the check): build it, run `scripts/check`, look at it running, have the `reviewer` agent go over it, fix what it finds, then show the user. `dev` and `main` only move after their yes.
+- **Show, don't write.** Lead with a picture or a small visual report, then a few short lines. Always say what you couldn't test.
+- **Think one size bigger.** End a small task with the one bigger thing it could become. Don't start it unasked.
+- **Hand over the boring parts.** Something done by hand twice becomes a script, or a routine for Claude Duet: suggest it.
+
+In `quickshell/`, its own CLAUDE.md comes first: the look is the user's to build.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

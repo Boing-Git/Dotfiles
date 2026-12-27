@@ -15,9 +15,9 @@ waits for you (2026-12-24)
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n â†’ j remaps there
   - listen to the action sounds (task 10)
   - your OK to rename the GitHub releases (task 49) and to delete the old branches (task 19)
-  - run `dotfiles publish` (2026-12-28): it takes the newest Dotfiles, updates the app repos on GitHub
-    (nixos-manager, screen-time, emoji-picker, clipboard-history), releases FileManuplator 0.1.1 and offers
-    the rebuild. Only `dotfiles publish wallmaker` or `omniaction` makes those two public repos
+  - run `dotfiles publish` (2026-12-28): it releases FileManuplator 0.1.1, offers the rebuild, and gives the six app
+    repos their new READMEs
+  - try the mouse from the keyboard on the real desktop (docs/keyboard.md)
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
   - upload the AUR package (task 1), or upload it again if it already is
@@ -44,6 +44,12 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md â
 
 DONE
 ----
+
+task 70: `dotfiles` easier to use, and one branch less (2026-12-28)
+  The list is in groups, `dotfiles help NAME` shows how one is used, a typo gets a suggestion, Tab completes in fish,
+  and `dotfiles update` brings the newest version. A script that isn't executable now fails a test. publish leaves out
+  files that aren't in git yet. The design switch branch is closed: windows and shells keep their own styles; its
+  Droplet fix, scripts/check, the reviewer and the work-loop skill are in.
 
 task 69: Wallpaper Maker without its script, and each app its own repo (2026-12-24)
   Asked: a shortcut for it, and a separate repo for each thing in shared. Super + F2 (WallmakerBind),
