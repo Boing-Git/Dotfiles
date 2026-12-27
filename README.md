@@ -248,14 +248,17 @@ On every machine:
 
 ## 🛠️ Installation
 
-The checkout lives in `~/Dotfiles`: the shells run from it. One installer sets up both systems (on NixOS it also fetches my system flake into `~/Nixos` and rebuilds with it; to use your own, see the next section).
+The checkout lives in `~/Dotfiles`: the shells run from it. One command sets up both systems:
 
 ```bash
-git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
-cd ~/Dotfiles
-chmod +x scripts/install.sh
-./scripts/install.sh
+curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/install.sh | bash
 ```
+
+It gets the dotfiles and runs `dotfiles install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
+
+* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it brings the system up to date and installs everything. My own apps come with it (Spotify, VSCodium, virtual machines, …); for only the desktop, put ` -s -- --no-apps` after `bash`.
+* **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there is never changed.
+* **Any other distribution**: it says so, and changes nothing.
 
 ### ❄️ Nix Flake / Home Manager
 
@@ -308,24 +311,23 @@ To work on the `omniformis` CLI, `nix develop` (or `nix-shell`) gives you Cargo 
 
 ### 🧰 Arch Linux, Step by Step
 
+The same with a package, which pacman can update and remove. It isn't in the AUR yet, so build it from here:
+
 1. **Clone the repository**:
    ```bash
+   sudo pacman -S --needed git base-devel
    git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
    ```
 
-2. **Install what it needs**, and the `omniformis` CLI with it. The package in [`aur/`](aur/PKGBUILD) does both:
+2. **Build and install the package** in [`aur/`](aur/PKGBUILD): the `omniformis` CLI, the lyrics fetcher and everything the desktop needs, all of it from Arch's own repos:
    ```bash
-   cd ~/Dotfiles/aur && makepkg -si     # its AUR dependencies first, with yay or paru
+   cd ~/Dotfiles/aur && makepkg -si
    ```
-   Or install the packages listed below yourself, and build the CLI (it needs `rust`):
-   ```bash
-   cargo install --locked --path ~/Dotfiles/scripts/omniformis --root ~/.local
-   ```
-   *Make sure `~/.local/bin` is in your shell's PATH.*
+   What single parts use is optional, and pacman lists it.
 
 3. **Link it into place**:
    ```bash
-   ~/Dotfiles/aur/omniformis-dotfiles-setup
+   omniformis-dotfiles-setup
    ```
    It links every config into `~/.config`, keeps what was there as `<name>.bak-<time>`, fetches the fonts you don't have, adds the apps to your launcher and starts on Gruvbox until the first wallpaper colours the desktop.
 
@@ -335,17 +337,17 @@ To work on the `omniformis` CLI, `nix develop` (or `nix-shell`) gives you Cargo 
 dotfiles update
 ```
 
-It takes the newest version (your own uncommitted changes stay), reloads Hyprland, and on NixOS asks before it rebuilds if your system is behind. On Arch, run `~/Dotfiles/aur/omniformis-dotfiles-setup` after it: it links anything new or moved.
+It takes the newest version (your own uncommitted changes stay), reloads Hyprland, and on NixOS asks before it rebuilds if your system is behind. On Arch, run `dotfiles install links` after it: it links anything new or moved.
 
 ### 📦 Dependencies
 
 [`aur/PKGBUILD`](aur/PKGBUILD) is the list: `depends` is what the desktop needs, `optdepends` what a single part uses. On NixOS the module and your flake bring them.
 
-* **Desktop**: `hyprland`, `hypridle`, `quickshell` (0.3 or newer), `qt6-base`, `qt6-declarative`, `matugen` (4), `awww`, `cava`, `jq`, `python`
-* **Sound, screen, network**: `pipewire`, `wireplumber`, `playerctl`, `brightnessctl`, `ddcutil`, `networkmanager`, `bluez-utils`, `lm_sensors`
+* **Desktop**: `hyprland`, `hypridle`, `quickshell` (0.3 or newer), `qt6-declarative`, `matugen` (4), `awww`, `cava`, `jq`, `lua`, `python`
+* **Sound, screen, network**: `pipewire`, `wireplumber`, `playerctl`, `brightnessctl`, `ddcutil`, `networkmanager`, `bluez`
 * **Clipboard and screenshots**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `satty`, `imagemagick`, `hyprpicker`
-* **Terminal**: `wezterm`, `fish`, `starship`, `btop`, `fastfetch`, `libqalculate`
-* **Fonts & icons**: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), Google Sans Code and Rubik (the Arch setup fetches these three), `ttf-material-symbols-variable`, `ttf-space-mono-nerd`, `papirus-icon-theme`, `googledot-cursor-theme`
+* **Terminal**: `wezterm`, `fish`, `starship`, `eza`, `btop`, `fastfetch`
+* **Fonts & icons**: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), Google Sans Code and Rubik (`dotfiles install links` fetches these three), `ttf-material-symbols-variable`, `ttf-space-mono-nerd`, `papirus-icon-theme`, `googledot-cursor-theme`
 
 ## 🎨 Architecture & Modules
 
@@ -405,7 +407,7 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── scripts/         `dotfiles` and every command behind it, the omniformis CLI, the tests
 ├── automate/        desktop automations kept as JSON files
 ├── nix/             the Home Manager module, the CLI's package, the keyboard module
-├── aur/             the Arch package and its setup
+├── aur/             the Arch package, and how to upload it to the AUR
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 

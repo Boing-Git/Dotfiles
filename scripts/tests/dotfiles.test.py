@@ -19,7 +19,6 @@ m = importlib.util.module_from_spec(importlib.util.spec_from_loader("d", importl
 m.__spec__.loader.exec_module(m)
 have = {f.name.removesuffix(".sh") for f in m.HERE.iterdir() if m.script(f.name)} | m.PARTS.keys() | m.PROGRAMS.keys() | m.OMNIFORMIS
 listed = {n for line in m.__doc__.splitlines() for n in m.names(line)}
-have.add("install")                                      # (on its way; until it's here the list leaves it out)
 assert have == listed, f"not in the list: {have - listed}, listed but not there: {listed - have}"
 files = [f for f in m.HERE.iterdir() if f.is_file() and f.read_bytes()[:2] == b"#!" and f.name != "install.sh"]
 assert all(os.access(f, os.X_OK) for f in files), [f.name for f in files if not os.access(f, os.X_OK)]

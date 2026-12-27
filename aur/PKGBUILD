@@ -1,52 +1,85 @@
-# Maintainer: Boing
+# Maintainer: Boing-Git (https://github.com/Boing-Git)
 # The dotfiles live in each user's ~/Dotfiles (they are edited in place), so this package installs
-# what they need plus the omniformis CLI; each user then runs `omniformis-dotfiles-setup` once.
-# Upload to the AUR: makepkg --printsrcinfo > .SRCINFO, then push PKGBUILD + .SRCINFO + the setup script.
+# what they need plus their two programs; each user then runs `omniformis-dotfiles-setup` once.
+# `dotfiles install` (scripts/install) reads depends and optdepends from here too.
+# After a change here: aur/README.md
 pkgname=omniformis-dotfiles-git
-pkgver=r0
+pkgver=r244.397f5ed
 pkgrel=1
-pkgdesc="OmniFormis: Hyprland + Quickshell desktop (Dial-E, Puffy and Droplet shells) and its Settings app"
+pkgdesc="Hyprland and Quickshell desktop with three shells (Dial-E, Puffy, Droplet) and one settings app"
 arch=('x86_64')
 url="https://github.com/Boing-Git/Dotfiles"
 license=('GPL-3.0-only')
+# all from Arch's own repos, so makepkg -s finds them without an AUR helper
 depends=(
-    git hyprland hypridle quickshell-git qt6-base qt6-declarative
+    git curl fontconfig python lua jq
+    hyprland hypridle quickshell qt6-declarative awww matugen cava gsettings-desktop-schemas xdg-utils
     grim slurp satty imagemagick wl-clipboard cliphist hyprpicker
-    pipewire wireplumber playerctl brightnessctl ddcutil networkmanager bluez-utils lm_sensors
-    matugen-bin awww-git cava jq libqalculate python
-    fish starship wezterm btop fastfetch
-    ttf-space-mono-nerd ttf-material-symbols-variable papirus-icon-theme googledot-cursor-theme
+    pipewire pipewire-audio wireplumber playerctl brightnessctl ddcutil networkmanager bluez
+    fish starship eza wezterm btop fastfetch
+    ttf-space-mono-nerd ttf-material-symbols-variable papirus-icon-theme
 )
 optdepends=(
+    'googledot-cursor-theme: the cursor the settings choose (AUR)'
+    'pipewire-pulse: sound from apps that use PulseAudio, which is most of them'
+    'upower: the battery'
+    'hyprpm: liquid glass on windows (the hyprglass plugin)'
+    'xdg-desktop-portal-hyprland: screen sharing'
+    'nautilus: the file manager the shortcut opens'
+    'gnome-keyring: apps keep their passwords in it'
+    'zoxide: cd that remembers where you go'
     'neovim: the nvim config'
-    'spicetify-cli: Spotify theming'
     'nvtop: the nvtop config'
     'nwg-look: GTK theme settings'
-    'whisper.cpp: voice dictation (scripts/dictate)'
+    'spicetify-cli: Spotify theming (AUR)'
+    'whisper-cpp: voice dictation (scripts/dictate)'
     'wtype: voice dictation types the words'
     'ffmpeg: OmniAction converts sound and video, Guide makes its overview video'
+    'libreoffice-fresh: OmniAction makes PDFs of documents'
+    'kdeconnect: OmniAction shares with your phone'
+    'telegram-desktop: OmniAction shares on Telegram'
     'tesseract-data-eng: Circle to search reads the words in it'
     'wf-recorder: Guide records the shells for its overview video'
+    'ollama: the local AI'
 )
 makedepends=(cargo)
 provides=(omniformis)
 conflicts=(omniformis)
-source=("Dotfiles::git+$url.git" omniformis-dotfiles-setup)
-sha256sums=('SKIP' 'SKIP')
+install=omniformis-dotfiles.install
+options=(!lto)              # ring (the lyrics fetcher's https) doesn't link with makepkg's LTO
+source=("Dotfiles::git+$url.git")
+sha256sums=('SKIP')
 
 pkgver() {
     cd Dotfiles
-    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --manifest-path Dotfiles/scripts/omniformis/Cargo.toml
+    cargo fetch --locked --manifest-path Dotfiles/scripts/lyrics_tool/Cargo.toml
 }
 
 build() {
-    cd Dotfiles/scripts/omniformis
-    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
-    cargo build --release --locked
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    cargo build --release --frozen --manifest-path Dotfiles/scripts/omniformis/Cargo.toml
+    cargo build --release --frozen --manifest-path Dotfiles/scripts/lyrics_tool/Cargo.toml
+}
+
+check() {
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR="$srcdir/target"
+    cargo test --release --frozen --manifest-path Dotfiles/scripts/omniformis/Cargo.toml
 }
 
 package() {
-    install -Dm755 Dotfiles/scripts/omniformis/target/release/omniformis "$pkgdir/usr/bin/omniformis"
-    install -Dm755 omniformis-dotfiles-setup "$pkgdir/usr/bin/omniformis-dotfiles-setup"
-    install -Dm644 Dotfiles/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm755 target/release/{omniformis,lyrics-fetcher} -t "$pkgdir/usr/bin"
+    install -Dm644 Dotfiles/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+    # the dotfiles, once, then their links (Dotfiles/scripts/install)
+    install -Dm755 /dev/stdin "$pkgdir/usr/bin/omniformis-dotfiles-setup" <<'END'
+#!/bin/sh
+# Gets the dotfiles into ~/Dotfiles and links them into ~/.config, keeping what was there
+[ -e ~/Dotfiles ] || git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles || exit
+exec bash ~/Dotfiles/scripts/install links
+END
 }
