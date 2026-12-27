@@ -332,11 +332,10 @@ To work on the `omniformis` CLI, `nix develop` (or `nix-shell`) gives you Cargo 
 ### 🔄 Updating
 
 ```bash
-cd ~/Dotfiles && git pull
-~/Dotfiles/aur/omniformis-dotfiles-setup        # Arch: links anything new or moved
+dotfiles update
 ```
 
-On NixOS, update the flake's input and rebuild (`nix flake update omniformis`, or *Build & update* in NixOS Manager).
+It takes the newest version (your own uncommitted changes stay), reloads Hyprland, and on NixOS asks before it rebuilds if your system is behind. On Arch, run `~/Dotfiles/aur/omniformis-dotfiles-setup` after it: it links anything new or moved.
 
 ### 📦 Dependencies
 
@@ -359,7 +358,20 @@ Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-
 The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in these dotfiles, every shortcut and setting, and how each part works, and makes an overview video of all of it (`dotfiles guide video`).
 
 ### One command
-[`dotfiles`](scripts/dotfiles) is every part of this as one command (`dotfiles --help`): `dotfiles ask "make the gaps bigger"`, `dotfiles automate run game-night`, `dotfiles screentime today`, and the `omniformis` CLI's own commands.
+[`dotfiles`](scripts/dotfiles) is every part of this as one command. On its own it lists everything, in groups; `dotfiles help NAME` tells how one is used, and in fish Tab completes them.
+
+| Type | What happens |
+|---|---|
+| `dotfiles settings`, `dotfiles guide` | the Settings app, or the Guide to all of this |
+| `dotfiles shell switch droplet` | another desktop shell |
+| `dotfiles update` | the newest version, and the NixOS rebuild if it's needed |
+| `dotfiles ask "make the gaps bigger"` | the local AI does it |
+| `dotfiles automate run game-night` | one of your automations |
+| `dotfiles screentime today` | how long each app had you |
+| `dotfiles check` | every test there is, before a push |
+| `dotfiles publish` | each app's own repo on GitHub, brought up to date from here |
+
+The apps with a repo of their own: [NixOS Manager](https://github.com/Boing-Git/nixos-manager), [Screen Time](https://github.com/Boing-Git/screen-time), [Emoji](https://github.com/Boing-Git/emoji-picker), [Clipboard](https://github.com/Boing-Git/clipboard-history), [Wallpaper Maker](https://github.com/Boing-Git/wallpaper-maker) and [OmniAction](https://github.com/Boing-Git/omniaction). They are copies: change them here.
 
 ### 🌈 Dynamic Color Engine
 The `color-schemes/` directory acts as the brain for system-wide color coordination. Using `set-theme.sh` and the Rust CLI, changing a scheme instantly updates:
