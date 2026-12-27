@@ -1,5 +1,5 @@
-"""basics: what a new computer needs before the rest is of any use (Guide's first start): the network,
-Bluetooth and a web browser.
+"""basics: what a new computer needs before the rest is of any use (Guide's first start): its keyboard
+layout, the network, Bluetooth and a web browser.
 
     omniformis guide basics                       how they are now, as JSON
     omniformis guide basics do network            NetworkManager on (what the shells' Wi-Fi pages speak to),
@@ -7,6 +7,8 @@ Bluetooth and a web browser.
     omniformis guide basics do bluetooth          Bluetooth on
     omniformis guide basics do browser ID         installs one of BROWSERS and makes it yours
     omniformis guide basics use DESKTOP           makes one that's installed yours (firefox.desktop)
+    omniformis guide basics layouts               every keyboard layout there is, as JSON
+    omniformis guide basics layout ID             the desktop's from now on: us, de, us(dvorak) ...
 
 The jobs are for Arch: on NixOS all three belong in the system's config. They read your password from
 stdin (an empty line where sudo asks for none), hand it to sudo and keep it nowhere; a wrong one ends
@@ -37,6 +39,9 @@ BROWSERS = [
     {"id": "epiphany", "name": "GNOME Web", "say": "Small and plain", "desktop": "org.gnome.Epiphany.desktop"},
 ]
 # what else can run the network: only one of them may, or they fight over the same adapters
+# the layouts' names, as every Linux desktop lists them
+XKB = [os.environ.get("BASICS_XKB", ""), os.environ.get("XKB_CONFIG_ROOT", ""), "/usr/share/X11/xkb", "/run/current-system/sw/share/X11/xkb"]
+ETC = Path(os.environ.get("BASICS_ETC", "/etc"))
 OTHERS = ["systemd-networkd*", "iwd*", "dhcpcd*", "connman*", "netctl*", "wicd*", "wpa_supplicant@*", "wpa_supplicant-*"]
 C = dict(os.environ, LC_ALL="C")
 # the job that runs, what it's at and how the last one ended: a window opened meanwhile picks it up
@@ -55,6 +60,72 @@ def system():
     text = text.read_text() if text.exists() else ""
     ids = " ".join(re.findall(r'^ID(?:_LIKE)?="?([^"\n]*)', text, re.M)).split()
     return next((s for s in ("nixos", "arch") if s in ids), "other")
+
+
+# ── the keyboard ──
+def layouts():
+    """every layout and variant: [{ "id": "us(dvorak)", "name": "English (Dvorak)" }]"""
+    text = next((f.read_text(errors="replace") for d in XKB if d and (f := Path(d, "rules/evdev.lst")).exists()), "")
+    part = dict(re.findall(r"^! (\w+)\n(.*?)(?=^! |\Z)", text, re.M | re.S))
+    plain = [{"id": i, "name": n} for i, n in re.findall(r"^\s+(\S+)\s+(.+)$", part.get("layout", ""), re.M) if i != "custom"]
+    return plain + [{"id": f"{of}({i})", "name": n} for i, of, n in re.findall(r"^\s+(\S+)\s+(\S+?): (.+)$", part.get("variant", ""), re.M)]
+
+
+def variable(name):
+    """a setting of hypr/modules/variables.lua, in quotes there"""
+    try:
+        text = (DOTS / "hypr/modules/variables.lua").read_text()
+    except OSError:
+        return ""
+    return next(iter(re.findall(rf'^\s*{name}\s*=\s*"([^"]*)"', text, re.M)), "")
+
+
+def installed_with():
+    """the layout this system was installed with (localectl's files), or "" """
+    def read(name):
+        try:
+            return (ETC / name).read_text(errors="replace")
+        except OSError:
+            return ""
+    xorg, console = read("X11/xorg.conf.d/00-keyboard.conf"), read("vconsole.conf")
+    x = dict(re.findall(r'^\s*Option\s+"(XkbLayout|XkbVariant)"\s+"([^"]*)"', xorg, re.M))
+    c = dict(re.findall(r'^\s*(\w+)=["\']?([^"\'\n]*)', console, re.M))
+    of, variants = (x["XkbLayout"], x.get("XkbVariant", "")) if x.get("XkbLayout") else (c.get("XKBLAYOUT", ""), c.get("XKBVARIANT", ""))
+    known = {l["id"] for l in layouts()}
+    if of:
+        both = zip(of.split(","), variants.split(",") + [""] * 9)
+        ids = [f"{l}({v})" if v else l for l, v in both]
+        return ",".join(ids) if all(i in known for i in ids) else ""
+    # only the console's own name for it: de-latin1, uk, dvorak ...
+    keymap = c.get("KEYMAP", "")
+    first = re.split(r"[-_.]", keymap)[0]
+    return next((i for i in ("gb" if first == "uk" else first, f"us({keymap})") if i in known), "")
+
+
+def set_layout(which):
+    if which not in {l["id"] for l in layouts()}:
+        raise Stop(f"No keyboard layout called {which}")
+    # one without a to z (Russian, Greek, Hindi ...) can type no password and no shortcut: beside it, then
+    from . import vimkeys
+    try:
+        types = {typed for keys in vimkeys.layouts(which)[0][1].values() for typed in keys}
+    except SystemExit:                          # (no way to tell here)
+        types = set("abcdefghijklmnopqrstuvwxyz")
+    value = which if types >= set("abcdefghijklmnopqrstuvwxyz") else f"us,{which}"
+    wrong = hypr_set("KeyboardLayout", value)
+    if wrong:
+        raise Stop(f"The layout couldn't be set: {wrong}")
+    print(value)
+
+
+def hypr_set(name, value):
+    """sets one of Hyprland's variables, at once; why it couldn't, or "" """
+    cli = shutil.which("omniformis") or str(Path.home() / ".local/bin/omniformis")
+    try:
+        r = subprocess.run([cli, "hypr", "set", name, value], capture_output=True, text=True)
+        return ((r.stderr or r.stdout).strip() or "it gave no reason") if r.returncode else ""
+    except OSError as e:
+        return str(e)
 
 
 # ── the network ──
@@ -154,20 +225,11 @@ def sizes():
     return {n: re.sub(r"(\d\d)\.\d+", r"\1", s) for n, s in re.findall(r"^Name\s*: (\S+)$.*?^Download Size\s*: (.+?)$", text, re.M | re.S)}
 
 
-def shortcut():
-    """what Super + W opens"""
-    try:
-        text = (DOTS / "hypr/modules/variables.lua").read_text()
-    except OSError:
-        return ""
-    return next(iter(re.findall(r'^\s*Browser\s*=\s*"([^"]*)"', text, re.M)), "")
-
-
 def browser():
     there = entries()
     # yours: links open in it and the shortcut does. (gio names one that's installed when none was ever chosen)
     yours = said("gio", "mime", "x-scheme-handler/https").split("\n")[0].rsplit(" ", 1)[-1].strip("“”")
-    if there.get(yours, ("", None, ""))[1] != shortcut():
+    if there.get(yours, ("", None, ""))[1] != variable("Browser"):         # (Super + W)
         yours = ""
     size = sizes() if system() == "arch" else {}
     offer = [dict(b, installed=b["desktop"] in there, size=size.get(b["id"], ""), icon=icon(b["id"], b["desktop"][:-8])) for b in BROWSERS]
@@ -178,7 +240,8 @@ def browser():
 
 
 def state():
-    return {"system": system(), "job": job(), "network": network(), "bluetooth": bluetooth(), "browser": browser(),
+    return {"system": system(), "job": job(), "keyboard": {"now": variable("KeyboardLayout"), "system": installed_with()},
+            "network": network(), "bluetooth": bluetooth(), "browser": browser(),
             # does sudo ask for a password here?
             "asks": subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0 if shutil.which("sudo") else True}
 
@@ -347,12 +410,7 @@ def use(desktop):
         r = subprocess.run(["gio", "mime", kind, desktop], capture_output=True, text=True, env=C)
         if r.returncode:
             raise Stop(f"Links don't open in {entry[0]}: {why(r.stderr.strip().splitlines())}")
-    cli = shutil.which("omniformis") or str(Path.home() / ".local/bin/omniformis")
-    try:
-        r = subprocess.run([cli, "hypr", "set", "Browser", entry[1]], capture_output=True, text=True)
-        wrong = r.returncode and (r.stderr or r.stdout).strip()
-    except OSError as e:
-        wrong = str(e)
+    wrong = hypr_set("Browser", entry[1])
     if wrong:
         raise Stop(f"Links open in {entry[0]} now, but its shortcut couldn't be set: {wrong}")
 
@@ -383,6 +441,10 @@ def main(args):
             do(args[1], args[2:])
         elif args[0] == "use" and len(args) == 2:
             use(args[1])
+        elif args == ["layouts"]:
+            print(json.dumps(layouts(), ensure_ascii=False))
+        elif args[0] == "layout" and len(args) == 2:
+            set_layout(args[1])
         else:
             sys.exit(__doc__)
     except Stop as e:

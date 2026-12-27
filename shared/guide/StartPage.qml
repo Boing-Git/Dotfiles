@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import Quickshell.Networking
 import "settings"
 
-// The first start: what a fresh install can't do without, in the order it's needed (a browser has to
-// be downloaded). It opens by itself at the first login after scripts/install, once, and whenever
+// The first start: what a fresh install can't do without, in the order it's needed (the keyboard before
+// any password, the network before a download). It opens by itself at the first login after scripts/install, once, and whenever
 // you want it with `guide start`. Everything shown is how it is now, so what works already is ticked.
 // On NixOS the jobs belong in the system's config: it says what is on, and where that's set.
 Page {
@@ -14,6 +14,18 @@ Page {
     readonly property bool nixos: !!now && now.system === "nixos"
     readonly property string busy: app.basics.busy
 
+    // ── the keyboard ── right when it was chosen here, or is what the system was installed with
+    readonly property var keys: now ? now.keyboard : { now: "", system: "" }
+    readonly property bool typesRight: keys.now === app.prefs.saved.layout || keys.now === keys.system
+    property bool rekeying: false       // another one than the one you have
+    property bool rekeyed: false        // just changed: a place to try it
+    property string looking: ""
+    readonly property var boards: {
+        const all = app.basics.layouts, q = looking.trim().toLowerCase()
+        if (q) return all.filter(l => l.name.toLowerCase().indexOf(q) >= 0 || l.id === q).slice(0, 8)
+        const first = [keys.system, "us", "gb", "de", "fr", "es", "us(dvorak)", "us(colemak_dh)"]
+        return first.filter((id, i) => id && first.indexOf(id) === i).map(id => all.find(l => l.id === id)).filter(l => l)
+    }
     // ── the network ──
     WifiNets { id: wifi; active: page.visible }
     readonly property var cable: Networking.devices.values.find(d => d.type === DeviceType.Wired && d.connected) || null
@@ -26,15 +38,16 @@ Page {
     readonly property var offer: now ? now.browser.offer.filter(b => arch || b.installed) : []
     property bool noBrowser: false      // "None for now"
     property bool choosing: false       // another one than the one you have
-    readonly property bool allSet: !!now && online && (!!yours || noBrowser)
+    readonly property bool allSet: !!now && typesRight && online && (!!yours || noBrowser)
 
-    Component.onCompleted: app.basics.refresh()
+    Component.onCompleted: { app.basics.readLayouts(); app.basics.refresh() }
     Component.onDestruction: if (!app.basics.busy) app.password = ""
     Connections {
         target: app.basics
         function onFinished(what, ok) {
             mascot.react(ok ? "right" : "wrong")
             if (ok && what === "browser") page.choosing = false
+            if (ok && what === "keyboard") { page.rekeying = false; page.rekeyed = true; page.looking = "" }
             // a shell that started before Bluetooth did doesn't see it (Quickshell looks once)
             if (ok && what === "bluetooth" && app.live.shell) app.tell([app.dotfiles + "/scripts/shell", "restart"])
         }
@@ -86,7 +99,7 @@ Page {
                 color: Colors.on_primary_container
                 text: page.busy ? "You can close this window: it goes on by itself."
                     : page.allSet ? "Guide knows the rest: every feature, shortcut and setting. Super + F1 opens it."
-                    : "Get online, turn Bluetooth on and pick a web browser. You can skip any of it."
+                    : "Check your keyboard, get online, turn Bluetooth on and pick a web browser. You can skip any of it."
             }
             Row {
                 Layout.topMargin: 12
@@ -97,7 +110,51 @@ Page {
         }
     }
 
-    // ── 1: the internet ──
+    // ── 1: the keyboard ──
+    Heading { text: "Keyboard" }
+    ListRow {
+        icon: "keyboard"
+        label: !page.now ? "Looking…" : page.typesRight ? app.basics.name(page.keys.now) : "Which keyboard do you have?"
+        help: app.basics.failed.keyboard ? app.basics.failed.keyboard
+            : !page.now ? ""
+            : page.keys.now.indexOf(",") > 0 ? "Alt + Shift switches between them"
+            : page.typesRight ? "Everything you type goes by it, passwords too"
+            : "It's set to " + app.basics.name(page.keys.now) + ". On the wrong one your passwords come out wrong"
+        helpColor: app.basics.failed.keyboard ? Colors.error : Colors.on_surface_variant
+        Button { visible: !!page.now && !page.typesRight; variant: "tonal"; text: "Keep it"; onClicked: { app.prefs.set("layout", page.keys.now); mascot.react("right") } }
+        Button { visible: !!page.now && page.typesRight; variant: "text"; text: page.rekeying ? "Cancel" : "Change"; onClicked: { page.rekeying = !page.rekeying; page.looking = "" } }
+        Tick { visible: !!page.now && page.typesRight }
+        under: TextField {
+            visible: page.rekeyed && page.typesRight && !page.rekeying
+            Layout.fillWidth: true
+            label: "Type here to try it"
+        }
+    }
+    // (above its results: it stays put while they change)
+    TextField {
+        visible: !!page.now && (!page.typesRight || page.rekeying)
+        Layout.fillWidth: true
+        Layout.topMargin: 6
+        Layout.bottomMargin: 6
+        label: "Search every layout"
+        supporting: page.looking.trim() !== "" && page.boards.length === 0 ? "No layout is called that" : ""
+        onTypedChanged: page.looking = typed
+        onVisibleChanged: clear()
+    }
+    Repeater {
+        model: !page.now || page.typesRight && !page.rekeying ? [] : page.boards
+        ListRow {
+            required property var modelData
+            icon: "language"
+            label: modelData.name
+            help: modelData.id === page.keys.system ? "What this computer was installed with" : modelData.id === page.keys.now ? "Set now" : ""
+            picked: modelData.id === page.keys.now
+            clickable: true
+            onClicked: app.basics.layout(modelData.id)
+        }
+    }
+
+    // ── 2: the internet ──
     Heading { text: "Internet" }
     ListRow {
         id: net
@@ -162,7 +219,7 @@ Page {
     }
     Timer { id: settled; interval: 1500; running: !!wifi.current }      // (the tick is seen before the list goes)
 
-    // ── 2: Bluetooth ──
+    // ── 3: Bluetooth ──
     Heading { text: "Bluetooth" }
     ListRow {
         id: bt
@@ -187,7 +244,7 @@ Page {
         }
     }
 
-    // ── 3: the browser ──
+    // ── 4: the browser ──
     Heading { text: "Web browser" }
     ListRow {
         visible: !page.now || !!page.yours && !page.choosing || page.noBrowser || !!app.basics.failed.browser || page.nixos && !page.yours && page.offer.length === 0

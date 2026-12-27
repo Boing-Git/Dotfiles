@@ -52,19 +52,20 @@ case "$1" in
     printf '[Desktop Entry]\\nType=Application\\nName=Firefox\\nExec=/usr/lib/firefox/firefox %%u\\nCategories=Network;WebBrowser;\\n\\n[Desktop Action new]\\nName=New Window\\nExec=x\\n' >"$HOME/.local/share/applications/firefox.desktop" ;;
 esac''')
 stub("gio", '''f="$S/default"; [ $# -lt 3 ] || echo "$3" >"$f"; [ ! -e "$f" ] || echo "Default application for “$2”: $(cat "$f")"''')
-stub("omniformis", 'printf \'    Browser = "%s",\n\' "$4" >"$S/../dots/hypr/modules/variables.lua"')
+stub("omniformis", '''[ ! -e "$S/refuses" ] || { echo "Hyprland rejected it" >&2; exit 1; }
+sed -i "s|^    $3 = .*|    $3 = \\"$4\\",|" "$S/../dots/hypr/modules/variables.lua"''')
 stub("rfkill", 'rm -f "$S/../sys/rfkill/rfkill0/soft"')
 stub("firefox", "")
 stub("zen-browser", "")
 (T / "arch").write_text("ID=arch\n")
 (T / "nixos").write_text('ID=nixos\nPRETTY_NAME="NixOS"\n')
 env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS="",
-           BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
+           BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", BASICS_ETC=str(T / "etc"), BASICS_XKB=str(T / "xkb"), NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
 env.pop("XDG_DATA_HOME", None)
 env.pop("XDG_CACHE_HOME", None)
 # (dotfiles of its own: the browser's shortcut is written into them)
 (T / "dots/hypr/modules").mkdir(parents=True)
-(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n')
+(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n    KeyboardLayout = "us(colemak_dh)",\n')
 shutil.copytree(ROOT / "scripts/parts", T / "dots/scripts/parts", ignore=shutil.ignore_patterns("__pycache__"))
 shutil.copy(ROOT / "scripts/dotfiles", T / "dots/scripts")
 command = [sys.executable, T / "dots/scripts/dotfiles", "guide", "basics"]
@@ -90,6 +91,51 @@ assert new["system"] == "arch" and new["asks"] is True
 assert new["network"] == {"on": False, "online": False, "wifi": False, "other": ""}, new["network"]
 assert new["bluetooth"] == {"adapter": False, "on": False, "blocked": ""} and new["browser"]["yours"] == ""
 assert [b["size"] for b in new["browser"]["offer"] if b["id"] in ("firefox", "epiphany")] == ["75 MiB", "1.92 MiB"]
+
+# ── the keyboard ──
+(T / "xkb/rules").mkdir(parents=True)
+(T / "xkb/rules/evdev.lst").write_text("""! model
+  pc105           Generic 105-key PC
+
+! layout
+  us              English (US)
+  gb              English (UK)
+  de              German
+  ru              Russian
+  custom          A user-defined custom Layout
+
+! variant
+  dvorak          us: English (Dvorak)
+  colemak_dh      us: English (Colemak-DH)
+
+! option
+  grp             Switching to another layout
+""")
+(T / "etc/X11/xorg.conf.d").mkdir(parents=True)
+names = {l["id"]: l["name"] for l in json.loads(basics("layouts").stdout)}
+assert names == {"us": "English (US)", "gb": "English (UK)", "de": "German", "ru": "Russian", "us(dvorak)": "English (Dvorak)",
+                 "us(colemak_dh)": "English (Colemak-DH)"}, names
+assert now()["keyboard"] == {"now": "us(colemak_dh)", "system": ""}
+# what the system was installed with, from the console's file, then X's
+for said, means in {"KEYMAP=us": "us", "KEYMAP=uk": "gb", 'KEYMAP="de-latin1"': "de", "KEYMAP=dvorak": "us(dvorak)", "KEYMAP=nothing": "", "": "",
+                    "KEYMAP=us\nXKBLAYOUT=us,ru\nXKBVARIANT=colemak_dh,": "us(colemak_dh),ru"}.items():
+    (T / "etc/vconsole.conf").write_text(said + "\n")
+    assert now()["keyboard"]["system"] == means, (said, now()["keyboard"])
+(T / "etc/X11/xorg.conf.d/00-keyboard.conf").write_text('Section "InputClass"\n        Option "XkbLayout" "us"\n        Option "XkbVariant" "dvorak"\nEndSection\n')
+assert now()["keyboard"]["system"] == "us(dvorak)"
+r = basics("layout", "de")
+assert r.returncode == 0 and r.stdout == "de\n" and "sudo" not in calls() and now()["keyboard"]["now"] == "de", r
+assert basics("layout", 'de"; x').returncode == 1 and now()["keyboard"]["now"] == "de"
+(S / "refuses").touch()
+r = basics("layout", "gb")
+assert r.returncode == 1 and "Hyprland rejected" in r.stderr and now()["keyboard"]["now"] == "de", r
+(S / "refuses").unlink()
+# one that can't type a password comes beside one that can (where XKB is there to say so)
+has = subprocess.run([sys.executable, "-c", "from parts import vimkeys; vimkeys.layouts('ru')"], cwd=T / "dots/scripts", capture_output=True).returncode == 0
+if has:
+    assert basics("layout", "ru").stdout == "us,ru\n"
+else:
+    print("skipped: a layout without a to z (no libxkbcommon here)")
 
 # a wrong password stops before anything is done, and is never on a command line
 r = basics("do", "browser", "firefox", password="hunter2")
@@ -157,7 +203,7 @@ r = basics("do", "browser", "firefox")
 assert r.returncode == 1 and "no internet" in r.stderr and "-Syu" not in calls(), r
 (S / "old").unlink()
 # links open in it, but the shortcut opens something else: not yours yet
-(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n')
+(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n    KeyboardLayout = "us",\n')
 assert now()["browser"]["yours"] == ""
 # a flatpak: the whole command, without its file marks
 flat = "/usr/bin/flatpak run --command=firefox --file-forwarding org.mozilla.firefox"

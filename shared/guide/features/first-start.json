@@ -4,8 +4,8 @@
   "shells": [],
   "kind": "feature",
   "icon": "rocket_launch",
-  "say": "What a fresh install lacks, in one place: getting online, Bluetooth and a web browser. Guide opens it at the first login after an install.",
-  "words": "setup welcome onboarding internet network wifi bluetooth browser firefox chromium install",
+  "say": "What a fresh install lacks, in one place: your keyboard layout, getting online, Bluetooth and a web browser. Guide opens it at the first login after an install.",
+  "words": "keyboard layout qwerty azerty setup welcome onboarding internet network wifi bluetooth browser firefox chromium install",
   "open": {
     "command": [
       "guide",

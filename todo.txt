@@ -32,6 +32,8 @@ the Guide's first start        [BUILT 2026-12-28, on dev with your OK]
   [x] a fresh review found 5 faults, all fixed: Super + W counted as set when it was not, a new theme brought the page
       back after a skip, a job was forgotten when the window closed, flatpak browsers, a blocked Bluetooth radio
   [x] the password dialog takes your typing at once (NixOS Manager's too); the mascots have eyes in Gruvbox
+  [x] the keyboard layout first, before any password (2026-12-28): what the system was installed with on top, every
+      other one in a search, a field to try it; one without a to z comes with English (US) beside it
   [ ] try it on a whole Arch, with a real Wi-Fi and Bluetooth adapter: tested on made-up ones, and the
       switch from systemd-networkd on a real Arch system with a cable
 

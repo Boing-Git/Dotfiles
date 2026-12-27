@@ -2,12 +2,12 @@ import QtQuick
 import Quickshell.Io
 import "settings"
 
-// What a new computer needs first (the first start, StartPage.qml): the network, Bluetooth and a
-// browser, as scripts/parts/basics.py says they are, and its jobs that get them. A job goes on without
+// What a new computer needs first (the first start, StartPage.qml): the keyboard layout, the network,
+// Bluetooth and a browser, as scripts/parts/basics.py says they are, and its jobs that get them. A job goes on without
 // the page and without the window: one that runs already (a new theme reloads the app) is followed.
 Item {
     id: basics
-    property var now: null              // { system, network, bluetooth, browser, asks }, once read
+    property var now: null              // { system, job, keyboard, network, bluetooth, browser, asks }, once read
     property string busy: ""            // "network", "bluetooth", "browser"
     property string which: ""           // the browser that's being installed
     property string doing: ""           // what it's at, in its own words
@@ -45,6 +45,22 @@ Item {
     function network(words) { ask({ does: "network", words: words }) }
     function bluetooth(words) { ask({ does: "bluetooth", words: words }) }
     function install(b, words) { ask({ does: "browser", id: b.id, words: words }) }
+    // every layout there is, read once: [{ id, name }]
+    property var layouts: []
+    function name(setting) {
+        return setting.split(",").map(id => { const l = layouts.find(l => l.id === id); return l ? l.name : id }).join(" and ")
+    }
+    function readLayouts() {
+        if (layouts.length === 0) app.call(["basics", "layouts"], (text, err) => { try { layouts = JSON.parse(text) } catch (e) {} })
+    }
+    function layout(id) {
+        app.call(["basics", "layout", id], (text, err) => {
+            say("keyboard", err)
+            if (!err) app.prefs.set("layout", text.trim())      // (chosen: it's not asked again)
+            refresh()
+            finished("keyboard", !err)
+        })
+    }
     // one that's there already: nothing to install, no password
     function use(b) {
         app.call(["basics", "use", b.desktop], (text, err) => { say("browser", err); refresh(); finished("browser", !err) })

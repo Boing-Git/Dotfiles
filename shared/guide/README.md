@@ -77,12 +77,12 @@ and Do not disturb are put back, also when it's stopped.
 
 ## The first start
 
-`StartPage.qml`: what a fresh install lacks, in the order it's needed: the network, Bluetooth, a web browser.
+`StartPage.qml`: what a fresh install lacks, in the order it's needed: the keyboard layout, the network, Bluetooth, a web browser.
 `scripts/install` writes `"login"` and `"start"` into Guide's settings when a home gets the dotfiles for the first
 time, so it opens at the first login, once; `scripts/guide start` opens it again. `Basics.qml` keeps the state and
 the jobs, which `scripts/parts/basics.py` does: as root with your password on stdin, on after the window is closed,
-and with the network put back if NetworkManager can't take over. On NixOS it only says what is on and where that's
-set.
+and with the network put back if NetworkManager can't take over. On NixOS only the layout and which
+browser is yours can be set here; for the rest it says what is on and where that's set.
 
 ## Files
 
