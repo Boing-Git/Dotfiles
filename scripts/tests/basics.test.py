@@ -60,7 +60,7 @@ stub("zen-browser", "")
 (T / "arch").write_text("ID=arch\n")
 (T / "nixos").write_text('ID=nixos\nPRETTY_NAME="NixOS"\n')
 env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS="",
-           BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", BASICS_ETC=str(T / "etc"), BASICS_XKB=str(T / "xkb"), NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
+           BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", BASICS_ETC=str(T / "etc"), BASICS_XKB=str(T / "xkb"), BASICS_KEYMAPS=str(T / "keymaps"), NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
 env.pop("XDG_DATA_HOME", None)
 env.pop("XDG_CACHE_HOME", None)
 # (dotfiles of its own: the browser's shortcut is written into them)
@@ -102,27 +102,40 @@ assert [b["size"] for b in new["browser"]["offer"] if b["id"] in ("firefox", "ep
   gb              English (UK)
   de              German
   ru              Russian
+  la              Lao
+  latam           Spanish (Latin American)
+  fr              French
   custom          A user-defined custom Layout
 
 ! variant
   dvorak          us: English (Dvorak)
   colemak_dh      us: English (Colemak-DH)
+  colemak_dh_iso  us: English (Colemak-DH ISO)
+  bepo            fr: French (BEPO)
 
 ! option
   grp             Switching to another layout
 """)
+# systemd's table: the console's name, then XKB's layout, model, variant and options
+(T / "keymaps").write_text("""# a comment
+us      us      pc105+inet  -       terminate:ctrl_alt_bksp
+uk      gb      pc105       -       terminate:ctrl_alt_bksp
+de-latin1  de   pc105       -       terminate:ctrl_alt_bksp
+la-latin1  latam pc105      -       terminate:ctrl_alt_bksp
+""")
 (T / "etc/X11/xorg.conf.d").mkdir(parents=True)
 names = {l["id"]: l["name"] for l in json.loads(basics("layouts").stdout)}
-assert names == {"us": "English (US)", "gb": "English (UK)", "de": "German", "ru": "Russian", "us(dvorak)": "English (Dvorak)",
-                 "us(colemak_dh)": "English (Colemak-DH)"}, names
+assert len(names) == 11 and names["gb"] == "English (UK)" and names["us(dvorak)"] == "English (Dvorak)" and "custom" not in names, names
 assert now()["keyboard"] == {"now": "us(colemak_dh)", "system": ""}
 # what the system was installed with, from the console's file, then X's
-for said, means in {"KEYMAP=us": "us", "KEYMAP=uk": "gb", 'KEYMAP="de-latin1"': "de", "KEYMAP=dvorak": "us(dvorak)", "KEYMAP=nothing": "", "": "",
+for said, means in {"KEYMAP=us": "us", "KEYMAP=uk": "gb", 'KEYMAP="de-latin1"': "de", "KEYMAP=dvorak": "us(dvorak)", "KEYMAP=la-latin1": "latam", "KEYMAP=la": "", "KEYMAP=fr-bepo": "fr(bepo)",
+                    "KEYMAP=nothing": "", "": "",
                     "KEYMAP=us\nXKBLAYOUT=us,ru\nXKBVARIANT=colemak_dh,": "us(colemak_dh),ru"}.items():
     (T / "etc/vconsole.conf").write_text(said + "\n")
     assert now()["keyboard"]["system"] == means, (said, now()["keyboard"])
 (T / "etc/X11/xorg.conf.d/00-keyboard.conf").write_text('Section "InputClass"\n        Option "XkbLayout" "us"\n        Option "XkbVariant" "dvorak"\nEndSection\n')
 assert now()["keyboard"]["system"] == "us(dvorak)"
+assert now(OS_RELEASE=str(T / "nixos"))["keyboard"]["system"] == "", "on NixOS it comes from this setting itself"
 r = basics("layout", "de")
 assert r.returncode == 0 and r.stdout == "de\n" and "sudo" not in calls() and now()["keyboard"]["now"] == "de", r
 assert basics("layout", 'de"; x').returncode == 1 and now()["keyboard"]["now"] == "de"
@@ -134,6 +147,9 @@ assert r.returncode == 1 and "Hyprland rejected" in r.stderr and now()["keyboard
 has = subprocess.run([sys.executable, "-c", "from parts import vimkeys; vimkeys.layouts('ru')"], cwd=T / "dots/scripts", capture_output=True).returncode == 0
 if has:
     assert basics("layout", "ru").stdout == "us,ru\n"
+    # (its z is on the key an ISO keyboard has left of it)
+    assert basics("layout", "us(colemak_dh_iso)").stdout == "us(colemak_dh_iso)\n"
+    assert basics("layout", "de,ru").stdout == "de,ru\n"
 else:
     print("skipped: a layout without a to z (no libxkbcommon here)")
 

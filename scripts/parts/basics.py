@@ -15,6 +15,7 @@ stdin (an empty line where sudo asks for none), hand it to sudo and keep it nowh
 them with 3. Once started they finish, also when the window that asked is closed.
 """
 import fcntl
+import itertools
 import json
 import os
 import re
@@ -42,6 +43,7 @@ BROWSERS = [
 # the layouts' names, as every Linux desktop lists them
 XKB = [os.environ.get("BASICS_XKB", ""), os.environ.get("XKB_CONFIG_ROOT", ""), "/usr/share/X11/xkb", "/run/current-system/sw/share/X11/xkb"]
 ETC = Path(os.environ.get("BASICS_ETC", "/etc"))
+KEYMAPS = os.environ.get("BASICS_KEYMAPS", "/usr/share/systemd/kbd-model-map")
 OTHERS = ["systemd-networkd*", "iwd*", "dhcpcd*", "connman*", "netctl*", "wicd*", "wpa_supplicant@*", "wpa_supplicant-*"]
 C = dict(os.environ, LC_ALL="C")
 # the job that runs, what it's at and how the last one ended: a window opened meanwhile picks it up
@@ -65,7 +67,9 @@ def system():
 # ── the keyboard ──
 def layouts():
     """every layout and variant: [{ "id": "us(dvorak)", "name": "English (Dvorak)" }]"""
-    text = next((f.read_text(errors="replace") for d in XKB if d and (f := Path(d, "rules/evdev.lst")).exists()), "")
+    # (NixOS may have it only in its store)
+    places = itertools.chain((d for d in XKB if d), (d / "share/X11/xkb" for d in Path("/nix/store").glob("*-xkeyboard-config-*")))
+    text = next((f.read_text(errors="replace") for d in places if (f := Path(d, "rules/evdev.lst")).exists()), "")
     part = dict(re.findall(r"^! (\w+)\n(.*?)(?=^! |\Z)", text, re.M | re.S))
     plain = [{"id": i, "name": n} for i, n in re.findall(r"^\s+(\S+)\s+(.+)$", part.get("layout", ""), re.M) if i != "custom"]
     return plain + [{"id": f"{of}({i})", "name": n} for i, of, n in re.findall(r"^\s+(\S+)\s+(\S+?): (.+)$", part.get("variant", ""), re.M)]
@@ -82,36 +86,41 @@ def variable(name):
 
 def installed_with():
     """the layout this system was installed with (localectl's files), or "" """
-    def read(name):
+    if system() == "nixos":                     # (there it comes from this very setting: nix/keyboard.nix)
+        return ""
+
+    def read(path):
         try:
-            return (ETC / name).read_text(errors="replace")
+            return Path(path).read_text(errors="replace")
         except OSError:
             return ""
-    xorg, console = read("X11/xorg.conf.d/00-keyboard.conf"), read("vconsole.conf")
+    xorg, console = read(ETC / "X11/xorg.conf.d/00-keyboard.conf"), read(ETC / "vconsole.conf")
     x = dict(re.findall(r'^\s*Option\s+"(XkbLayout|XkbVariant)"\s+"([^"]*)"', xorg, re.M))
     c = dict(re.findall(r'^\s*(\w+)=["\']?([^"\'\n]*)', console, re.M))
-    of, variants = (x["XkbLayout"], x.get("XkbVariant", "")) if x.get("XkbLayout") else (c.get("XKBLAYOUT", ""), c.get("XKBVARIANT", ""))
     known = {l["id"] for l in layouts()}
-    if of:
-        both = zip(of.split(","), variants.split(",") + [""] * 9)
-        ids = [f"{l}({v})" if v else l for l, v in both]
-        return ",".join(ids) if all(i in known for i in ids) else ""
-    # only the console's own name for it: de-latin1, uk, dvorak ...
+    of, variants = (x["XkbLayout"], x.get("XkbVariant", "")) if x.get("XkbLayout") else (c.get("XKBLAYOUT", ""), c.get("XKBVARIANT", ""))
     keymap = c.get("KEYMAP", "")
-    first = re.split(r"[-_.]", keymap)[0]
-    return next((i for i in ("gb" if first == "uk" else first, f"us({keymap})") if i in known), "")
+    if not of and keymap:                       # only the console's own name for it (la-latin1, uk): systemd's table knows
+        rows = (l.split() for l in read(KEYMAPS).splitlines() if not l.startswith("#"))
+        of, variants = next(((r[1], r[3].strip("-")) for r in rows if len(r) > 3 and r[0] == keymap), ("", ""))
+    if of:
+        ids = [f"{l}({v})" if v else l for l, v in zip(of.split(","), variants.split(",") + [""] * 9)]
+        return ",".join(ids) if all(i in known for i in ids) else ""
+    first, _, rest = keymap.partition("-")      # (fr-bepo; and dvorak is us(dvorak))
+    return next((i for i in (f"{first}({rest})", f"us({keymap})") if i in known), "us" if keymap == "us" else "")
 
 
 def set_layout(which):
-    if which not in {l["id"] for l in layouts()}:
+    if not set(which.split(",")) <= {l["id"] for l in layouts()}:
         raise Stop(f"No keyboard layout called {which}")
-    # one without a to z (Russian, Greek, Hindi ...) can type no password and no shortcut: beside it, then
+    # one of another script (Russian, Greek, Hindi ...) can type no password and no shortcut: beside one that can, then.
+    # (a Latin one may lack a letter or two, or have one on a key vimkeys doesn't look at)
     from . import vimkeys
     try:
-        types = {typed for keys in vimkeys.layouts(which)[0][1].values() for typed in keys}
+        latin = max(len({t for keys in board.values() for t in keys} & set("abcdefghijklmnopqrstuvwxyz")) for _, board in vimkeys.layouts(which))
     except SystemExit:                          # (no way to tell here)
-        types = set("abcdefghijklmnopqrstuvwxyz")
-    value = which if types >= set("abcdefghijklmnopqrstuvwxyz") else f"us,{which}"
+        latin = 26
+    value = which if latin > 15 else f"us,{which}"
     wrong = hypr_set("KeyboardLayout", value)
     if wrong:
         raise Stop(f"The layout couldn't be set: {wrong}")

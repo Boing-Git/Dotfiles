@@ -66,6 +66,7 @@ Item {
             y: root.label ? 24 : (56 - height) / 2
             width: parent.width - 32 - (suffixText.visible ? suffixText.implicitWidth + 8 : 0)
             text: root.text
+            activeFocusOnTab: !root.readOnly
             readOnly: root.readOnly
             echoMode: root.echoMode
             color: Colors.on_surface

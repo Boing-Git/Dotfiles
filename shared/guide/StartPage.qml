@@ -24,7 +24,8 @@ Page {
         const all = app.basics.layouts, q = looking.trim().toLowerCase()
         if (q) return all.filter(l => l.name.toLowerCase().indexOf(q) >= 0 || l.id === q).slice(0, 8)
         const first = [keys.system, "us", "gb", "de", "fr", "es", "us(dvorak)", "us(colemak_dh)"]
-        return first.filter((id, i) => id && first.indexOf(id) === i).map(id => all.find(l => l.id === id)).filter(l => l)
+        return first.filter((id, i) => id && first.indexOf(id) === i && id.split(",").every(p => all.some(l => l.id === p)))
+            .map(id => ({ id: id, name: app.basics.name(id) }))
     }
     // ── the network ──
     WifiNets { id: wifi; active: page.visible }
@@ -117,8 +118,9 @@ Page {
         label: !page.now ? "Looking…" : page.typesRight ? app.basics.name(page.keys.now) : "Which keyboard do you have?"
         help: app.basics.failed.keyboard ? app.basics.failed.keyboard
             : !page.now ? ""
-            : page.keys.now.indexOf(",") > 0 ? "Alt + Shift switches between them"
-            : page.typesRight ? "Everything you type goes by it, passwords too"
+            : page.typesRight ? [page.keys.now.indexOf(",") > 0 ? "Alt + Shift switches between them" : "Everything you type here goes by it, passwords too",
+                                 page.keys.system !== "" && page.keys.now !== page.keys.system ? "The login before the desktop stays on " + app.basics.name(page.keys.system) : ""]
+                                .filter(t => t).join(". ")
             : "It's set to " + app.basics.name(page.keys.now) + ". On the wrong one your passwords come out wrong"
         helpColor: app.basics.failed.keyboard ? Colors.error : Colors.on_surface_variant
         Button { visible: !!page.now && !page.typesRight; variant: "tonal"; text: "Keep it"; onClicked: { app.prefs.set("layout", page.keys.now); mascot.react("right") } }
@@ -137,7 +139,7 @@ Page {
         Layout.topMargin: 6
         Layout.bottomMargin: 6
         label: "Search every layout"
-        supporting: page.looking.trim() !== "" && page.boards.length === 0 ? "No layout is called that" : ""
+        supporting: app.basics.layouts.length === 0 ? "The list of layouts isn't on this computer. Settings, Hyprland takes any by its name" : page.looking.trim() !== "" && page.boards.length === 0 ? "No layout is called that" : ""
         onTypedChanged: page.looking = typed
         onVisibleChanged: clear()
     }
