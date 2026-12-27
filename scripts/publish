@@ -96,7 +96,11 @@ def used(texts):
     return need
 
 
+TAKEN = set()                         # the files the copy being built is made of
+
+
 def copy(src, dst):
+    TAKEN.update(f.resolve() for f in (src.rglob("*") if src.is_dir() else [src]))
     if src.is_dir():
         shutil.copytree(src, dst, symlinks=False, ignore=SKIP, dirs_exist_ok=True)
     else:
@@ -107,6 +111,7 @@ def copy(src, dst):
 def build(key):
     t = TOOLS[key]
     out = OUT / t["repo"]
+    TAKEN.clear()
     out.mkdir(parents=True, exist_ok=True)
     for f in out.iterdir():           # all but the history: a file taken out here goes there too
         if f.name != ".git":
@@ -196,6 +201,12 @@ def github(path, *a):
     return None if r.returncode else r.stdout.strip()
 
 
+def uncommitted():
+    """the files of the copy just built that aren't committed here as they are"""
+    changed = [l[3:] for l in git(DOTS, "status", "--porcelain", "-uall", "-z").stdout.split("\0") if l]
+    return sorted(f for f in changed if (DOTS / f).resolve() in TAKEN)
+
+
 def publish(key, dry=False, create=False):
     """the tool's repo as the tool is now; what happened, in a few words"""
     t = TOOLS[key]
@@ -221,8 +232,10 @@ def publish(key, dry=False, create=False):
     git(out, "add", "-A")
     if git(out, "diff", "--cached", "--quiet", check=False).returncode:
         sha = git(DOTS, "rev-parse", "--short", "HEAD").stdout.strip()
-        if git(DOTS, "status", "--porcelain").stdout:
-            sha += ", with its uncommitted changes"
+        mine = uncommitted()
+        if mine:
+            print(f"{t['name']}: with your uncommitted changes to {', '.join(mine)}", flush=True)
+            sha += ", with uncommitted changes"
         git(out, "commit", "-q", "-m", f"From Dotfiles ({sha})\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
     elif exists:
         return "already up to date"
