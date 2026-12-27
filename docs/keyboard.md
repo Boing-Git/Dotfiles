@@ -46,3 +46,19 @@ imports = [ inputs.omniformis.homeManagerModules.vim-keys ];
 ```
 
 It adds the same to `programs.vscode.profiles.default`, at each rebuild, for the first layout.
+
+## The mouse from the keyboard
+
+| Keys | What |
+|---|---|
+| Ctrl + Alt + arrows | move the cursor: a tap is a nudge, held it speeds up; two arrows go slanting |
+| Ctrl + Alt + Return | click; hold it and move the cursor to drag |
+| Super + Ctrl + Alt + arrows | scroll |
+| Super + Ctrl + Alt + Return | right-click |
+
+They work in every shell and layout. Change them, or give the middle click a key, in Settings →
+Shortcuts (Mouse from the keyboard). The app under the cursor gets a plain click, without the Ctrl and Alt you hold.
+
+The keys are bound in `hypr/modules/mousekeys.lua`. `scripts/mouse-keys` is the pointer they move, a virtual
+one that needs nothing installed; its speeds are at the top of the file. It starts with the first key and goes
+after ten minutes without one.
