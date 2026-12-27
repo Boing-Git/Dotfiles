@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     # the screen AI (docs/screen-ai.md)
-    free-hand.url = "github:Boing-Git/free-hand";
+    free-hand.url = "github:Boing-Git/free-hand-linux/dotfiles";
     free-hand.inputs.nixpkgs.follows = "nixpkgs";
   };
 
