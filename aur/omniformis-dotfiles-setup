@@ -39,6 +39,9 @@ link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
 # cava's theme: the repo's link names the author's home folder, and cava won't start without it
 [ -e "$repo/config/cava/themes/custom.ini" ] ||
     ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"
+# and Spotify's colours, the same
+[ -e "$repo/spicetify/Themes/M3E/color.ini" ] ||
+    ln -sfn "$cfg/color-schemes/current/spicetify.ini" "$repo/spicetify/Themes/M3E/color.ini"
 
 # the fonts of the shells, the Settings app and Hyprland's group bar, from Google's own font repo
 # (only the ones you don't have)
