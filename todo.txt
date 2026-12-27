@@ -15,8 +15,9 @@ waits for you (2026-12-24)
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
   - your OK to rename the GitHub releases (task 49) and to delete the old branches (task 19)
-  - your OK to publish: `dotfiles publish all` (it makes the public repos wallpaper-maker
-    and omniaction, and pushes to nixos-manager, screen-time, emoji-picker, clipboard-history)
+  - run `dotfiles publish` (2026-12-28): it takes the newest Dotfiles, updates the app repos on GitHub
+    (nixos-manager, screen-time, emoji-picker, clipboard-history), releases FileManuplator 0.1.1 and offers
+    the rebuild. Only `dotfiles publish wallmaker` or `omniaction` makes those two public repos
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
   - upload the AUR package (task 1), or upload it again if it already is
