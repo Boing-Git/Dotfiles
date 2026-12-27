@@ -9,6 +9,7 @@ require("modules.binds")
 require("modules.general")
 require("modules.plugins")
 require("modules.freehand")
+require("modules.mousekeys")
 local variables = require("modules.variables")
 
 if variables.Layout == "Scrolling" or variables.Layout == "scrolling" then

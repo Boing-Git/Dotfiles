@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""The mouse from the keyboard: moves the cursor, holds its buttons and turns its wheel while keys
+are held. hypr/modules/mousekeys.lua tells it which ones; the keys are in the Settings app
+(Shortcuts → Mouse from the keyboard).
+
+    dotfiles mouse-keys NUMBER [KEY ...]     what is held now (left right up down wheel-left
+                                             wheel-right wheel-up wheel-down click right-click
+                                             middle-click); no key lets go of everything
+
+It is a pointer of its own (zwlr_virtual_pointer_v1), so a held click drags, and menus, drag and
+drop and every app take it for a real mouse. The first call starts it; it stays for a while after
+the last key and then goes. NUMBER only grows: an older message that comes late is ignored."""
+import fcntl
+import os
+import select
+import signal
+import socket
+import struct
+import sys
+import time
+
+# a tap is a nudge; held, the cursor speeds up
+SLOW, FAST = 150, 1700          # pixels a second
+NUDGE, RAMP = 0.15, 0.9         # seconds at SLOW, then seconds until FAST
+WHEEL_WAIT, WHEEL_SLOW, WHEEL_FAST = 0.25, 10, 30     # seconds to the second notch, then notches a second
+FRAME = 1 / 120
+LINGER = 600                    # seconds it waits for the next key
+FORGOTTEN = 60                  # seconds without news of a held key: its release got lost
+
+BUTTONS = {"click": 272, "right-click": 273, "middle-click": 274}
+MOVES = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
+WHEELS = {"wheel-left": (1, -1), "wheel-right": (1, 1), "wheel-up": (0, -1), "wheel-down": (0, 1)}    # axis, way
+KEYS = {*BUTTONS, *MOVES, *WHEELS}
+
+
+class Pointer:
+    """a virtual pointer, in the few Wayland messages it takes"""
+
+    def __init__(self):
+        where = os.environ.get("WAYLAND_DISPLAY", "wayland-0")
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.connect(where if where.startswith("/") else os.path.join(os.environ["XDG_RUNTIME_DIR"], where))
+        self.data = b""
+        self.send(1, 1, struct.pack("=I", 2))              # wl_display.get_registry → 2
+        self.send(1, 0, struct.pack("=I", 3))              # wl_display.sync → 3
+        manager = None
+        while True:
+            obj, op, body = self.event()
+            if (obj, op) == (2, 0):                        # wl_registry.global
+                name, size = struct.unpack_from("=II", body)
+                if body[8:8 + size - 1] == b"zwlr_virtual_pointer_manager_v1":
+                    manager = name
+            elif (obj, op) == (3, 0):
+                break
+        if manager is None:
+            sys.exit("mouse-keys: this compositor has no virtual pointer")
+        text = b"zwlr_virtual_pointer_manager_v1\0"
+        self.send(2, 0, struct.pack("=II", manager, len(text)) + text + struct.pack("=II", 1, 4))     # bind → 4
+        self.send(4, 0, struct.pack("=II", 0, 5))          # create_virtual_pointer(no seat) → 5
+
+    def send(self, obj, op, body=b""):
+        self.sock.sendall(struct.pack("=II", obj, (8 + len(body)) << 16 | op) + body)
+
+    def event(self):
+        while len(self.data) < 8 or len(self.data) < struct.unpack_from("=I", self.data, 4)[0] >> 16:
+            more = self.sock.recv(4096)
+            if not more:
+                raise ConnectionError("the compositor has gone")
+            self.data += more
+        obj, word = struct.unpack_from("=II", self.data)
+        body, self.data = self.data[8:word >> 16], self.data[word >> 16:]
+        if (obj, word & 0xffff) == (1, 0):                 # wl_display.error
+            raise ConnectionError(body[12:].rstrip(b"\0").decode(errors="replace"))
+        return obj, word & 0xffff, body
+
+    def heard(self):
+        """reads what came, so the compositor never waits for us (nothing in it is needed)"""
+        self.event()
+        while len(self.data) >= 8 and len(self.data) >= struct.unpack_from("=I", self.data, 4)[0] >> 16:
+            self.event()
+
+    @staticmethod
+    def now():
+        return int(time.monotonic() * 1000) & 0xffffffff
+
+    def move(self, dx, dy):
+        self.send(5, 0, struct.pack("=Iii", self.now(), round(dx * 256), round(dy * 256)))
+        self.send(5, 4)
+
+    def button(self, code, down):
+        self.send(5, 2, struct.pack("=III", self.now(), code, down))
+        self.send(5, 4)
+
+    def wheel(self, axis, way):
+        self.send(5, 5, struct.pack("=I", 0))              # axis_source: a wheel
+        self.send(5, 7, struct.pack("=IIii", self.now(), axis, way * 15 * 256, way))     # axis_discrete
+        self.send(5, 4)
+
+
+class Hands:
+    """what is held, and what the pointer does about it"""
+
+    def __init__(self, pointer):
+        self.pointer, self.held, self.number = pointer, set(), 0
+        self.since = self.wheel_since = self.notch = self.told = self.last = time.monotonic()
+
+    def hold(self, number, keys):
+        if number <= self.number:
+            return
+        now = time.monotonic()
+        self.number, self.told = number, now
+        keys, before = {k for k in keys if k in KEYS}, self.held
+        for key, code in BUTTONS.items():
+            if (key in keys) != (key in before):
+                self.pointer.button(code, int(key in keys))
+        if keys & MOVES.keys() and not before & MOVES.keys():
+            self.since = self.last = now
+        if keys & WHEELS.keys() and not before & WHEELS.keys():
+            self.wheel_since, self.notch = now, now
+        self.held = keys
+
+    def let_go(self):
+        self.hold(self.number + 1, [])
+
+    def busy(self):
+        return bool(self.held & (MOVES.keys() | WHEELS.keys()))
+
+    def step(self):
+        now = time.monotonic()
+        if now - self.told > FORGOTTEN:
+            return self.let_go()
+        dx = sum(MOVES[k][0] for k in self.held if k in MOVES)
+        dy = sum(MOVES[k][1] for k in self.held if k in MOVES)
+        if dx or dy:
+            t = min(max(now - self.since - NUDGE, 0) / RAMP, 1)
+            far = (SLOW + (FAST - SLOW) * t * t) * min(now - self.last, 0.05) / (1.4142 if dx and dy else 1)
+            self.pointer.move(dx * far, dy * far)
+        self.last = now
+        if now >= self.notch and self.held & WHEELS.keys():
+            for key in self.held & WHEELS.keys():
+                self.pointer.wheel(*WHEELS[key])
+            t = min((now - self.wheel_since) / 2, 1)
+            self.notch = now + (WHEEL_WAIT if self.notch == self.wheel_since else 1 / (WHEEL_SLOW + (WHEEL_FAST - WHEEL_SLOW) * t))
+
+
+def tell(pipe, words):
+    """hands the message to the one that runs (it may still be starting)"""
+    for _ in range(100):
+        try:
+            fd = os.open(pipe, os.O_WRONLY | os.O_NONBLOCK)
+        except OSError:
+            time.sleep(0.01)
+            continue
+        os.write(fd, (" ".join(words) + "\n").encode())
+        return os.close(fd)
+
+
+def main(words):
+    if not words or not words[0].isdigit():
+        sys.exit(__doc__)
+    if not os.environ.get("XDG_RUNTIME_DIR"):
+        sys.exit("mouse-keys: XDG_RUNTIME_DIR isn't set")
+    pipe = os.path.join(os.environ["XDG_RUNTIME_DIR"], "dotfiles-mouse-keys")     # (mousekeys.lua writes there too)
+    lock = open(pipe + ".lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return tell(pipe, words)
+    if os.path.lexists(pipe):
+        os.unlink(pipe)                                    # one that was killed left it
+    pointer = Pointer()
+    os.mkfifo(pipe, 0o600)
+    inbox = os.open(pipe, os.O_RDWR | os.O_NONBLOCK)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit())   # (it still tidies up below)
+    hands, text = Hands(pointer), b""
+    try:
+        hands.hold(int(words[0]), words[1:])
+        while True:
+            ready, _, _ = select.select([inbox, pointer.sock], [], [], FRAME if hands.busy() else LINGER)
+            if pointer.sock in ready:
+                pointer.heard()
+            if inbox in ready:
+                text += os.read(inbox, 65536)
+                *lines, text = text.split(b"\n")
+                for line in lines:
+                    said = line.decode(errors="replace").split()
+                    if said and said[0].isdigit():
+                        hands.hold(int(said[0]), said[1:])
+            if hands.busy():
+                hands.step()
+            elif not ready:
+                return
+    except (ConnectionError, KeyboardInterrupt):
+        pass
+    finally:
+        os.unlink(pipe)
+        try:
+            hands.let_go()
+        except OSError:
+            pass                                           # (the compositor went first)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
