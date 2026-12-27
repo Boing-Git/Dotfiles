@@ -18,7 +18,8 @@ stub() { printf '#!/usr/bin/env bash\necho "%s $*" >>"$CALLS"\n%s\n' "$1" "${2:-
 stub sudo 'case "$*" in "-n true") [ -e "$TICKET" ] ;; -v) touch "$TICKET" ;; -[kK]) rm -f "$TICKET" ;; "-n -v") ;; *) "$@" ;; esac'
 stub pacman '[ "$1" != -T ] || { shift; printf "%s\n" "$@"; exit 127; }'      # nothing is there yet
 stub yay 'for a; do [ "$a" != cbonsai ] || exit 1; done'                       # one name is gone
-for c in hyprpm systemctl nixos-rebuild nix chsh usermod codium fc-list fc-cache; do stub $c; done
+stub hyprpm '[ "$1" != add ] || { read -r a && [ "$a" = y ]; }'           # it asks before it adds
+for c in systemctl nixos-rebuild nix chsh usermod codium fc-list fc-cache; do stub $c; done
 stub cargo 'echo "$RUSTUP_TOOLCHAIN" >/dev/null'
 stub curl 'exit 22'                                                            # offline
 stub rm 'case "$*" in *Papirus*) ;; *) exec /bin/rm "$@" ;; esac'
@@ -26,7 +27,7 @@ stub id '[ "$1" = -u ] && echo 1000 || echo "$ME"'
 stub getent 'echo "$ME:x:1000:1000::/home:/bin/bash"'
 [ -x /bin/rm ] || sed -i "s|/bin/rm|$(command -v rm)|" "$tmp/bin/rm"
 export CALLS="$tmp/calls" TICKET="$tmp/ticket" ME=someone PATH="$tmp/bin:$PATH"
-unset XDG_CONFIG_HOME XDG_DATA_HOME NIXOS_FLAKE DOTFILES_PULLED
+unset HYPRLAND_INSTANCE_SIGNATURE XDG_CONFIG_HOME XDG_DATA_HOME NIXOS_FLAKE DOTFILES_PULLED
 
 # a new home with these dotfiles in it, as they are now
 new_home() {
@@ -75,6 +76,9 @@ for p in $(. "$here/aur/PKGBUILD"; printf '%s\n' "${optdepends[@]%%:*}") spotify
 grep -q "Not installed.*: cbonsai$" "$tmp/out" || fail "it doesn't say what is missing"
 called "cargo install --locked --path $HOME/Dotfiles/scripts/omniformis" && called "scripts/lyrics_tool" || fail "the programs weren't built"
 [ -e ~/.config/hypr ] || fail "not linked"
+called "hyprpm update" && fail "hyprpm can do nothing before Hyprland runs"
+: >"$CALLS"
+HYPRLAND_INSTANCE_SIGNATURE=x run arch --no-apps && called "hyprpm add" && called "hyprpm enable hyprglass" || fail "no glass from inside Hyprland"
 # the password: asked once, the approval dropped at the end, and nothing left running
 asked() { grep -cx "sudo -v" "$CALLS"; }
 gone() { [ ! -e "$TICKET" ] && ! pgrep -f "$HOME/Dotfiles/scripts/install" >/dev/null; }

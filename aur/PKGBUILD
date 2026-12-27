@@ -79,7 +79,7 @@ package() {
     install -Dm755 /dev/stdin "$pkgdir/usr/bin/omniformis-dotfiles-setup" <<'END'
 #!/bin/sh
 # Gets the dotfiles into ~/Dotfiles and links them into ~/.config, keeping what was there
-[ -e ~/Dotfiles ] || git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles || exit
+[ -e ~/Dotfiles ] || git clone --filter=blob:none https://github.com/Boing-Git/Dotfiles ~/Dotfiles || exit
 exec bash ~/Dotfiles/scripts/install links
 END
 }

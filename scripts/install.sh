@@ -6,7 +6,8 @@
 set -euo pipefail
 
 installer=("$HOME/Dotfiles/scripts/install" "$@")
-get='[ -e ~/Dotfiles ] || git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles'
+# (without the old versions of every file, which git gets when you look at one: 8 MB, not 220)
+get='[ -e ~/Dotfiles ] || git clone --filter=blob:none https://github.com/Boing-Git/Dotfiles ~/Dotfiles'
 
 . "${OS_RELEASE:-/etc/os-release}"
 case " ${ID:-} ${ID_LIKE:-} " in

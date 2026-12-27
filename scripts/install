@@ -144,7 +144,7 @@ nixos() {
     local flake=${NIXOS_FLAKE:-$HOME/Nixos} host=
     links_everywhere
     if [ -e "$flake" ]; then
-        say "$flake is there already: left as it is"
+        say "$flake is there already: your config stays as it is"
     elif [ "$(id -un)" = boing ]; then
         say "Getting the system flake into $flake"
         git clone https://github.com/Boing-Git/My-NixOs-Dotfiles "$flake"
@@ -159,7 +159,7 @@ nixos() {
         return
     fi
     say "Rebuilding NixOS"
-    # (the flake remembers the dotfiles as they were at its last update, and refuses any other)
+    # (its flake.lock remembers the dotfiles as they were at its last update, and refuses any other)
     if grep -qs '^ *omniformis' "$flake/flake.nix"; then
         nix --extra-experimental-features 'nix-command flakes' flake update omniformis --flake "$flake"
     fi
@@ -192,6 +192,21 @@ aur_helper() {
     has yay
 }
 
+# the glass for windows: hyprpm builds it for the Hyprland that is running, so only from inside it
+glass_later=
+glass() {
+    has hyprpm || return 0
+    if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        glass_later=yes
+        return 0
+    fi
+    say "Adding the glass for windows (hyprglass)"
+    approved hyprpm update || true
+    # (it asks whether you trust the plugin: this one is the installer's own choice)
+    hyprpm list | grep -qi hyprglass || approved hyprpm add https://github.com/hyprnux/hyprglass <<<y || true
+    approved hyprpm enable hyprglass || echo "Hyprglass wasn't added, see above"
+}
+
 arch() {
     local lacking tool
     ask_once
@@ -215,18 +230,15 @@ arch() {
     aur_helper || die "Couldn't build yay, which installs from the AUR. The desktop itself is installed: run this again for the rest."
     get $(listed optdepends)
 
-    if has hyprpm; then
-        say "Adding the glass for windows (hyprglass)"
-        approved hyprpm update && approved hyprpm add https://github.com/hyprnux/hyprglass && approved hyprpm enable hyprglass ||
-            echo "Hyprglass wasn't added. From inside Hyprland: hyprpm update; hyprpm add https://github.com/hyprnux/hyprglass; hyprpm enable hyprglass"
-    fi
+    glass
     # the QML language server: Quickshell fills this file in while the shell runs
     touch "$repo"/{quickshell,puffy,droplet}/.qmlls.ini
 
     [ -z "$apps" ] || boings_apps
 
     say "Done. Restart, then log in to Hyprland"
-    echo "Switch shells with: dotfiles shell switch <dial-e|puffy|droplet>"
+    echo "Switch shells with: ~/.local/bin/dotfiles shell switch <dial-e|puffy|droplet>"
+    [ -z "$glass_later" ] || echo "For the glass on windows, run this again once from inside Hyprland"
     for tool in NetworkManager bluetooth; do
         systemctl is-enabled -q $tool 2>/dev/null || echo "Its Wi-Fi and Bluetooth pages need this once: sudo systemctl enable --now $tool"
     done

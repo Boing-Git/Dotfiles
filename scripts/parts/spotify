@@ -27,7 +27,10 @@ if [ -f "$system/$program" ] && ! cmp -s "$system/$program" "$copy/$program"; th
     chmod -R u+w "$copy"
     # the script would start the system's
     [ $program = spotify ] || sed -i -E "s|/nix/store/[^/]+/share/spotify/\.spotify-wrapped|$copy/.spotify-wrapped|g" "$copy/spotify"
-    ! command -v spicetify >/dev/null || spicetify backup apply
+fi
+# (it needs a file Spotify writes when it first runs, so on a new computer this waits for the second start)
+if [ ! -e "$copy/.themed" ] && [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/spotify/prefs" ] && command -v spicetify >/dev/null; then
+    spicetify backup apply && touch "$copy/.themed"
 fi
 
 exec "$copy/spotify" "$@"
