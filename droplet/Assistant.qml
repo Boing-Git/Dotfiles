@@ -184,10 +184,13 @@ Scope {
         readonly property real barW: 2 * root.dropR + (wideW - 2 * root.dropR) * spread.value
         readonly property real barH: 2 * root.dropR + (root.barHeight - 2 * root.dropR) * Math.min(1.1, spread.value)
 
+        // (its place here when it isn't glass: a shape that comes back from the glass is put last, over everything)
+        Item { id: necks; anchors.fill: parent }
+
         // ── the liquid ── the neck from the edge to the drop: it stretches as the drop is
         // pulled and pinches off about where it comes free (and joins again on the way home)
         Goo {
-            parent: pane.on ? pane.shapes : pane.parent
+            parent: pane.on ? pane.shapes : necks
             z: pane.on ? -1 : 0
             anchors.fill: parent
             visible: dy.value > -root.dropR && spread.value < 0.3
@@ -205,7 +208,7 @@ Scope {
 
         // the drop out of the bar's underside into the answer card, the same way
         Goo {
-            parent: pane.on ? pane.shapes : pane.parent
+            parent: pane.on ? pane.shapes : necks
             z: pane.on ? -1 : 0
             anchors.fill: parent
             visible: card.t > 0.02 && card.t < 0.75

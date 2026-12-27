@@ -1,33 +1,73 @@
 #!/usr/bin/env python3
-"""dotfiles: the whole dotfiles as one command. Each part keeps its own code: the Python parts are
-scripts/parts/<part>.py, every other command is its own script in scripts/, and omniformis and the
-lyrics fetcher are their own programs.
+"""dotfiles: the whole of these dotfiles as one command.
 
-    dotfiles nixos [open [PAGE]]                  the NixOS app (shared/nixos), at PAGE
-    dotfiles nixos info|search|ask|set|run ...    its helper (~/Nixos): JSON out
-    dotfiles guide [open [PAGE]]                  the Guide app: what's in these dotfiles and how it works
-    dotfiles guide index|now|ask|edit ...         the facts it shows, read out of the files: JSON out
+Every day
+    dotfiles settings [PAGE]                      the Settings app, at PAGE (hyprland/animations, dial-e/motion ...)
+    dotfiles shell list|switch NAME|restart|lock  the desktop shells, and which one runs
+    dotfiles wallpaper IMAGE | effect | colours   the wallpaper, in the effect and colours you chose
+    dotfiles reload                               Hyprland and the running shell, started again
+    dotfiles install                              sets all of this up on this PC; running it again is safe
+    dotfiles update                               the newest Dotfiles, and NixOS rebuilt if it's behind (it asks)
+
+Apps
+    dotfiles guide [open [PAGE]]                  the Guide: what's in these dotfiles and how it works
     dotfiles guide video                          its overview video: every shell, every feature
-    dotfiles wallmaker [save|ask ...]             the Wallpaper Maker: layered hills, drawn to your settings
-    dotfiles screentime [open]                    the Screen Time app
-    dotfiles screentime daemon|json|today|...     how long each app is used (every shell)
-    dotfiles omniaction [menu | run ID FILE...]   Super + X's menu for the copied file
-    dotfiles ask "make the gaps bigger"           the shells' local AI (--warm, --yes NAME JSON)
-    dotfiles tools list | call NAME JSON [--yes]  the commands that AI (and Free Hand) may run
-    dotfiles automate list|run|check|save ...     automations kept in ~/.config/automations
+    dotfiles nixos [open [PAGE]]                  NixOS Manager: packages, options, updates, generations
+    dotfiles screentime [open]                    Screen Time: how long each app had you today
+    dotfiles wallmaker                            Wallpaper Maker: layered hills, drawn to your settings
+    dotfiles clipboard                            what you copied lately; pick one and it's copied again
+    dotfiles emoji                                an emoji picker; pick one and it's copied
+
+At the pointer
+    dotfiles omniaction [menu | run ID FILE...]   what to do with the file you copied (Super + X)
+    dotfiles lens                                 circle to search: draw round something and look it up
+    dotfiles screenshot                           freeze the screen, pick an area, copy or edit it
+    dotfiles dictate                              speak, and it's typed where the cursor is; again to stop
+    dotfiles mouse-keys NUMBER [KEY ...]          the mouse from the keyboard (Ctrl + Alt + arrows runs it)
+
+AI and automations
+    dotfiles ask "make the gaps bigger"           the shells' local AI does it (--warm, --yes NAME JSON)
+    dotfiles tools list | call NAME JSON [--yes]  what that AI (and Free Hand) may run
+    dotfiles automate list|run|check|save ...     automations, kept in ~/.config/automations
+
+Look, sound and keys
+    dotfiles theme|hypr|bezier|qs|canvas ...      themes, Hyprland's variables, curves, Quickshell, the canvas
+                                                  (omniformis's commands)
+    dotfiles theme-apply IMAGE                    every app's colours from a picture; get, set, save too
+    dotfiles motion [SHELL]                       the Settings app, at its animations
+    dotfiles equalizer on|off|preset|band ...     the audio equalizer every shell shares
+    dotfiles brightness up|down                   the screen's brightness
     dotfiles vim-keys [show | langmap [LAYOUT]]   vim keys that stay in place on any keyboard layout
-    dotfiles steam                                Steam's games, for the launchers
+
+What the apps and scripts use
+    dotfiles nixos info|search|ask|set|run ...    NixOS Manager's helper (~/Nixos): JSON out
+    dotfiles guide index|now|ask|edit ...         the Guide's facts, read out of the files: JSON out
+    dotfiles screentime daemon|json|today|...     the time each app had, counted and read
+    dotfiles wallmaker save|ask ...               draws and keeps a wallpaper
     dotfiles wallpaper-colors FOLDER CACHE        each wallpaper's colours (Dial-E's library)
+    dotfiles auto_scheme_matugen IMAGE            the matugen scheme that suits a picture
+    dotfiles steam                                Steam's games, for the launchers
+    dotfiles lyrics ...                           song lyrics
+    dotfiles clip-store                           what keeps each copy in the clipboard's history
+    dotfiles claude-statusline                    Claude Code's status line, in your colours
+    dotfiles resume-report [SECONDS]              what happened after a resume, kept to look at
+
+Working on the dotfiles
+    dotfiles check                                every test there is; run it before each push
+    dotfiles publish [TOOL] [--dry]               each app's own repo on GitHub, made from here
     dotfiles comment-spacing [--check]            Dial-E's comment spacing, fixed or checked
-    dotfiles theme|hypr|bezier|qs|canvas ...      omniformis's commands (scripts/omniformis): themes,
-                                                  Hyprland's variables, curves, Quickshell, the canvas
-    dotfiles kill|launch|credits                  (also `dotfiles omniformis ...`; its reload is
-                                                  `dotfiles omniformis reload`: scripts/reload.sh wins)
-    dotfiles lyrics ...                           song lyrics (scripts/lyrics_tool)
-    dotfiles SCRIPT ARGS...                       any script in scripts/, its name without .sh:
+    dotfiles build-plymouth                       the boot animation, drawn again from the shell's own
+    dotfiles omniformis|kill|launch|credits ...   omniformis itself, and the rest of its commands
+
+`dotfiles help NAME` tells how one is used.
 """
+# Each part keeps its own code: the Python parts are scripts/parts/<part>.py, every other command is its
+# own script in scripts/ (without .sh), and omniformis and the lyrics fetcher are their own programs.
+# The list above is the only one: `dotfiles`, the Guide and fish's completions read it.
+import difflib
 import importlib
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -44,28 +84,129 @@ PROGRAMS = {"omniformis": "omniformis", "lyrics": "lyrics-fetcher"}     # built 
 OMNIFORMIS = {"theme", "qs", "bezier", "hypr", "canvas", "credits", "kill", "launch", "reload"}
 
 
-def script(name):
+def script(name, runs=True):
     """scripts/NAME or scripts/NAME.sh, if it's a command (executable)"""
     for f in (HERE / name, HERE / (name + ".sh")):
-        if f.name != "dotfiles" and f.is_file() and os.access(f, os.X_OK):
+        if "/" not in name and f.name != "dotfiles" and f.is_file() and (os.access(f, os.X_OK) or not runs):
             return f
     return None
 
 
-def scripts():
-    return sorted({f.name.removesuffix(".sh") for f in HERE.iterdir() if script(f.name.removesuffix(".sh"))})
+def part(name):
+    """the file of a Python part, if it's here (an app's own repo has only its own)"""
+    f = HERE / "parts" / PARTS.get(name, "?")
+    return next((p for p in (f.with_suffix(".py"), f / "__init__.py") if p.exists()), None)
+
+
+def here(name):
+    program = "omniformis" if name in OMNIFORMIS else name
+    return bool(part(name) or script(name)
+                or program in PROGRAMS and ((HERE / {"lyrics": "lyrics_tool"}.get(program, program)).exists() or shutil.which(PROGRAMS[program])))
+
+
+def names(line):
+    """the commands a line of the list is about: theme|hypr ... are several, list|switch NAME are not"""
+    m = re.match(r"^    dotfiles ([\w|-]+)", line)
+    return m.group(1).split("|") if m else []
+
+
+def listing():
+    """the list above, without what isn't in this copy: (group, its lines)"""
+    groups, keep = [], True
+    for line in __doc__.splitlines()[2:]:
+        if line and not line.startswith((" ", "`")):
+            groups.append((line, []))
+        elif line.startswith("    ") and groups:
+            keep = any(map(here, names(line))) if names(line) else keep
+            if keep:
+                groups[-1][1].append(line)
+    return [(g, lines) for g, lines in groups if lines]
+
+
+def every():
+    """each command → what it does, in a few words"""
+    out = {}
+    for _, lines in listing():
+        for line in lines:
+            for n in names(line):
+                out.setdefault(n, re.split(r"\s{2,}", line.strip(), maxsplit=1)[-1])
+    return out
+
+
+def show_list():
+    colour = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+    print(__doc__.splitlines()[0])
+    for group, lines in listing():
+        print(f"\n\033[1m{group}\033[0m" if colour else f"\n{group}")
+        print("\n".join(lines))
+    print("\n`dotfiles help NAME` tells how one is used.")
+    return 0
+
+
+def about(f):
+    """what a file says about itself: the comment or docstring it starts with"""
+    lines = f.read_text(errors="replace").splitlines()
+    lines = lines[1:] if lines and lines[0].startswith("#!") else lines
+    text = "\n".join(lines).lstrip()
+    if text.startswith('"""'):
+        return text[3:].split('"""')[0].strip()
+    head = []
+    for line in text.splitlines():
+        if not line.startswith("#"):
+            break
+        head.append(re.sub(r"^# ?", "", line))
+    return "\n".join(head).strip()
+
+
+def show(name):
+    if name in OMNIFORMIS | set(PROGRAMS) and not (part(name) or script(name)):
+        return run(name, ["--help"])
+    if not here(name):
+        return unknown(name)
+    said = [about(f) for f in (script(name), part(name)) if f]
+    lines = [l.strip() for _, group in listing() for l in group if name in names(l)]
+    print("\n\n".join(["\n".join(lines), *(s for s in said if len(s) > 20)]))
+    return 0
+
+
+def unknown(name):
+    f = script(name, runs=False)
+    if f:
+        print(f"dotfiles: scripts/{f.name} is there, but it isn't executable: chmod +x {f}", file=sys.stderr)
+        return 1
+    near = difflib.get_close_matches(name, every(), n=3, cutoff=0.6)
+    print(f"dotfiles: there is no command '{name}'." + (f" Did you mean {' or '.join(near)}?" if near else "")
+          + "\n`dotfiles` lists them all.", file=sys.stderr)
+    return 1
+
+
+def run(name, args):
+    if name in PARTS and script(name) and args[:1] in ([], ["open"]):
+        os.execv(script(name), [name, *args[1:]])        # an app that has a part too: nixos, screentime, guide
+    if part(name):
+        return importlib.import_module("parts." + PARTS[name]).main(args)
+    if script(name):
+        os.execv(script(name), [name, *args])
+    program = PROGRAMS.get(name) or ("omniformis" if name in OMNIFORMIS else None)
+    if program and shutil.which(program):
+        os.execvp(program, [program, *([] if name in PROGRAMS else [name]), *args])
+    if program:
+        print(f"dotfiles: '{name}' needs {program}, which isn't installed", file=sys.stderr)
+        return 1
+    return unknown(name)
+
+
+def main(argv):
+    name, args = (argv[0], argv[1:]) if argv else ("help", [])
+    if name in ("help", "-h", "--help"):
+        if args == ["--names"]:                          # for fish's completions
+            print("\n".join(f"{n}\t{say}" for n, say in every().items()))
+            return 0
+        return show(args[0]) if args else show_list()
+    if args in (["-h"], ["--help"]) and (part(name) or script(name)):
+        return show(name)
+    return run(name, args)
 
 
 if __name__ == "__main__":
-    name, args = (sys.argv[1], sys.argv[2:]) if len(sys.argv) > 1 else ("", [])
-    if name in PARTS and script(name) and args[:1] in ([], ["open"]):
-        os.execv(script(name), [name, *args[1:]])        # an app that has a part too: nixos, screentime, guide
-    if name in PARTS:
-        sys.exit(importlib.import_module("parts." + PARTS[name]).main(args))
-    if script(name):
-        os.execv(script(name), [name, *args])
-    if name in PROGRAMS and shutil.which(PROGRAMS[name]):
-        os.execvp(PROGRAMS[name], [PROGRAMS[name], *args])
-    if name in OMNIFORMIS and shutil.which("omniformis"):
-        os.execvp("omniformis", ["omniformis", name, *args])
-    sys.exit(__doc__ + "    " + ", ".join(scripts()))
+    sys.exit(main(sys.argv[1:]))

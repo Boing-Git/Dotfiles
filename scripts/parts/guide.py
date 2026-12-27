@@ -13,7 +13,7 @@
     dotfiles guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
 
 Nothing here is written by hand: shortcuts come from keybinds.lua, settings from the Settings
-app's own lists, commands from `dotfiles --help`. The one hand-written part is the feature
+app's own lists, commands from the list in scripts/dotfiles. The one hand-written part is the feature
 catalog (shared/guide/features), checked by scripts/tests/guide-catalog.test.py.
 """
 import hashlib
@@ -58,7 +58,7 @@ def shell_files(folder):
 def stamp():
     """changes when any file the index was read from does"""
     h = hashlib.sha1()
-    files = {f for g in SOURCES for f in DOTS.glob(g)} | {f for d in SHELLS.values() for f in shell_files(d)}
+    files = {f for g in SOURCES for f in DOTS.glob(g) if f.is_file()} | {f for d in SHELLS.values() for f in shell_files(d)}
     cli = shutil.which("omniformis")
     for f in sorted(files | ({Path(cli)} if cli else set())):
         try:
@@ -249,28 +249,15 @@ def folders():
 
 
 def commands():
-    """`dotfiles --help`, a line each, then every script by the first sentence of its comment"""
+    """`dotfiles`' own list, a line each"""
     out = []
     doc = re.search(r'"""(.*?)"""', read("scripts/dotfiles"), re.S)
     for line in (doc.group(1) if doc else "").splitlines():
         m = re.match(r"^    (dotfiles .+?)(?:\s{2,}(.+))?$", line)
-        if m and "SCRIPT" not in m.group(1):
+        if m:
             out.append({"usage": m.group(1), "say": m.group(2) or ""})
         elif out and re.match(r"^\s{30,}\S", line):
             out[-1]["say"] += " " + line.strip()
-    for f in sorted((DOTS / "scripts").iterdir()):
-        if not f.is_file() or not os.access(f, os.X_OK) or f.name == "dotfiles":
-            continue
-        head = []
-        for line in f.read_text(errors="replace").splitlines()[1:]:
-            text = re.match(r'^(?:#|""")\s?(.*)$', line)
-            if not text and head or text and head and not text.group(1).strip():
-                break
-            if text:
-                head.append(text.group(1).strip().strip('"'))
-        name = f.name.removesuffix(".sh")
-        say = re.split(r"(?<=[.;])\s|:$", " ".join(head))[0]
-        out.append({"usage": "dotfiles " + name, "say": re.sub(rf"^{re.escape(f.name)}\s*[:-]\s*|^{re.escape(name)}:\s*", "", say)})
     return out
 
 

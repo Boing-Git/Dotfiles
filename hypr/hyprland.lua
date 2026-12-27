@@ -9,6 +9,7 @@ require("modules.binds")
 require("modules.general")
 require("modules.plugins")
 require("modules.freehand")
+require("modules.mousekeys")
 local variables = require("modules.variables")
 
 if variables.Layout == "Scrolling" or variables.Layout == "scrolling" then
@@ -49,6 +50,11 @@ hl.monitor({
     cm       = "auto",
 })
 
+-- this screen's colour profile, where there is one
+local icc = (os.getenv("HOME") or "") .. "/.local/share/icc/SxxBG40x.icm"
+local profile = io.open(icc)
+if profile then profile:close() end
+
 hl.monitor({
     output   = "DP-1",
     mode     = "preferred@60",
@@ -56,7 +62,7 @@ hl.monitor({
     scale    = "1",
     bitdepth = bitdepth,
     cm       = "auto",
-    icc      = "/home/boing/.local/share/icc/SxxBG40x.icm",
+    icc      = profile and icc or nil,
 })
 
 hl.monitor({

@@ -70,7 +70,7 @@ Item {
     Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     Shape {
         parent: root.glassy ? root.glass.shapes : root
-        z: root.glassy ? -2 : 0
+        z: root.glassy ? -2 : -1      // (under the words, however often it moves)
         opacity: root.glassy ? root.opacity : 1
         visible: root.visible
         anchors.fill: parent

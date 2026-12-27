@@ -384,4 +384,28 @@ return {
     FreehandSayBind = "$MM + $TM + R",
     -- Show or hide the screen AI's own desktop (the sandbox)
     FreehandSandboxBind = "$MM + $TM + W",
+
+    -- Mouse from the keyboard
+    -- Move the cursor left (it speeds up while held)
+    MouseLeftBind = "$QM + $SM + left",
+    -- Move the cursor right
+    MouseRightBind = "$QM + $SM + right",
+    -- Move the cursor up
+    MouseUpBind = "$QM + $SM + up",
+    -- Move the cursor down
+    MouseDownBind = "$QM + $SM + down",
+    -- Click (hold it and move the cursor to drag)
+    MouseClickBind = "$QM + $SM + Return",
+    -- Right-click
+    MouseRightClickBind = "$MM + $QM + $SM + Return",
+    -- Middle-click
+    MouseMiddleClickBind = "",
+    -- Scroll up
+    MouseWheelUpBind = "$MM + $QM + $SM + up",
+    -- Scroll down
+    MouseWheelDownBind = "$MM + $QM + $SM + down",
+    -- Scroll left
+    MouseWheelLeftBind = "$MM + $QM + $SM + left",
+    -- Scroll right
+    MouseWheelRightBind = "$MM + $QM + $SM + right",
 }

@@ -1,0 +1,24 @@
+{
+  "id": "mouse-keys",
+  "name": "The mouse from the keyboard",
+  "shells": [],
+  "kind": "feature",
+  "icon": "mouse",
+  "say": "Hold Ctrl and Alt: the arrow keys move the cursor, faster the longer you hold them, and Return clicks. Hold Return and move to drag. With Super too, the arrows scroll and Return right-clicks.",
+  "words": "cursor pointer arrow keys click right-click scroll wheel drag accessibility",
+  "keys": [
+    "MouseUpBind",
+    "MouseClickBind",
+    "MouseRightClickBind",
+    "MouseWheelDownBind"
+  ],
+  "files": [
+    "hypr/modules/mousekeys.lua",
+    "scripts/mouse-keys",
+    "docs/keyboard.md"
+  ],
+  "see": [
+    "shortcuts",
+    "colemak"
+  ]
+}

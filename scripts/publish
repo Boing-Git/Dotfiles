@@ -4,12 +4,19 @@ Dotfiles stays the source: each repo is a copy made from it, with the Settings a
 tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
-    dotfiles publish TOOL [--dry]    nixos | screentime | emoji | clipboard | wallmaker |
-                                     omniaction | all
-                                     (--dry: build the copy in ~/.cache/dotfiles-publish only)
+    dotfiles publish                 everything: takes the newest Dotfiles, updates each repo that is
+                                     on GitHub, releases FileManuplator if its version is new, and
+                                     offers the rebuild if NixOS is behind the Dotfiles
+    dotfiles publish TOOL            one: nixos | screentime | emoji | clipboard | wallmaker |
+                                     omniaction. Only this makes a repo (public) that isn't there yet
+    dotfiles publish [TOOL] --dry    only builds the copies, in ~/.cache/dotfiles-publish
+    dotfiles update                  only the Dotfiles and the rebuild; publishes nothing
 
-A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed.
+A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed, and a file
+that isn't in git here yet is left out of it.
 """
+import base64
+import json
 import os
 import re
 import shutil
@@ -29,33 +36,39 @@ TOOLS = {
                   about="Your NixOS flake in a Material 3 Expressive app: build and update, packages, every option your config has, Home Manager, Discover, the local AI, generations, unused apps.",
                   files=CLI + ["scripts/nixos", "scripts/parts/nixos", "scripts/parts/ask.py", "scripts/parts/tools.py",
                                "scripts/parts/context.md", "scripts/tests/nixos.test.py"],
-                  run="scripts/nixos [system|packages|options|discover|home|generations|unused]",
+                  run="nixos", more={"nixos packages": "at a page: system, packages, sources, options, discover, home, generations or unused"},
                   needs="Quickshell, Python 3, nix with flakes, a NixOS flake in ~/Nixos (NIXOS_FLAKE to change it); Ollama with qwen3:8b for the AI"),
     "screentime": dict(repo="screen-time", app="shared/screentime", name="Screen Time",
                        about="How long each app had your attention, per day, on Hyprland: today, the last 7 and 30 days.",
                        files=CLI + ["scripts/screentime", "scripts/parts/screentime.py", "scripts/tests/screentime.test.py"],
-                       run="scripts/screentime   (and at login: scripts/dotfiles screentime daemon)",
+                       run="screentime", picture="screen-time",
+                       more={"dotfiles screentime daemon": "**start this at login**: it's what counts the time",
+                             "dotfiles screentime today": "today, in the terminal"},
                        needs="Quickshell, Python 3, Hyprland (the daemon follows its focused window)"),
     "emoji": dict(repo="emoji-picker", app="shared/emoji", name="Emoji",
                   about="An emoji picker for Wayland: search by name, alias or tag; pick one and it's copied.",
-                  files=["scripts/emoji"], run="scripts/emoji   (run it again to close it)",
+                  files=["scripts/emoji"], run="emoji", again=True, key="PERIOD", picture="emoji",
                   needs="Quickshell, wl-clipboard"),
     "clipboard": dict(repo="clipboard-history", app="shared/clipboard", name="Clipboard",
                       about="Your clipboard history (cliphist) in a window: search, copy again, take out; pictures as thumbnails.",
-                      files=["scripts/clipboard"], run="scripts/clipboard   (run it again to close it)",
-                      needs="Quickshell, cliphist (storing your copies: wl-paste --watch cliphist store), wl-clipboard"),
+                      files=["scripts/clipboard"], run="clipboard", again=True, key="V", picture="clipboard",
+                      more={"wl-paste --watch cliphist store": "**start this at login**: it's what keeps your copies"},
+                      needs="Quickshell, cliphist, wl-clipboard"),
     "wallmaker": dict(repo="wallpaper-maker", app="shared/wallmaker", name="Wallpaper Maker",
                       about="Draws wallpapers of layered hills, live, to your settings: colours, shape, sun or moon, stars, mist; or from words, with a local AI.",
                       files=CLI + ["scripts/wallmaker", "scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/wallmaker.py", "scripts/parts/ask.py",
                                    "scripts/parts/tools.py", "scripts/parts/context.md", "scripts/tests/wallmaker.test.py", "scripts/tests/wallmaker.test.js"],
-                      run="scripts/wallmaker",
+                      run="wallmaker", picture="wallpaper-maker",
                       needs="Quickshell, Python 3, ImageMagick; awww to set the wallpaper and matugen (with your own config) to take the desktop's colours from it; Ollama with qwen3:8b for the words"),
     "omniaction": dict(repo="omniaction", app="shared/omniaction", name="OmniAction",
                        about="What to do with the file you copied, as a ring round the pointer: open, annotate, share, compress, extract, convert, set as wallpaper.",
                        files=CLI + ["scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/omniaction.py", "scripts/tests/omniaction.test.py"],
-                       run="scripts/dotfiles omniaction   (with a file copied; bind it to a key)",
+                       run="dotfiles omniaction", key="X", first="Copy a file in your file manager, then:",
                        needs="Quickshell, Python 3, Hyprland, wl-clipboard; Satty, ImageMagick, ffmpeg and LibreOffice for the actions that use them"),
 }
+# programs with a repo of their own, released from here: a version there without a release gets one
+# (its tag starts their builds)
+RELEASES = {"FileManuplator": "crates/fm-gtk/Cargo.toml"}
 COMMON = ["LICENSE"]
 SECRET = re.compile(r"gh[opsu]_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|[\w.+-]+@gmail\.com")
 SKIP = shutil.ignore_patterns("__pycache__", "target", "*.pyc", ".pytest_cache", "result")
@@ -88,10 +101,26 @@ def used(texts):
     return need
 
 
+TAKEN, LEFT = set(), set()            # the files the copy being built is made of, and those left out
+NEW = None                            # what isn't in git here yet: work in progress, nobody else's to see
+
+
 def copy(src, dst):
+    global NEW
+    if NEW is None:
+        NEW = {DOTS / f for f in git(DOTS, "ls-files", "-oz").stdout.split("\0") if f}
     if src.is_dir():
-        shutil.copytree(src, dst, symlinks=False, ignore=SKIP, dirs_exist_ok=True)
+        def skip(folder, files):
+            never = SKIP(folder, files)
+            new = {f for f in files if (Path(folder) / f).resolve() in NEW} - never
+            LEFT.update((Path(folder) / f).resolve() for f in new)
+            TAKEN.update((Path(folder) / f).resolve() for f in files if f not in new | never)
+            return never | new
+        shutil.copytree(src, dst, symlinks=False, ignore=skip, dirs_exist_ok=True)
+    elif src.resolve() in NEW:
+        LEFT.add(src.resolve())
     else:
+        TAKEN.add(src.resolve())
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)        # follows links: the copy holds the file itself
 
@@ -99,6 +128,8 @@ def copy(src, dst):
 def build(key):
     t = TOOLS[key]
     out = OUT / t["repo"]
+    TAKEN.clear()
+    LEFT.clear()
     out.mkdir(parents=True, exist_ok=True)
     for f in out.iterdir():           # all but the history: a file taken out here goes there too
         if f.name != ".git":
@@ -123,32 +154,56 @@ def build(key):
         (dst / "qmldir").write_text("\n".join(keep) + "\n")
         for f in t["files"]:
             copy(DOTS / f, out / f)
+        for f in out.rglob("*.desktop"):
+            f.write_text(re.sub(r"/home/\w+/Dotfiles", f"/path/to/{t['repo']}", f.read_text()))
     for f in COMMON:
         if not (out / f).exists():
             copy(DOTS / f, out / f)
+    if "picture" in t:
+        copy(DOTS / f"docs/media/guide/{t['picture']}.jpg", out / "picture.jpg")
     if t.get("readme", True):
         (out / "README.md").write_text(readme(t))
     return out
 
 
 def readme(t):
-    return f"""# {t['name']}
+    repo, app = t["repo"], t["app"]
+    parts = [f"# {t['name']}", t["about"]]
+    if "picture" in t:
+        parts.append(f"![{t['name']}](picture.jpg)")
+    parts += ["## Try it", f"""```bash
+git clone https://github.com/{OWNER}/{repo} ~/{repo}
+```""", f"""{t.get('first', 'Then:')}
 
-{t['about']}
+```bash
+~/{repo}/scripts/{t['run']}
+```""" + ("\n\nRun it again to close it." if t.get("again") else "")]
+    if "more" in t:
+        own = lambda c: c if c.startswith("wl-paste") else f"~/{repo}/scripts/{c}"
+        parts.append("\n".join(f"- `{own(c)}`: {say}" for c, say in t["more"].items()))
+    parts.append(f"**Needs:** {t['needs']}, and the Material Symbols Rounded font for the icons.")
+    setup = []
+    if "key" in t:
+        setup.append(f"""On a key, in `hyprland.conf`:
 
-```
-{t['run']}
-```
+```ini
+bind = SUPER, {t['key']}, exec, ~/{repo}/scripts/{t['run']}
+```""")
+    entry = next((DOTS / app).glob("dotfiles-*.desktop"), None)
+    if entry:
+        setup.append(f"""In your launcher:
 
-Needs: {t['needs']}, and the Material Symbols Rounded font for the icons. Its look is Material 3
-Expressive; the colours are in `{t['app']}/settings/Colors.qml` (link it to a matugen output to follow
-your wallpaper). Its sounds are at half volume: `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json`
-turns them off. The `.desktop` file in `{t['app']}/` points at the script by an absolute path: change it
-to where you put this.
-
-This repo is a copy of `{t['app']}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made
-by its `dotfiles publish`: changes are made there, so open issues and pull requests there.
-"""
+```bash
+sed "s#/path/to#$HOME#" ~/{repo}/{app}/{entry.name} > ~/.local/share/applications/{entry.name}
+```""")
+    if setup:
+        parts += ["## Keep it at hand", *setup]
+    parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. Link it to a matugen output to follow your wallpaper.
+- **Sounds:** at half volume. `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json` turns them off.
+- **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made by its
+`dotfiles publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like
+the Dotfiles: see [LICENSE](LICENSE)."""]
+    return "\n\n".join(parts) + "\n"
 
 
 def secrets(out):
@@ -163,45 +218,181 @@ def secrets(out):
     return bad
 
 
+class Failed(Exception):
+    """what went wrong with one thing; the others go on"""
+
+
+# gh colours and spreads out its answers when a shell forces that, even into a pipe
+PLAIN = {k: v for k, v in os.environ.items() if k not in ("CLICOLOR_FORCE", "GH_FORCE_TTY", "GH_DEBUG", "DEBUG")}
+PLAIN |= {"NO_COLOR": "1", "GH_PROMPT_DISABLED": "1", "GH_NO_UPDATE_NOTIFIER": "1", "LC_MESSAGES": "C"}
+
+
+def run(*cmd, check=True):
+    r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, env=PLAIN)
+    if check and r.returncode:
+        raise Failed((r.stderr or r.stdout).strip() or f"{cmd[0]} failed")
+    return r
+
+
 def git(out, *a, check=True):
-    return subprocess.run(["git", "-C", str(out), *a], check=check, capture_output=True, text=True)
+    return run("git", "-C", out, *a, check=check)
 
 
-def publish(key, dry):
+def github(path, *a):
+    """GitHub's answer, or None when there is no such thing (being offline or signed out isn't that)"""
+    r = run("gh", "api", path, *a, check=False)
+    if r.returncode and "HTTP 404" not in r.stderr:
+        raise Failed(r.stderr.strip())
+    return None if r.returncode else r.stdout.strip()
+
+
+def uncommitted():
+    """the files of the copy just built that aren't committed here as they are"""
+    changed = [l[3:] for l in git(DOTS, "status", "--porcelain", "-uall", "-z").stdout.split("\0") if l]
+    return sorted(f for f in changed if (DOTS / f).resolve() in TAKEN)
+
+
+def publish(key, dry=False, create=False):
+    """the tool's repo as the tool is now; what happened, in a few words"""
     t = TOOLS[key]
     out = OUT / t["repo"]
     slug = f"{OWNER}/{t['repo']}"
-    exists = subprocess.run(["gh", "repo", "view", slug], capture_output=True).returncode == 0 if not dry else False
-    if not (out / ".git").exists():
-        if exists:
-            subprocess.run(["git", "clone", "-q", f"https://github.com/{slug}", str(out)], check=True)
-        else:
-            out.mkdir(parents=True, exist_ok=True)
-            git(out, "init", "-q", "-b", "main")
+    exists = not dry and github(f"repos/{slug}") is not None
+    if not dry and not exists and not create:
+        return f"not on GitHub; `dotfiles publish {key}` makes it a public repo"
+    if exists:
+        if git(out, "remote", "get-url", "origin", check=False).returncode or not (out / ".git").exists():
+            shutil.rmtree(out, ignore_errors=True)
+            run("git", "clone", "-q", f"https://github.com/{slug}", out)
+        git(out, "fetch", "-q", "origin", "main")
+        git(out, "reset", "-q", "FETCH_HEAD")       # what GitHub has, also when it was published from elsewhere
     build(key)
     bad = secrets(out)
     if bad:
-        print(f"{key}: something like a secret in {', '.join(bad)}: not published", file=sys.stderr)
-        return 1
+        raise Failed(f"something like a secret in {', '.join(bad)}: not published")
+    if LEFT:
+        print(f"{t['name']}: left out, not in git here yet: {', '.join(sorted(str(f.relative_to(DOTS)) for f in LEFT))}", flush=True)
     if dry:
-        print(f"{key}: built in {out}")
-        return 0
+        return f"built in {out}"
+    if not exists and not (out / ".git").exists():
+        git(out, "init", "-q", "-b", "main")
     git(out, "add", "-A")
     if git(out, "diff", "--cached", "--quiet", check=False).returncode:
-        sha = subprocess.run(["git", "-C", str(DOTS), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
-        git(out, "commit", "-q", "-m", f"From Dotfiles ({sha}, with its uncommitted changes)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+        sha = git(DOTS, "rev-parse", "--short", "HEAD").stdout.strip()
+        mine = uncommitted()
+        if mine:
+            print(f"{t['name']}: with your uncommitted changes to {', '.join(mine)}", flush=True)
+            sha += ", with uncommitted changes"
+        git(out, "commit", "-q", "-m", f"From Dotfiles ({sha})\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+    elif exists:
+        return "already up to date"
     if exists:
-        git(out, "push", "-q", "origin", "main")
-    else:
-        subprocess.run(["gh", "repo", "create", slug, "--public", "--description", t["about"],
-                        "--source", str(out), "--remote", "origin", "--push"], check=True)
-    print(f"{key}: https://github.com/{slug}")
-    return 0
+        git(out, "push", "-q", "origin", "HEAD:main")
+        return f"updated, https://github.com/{slug}"
+    run("gh", "repo", "create", slug, "--public", "--description", t["about"],
+        "--source", out, "--remote", "origin", "--push")
+    return f"made, https://github.com/{slug}"
+
+
+def release(repo, manifest):
+    """a release of the version on its main, if there is none yet"""
+    slug = f"{OWNER}/{repo}"
+    text = github(f"repos/{slug}/contents/{manifest}", "--jq", ".content")
+    if text is None:
+        raise Failed(f"no {manifest} in {slug}")
+    version = re.search(r'^version = "(.+)"', base64.b64decode(text).decode(), re.M).group(1)
+    tag = "v" + version
+    if github(f"repos/{slug}/releases/tags/{tag}") is not None:
+        return f"{tag} is out already"
+    last = github(f"repos/{slug}/releases/latest", "--jq", ".tag_name")
+    said = github(f"repos/{slug}/compare/{last}...main", "--jq", "[.commits[].commit.message]") if last else None
+    run("gh", "release", "create", tag, "--repo", slug, "--target", "main", "--title", f"{repo.lower()} {tag}",
+        "--notes", notes(json.loads(said or "[]"), version))
+    return f"{tag} released, the downloads build themselves: https://github.com/{slug}/releases/tag/{tag}"
+
+
+def notes(messages, version):
+    """the commits since the last release, as its notes"""
+    parts = []
+    for m in messages:
+        title, _, body = m.partition("\n")
+        if title.startswith("Merge ") or title == f"Version {version}":
+            continue
+        body = "\n".join(l for l in body.splitlines() if not re.match(r"[\w-]+-by: ", l, re.I)).strip()
+        parts.append(f"## {title}" + (f"\n\n{body}" if body else ""))
+    return "\n\n".join(parts) or f"Version {version}"
+
+
+def newest():
+    """the Dotfiles as they are on GitHub; when that brought anything, this starts again as the new one"""
+    if os.environ.get("DOTFILES_PULLED"):
+        return "updated"
+    head = git(DOTS, "rev-parse", "HEAD").stdout
+    git(DOTS, "pull", "-q", "--ff-only")
+    if git(DOTS, "rev-parse", "HEAD").stdout == head:
+        return "already the newest"
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        run("hyprctl", "reload", check=False)
+    os.execve(sys.executable, [sys.executable, __file__, *sys.argv[1:]], dict(os.environ, DOTFILES_PULLED="1"))
+
+
+def behind(base):
+    """whether NixOS was built before the Dotfiles' Nix files last changed, or with other inputs"""
+    system = Path("/nix/var/nix/profiles/system")
+    if not os.path.lexists(system) or not (base.FLAKE / "flake.lock").exists():
+        return False
+    changed = git(DOTS, "log", "-1", "--format=%ct", "--", "flake.nix", "flake.lock", "nix").stdout.strip()
+    if int(changed or 0) > system.lstat().st_mtime:
+        return True
+    ours, theirs = json.loads((DOTS / "flake.lock").read_text())["nodes"], base.lock()["nodes"]
+    for name, path in base.path_inputs().items():
+        if Path(path).resolve() == DOTS:
+            has = base.inputs()[name].get("inputs", {})      # (a list there follows an input of yours)
+            return any(isinstance(has.get(n), str) and theirs[has[n]].get("locked", {}).get("rev") != ours[r]["locked"].get("rev")
+                       for n, r in ours["root"]["inputs"].items() if isinstance(r, str))
+    return False
+
+
+def rebuild():
+    """NixOS with these Dotfiles, if it's behind them and you say yes"""
+    from parts.nixos import base
+    if not behind(base):
+        return "nothing to rebuild"
+    if not sys.stdin.isatty() or input("NixOS is behind the Dotfiles. Rebuild it now? [Y/n] ").strip().lower() not in ("", "y", "yes"):
+        return "behind the Dotfiles: rebuild when you like"
+    for name in base.path_inputs():
+        if subprocess.run(["nix", "flake", "update", name, "--flake", base.FLAKE]).returncode:
+            raise Failed(f"couldn't update {name}")
+    if subprocess.run(["sudo", "nixos-rebuild", "switch", "--flake", f"{base.FLAKE}#{base.host()}"]).returncode:
+        raise Failed("the rebuild didn't finish, see above")
+    return "rebuilt"
+
+
+def main(args):
+    dry, update = "--dry" in args, args == ["--update"]
+    args = [a for a in args if a != "--dry" and not update]
+    if len(args) > 1 or (args and args[0] not in TOOLS and args[0] != "all"):
+        sys.exit(__doc__)
+    one = args and args[0] != "all"
+    if not dry and not update and run("gh", "auth", "status", check=False).returncode:
+        sys.exit("GitHub isn't signed in: run `gh auth login`, then this again")
+    jobs = [(TOOLS[k]["name"], lambda k=k: publish(k, dry, create=bool(one))) for k in (args if one else TOOLS)]
+    if update:
+        jobs = [("Dotfiles", newest), ("NixOS", rebuild)]
+    elif not one and not dry:
+        jobs = ([("Dotfiles", newest)] + jobs
+                + [(r, lambda r=r, m=m: release(r, m)) for r, m in RELEASES.items()] + [("NixOS", rebuild)])
+    failed = 0
+    for name, job in jobs:
+        try:
+            print(f"{name}: {job()}", flush=True)
+        except KeyboardInterrupt:
+            sys.exit(f"\n{name}: stopped")
+        except Exception as e:                 # whatever it is, the others go on
+            failed = 1
+            print(f"{name}: FAILED, {e if isinstance(e, (Failed, OSError)) else repr(e)}", file=sys.stderr, flush=True)
+    return failed
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--dry"]
-    if len(args) != 1 or (args[0] not in TOOLS and args[0] != "all"):
-        sys.exit(__doc__)
-    keys = list(TOOLS) if args[0] == "all" else args
-    sys.exit(max(publish(k, "--dry" in sys.argv) for k in keys))
+    sys.exit(main(sys.argv[1:]))

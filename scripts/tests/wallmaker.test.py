@@ -23,6 +23,8 @@ with tempfile.TemporaryDirectory() as d:
         assert Path(a["path"]).read_bytes()[:2] == b"\xff\xd8"
         assert "error" in w.save(str(Path(d) / "gone.png"), "x")
         assert sorted(p.name for p in pics.iterdir()) == ["blue-hour-hills-2.jpg", "blue-hour-hills.jpg"], "a half-written file stayed"
+    else:
+        print("skipped saving a picture: needs ImageMagick")
     (pics / "Wallpapers-Bank").mkdir(parents=True)
     assert w.folder() == pics / "Wallpapers-Bank"
 
