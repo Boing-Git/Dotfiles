@@ -10,6 +10,7 @@ import io
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -37,6 +38,12 @@ assert said == "## Fix it\n\n- one thing", said
 # reached through `dotfiles publish`, as it's typed (this only prints how it's used)
 r = subprocess.run([f.with_name("dotfiles"), "publish", "no-such-tool"], capture_output=True, text=True)
 assert r.returncode == 1 and r.stderr.startswith("publish: "), r.stderr
+
+# a shell that forces colours changes nothing: gh colours and spreads its JSON then, also into a pipe
+code = "import sys; from importlib.machinery import SourceFileLoader as L; from types import ModuleType as M; m = M('p'); L('p', sys.argv[1]).exec_module(m); print(m.run('sh', '-c', 'echo $CLICOLOR_FORCE$GH_FORCE_TTY$NO_COLOR').stdout)"
+r = subprocess.run([sys.executable, "-c", "__file__ = None; " + code, f], capture_output=True, text=True,
+                   env=dict(os.environ, CLICOLOR_FORCE="8", GH_FORCE_TTY="9"))
+assert r.stdout.strip() == "1", r
 
 # only the uncommitted files a copy is made of are named
 with tempfile.TemporaryDirectory() as d:
@@ -92,7 +99,7 @@ with tempfile.TemporaryDirectory() as d:
     def build(key):
         (p.OUT / p.TOOLS[key]["repo"]).mkdir(parents=True, exist_ok=True)
         if key == "screentime":
-            raise OSError("broken")
+            raise ValueError("broken")          # nothing it foresees: still only this one fails
         (p.OUT / p.TOOLS[key]["repo"] / "gone").unlink(missing_ok=True)
         (p.OUT / p.TOOLS[key]["repo"] / "new").write_text(key)
 
@@ -106,7 +113,7 @@ with tempfile.TemporaryDirectory() as d:
     p.run, p.build, p.newest, p.rebuild = fake, build, lambda: "ok", lambda: "ok"
     p.TOOLS = {k: p.TOOLS[k] for k in ("screentime", "emoji", "wallmaker")}
     code, text = go()
-    assert code == 1 and "Screen Time: FAILED, broken" in text and "Emoji: updated" in text, text
+    assert code == 1 and "Screen Time: FAILED, ValueError('broken')" in text and "Emoji: updated" in text, text
     assert "Wallpaper Maker: not on GitHub" in text and not any("repo" in c[1:2] for c in calls), text
     assert "v0.1.1 released" in text and any("## Fix it" in c for c in calls), text
     files = subprocess.run(["git", "-C", d / "emoji-picker", "ls-tree", "--name-only", "main"], capture_output=True, text=True).stdout.split()
