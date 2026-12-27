@@ -6,8 +6,9 @@ import Quickshell.Io
 // The theme's colours (matugen's M3 roles), read from the scheme set-theme.sh links in
 // (~/.config/color-schemes/current/quickTheme.qml) and read again whenever it changes, so a theme
 // or light / dark switch recolours Puffy where it stands: no restart, nothing closes.
-// set-theme.sh also asks for it (scripts/shell ipc call theme reload); the values below are only
-// what shows until the file is read.
+// set-theme.sh also asks for it (scripts/shell ipc call theme reload: ../shell.qml answers, not this
+// file, which Dial-E and Droplet load with the desktop widgets: it would answer for them too). The
+// values below are only what shows until the file is read.
 Singleton {
     id: theme
 
@@ -201,10 +202,5 @@ Singleton {
                 }
             }
         }
-    }
-
-    IpcHandler {
-        target: "theme"
-        function reload(): void { theme.reload() }
     }
 }

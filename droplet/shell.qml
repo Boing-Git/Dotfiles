@@ -57,9 +57,11 @@ Scope {
         WlrLayershell.namespace: "droplet"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        // the keys only while it's open (Esc, Backspace, Enter, and typing to search), and not in
-        // the middle of a drag: Hyprland moving the focus re-focuses the window and the press is lost
-        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pressed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // the keys only while it's open (Esc, Backspace, Enter, and typing to search). Hyprland
+        // lets go of the mouse's buttons as they come or go, and a drag (a slider, a circle) ends where
+        // it began: so the press that pulls the drop out gets them once it's let go, and a press while
+        // it's open leaves them be
+        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pulling ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // at rest only a strip along the edge takes the mouse: not its ends (other shells live
         // in the corners), nor the AI's strip in the middle of the top edge (Assistant.qml);
@@ -1093,6 +1095,10 @@ Scope {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
 
+                // the press that began at rest, on the edge, for as long as it's held (see keyboardFocus)
+                property bool pulling: false
+                onPressedChanged: if (!pressed) pulling = false
+
                 // the mouse left with the button down (see pressLeft); or the press was taken away
                 onExited: if (pressed) web.pressLeft = true
                 onCanceled: { if (web.holding) web.floating = true; console.info("droplet: press cancelled", web.phase) }
@@ -1118,6 +1124,7 @@ Scope {
                     // from behind the edge where it was pressed
                     if (web.phase === "rest") {
                         if (mouse.button !== Qt.LeftButton) return
+                        pulling = true
                         web.restAt = win.along(mouse.x, mouse.y)
                         const p = win.point(web.restAt, -(seed.r + 6))
                         seed.jumpTo(p.x, p.y)
@@ -1284,6 +1291,15 @@ Scope {
         target: lock
         function onLockedChanged() { if (!lock.locked) root.rebuildForScreens() }
     }
+
+    // A new theme (color-schemes/set-theme.sh asks, after it has moved the link that Colors.qml is; Quickshell
+    // sees a file change, not a link): rebuild with it, once that call is answered. Not under the
+    // lock, a screenshot being taken or the AI (it may be what changed the theme): as soon as they're done
+    property bool restyled: false
+    readonly property bool engaged: lock.locked || shooter.phase !== "idle" || (!!ai.item && ai.item.phase !== "rest")
+    onEngagedChanged: restyle.restart()
+    Timer { id: restyle; interval: 50; onTriggered: if (root.restyled && !root.engaged) Quickshell.reload(false) }
+    IpcHandler { target: "theme"; function reload(): void { root.restyled = true; restyle.restart() } }
 
     // the AI, pulled down out of the top edge (Settings: Ask the AI)
     LazyLoader {
