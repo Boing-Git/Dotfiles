@@ -256,7 +256,7 @@ curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/ins
 
 It gets OmniFormis and runs `omniformis install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
 
-* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything. My own apps come with it (Spotify, VSCodium, virtual machines, …); for only the desktop, put ` -s -- --no-apps` after `bash`. At the first login the Guide opens by itself and gets you online, turns Bluetooth on and installs the web browser you pick.
+* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything the desktop needs. For my own apps too (Spotify, VSCodium, virtual machines, …), put ` -s -- --apps` after `bash`. At the first login the Guide opens by itself and gets you online, turns Bluetooth on and installs the web browser you pick.
 * **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there keeps its config: only its `flake.lock` moves to this OmniFormis, before the rebuild.
 * **Any other distribution**: it says so, and changes nothing.
 

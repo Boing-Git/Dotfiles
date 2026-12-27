@@ -41,7 +41,7 @@ called() { grep -qF -- "$1" "$CALLS"; }
 # the command is there, and says what it does without doing it
 new_home help
 run arch --help || fail "no help"
-grep -q "no-apps" "$tmp/out" || fail "the help is empty"
+grep -q -e "--apps" "$tmp/out" || fail "the help is empty"
 run arch nonsense && fail "a wrong word was taken"
 [ ! -s "$CALLS" ] && [ ! -e ~/.config ] || fail "asking for help changed something"
 
@@ -74,7 +74,7 @@ rm $guide; run cachyos links; [ ! -e $guide ] || fail "the Guide opens again on 
 
 # everything, on Arch: what the package lists, and one name that is gone doesn't stop the rest
 new_home arch
-run arch || fail "the installer stopped"
+run arch --apps || fail "the installer stopped"
 for p in $(. "$here/aur/PKGBUILD"; echo "${depends[@]}"); do grep -q "^pacman -S .*[ ]$p\( \|$\)" "$CALLS" || fail "$p wasn't installed"; done
 for p in $(. "$here/aur/PKGBUILD"; printf '%s\n' "${optdepends[@]%%:*}") spotify; do grep -q "^yay -S .*[ ]$p\( \|$\)" "$CALLS" || fail "$p wasn't installed"; done
 grep -q "Not installed.*: cbonsai$" "$tmp/out" || fail "it doesn't say what is missing"
@@ -84,7 +84,7 @@ called "hyprpm update" && fail "hyprpm can do nothing before Hyprland runs"
 called "sudo systemctl enable bluetooth" || fail "Bluetooth stays off"
 called "enable NetworkManager" && fail "NetworkManager was on already"
 : >"$CALLS"
-HYPRLAND_INSTANCE_SIGNATURE=x run arch --no-apps && called "hyprpm add" && called "hyprpm enable hyprglass" || fail "no glass from inside Hyprland"
+HYPRLAND_INSTANCE_SIGNATURE=x run arch && called "hyprpm add" && called "hyprpm enable hyprglass" || fail "no glass from inside Hyprland"
 # the password: asked once, the approval dropped at the end, and nothing left running
 asked() { grep -cx "sudo -v" "$CALLS"; }
 gone() { [ ! -e "$TICKET" ] && ! pgrep -f "$HOME/Dotfiles/scripts/install" >/dev/null; }
@@ -115,9 +115,11 @@ run arch && fail "it went on without the password"
 called "pacman -S" && fail "it installed without the password"
 mv "$tmp/sudo" "$tmp/bin/sudo"
 new_home bare
-run arch --no-apps || fail "--no-apps stopped"
+run arch || fail "the installer stopped without the apps"
+called spotify && fail "it installed Boing's own apps unasked"
+called chsh && fail "it changed the login shell unasked"
+run arch --no-apps || fail "the old --no-apps stopped"
 called spotify && fail "--no-apps installed Spotify"
-called chsh && fail "--no-apps changed the login shell"
 
 # NixOS: a config that is there stays as it is
 new_home nixos

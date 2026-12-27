@@ -4,8 +4,9 @@
 # was in the way of a link is kept as <name>.bak-<time>.
 #
 #   omniformis install             everything: the newest OmniFormis, the programs it needs, the links
-#                                  into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
-#   omniformis install --no-apps   the same without those apps and tweaks (Arch)
+#                                  into ~/.config, and the omniformis CLI
+#   omniformis install --apps      the same, with Boing's own apps and tweaks too (Arch): Spotify, Prism
+#                                  Launcher, VSCodium, virtual machines ...
 #   omniformis install links       only the links, the fonts and the launcher entries: after a pull
 #                                  that added or moved something. No password, no packages
 #
@@ -267,7 +268,7 @@ arch() {
 # not needed by the desktop: the apps and tweaks of the computer OmniFormis is from
 boings_apps() {
     local f ext
-    say "Installing Boing's own apps (--no-apps leaves them out)"
+    say "Installing Boing's own apps (--apps)"
     get unzip file-roller xdg-utils gtk3 desktop-file-utils cairo pango tree gobject-introspection cbonsai \
         fuzzel loupe blanket github-cli cmake ninja pkgconf swappy aubio fftw xkeyboard-config \
         ttf-cascadia-code-nerd ttf-space-mono ttf-dejavu tk python-gobject python-flask python-pywebview python-emoji \
@@ -326,10 +327,11 @@ newest() {
 
 main() {
     local ID= ID_LIKE= PRETTY_NAME= system what=${1:-all}
-    apps=yes
+    apps=
     case "$*" in
         "" | links) ;;
-        --no-apps) apps= what=all ;;
+        --apps) apps=yes what=all ;;
+        --no-apps) what=all ;;                  # (how it was asked for before it was the default)
         *) sed -n '2,/^set /p' "$repo/scripts/install" | sed '$d; s/^# \{0,1\}//'; [[ $1 == -h || $1 == --help ]]; exit ;;
     esac
     . "${OS_RELEASE:-/etc/os-release}"
