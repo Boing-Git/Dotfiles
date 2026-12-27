@@ -22,6 +22,8 @@ Page {
     onOverChanged: { app.basics.refresh(); if (over !== "") mascot.react("right") }
     // ── the browser ──
     readonly property var yours: now ? now.browser.offer.find(b => b.desktop === now.browser.yours) || null : null
+    // (only Arch can install one from here; what's installed can be picked anywhere)
+    readonly property var offer: now ? now.browser.offer.filter(b => arch || b.installed) : []
     property bool noBrowser: false      // "None for now"
     property bool choosing: false       // another one than the one you have
     readonly property bool allSet: !!now && online && (!!yours || noBrowser)
@@ -164,12 +166,13 @@ Page {
     Heading { text: "Bluetooth" }
     ListRow {
         id: bt
-        readonly property var b: page.now ? page.now.bluetooth : { adapter: false, on: false }
+        readonly property var b: page.now ? page.now.bluetooth : { adapter: false, on: false, blocked: "" }
         icon: b.adapter && b.on ? "bluetooth" : "bluetooth_disabled"
         label: !page.now ? "Looking…" : !b.adapter ? "No Bluetooth here" : b.on ? "On" : "Off"
         help: app.basics.failed.bluetooth ? app.basics.failed.bluetooth
             : !page.now ? ""
             : !b.adapter ? "This computer has no Bluetooth adapter, so there's nothing to turn on"
+            : b.blocked === "hard" ? "A switch or a key on this computer keeps it off"
             : b.on ? "For headphones, mice, keyboards and controllers"
             : page.nixos ? "In your NixOS config: hardware.bluetooth.enable = true;"
             : "Headphones, mice, keyboards and controllers need it"
@@ -177,7 +180,7 @@ Page {
         Button { visible: bt.b.adapter && bt.b.on; variant: "tonal"; text: "Pair a device"; onClicked: app.settingsAt("bluetooth") }
         Tick { visible: bt.b.adapter && bt.b.on }
         Button {
-            visible: page.arch && bt.b.adapter && !bt.b.on
+            visible: page.arch && bt.b.adapter && !bt.b.on && bt.b.blocked !== "hard"
             enabled: !page.busy
             text: "Turn on"
             onClicked: app.basics.bluetooth({ title: "Turn Bluetooth on", verb: "Turn on", icon: "bluetooth", body: "It starts now, and with every start of this computer. The desktop's shell starts again to see it: your windows stay." })
@@ -187,7 +190,7 @@ Page {
     // ── 3: the browser ──
     Heading { text: "Web browser" }
     ListRow {
-        visible: !page.now || !!page.yours && !page.choosing || page.noBrowser || !!app.basics.failed.browser || page.nixos && !page.yours
+        visible: !page.now || !!page.yours && !page.choosing || page.noBrowser || !!app.basics.failed.browser || page.nixos && !page.yours && page.offer.length === 0
         appIcon: page.yours && !page.noBrowser ? page.yours.id : ""
         icon: "public"
         label: !page.now ? "Looking…" : page.yours && !page.noBrowser ? page.yours.name : page.nixos ? "None yet" : page.noBrowser ? "None for now" : "Not installed"
@@ -198,11 +201,11 @@ Page {
             : "Super + W asks again when you want one"
         helpColor: app.basics.failed.browser ? Colors.error : Colors.on_surface_variant
         Button { visible: page.nixos && !page.yours; variant: "tonal"; text: "NixOS Manager"; onClicked: app.run([app.dotfiles + "/scripts/nixos", "packages"]) }
-        Button { visible: page.arch && (!!page.yours || page.noBrowser) && !page.busy; variant: "text"; text: "Change"; onClicked: { page.noBrowser = false; page.choosing = true } }
+        Button { visible: (!!page.yours && page.offer.length > 1 || page.noBrowser) && !page.busy; variant: "text"; text: "Change"; onClicked: { page.noBrowser = false; page.choosing = true } }
         Tick { visible: !!page.yours && !page.noBrowser }
     }
     Repeater {
-        model: !page.now || page.nixos || page.noBrowser || page.yours && !page.choosing ? [] : page.now.browser.offer.filter(b => page.arch || b.installed)
+        model: page.noBrowser || page.yours && !page.choosing ? [] : page.offer
         ListRow {
             id: one
             required property var modelData

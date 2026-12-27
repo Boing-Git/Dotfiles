@@ -29,6 +29,8 @@ the Guide's first start        [BUILT 2026-12-28, waits for your look and your O
   [x] network, Bluetooth and a browser from there (StartPage.qml, Basics.qml, scripts/parts/basics.py)
   [x] the installer turns Bluetooth and NetworkManager on, beside no other network service
   [x] Super + W / T / P work without app2unit (only your own apps brought it), and Super + W with no browser asks for one
+  [x] a fresh review found 5 faults, all fixed: Super + W counted as set when it was not, a new theme brought the page
+      back after a skip, a job was forgotten when the window closed, flatpak browsers, a blocked Bluetooth radio
   [x] the password dialog takes your typing at once (NixOS Manager's too); the mascots have eyes in Gruvbox
   [ ] try it on a whole Arch, with a real Wi-Fi and Bluetooth adapter: tested on made-up ones, and the
       switch from systemd-networkd on a real Arch system with a cable

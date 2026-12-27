@@ -12,9 +12,11 @@ The jobs are for Arch: on NixOS all three belong in the system's config. They re
 stdin (an empty line where sudo asks for none), hand it to sudo and keep it nowhere; a wrong one ends
 them with 3. Once started they finish, also when the window that asked is closed.
 """
+import fcntl
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -37,6 +39,8 @@ BROWSERS = [
 # what else can run the network: only one of them may, or they fight over the same adapters
 OTHERS = ["systemd-networkd*", "iwd*", "dhcpcd*", "connman*", "netctl*", "wicd*", "wpa_supplicant@*", "wpa_supplicant-*"]
 C = dict(os.environ, LC_ALL="C")
+# the job that runs, what it's at and how the last one ended: a window opened meanwhile picks it up
+JOB = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dotfiles-guide" / "basics.json"
 
 
 def said(*cmd, fallback=""):
@@ -86,11 +90,34 @@ def network():
 
 
 # ── Bluetooth ──
+def blocked():
+    """"soft": switched off (here or by an earlier system), "hard": by a switch or a key on the computer"""
+    def read(f):
+        try:
+            return f.read_text().strip()
+        except OSError:
+            return ""
+    radios = [r for r in SYS.glob("rfkill/*") if read(r / "type") == "bluetooth"]
+    return next((kind for kind in ("hard", "soft") if any(read(r / kind) == "1" for r in radios)), "")
+
+
 def bluetooth():
-    return {"adapter": any(SYS.glob("bluetooth/hci*")), "on": said("systemctl", "is-active", "bluetooth") == "active"}
+    off = blocked()
+    return {"adapter": any(SYS.glob("bluetooth/hci*")), "on": not off and said("systemctl", "is-active", "bluetooth") == "active", "blocked": off}
 
 
 # ── browsers ──
+def command(line):
+    """an entry's Exec as a shortcut runs it: without %u and flatpak's @@u, and short where the PATH knows it"""
+    try:
+        words = [w for w in shlex.split(line) if not w.startswith(("%", "@@"))]
+    except ValueError:
+        return ""
+    if len(words) == 1 and shutil.which(Path(words[0]).name):
+        return Path(words[0]).name
+    return shlex.join(words)
+
+
 def entries():
     """every browser there is a launcher entry of: { "firefox.desktop": (name, command) }"""
     data = [os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share")]
@@ -102,9 +129,9 @@ def entries():
         except OSError:
             continue
         has = dict(re.findall(r"^(\w+)\s*=\s*(.*)$", main, re.M))
-        words = has.get("Exec", "").split()
-        if "WebBrowser" in has.get("Categories", "").split(";") and has.get("NoDisplay") != "true" and words:
-            found.setdefault(f.name, (has.get("Name", f.stem), words[0].strip('"')))
+        runs = command(has.get("Exec", ""))
+        if "WebBrowser" in has.get("Categories", "").split(";") and has.get("NoDisplay") != "true" and runs:
+            found.setdefault(f.name, (has.get("Name", f.stem), runs))
     return found
 
 
@@ -114,9 +141,21 @@ def sizes():
     return {n: re.sub(r"(\d\d)\.\d+", r"\1", s) for n, s in re.findall(r"^Name\s*: (\S+)$.*?^Download Size\s*: (.+?)$", text, re.M | re.S)}
 
 
+def shortcut():
+    """what Super + W opens"""
+    try:
+        text = (DOTS / "hypr/modules/variables.lua").read_text()
+    except OSError:
+        return ""
+    return next(iter(re.findall(r'^\s*Browser\s*=\s*"([^"]*)"', text, re.M)), "")
+
+
 def browser():
     there = entries()
+    # yours: links open in it and the shortcut does. (gio names one that's installed when none was ever chosen)
     yours = said("gio", "mime", "x-scheme-handler/https").split("\n")[0].rsplit(" ", 1)[-1].strip("“”")
+    if there.get(yours, ("", None))[1] != shortcut():
+        yours = ""
     size = sizes() if system() == "arch" else {}
     offer = [dict(b, installed=b["desktop"] in there, size=size.get(b["id"], "")) for b in BROWSERS]
     known = {b["desktop"] for b in BROWSERS}
@@ -126,7 +165,7 @@ def browser():
 
 
 def state():
-    return {"system": system(), "network": network(), "bluetooth": bluetooth(), "browser": browser(),
+    return {"system": system(), "job": job(), "network": network(), "bluetooth": bluetooth(), "browser": browser(),
             # does sudo ask for a password here?
             "asks": subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0 if shutil.which("sudo") else True}
 
@@ -136,8 +175,49 @@ class Stop(Exception):
     pass
 
 
+def job():
+    """the job that runs, or the last one that failed: { what, id, doing, runs, error }"""
+    try:
+        with open(JOB) as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                runs = False
+            except OSError:
+                runs = True
+            return dict(json.loads(f.read() or "{}"), runs=runs)
+    except (OSError, ValueError):
+        return {"runs": False}
+
+
+class Job:
+    """one at a time, in a file that's locked while it runs"""
+    open = None
+    about = {}
+
+    @classmethod
+    def begin(cls, what, id=""):
+        JOB.parent.mkdir(parents=True, exist_ok=True)
+        cls.open = open(JOB, "a+")
+        try:
+            fcntl.flock(cls.open, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            cls.open = None
+            raise Stop("Something is still being set up: one at a time")
+        cls.about = {"what": what, "id": id, "doing": "", "error": ""}
+        cls.note()
+
+    @classmethod
+    def note(cls, **more):
+        if cls.open:
+            cls.about.update(more)
+            cls.open.truncate(0)
+            cls.open.write(json.dumps(cls.about, ensure_ascii=False))
+            cls.open.flush()
+
+
 def tell(line):
     """what the window shows meanwhile (it may be gone by now)"""
+    Job.note(doing=line)
     try:
         print(line, flush=True)
     except OSError:
@@ -175,6 +255,9 @@ class Root:
 
 
 def why(lines):
+    if any("lock database" in l for l in lines):
+        return "another program is installing something. Try again when that's done"
+    lines = [l for l in lines if l.startswith("error: ")] or lines
     return next((re.sub(r"^(error|Failed to \S+ unit): ", "", l) for l in reversed(lines) if l), "it gave no reason")
 
 
@@ -212,8 +295,12 @@ def do_bluetooth(root):
     if not ok:
         raise Stop(f"Bluetooth didn't start: {why(lines)}")
     # (switched off by a laptop's key or an earlier system)
-    if shutil.which("rfkill"):
-        root("rfkill", "unblock", "bluetooth")
+    if blocked() == "hard":
+        raise Stop("A switch or a key on this computer keeps Bluetooth off")
+    if blocked():
+        ok, lines = root("rfkill", "unblock", "bluetooth")
+        if not ok:
+            raise Stop(f"Bluetooth is still switched off: {why(lines)}")
 
 
 def do_browser(root, which):
@@ -244,10 +331,12 @@ def use(desktop):
     if not entry:
         raise Stop(f"{desktop} isn't installed")
     for kind in ("x-scheme-handler/https", "x-scheme-handler/http", "text/html"):
-        subprocess.run(["gio", "mime", kind, desktop], capture_output=True)
+        r = subprocess.run(["gio", "mime", kind, desktop], capture_output=True, text=True, env=C)
+        if r.returncode:
+            raise Stop(f"Links don't open in {entry[0]}: {why(r.stderr.strip().splitlines())}")
     cli = shutil.which("omniformis") or str(Path.home() / ".local/bin/omniformis")
     try:
-        r = subprocess.run([cli, "hypr", "set", "Browser", Path(entry[1]).name], capture_output=True, text=True)
+        r = subprocess.run([cli, "hypr", "set", "Browser", entry[1]], capture_output=True, text=True)
         wrong = r.returncode and (r.stderr or r.stdout).strip()
     except OSError as e:
         wrong = str(e)
@@ -259,10 +348,11 @@ def do(what, rest):
     if system() != "arch":
         raise Stop("On NixOS this belongs in your system's config" if system() == "nixos" else "This only works on Arch Linux")
     jobs = {("network", 0): do_network, ("bluetooth", 0): do_bluetooth, ("browser", 1): do_browser}
-    job = jobs.get((what, len(rest)))
-    if not job:
+    run = jobs.get((what, len(rest)))
+    if not run:
         sys.exit(__doc__)
-    job(Root(sys.stdin.readline().rstrip("\n")), *rest)
+    Job.begin(what, *rest)
+    run(Root(sys.stdin.readline().rstrip("\n")), *rest)
 
 
 def main(args):
@@ -283,6 +373,7 @@ def main(args):
         else:
             sys.exit(__doc__)
     except Stop as e:
+        Job.note(error=str(e))
         try:
             print(e, file=sys.stderr, flush=True)
         except OSError:

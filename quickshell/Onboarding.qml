@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Shapes
@@ -40,27 +39,11 @@ PanelWindow {
 
     Component.onCompleted: Dials.onboarding = win
 
-    // the first run: once every dial has registered, if it was never shown. After an install the
-    // Guide opens at the same login, to get you online: one at a time, the tour comes when it's closed
+    // the first run: once every dial has registered, if it was never shown
     Timer {
-        id: first
-        property int waited: 0
         interval: 2500
         running: true
-        onTriggered: {
-            if (!Hints.wants("tour")) return
-            // (still to come: its login switch is on; for half a minute at most, should it not come at all)
-            guideFile.reload()
-            const coming = waited++ < 12 && /"login": true/.test(guideFile.text())
-            if (coming || ToplevelManager.toplevels.values.some(t => t.appId === "dotfiles.guide")) restart()
-            else { win.firstRun = true; win.begin() }
-        }
-    }
-    FileView {
-        id: guideFile
-        path: Vars.home + "/.local/state/dotfiles-guide/settings.json"
-        blockLoading: true
-        printErrors: false
+        onTriggered: if (Hints.wants("tour")) { win.firstRun = true; win.begin() }
     }
 
     // ── the steps ── a welcome, one per dial (in the spots they live on now), hands-on

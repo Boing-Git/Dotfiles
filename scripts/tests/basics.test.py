@@ -4,6 +4,7 @@ computer: stand-ins for systemctl, sudo, pacman ... that write down how they wer
 Run: python3 scripts/tests/basics.test.py"""
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -51,14 +52,22 @@ case "$1" in
     printf '[Desktop Entry]\\nType=Application\\nName=Firefox\\nExec=/usr/lib/firefox/firefox %%u\\nCategories=Network;WebBrowser;\\n\\n[Desktop Action new]\\nName=New Window\\nExec=x\\n' >"$HOME/.local/share/applications/firefox.desktop" ;;
 esac''')
 stub("gio", '''f="$S/default"; [ $# -lt 3 ] || echo "$3" >"$f"; [ ! -e "$f" ] || echo "Default application for “$2”: $(cat "$f")"''')
-stub("omniformis", "")
-stub("rfkill", "")
+stub("omniformis", 'printf \'    Browser = "%s",\n\' "$4" >"$S/../dots/hypr/modules/variables.lua"')
+stub("rfkill", 'rm -f "$S/../sys/rfkill/rfkill0/soft"')
+stub("firefox", "")
+stub("zen-browser", "")
 (T / "arch").write_text("ID=arch\n")
 (T / "nixos").write_text('ID=nixos\nPRETTY_NAME="NixOS"\n')
 env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS="",
            BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
 env.pop("XDG_DATA_HOME", None)
-command = [sys.executable, ROOT / "scripts/dotfiles", "guide", "basics"]
+env.pop("XDG_CACHE_HOME", None)
+# (dotfiles of its own: the browser's shortcut is written into them)
+(T / "dots/hypr/modules").mkdir(parents=True)
+(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n')
+shutil.copytree(ROOT / "scripts/parts", T / "dots/scripts/parts", ignore=shutil.ignore_patterns("__pycache__"))
+shutil.copy(ROOT / "scripts/dotfiles", T / "dots/scripts")
+command = [sys.executable, T / "dots/scripts/dotfiles", "guide", "basics"]
 
 
 def basics(*args, password="right", **more):
@@ -79,7 +88,7 @@ calls = lambda: (S / "calls").read_text()
 new = now()
 assert new["system"] == "arch" and new["asks"] is True
 assert new["network"] == {"on": False, "online": False, "wifi": False, "other": ""}, new["network"]
-assert new["bluetooth"] == {"adapter": False, "on": False} and new["browser"]["yours"] == ""
+assert new["bluetooth"] == {"adapter": False, "on": False, "blocked": ""} and new["browser"]["yours"] == ""
 assert [b["size"] for b in new["browser"]["offer"] if b["id"] in ("firefox", "epiphany")] == ["75 MiB", "1.92 MiB"]
 
 # a wrong password stops before anything is done, and is never on a command line
@@ -117,9 +126,20 @@ assert r.returncode == 0 and (S / "NetworkManager").exists(), r
 
 # ── Bluetooth ──
 (T / "sys/bluetooth/hci0").mkdir()
-assert now()["bluetooth"] == {"adapter": True, "on": False}
-assert basics("do", "bluetooth").returncode == 0 and "rfkill unblock bluetooth" in calls()
-assert now()["bluetooth"] == {"adapter": True, "on": True}
+assert now()["bluetooth"] == {"adapter": True, "on": False, "blocked": ""}
+assert basics("do", "bluetooth").returncode == 0 and "rfkill" not in calls()
+assert now()["bluetooth"] == {"adapter": True, "on": True, "blocked": ""}
+# its service runs, but the radio is switched off: that isn't on
+radio = T / "sys/rfkill/rfkill0"
+radio.mkdir(parents=True)
+(radio / "type").write_text("bluetooth\n")
+(radio / "soft").write_text("1\n")
+assert now()["bluetooth"] == {"adapter": True, "on": False, "blocked": "soft"}
+assert basics("do", "bluetooth").returncode == 0 and "rfkill unblock bluetooth" in calls() and now()["bluetooth"]["on"]
+(radio / "hard").write_text("1\n")
+r = basics("do", "bluetooth")
+assert r.returncode == 1 and "switch or a key" in r.stderr, r
+(radio / "hard").unlink()
 
 # ── a browser ── installed, links open in it, and the shortcut does
 (S / "route").write_text(ROUTE.format("eth0"))
@@ -136,6 +156,15 @@ assert r.returncode == 0 and "pacman -Syu --needed --noconfirm firefox" in calls
 r = basics("do", "browser", "firefox")
 assert r.returncode == 1 and "no internet" in r.stderr and "-Syu" not in calls(), r
 (S / "old").unlink()
+# links open in it, but the shortcut opens something else: not yours yet
+(T / "dots/hypr/modules/variables.lua").write_text('    Browser = "zen-beta",\n')
+assert now()["browser"]["yours"] == ""
+# a flatpak: the whole command, without its file marks
+flat = "/usr/bin/flatpak run --command=firefox --file-forwarding org.mozilla.firefox"
+(T / "home/.local/share/applications/org.mozilla.firefox.desktop").write_text(f"[Desktop Entry]\nName=Firefox\nExec={flat} @@u %u @@\nCategories=WebBrowser;\n")
+assert basics("use", "org.mozilla.firefox.desktop").returncode == 0 and f"omniformis hypr set Browser {flat}\n" in calls(), calls()
+assert now()["browser"]["yours"] == "org.mozilla.firefox.desktop"
+(T / "home/.local/share/applications/org.mozilla.firefox.desktop").unlink()
 # another one that was there already is offered too, and picked with no password
 (T / "home/.local/share/applications/zen.desktop").write_text("[Desktop Entry]\nName=Zen\nExec=zen-browser %u\nCategories=WebBrowser;\n")
 assert now()["browser"]["offer"][0]["name"] == "Zen"
@@ -157,10 +186,24 @@ time.sleep(0.5)
 p.send_signal(signal.SIGKILL)
 p.wait()
 p.stdout.close()
+# a window opened now sees it, and can't start a second one beside it
+job = now()["job"]
+assert job["runs"] and job["what"] == "browser" and job["id"] == "firefox" and job["doing"], job
+r = basics("do", "bluetooth")
+assert r.returncode == 1 and "one at a time" in r.stderr and "sudo" not in calls(), r
 end = time.monotonic() + 8
 while (S / "default").read_text().strip() != "firefox.desktop" and time.monotonic() < end:
     time.sleep(0.1)
 assert (S / "default").read_text().strip() == "firefox.desktop", "it stopped with the window"
+(S / "slow").unlink()
+while now()["job"]["runs"] and time.monotonic() < end:
+    time.sleep(0.1)
+assert now()["job"]["error"] == "" and not now()["job"]["runs"]
+# another program is using pacman: said in our own words, never pacman's "you can remove db.lck"
+stub("pacman", '''echo "error: failed to init transaction (unable to lock database)"; echo "error: could not lock database: File exists"
+echo "  if you're sure a package manager is not already"; echo "  running, you can remove /var/lib/pacman/db.lck"; exit 1''')
+r = basics("do", "browser", "firefox")
+assert r.returncode == 1 and "Try again when" in r.stderr and "db.lck" not in r.stderr and now()["job"]["error"], r
 
 # ── NixOS: nothing is done ──
 r = basics("do", "bluetooth", OS_RELEASE=str(T / "nixos"))

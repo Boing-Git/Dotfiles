@@ -36,7 +36,11 @@ ShellRoot {
         property string place: "home"
         property string tabs: "{}"
         property string trail: "[]"         // (a JS array can't cross a reload: JSON)
-        onLoaded: if (Quickshell.env("GUIDE_PAGE")) app.show(Quickshell.env("GUIDE_PAGE"))
+        property bool opened: false         // (the page it was started with: a reload stays where you are)
+        onLoaded: {
+            if (!opened && Quickshell.env("GUIDE_PAGE")) app.show(Quickshell.env("GUIDE_PAGE"))
+            opened = true
+        }
     }
     property alias place: kept.place
     readonly property var trail: JSON.parse(kept.trail)

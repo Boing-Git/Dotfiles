@@ -3,8 +3,8 @@ import Quickshell.Io
 import "settings"
 
 // What a new computer needs first (the first start, StartPage.qml): the network, Bluetooth and a
-// browser, as scripts/parts/basics.py says they are, and its jobs that get them. Kept by the window
-// and not by the page, so a job goes on when you leave the page.
+// browser, as scripts/parts/basics.py says they are, and its jobs that get them. A job goes on without
+// the page and without the window: one that runs already (a new theme reloads the app) is followed.
 Item {
     id: basics
     property var now: null              // { system, network, bluetooth, browser, asks }, once read
@@ -16,9 +16,23 @@ Item {
 
     function refresh() {
         app.call(["basics"], (text, err) => {
-            try { now = JSON.parse(text) } catch (e) { app.say("Couldn't look at this computer: " + err, "error") }
+            try { now = JSON.parse(text) } catch (e) { app.say("Couldn't look at this computer: " + err, "error"); return }
+            if (work.running) return
+            const job = now.job
+            if (job.runs) {
+                busy = job.what
+                which = job.id
+                doing = job.doing
+            } else if (busy) {                      // the one that was followed has ended
+                const what = busy
+                busy = ""
+                which = ""
+                say(what, job.error)
+                finished(what, !job.error)
+            }
         })
     }
+    Timer { interval: 1000; repeat: true; running: basics.busy !== "" && !work.running; onTriggered: basics.refresh() }
     function say(what, why) { const f = Object.assign({}, failed); f[what] = why; failed = f }
 
     // asks first (AskDialog, with the password where sudo wants one), then does it
@@ -52,6 +66,7 @@ Item {
         stderr: StdioCollector { id: err }
         onExited: code => {
             const what = basics.busy
+            const why = err.text.trim().split("\n").pop()
             basics.busy = ""
             basics.which = ""
             if (code === 3) {                       // the password was wrong: ask again
@@ -61,7 +76,7 @@ Item {
                 Sounds.play("wrong")
                 return
             }
-            if (code) basics.say(what, err.text.trim().split("\n").pop() || "It stopped with no answer")
+            if (code) basics.say(what, why || "It stopped with no answer")
             Sounds.play(code ? "wrong" : "notify")
             basics.refresh()
             basics.finished(what, code === 0)

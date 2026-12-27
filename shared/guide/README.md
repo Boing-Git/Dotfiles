@@ -82,7 +82,7 @@ and Do not disturb are put back, also when it's stopped.
 time, so it opens at the first login, once; `scripts/guide start` opens it again. `Basics.qml` keeps the state and
 the jobs, which `scripts/parts/basics.py` does: as root with your password on stdin, on after the window is closed,
 and with the network put back if NetworkManager can't take over. On NixOS it only says what is on and where that's
-set. Dial-E's own tour waits until the window is closed.
+set.
 
 ## Files
 
