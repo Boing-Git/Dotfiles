@@ -34,6 +34,22 @@ with tempfile.TemporaryDirectory() as d:
 said = p.notes(["Fix it\n\n- one thing\n\nCo-Authored-By: X <x@y>", "Version 1.2", "Merge pull request #1"], "1.2")
 assert said == "## Fix it\n\n- one thing", said
 
+# reached through `dotfiles publish`, as it's typed (this only prints how it's used)
+r = subprocess.run([f.with_name("dotfiles"), "publish", "no-such-tool"], capture_output=True, text=True)
+assert r.returncode == 1 and r.stderr.startswith("publish: "), r.stderr
+
+# only the uncommitted files a copy is made of are named
+with tempfile.TemporaryDirectory() as d:
+    d = Path(d).resolve()
+    subprocess.run(["git", "init", "-q", d], check=True)
+    for name in ("a.qml", "b.js"):
+        (d / name).write_text("x")
+    dots, p.DOTS = p.DOTS, d
+    p.copy(d / "a.qml", d / "copy/a.qml")
+    assert p.uncommitted() == ["a.qml"], p.uncommitted()
+    p.DOTS = dots
+    p.TAKEN.clear()
+
 # the whole run, on two tools: git is real, GitHub is folders here
 with tempfile.TemporaryDirectory() as d:
     d = Path(d)
