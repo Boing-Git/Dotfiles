@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""publish: a tool of the Dotfiles as a repo of its own, on GitHub (github.com/<you>/<repo>, public).
-Dotfiles stays the source: each repo is a copy made from it, with the Settings app's components the
+"""publish: a tool of OmniFormis as a repo of its own, on GitHub (github.com/<you>/<repo>, public).
+OmniFormis stays the source: each repo is a copy made from it, with the Settings app's components the
 tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
-    dotfiles publish                 everything: takes the newest Dotfiles, updates each repo that is
+    dotfiles publish                 everything: takes the newest OmniFormis, updates each repo that is
                                      on GitHub, releases FileManuplator if its version is new, and
-                                     offers the rebuild if NixOS is behind the Dotfiles
+                                     offers the rebuild if NixOS is behind it
     dotfiles publish TOOL            one: nixos | screentime | emoji | clipboard | wallmaker |
                                      omniaction. Only this makes a repo (public) that isn't there yet
     dotfiles publish [TOOL] --dry    only builds the copies, in ~/.cache/dotfiles-publish
-    dotfiles update                  only the Dotfiles and the rebuild; publishes nothing
+    dotfiles update                  only OmniFormis and the rebuild; publishes nothing
 
 A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed, and a file
 that isn't in git here yet is left out of it.
@@ -200,9 +200,9 @@ sed "s#/path/to#$HOME#" ~/{repo}/{app}/{entry.name} > ~/.local/share/application
         parts += ["## Keep it at hand", *setup]
     parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. Link it to a matugen output to follow your wallpaper.
 - **Sounds:** at half volume. `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json` turns them off.
-- **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made by its
+- **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [OmniFormis](https://github.com/{OWNER}/Dotfiles), made by its
 `dotfiles publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like
-the Dotfiles: see [LICENSE](LICENSE)."""]
+OmniFormis: see [LICENSE](LICENSE)."""]
     return "\n\n".join(parts) + "\n"
 
 
@@ -283,7 +283,7 @@ def publish(key, dry=False, create=False):
         if mine:
             print(f"{t['name']}: with your uncommitted changes to {', '.join(mine)}", flush=True)
             sha += ", with uncommitted changes"
-        git(out, "commit", "-q", "-m", f"From Dotfiles ({sha})\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
+        git(out, "commit", "-q", "-m", f"From OmniFormis ({sha})\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>")
     elif exists:
         return "already up to date"
     if exists:
@@ -324,7 +324,7 @@ def notes(messages, version):
 
 
 def newest():
-    """the Dotfiles as they are on GitHub; when that brought anything, this starts again as the new one"""
+    """OmniFormis as it is on GitHub; when that brought anything, this starts again as the new one"""
     if os.environ.get("DOTFILES_PULLED"):
         return "updated"
     head = git(DOTS, "rev-parse", "HEAD").stdout
@@ -337,7 +337,7 @@ def newest():
 
 
 def behind(base):
-    """whether NixOS was built before the Dotfiles' Nix files last changed, or with other inputs"""
+    """whether NixOS was built before OmniFormis's Nix files last changed, or with other inputs"""
     system = Path("/nix/var/nix/profiles/system")
     if not os.path.lexists(system) or not (base.FLAKE / "flake.lock").exists():
         return False
@@ -354,12 +354,12 @@ def behind(base):
 
 
 def rebuild():
-    """NixOS with these Dotfiles, if it's behind them and you say yes"""
+    """NixOS with this OmniFormis, if it's behind it and you say yes"""
     from parts.nixos import base
     if not behind(base):
         return "nothing to rebuild"
-    if not sys.stdin.isatty() or input("NixOS is behind the Dotfiles. Rebuild it now? [Y/n] ").strip().lower() not in ("", "y", "yes"):
-        return "behind the Dotfiles: rebuild when you like"
+    if not sys.stdin.isatty() or input("NixOS is behind OmniFormis. Rebuild it now? [Y/n] ").strip().lower() not in ("", "y", "yes"):
+        return "behind OmniFormis: rebuild when you like"
     for name in base.path_inputs():
         if subprocess.run(["nix", "flake", "update", name, "--flake", base.FLAKE]).returncode:
             raise Failed(f"couldn't update {name}")
@@ -378,9 +378,9 @@ def main(args):
         sys.exit("GitHub isn't signed in: run `gh auth login`, then this again")
     jobs = [(TOOLS[k]["name"], lambda k=k: publish(k, dry, create=bool(one))) for k in (args if one else TOOLS)]
     if update:
-        jobs = [("Dotfiles", newest), ("NixOS", rebuild)]
+        jobs = [("OmniFormis", newest), ("NixOS", rebuild)]
     elif not one and not dry:
-        jobs = ([("Dotfiles", newest)] + jobs
+        jobs = ([("OmniFormis", newest)] + jobs
                 + [(r, lambda r=r, m=m: release(r, m)) for r, m in RELEASES.items()] + [("NixOS", rebuild)])
     failed = 0
     for name, job in jobs:

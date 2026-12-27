@@ -1,6 +1,6 @@
 <div align="center">
 
-# OmniFormis Shell
+# OmniFormis
 
 A deeply modular, dynamic, and hardware-accelerated desktop environment built for **NixOS** and **Arch Linux**, leveraging **Hyprland** with **Quickshell**.
 
@@ -15,7 +15,7 @@ A deeply modular, dynamic, and hardware-accelerated desktop environment built fo
 
 ## ✨ Overview
 
-Welcome to OmniFormis Shell! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
+Welcome to OmniFormis! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
 
 One theming engine based on **Material 3 Expressive** colours everything (the shells, the terminal, GTK and Qt, Spotify and more) from the wallpaper, or from a fixed scheme.
 
@@ -26,7 +26,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | Shell | The idea |
 |---|---|
 | **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, wallpapers, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
-| **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: the original OmniFormis shell, with a launcher, a notification centre, an overview and desktop widgets |
+| **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: where OmniFormis began, with a launcher, a notification centre, an overview and desktop widgets |
 | **Droplet** ([droplet/](droplet/README.md)) | Everything is a drop. Pull one out of the edge and drag it onto the next: Control center → Wi-Fi → your network |
 
 ## 🚀 Key Technologies & Stack
@@ -248,13 +248,13 @@ On every machine:
 
 ## 🛠️ Installation
 
-The checkout lives in `~/Dotfiles`: the shells run from it. One command sets up both systems:
+OmniFormis lives in `~/Dotfiles`: the shells run from it. One command sets up both systems:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/install.sh | bash
 ```
 
-It gets the dotfiles and runs `dotfiles install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
+It gets OmniFormis and runs `dotfiles install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
 
 * **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it brings the system up to date and installs everything. My own apps come with it (Spotify, VSCodium, virtual machines, …); for only the desktop, put ` -s -- --no-apps` after `bash`.
 * **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there is never changed.
@@ -262,7 +262,7 @@ It gets the dotfiles and runs `dotfiles install`, which you can run again whenev
 
 ### ❄️ Nix Flake / Home Manager
 
-If you are using NixOS or Home Manager, OmniFormis Shell provides a convenient Nix module that you can import into your system flake to declaratively configure Quickshell and Hyprland!
+If you are using NixOS or Home Manager, OmniFormis provides a convenient Nix module that you can import into your system flake to declaratively configure Quickshell and Hyprland!
 
 **1. Add OmniFormis to your flake inputs:**
 ```nix
@@ -357,10 +357,10 @@ This repository avoids monolithic configuration files. Every component is meticu
 Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
 
 ### [What they share](shared/README.md)
-The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in these dotfiles, every shortcut and setting, and how each part works, and makes an overview video of all of it (`dotfiles guide video`).
+The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in OmniFormis, every shortcut and setting, and how each part works, and makes an overview video of all of it (`dotfiles guide video`).
 
 ### One command
-[`dotfiles`](scripts/dotfiles) is every part of this as one command. On its own it lists everything, in groups; `dotfiles help NAME` tells how one is used, and in fish Tab completes them.
+[`dotfiles`](scripts/dotfiles) is every part of OmniFormis as one command. On its own it lists everything, in groups; `dotfiles help NAME` tells how one is used, and in fish Tab completes them.
 
 | Type | What happens |
 |---|---|

@@ -66,7 +66,7 @@ def _xkb():
         if lib:
             break
     else:
-        sys.exit("vim-keys: no libxkbcommon found, so the layout can't be read (NixOS: rebuild with these dotfiles' module)")
+        sys.exit("vim-keys: no libxkbcommon found, so the layout can't be read (NixOS: rebuild with OmniFormis's module)")
     for name in ("xkb_context_new", "xkb_keymap_new_from_names"):
         getattr(lib, name).restype = ctypes.c_void_p
     lib.xkb_keymap_layout_get_name.restype = ctypes.c_char_p
@@ -137,7 +137,7 @@ def active(names):
 def notify(text):
     print(text)
     if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "-a", "Dotfiles", "Vim keys", text], check=False)
+        subprocess.run(["notify-send", "-a", "OmniFormis", "Vim keys", text], check=False)
 
 
 def load():

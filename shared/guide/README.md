@@ -1,6 +1,6 @@
 # Guide
 
-An app that says what's in these dotfiles, how to use it and how it works. It runs beside any
+An app that says what's in OmniFormis, how to use it and how it works. It runs beside any
 shell, or none.
 
     scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]

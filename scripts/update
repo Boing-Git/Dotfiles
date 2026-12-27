@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Update: the newest Dotfiles from GitHub (your own uncommitted changes stay), Hyprland reloaded with
-# them, and NixOS rebuilt if it is behind them and you say yes. Publishes nothing.
+# Update: the newest OmniFormis from GitHub (your own uncommitted changes stay), Hyprland reloaded with
+# it, and NixOS rebuilt if it is behind it and you say yes. Publishes nothing.
 #
 #   update
 exec "$(dirname "$(readlink -f "$0")")/publish" --update

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dotfiles: the whole of these dotfiles as one command.
+"""OmniFormis, the whole desktop, as one command: dotfiles.
 
 Every day
     dotfiles settings [PAGE]                      the Settings app, at PAGE (hyprland/animations, dial-e/motion ...)
@@ -7,10 +7,10 @@ Every day
     dotfiles wallpaper IMAGE | effect | colours   the wallpaper, in the effect and colours you chose
     dotfiles reload                               Hyprland and the running shell, started again
     dotfiles install                              sets all of this up on this PC; running it again is safe
-    dotfiles update                               the newest Dotfiles, and NixOS rebuilt if it's behind (it asks)
+    dotfiles update                               the newest OmniFormis, and NixOS rebuilt if it's behind (it asks)
 
 Apps
-    dotfiles guide [open [PAGE]]                  the Guide: what's in these dotfiles and how it works
+    dotfiles guide [open [PAGE]]                  the Guide: what's in OmniFormis and how it works
     dotfiles guide video                          its overview video: every shell, every feature
     dotfiles nixos [open [PAGE]]                  NixOS Manager: packages, options, updates, generations
     dotfiles screentime [open]                    Screen Time: how long each app had you today
@@ -52,7 +52,7 @@ What the apps and scripts use
     dotfiles claude-statusline                    Claude Code's status line, in your colours
     dotfiles resume-report [SECONDS]              what happened after a resume, kept to look at
 
-Working on the dotfiles
+Working on OmniFormis
     dotfiles check                                every test there is; run it before each push
     dotfiles publish [TOOL] [--dry]               each app's own repo on GitHub, made from here
     dotfiles comment-spacing [--check]            Dial-E's comment spacing, fixed or checked

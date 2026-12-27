@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# install: these dotfiles on this computer, NixOS or Arch Linux (and what is based on it:
+# install: OmniFormis on this computer, NixOS or Arch Linux (and what is based on it:
 # EndeavourOS, CachyOS ...). Running it again is safe: it only adds what is missing, and whatever
 # was in the way of a link is kept as <name>.bak-<time>.
 #
-#   dotfiles install             everything: the newest dotfiles, the programs they need, the links
+#   dotfiles install             everything: the newest OmniFormis, the programs it needs, the links
 #                                into ~/.config, the omniformis CLI, and Boing's own apps and tweaks
 #   dotfiles install --no-apps   the same without those apps and tweaks (Arch)
 #   dotfiles install links       only the links, the fonts and the launcher entries: after a pull
@@ -11,7 +11,7 @@
 #
 # On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
 # programs are the lists in aur/PKGBUILD, and the system is brought up to date first.
-# On a computer without the dotfiles: scripts/install.sh, which gets them and starts this.
+# On a computer without OmniFormis: scripts/install.sh, which gets it and starts this.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -105,7 +105,7 @@ nixos() {
         else nixos-generate-config --show-hardware-config; fi > "$flake/hosts/nixos/hardware-configuration.nix"
         host='#nixos'
     else
-        say "Almost there: your NixOS config has to load the dotfiles"
+        say "Almost there: your NixOS config has to load OmniFormis"
         echo "Boing's own system flake only builds for a user called boing, so it wasn't fetched. Add the"
         echo "Home Manager module to yours (README: Nix Flake / Home Manager), then rebuild."
         return
@@ -151,7 +151,7 @@ arch() {
     mapfile -t lacking < <(pacman -T $(listed depends))
     [ ${#lacking[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm "${lacking[@]}"
 
-    say "Linking the dotfiles"
+    say "Linking OmniFormis"
     links_everywhere
     links_arch
 
@@ -240,7 +240,7 @@ newest() {
     [ -z "${DOTFILES_PULLED:-}" ] || return 0
     local head
     head=$(git -C "$repo" rev-parse HEAD)
-    git -C "$repo" pull -q --ff-only || { echo "Couldn't get the newest dotfiles (see above): going on with the ones here"; return 0; }
+    git -C "$repo" pull -q --ff-only || { echo "Couldn't get the newest OmniFormis (see above): going on with the one here"; return 0; }
     [ "$(git -C "$repo" rev-parse HEAD)" = "$head" ] || DOTFILES_PULLED=1 exec bash "$repo/scripts/install" "$@"
 }
 
@@ -256,10 +256,10 @@ main() {
     case " $ID $ID_LIKE " in
         *" nixos "*) system=nixos ;;
         *" arch "*) system=arch ;;
-        *) die "These dotfiles install on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
+        *) die "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
     esac
     [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password when it needs it."
-    [ "$repo" -ef "$HOME/Dotfiles" ] || die "The desktop runs from ~/Dotfiles, and these are in $repo: move or link them there first."
+    [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
     if [ "$what" = links ]; then
         links_everywhere
         [ $system = nixos ] || links_arch

@@ -46,6 +46,12 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md â
 DONE
 ----
 
+task 72: one name, OmniFormis (2026-12-28)
+  Asked: call the dotfiles OmniFormis again, everywhere, never "OmniFormis Shell". The apps, their help, the README and
+  docs, the Nix module, the Arch package's texts, the installer and the six app READMEs (at the next publish) say it.
+  Still named as before, because something runs on it: ~/Dotfiles, the GitHub addresses, omniformis-dotfiles-git, the
+  settings and state files, and the apps' window classes (dotfiles.settings ...).
+
 task 71: the installer is `dotfiles install`, and the Arch package brought up to date (2026-12-28)
   `dotfiles install` (scripts/install) does what install.sh and aur/omniformis-dotfiles-setup did, from one list of
   packages (aur/PKGBUILD); `install links` only links; `--no-apps` leaves your own apps out. install.sh only gets the

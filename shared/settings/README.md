@@ -1,6 +1,6 @@
 # Settings
 
-The dotfiles' settings app: Hyprland, the shortcuts, the theme, the three shells, the system
+OmniFormis's settings app: Hyprland, the shortcuts, the theme, the three shells, the system
 (Wi-Fi, Bluetooth, the task manager, About) and the apps, each with its settings and (for Hyprland
 and the shells) its motion, in one Material 3 Expressive window. It is the only place settings
 live: no shell has its own any more. Every shell opens it at its own page: Super + , (in every

@@ -35,7 +35,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
 - **Settings**: every Dial-E setting, and all ~300 of its Advanced ones (every size, timing
   and shape of the control center, media player, screenshot tool and lock: read from the
   settings files themselves), live or saved for when Dial-E next starts; every
-  Hyprland variable of the dotfiles (gaps, animations, layout, modifiers, default apps, game
+  Hyprland variable of OmniFormis (gaps, animations, layout, modifiers, default apps, game
   mode), every Puffy setting. It searches before it sets, and values are checked (ranges,
   choices) before anything is written.
 - **Shortcuts**: finds them by what they do or by key.
@@ -44,10 +44,10 @@ desktop (where everything is, which tool to use first, how to write an automatio
   are found for it), lists and removes the rules it added. They live one per line in
   `hypr/modules/userRules.lua` (loaded by `winrules.lua`), apply at once to windows that open
   from then on, and stay after a reload.
-- **Anything in the dotfiles**: Hyprland's whole config, matugen's templates, the shells, every
+- **Anything in OmniFormis**: Hyprland's whole config, matugen's templates, the shells, every
   app's config. It finds (by words, in names and lines), reads, changes one exact piece at
   a time, makes new files, and removes one after a Yes / No; up to 24 steps for one request. Only
-  files inside the dotfiles, and never `.git`, the way back from anything. What the AIs themselves
+  files inside its folder, and never `.git`, the way back from anything. What the AIs themselves
   run on (`scripts/parts/`, `scripts/dotfiles`) it can change too, but each time it
   asks you first, showing the change. A change that would break a Python, JSON, TOML, shell or Nix
   file (or Lua, with `luac` there) is refused before it's written. QML and the rest aren't checked.

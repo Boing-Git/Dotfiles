@@ -1,12 +1,12 @@
 # Maintainer: Boing-Git (https://github.com/Boing-Git)
-# The dotfiles live in each user's ~/Dotfiles (they are edited in place), so this package installs
-# what they need plus their two programs; each user then runs `omniformis-dotfiles-setup` once.
+# OmniFormis lives in each user's ~/Dotfiles (it is edited in place), so this package installs
+# what it needs plus its two programs; each user then runs `omniformis-dotfiles-setup` once.
 # `dotfiles install` (scripts/install) reads depends and optdepends from here too.
 # After a change here: aur/README.md
 pkgname=omniformis-dotfiles-git
 pkgver=r244.397f5ed
 pkgrel=1
-pkgdesc="Hyprland and Quickshell desktop with three shells (Dial-E, Puffy, Droplet) and one settings app"
+pkgdesc="OmniFormis, a Hyprland and Quickshell desktop with three shells (Dial-E, Puffy, Droplet) and one settings app"
 arch=('x86_64')
 url="https://github.com/Boing-Git/Dotfiles"
 license=('GPL-3.0-only')
@@ -75,10 +75,10 @@ check() {
 package() {
     install -Dm755 target/release/{omniformis,lyrics-fetcher} -t "$pkgdir/usr/bin"
     install -Dm644 Dotfiles/LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
-    # the dotfiles, once, then their links (Dotfiles/scripts/install)
+    # OmniFormis, once, then its links (Dotfiles/scripts/install)
     install -Dm755 /dev/stdin "$pkgdir/usr/bin/omniformis-dotfiles-setup" <<'END'
 #!/bin/sh
-# Gets the dotfiles into ~/Dotfiles and links them into ~/.config, keeping what was there
+# Gets OmniFormis into ~/Dotfiles and links it into ~/.config, keeping what was there
 [ -e ~/Dotfiles ] || git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles || exit
 exec bash ~/Dotfiles/scripts/install links
 END

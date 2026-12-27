@@ -103,7 +103,7 @@ Page {
     }
 
     // ── what the search found ──
-    Heading { visible: page.q !== ""; text: page.found.length ? "In these dotfiles" : "Nothing here matches “" + page.q + "”" }
+    Heading { visible: page.q !== ""; text: page.found.length ? "In OmniFormis" : "Nothing here matches “" + page.q + "”" }
     Repeater {
         model: page.found
         ListRow {

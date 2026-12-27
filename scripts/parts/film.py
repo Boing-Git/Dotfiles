@@ -260,7 +260,7 @@ def videos():
 
 
 def target(only):
-    name = f"Dotfiles overview{' of ' + only if only else ''} {date.today()}"
+    name = f"OmniFormis overview{' of ' + only if only else ''} {date.today()}"
     folder = videos()
     folder.mkdir(parents=True, exist_ok=True)
     n = 1

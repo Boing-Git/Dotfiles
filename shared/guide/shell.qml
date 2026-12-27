@@ -325,7 +325,7 @@ ShellRoot {
                             wrapMode: Text.Wrap
                             role: "bodyLarge"
                             color: Colors.error
-                            text: "Couldn't read the dotfiles: " + app.trouble
+                            text: "Couldn't read OmniFormis: " + app.trouble
                         }
 
                         // (each page is made when it's opened; what's under a feature stays as you left it)

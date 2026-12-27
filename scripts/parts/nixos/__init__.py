@@ -41,7 +41,7 @@ every module you import (yours included) and every Home Manager option, plus nix
                                                evaluation warnings say, then check it evaluates)
 
 NIXOS_FLAKE is the flake's folder (~/Nixos), NIXOS_HOST its configuration (this host's name).
-Every path input (the Dotfiles) is evaluated as it is now, so the lock never goes stale.
+Every path input (OmniFormis) is evaluated as it is now, so the lock never goes stale.
 
 Each job is its own file here: base (the flake, nix, the cache), packages, sources, options, discover,
 unused, system (info, generations, root jobs), ai (the local AI's search), warnfix (evaluation

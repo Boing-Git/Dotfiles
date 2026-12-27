@@ -154,7 +154,7 @@ return {
     AssistantBind = "$MM + A",
     -- Open the Settings app at the running shell's page
     SettingsBind = "$MM + comma",
-    -- Open the guide (what's in these dotfiles and how to use it)
+    -- Open the guide (what's in OmniFormis and how to use it)
     GuideBind = "$MM + F1",
     -- Open the Wallpaper Maker (draws wallpapers to your settings)
     WallmakerBind = "$MM + F2",

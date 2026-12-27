@@ -1,7 +1,7 @@
 # The Arch package
 
-`omniformis-dotfiles-git` installs what the desktop needs, the `omniformis` CLI and the lyrics fetcher. Each
-user then runs `omniformis-dotfiles-setup`, which gets the dotfiles into `~/Dotfiles` and links them.
+`omniformis-dotfiles-git` installs what OmniFormis needs, the `omniformis` CLI and the lyrics fetcher. Each
+user then runs `omniformis-dotfiles-setup`, which gets OmniFormis into `~/Dotfiles` and links it.
 `dotfiles install` reads its two lists of packages too, so a new dependency goes in `PKGBUILD` and nowhere else.
 
 It builds what is on `main`, so merge before you upload.
@@ -18,7 +18,7 @@ makepkg --printsrcinfo > .SRCINFO
 nix shell nixpkgs#pacman -c sh -c 'makepkg --config "$(dirname "$(command -v makepkg)")/../etc/makepkg.conf" --printsrcinfo' > .SRCINFO
 ```
 
-A new commit in the dotfiles needs no upload: the package takes the newest when it's built. A change to
+A new commit in OmniFormis needs no upload: the package takes the newest when it's built. A change to
 `PKGBUILD` does, with `pkgrel` one higher.
 
 ## Uploading it to the AUR

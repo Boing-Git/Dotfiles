@@ -25,7 +25,7 @@ Page {
             : page.tab === "commands" ? "Everything is one command: dotfiles, in any terminal. Click one to copy it."
             : page.tab === "ai" ? "What the AI in every shell can do for you, and only this. It runs on this computer (Ollama)."
             : page.tab === "automations" ? (app.live.automations.length ? "Runs of steps you keep in ~/.config/automations." : "None yet. Ask the AI in any shell: “make an automation that opens Steam and Spotify”.")
-            : "The README and the other notes in these dotfiles, heading by heading."
+            : "The README and the other notes in OmniFormis, heading by heading."
     }
 
     Repeater {

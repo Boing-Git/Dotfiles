@@ -202,7 +202,7 @@ def pause():
     r = systemctl("stop", "--no-block", "--no-ask-password", CONTAINER)
     if r and r.returncode == 0:
         return 0
-    print("Couldn't pause it. Pausing needs the newest Dotfiles: rebuild NixOS once.", file=sys.stderr)
+    print("Couldn't pause it. Pausing needs the newest OmniFormis: rebuild NixOS once.", file=sys.stderr)
     return 1
 
 
