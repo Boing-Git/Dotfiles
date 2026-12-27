@@ -92,7 +92,7 @@ task 62: a video with music for Reddit (2026-12-24)
   made for it. Not in the repo (13 MB): sent in the chat.
 
 task 64: Free Hand on Linux (2026-12-24)
-  https://github.com/Boing-Git/free-hand, a copy of ziyu's Mac app with a Linux version in linux/;
+  https://github.com/Boing-Git/free-hand-linux (branch dotfiles), a copy of ziyu's Mac app with a Linux version in linux/;
   its code lives there, and flake.nix takes it from there (docs/screen-ai.md). New: exact commands
   ("click Save") with no model, buttons and fields by name (GTK and Qt), Magnitude's models that can
   see, and copying text from an app into a notes file (it shows you the text before it saves).

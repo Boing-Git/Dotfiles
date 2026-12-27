@@ -225,7 +225,7 @@ Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen wit
 
 * `programs.omniformis` links the desktop into place, with an `enable` switch per part, and installs the CLI and what the shells call.
 * The shells, Hyprland and matugen are linked straight to your checkout (`dotfilesDir`), so an edit or a change in Settings works at once, with no rebuild. The other apps' configs are copied in at each rebuild.
-* `nixosModules.keyboard` gives the login screen and the consoles Hyprland's keyboard layout; `nixosModules.freehand` is the screen AI's service ([Free Hand](https://github.com/Boing-Git/free-hand), docs/screen-ai.md).
+* `nixosModules.keyboard` gives the login screen and the consoles Hyprland's keyboard layout; `nixosModules.freehand` is the screen AI's service ([Free Hand](https://github.com/Boing-Git/free-hand-linux/tree/dotfiles), docs/screen-ai.md).
 
 ### 💻 Old ThinkPads & Low-Spec Mode
 
@@ -394,7 +394,6 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── automate/        desktop automations kept as JSON files
 ├── nix/             the Home Manager module, the CLI's package, the keyboard module
 ├── aur/             the Arch package and its setup
-├── skills/          the AI skills (~/.claude/skills)
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 
