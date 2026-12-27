@@ -10,8 +10,10 @@ the tool here and publish again; the repo gets one commit per publish.
     dotfiles publish TOOL            one: nixos | screentime | emoji | clipboard | wallmaker |
                                      omniaction. Only this makes a repo (public) that isn't there yet
     dotfiles publish [TOOL] --dry    only builds the copies, in ~/.cache/dotfiles-publish
+    dotfiles update                  only the Dotfiles and the rebuild; publishes nothing
 
-A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed.
+A copy that holds anything like a secret (a token, a key, your e-mail) is never pushed, and a file
+that isn't in git here yet is left out of it.
 """
 import base64
 import json
@@ -34,31 +36,34 @@ TOOLS = {
                   about="Your NixOS flake in a Material 3 Expressive app: build and update, packages, every option your config has, Home Manager, Discover, the local AI, generations, unused apps.",
                   files=CLI + ["scripts/nixos", "scripts/parts/nixos", "scripts/parts/ask.py", "scripts/parts/tools.py",
                                "scripts/parts/context.md", "scripts/tests/nixos.test.py"],
-                  run="scripts/nixos [system|packages|options|discover|home|generations|unused]",
+                  run="nixos", more={"nixos packages": "at a page: system, packages, sources, options, discover, home, generations or unused"},
                   needs="Quickshell, Python 3, nix with flakes, a NixOS flake in ~/Nixos (NIXOS_FLAKE to change it); Ollama with qwen3:8b for the AI"),
     "screentime": dict(repo="screen-time", app="shared/screentime", name="Screen Time",
                        about="How long each app had your attention, per day, on Hyprland: today, the last 7 and 30 days.",
                        files=CLI + ["scripts/screentime", "scripts/parts/screentime.py", "scripts/tests/screentime.test.py"],
-                       run="scripts/screentime   (and at login: scripts/dotfiles screentime daemon)",
+                       run="screentime", picture="screen-time",
+                       more={"dotfiles screentime daemon": "**start this at login**: it's what counts the time",
+                             "dotfiles screentime today": "today, in the terminal"},
                        needs="Quickshell, Python 3, Hyprland (the daemon follows its focused window)"),
     "emoji": dict(repo="emoji-picker", app="shared/emoji", name="Emoji",
                   about="An emoji picker for Wayland: search by name, alias or tag; pick one and it's copied.",
-                  files=["scripts/emoji"], run="scripts/emoji   (run it again to close it)",
+                  files=["scripts/emoji"], run="emoji", again=True, key="PERIOD", picture="emoji",
                   needs="Quickshell, wl-clipboard"),
     "clipboard": dict(repo="clipboard-history", app="shared/clipboard", name="Clipboard",
                       about="Your clipboard history (cliphist) in a window: search, copy again, take out; pictures as thumbnails.",
-                      files=["scripts/clipboard"], run="scripts/clipboard   (run it again to close it)",
-                      needs="Quickshell, cliphist (storing your copies: wl-paste --watch cliphist store), wl-clipboard"),
+                      files=["scripts/clipboard"], run="clipboard", again=True, key="V", picture="clipboard",
+                      more={"wl-paste --watch cliphist store": "**start this at login**: it's what keeps your copies"},
+                      needs="Quickshell, cliphist, wl-clipboard"),
     "wallmaker": dict(repo="wallpaper-maker", app="shared/wallmaker", name="Wallpaper Maker",
                       about="Draws wallpapers of layered hills, live, to your settings: colours, shape, sun or moon, stars, mist; or from words, with a local AI.",
                       files=CLI + ["scripts/wallmaker", "scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/wallmaker.py", "scripts/parts/ask.py",
                                    "scripts/parts/tools.py", "scripts/parts/context.md", "scripts/tests/wallmaker.test.py", "scripts/tests/wallmaker.test.js"],
-                      run="scripts/wallmaker",
+                      run="wallmaker", picture="wallpaper-maker",
                       needs="Quickshell, Python 3, ImageMagick; awww to set the wallpaper and matugen (with your own config) to take the desktop's colours from it; Ollama with qwen3:8b for the words"),
     "omniaction": dict(repo="omniaction", app="shared/omniaction", name="OmniAction",
                        about="What to do with the file you copied, as a ring round the pointer: open, annotate, share, compress, extract, convert, set as wallpaper.",
                        files=CLI + ["scripts/wallpaper", "scripts/theme-apply.sh", "scripts/parts/omniaction.py", "scripts/tests/omniaction.test.py"],
-                       run="scripts/dotfiles omniaction   (with a file copied; bind it to a key)",
+                       run="dotfiles omniaction", key="X", first="Copy a file in your file manager, then:",
                        needs="Quickshell, Python 3, Hyprland, wl-clipboard; Satty, ImageMagick, ffmpeg and LibreOffice for the actions that use them"),
 }
 # programs with a repo of their own, released from here: a version there without a release gets one
@@ -96,14 +101,26 @@ def used(texts):
     return need
 
 
-TAKEN = set()                         # the files the copy being built is made of
+TAKEN, LEFT = set(), set()            # the files the copy being built is made of, and those left out
+NEW = None                            # what isn't in git here yet: work in progress, nobody else's to see
 
 
 def copy(src, dst):
-    TAKEN.update(f.resolve() for f in (src.rglob("*") if src.is_dir() else [src]))
+    global NEW
+    if NEW is None:
+        NEW = {DOTS / f for f in git(DOTS, "ls-files", "-oz").stdout.split("\0") if f}
     if src.is_dir():
-        shutil.copytree(src, dst, symlinks=False, ignore=SKIP, dirs_exist_ok=True)
+        def skip(folder, files):
+            never = SKIP(folder, files)
+            new = {f for f in files if (Path(folder) / f).resolve() in NEW} - never
+            LEFT.update((Path(folder) / f).resolve() for f in new)
+            TAKEN.update((Path(folder) / f).resolve() for f in files if f not in new | never)
+            return never | new
+        shutil.copytree(src, dst, symlinks=False, ignore=skip, dirs_exist_ok=True)
+    elif src.resolve() in NEW:
+        LEFT.add(src.resolve())
     else:
+        TAKEN.add(src.resolve())
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)        # follows links: the copy holds the file itself
 
@@ -112,6 +129,7 @@ def build(key):
     t = TOOLS[key]
     out = OUT / t["repo"]
     TAKEN.clear()
+    LEFT.clear()
     out.mkdir(parents=True, exist_ok=True)
     for f in out.iterdir():           # all but the history: a file taken out here goes there too
         if f.name != ".git":
@@ -141,29 +159,51 @@ def build(key):
     for f in COMMON:
         if not (out / f).exists():
             copy(DOTS / f, out / f)
+    if "picture" in t:
+        copy(DOTS / f"docs/media/guide/{t['picture']}.jpg", out / "picture.jpg")
     if t.get("readme", True):
         (out / "README.md").write_text(readme(t))
     return out
 
 
 def readme(t):
-    return f"""# {t['name']}
+    repo, app = t["repo"], t["app"]
+    parts = [f"# {t['name']}", t["about"]]
+    if "picture" in t:
+        parts.append(f"![{t['name']}](picture.jpg)")
+    parts += ["## Try it", f"""```bash
+git clone https://github.com/{OWNER}/{repo} ~/{repo}
+```""", f"""{t.get('first', 'Then:')}
 
-{t['about']}
+```bash
+~/{repo}/scripts/{t['run']}
+```""" + ("\n\nRun it again to close it." if t.get("again") else "")]
+    if "more" in t:
+        own = lambda c: c if c.startswith("wl-paste") else f"~/{repo}/scripts/{c}"
+        parts.append("\n".join(f"- `{own(c)}`: {say}" for c, say in t["more"].items()))
+    parts.append(f"**Needs:** {t['needs']}, and the Material Symbols Rounded font for the icons.")
+    setup = []
+    if "key" in t:
+        setup.append(f"""On a key, in `hyprland.conf`:
 
-```
-{t['run']}
-```
+```ini
+bind = SUPER, {t['key']}, exec, ~/{repo}/scripts/{t['run']}
+```""")
+    entry = next((DOTS / app).glob("dotfiles-*.desktop"), None)
+    if entry:
+        setup.append(f"""In your launcher:
 
-Needs: {t['needs']}, and the Material Symbols Rounded font for the icons. Its look is Material 3
-Expressive; the colours are in `{t['app']}/settings/Colors.qml` (link it to a matugen output to follow
-your wallpaper). Its sounds are at half volume: `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json`
-turns them off. The `.desktop` file in `{t['app']}/` points at the script by an absolute path: change it
-to where you put this.
-
-This repo is a copy of `{t['app']}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made
-by its `dotfiles publish`: changes are made there, so open issues and pull requests there.
-"""
+```bash
+sed "s#/path/to#$HOME#" ~/{repo}/{app}/{entry.name} > ~/.local/share/applications/{entry.name}
+```""")
+    if setup:
+        parts += ["## Keep it at hand", *setup]
+    parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. Link it to a matugen output to follow your wallpaper.
+- **Sounds:** at half volume. `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json` turns them off.
+- **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [{OWNER}/Dotfiles](https://github.com/{OWNER}/Dotfiles), made by its
+`dotfiles publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like
+the Dotfiles: see [LICENSE](LICENSE)."""]
+    return "\n\n".join(parts) + "\n"
 
 
 def secrets(out):
@@ -230,6 +270,8 @@ def publish(key, dry=False, create=False):
     bad = secrets(out)
     if bad:
         raise Failed(f"something like a secret in {', '.join(bad)}: not published")
+    if LEFT:
+        print(f"{t['name']}: left out, not in git here yet: {', '.join(sorted(str(f.relative_to(DOTS)) for f in LEFT))}", flush=True)
     if dry:
         return f"built in {out}"
     if not exists and not (out / ".git").exists():
@@ -291,7 +333,7 @@ def newest():
         return "already the newest"
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         run("hyprctl", "reload", check=False)
-    os.execve(sys.executable, [sys.executable, __file__], dict(os.environ, DOTFILES_PULLED="1"))
+    os.execve(sys.executable, [sys.executable, __file__, *sys.argv[1:]], dict(os.environ, DOTFILES_PULLED="1"))
 
 
 def behind(base):
@@ -327,15 +369,17 @@ def rebuild():
 
 
 def main(args):
-    dry = "--dry" in args
-    args = [a for a in args if a != "--dry"]
+    dry, update = "--dry" in args, args == ["--update"]
+    args = [a for a in args if a != "--dry" and not update]
     if len(args) > 1 or (args and args[0] not in TOOLS and args[0] != "all"):
         sys.exit(__doc__)
     one = args and args[0] != "all"
-    if not dry and run("gh", "auth", "status", check=False).returncode:
+    if not dry and not update and run("gh", "auth", "status", check=False).returncode:
         sys.exit("GitHub isn't signed in: run `gh auth login`, then this again")
     jobs = [(TOOLS[k]["name"], lambda k=k: publish(k, dry, create=bool(one))) for k in (args if one else TOOLS)]
-    if not one and not dry:
+    if update:
+        jobs = [("Dotfiles", newest), ("NixOS", rebuild)]
+    elif not one and not dry:
         jobs = ([("Dotfiles", newest)] + jobs
                 + [(r, lambda r=r, m=m: release(r, m)) for r, m in RELEASES.items()] + [("NixOS", rebuild)])
     failed = 0
