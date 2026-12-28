@@ -8,7 +8,7 @@
                                           your automations
     omniformis guide ask QUESTION FACTS   the local AI's answer, from FACTS only (JSON: [{title, text}],
                                           what the app's search found)
-    omniformis guide video                the app, at its overview video
+    omniformis guide video                the app, at its video of the shells
     omniformis guide film plan|make ...   what makes that video (scripts/parts/film.py)
     omniformis guide basics [do|use ...]  the first start: network, Bluetooth and a browser (scripts/parts/basics.py)
     omniformis guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)

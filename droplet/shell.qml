@@ -200,6 +200,20 @@ Scope {
             function toggle(): void { if (web.phase === "open") web.collapse(); else if (web.phase === "rest") web.popOut() }
             function open(): void { if (web.phase === "rest") web.popOut() }
             function close(): void { web.collapse() }
+            // where everything that's out is on the screen, for Guide's video, which drags it (scripts/parts/film.py):
+            // [{ name, x, y, r, held }], the seed first; and the level of the slider that's out, if one is, as
+            // the points its band goes through from empty to full ("slider")
+            function where(): string {
+                if (web.phase !== "open") return "[]"
+                const sl = web.slider, out = web.chain.concat(web.cands).map(b => ({
+                    name: b === seed ? "seed" : String(b.node.key || b.node.label || ""), x: b.toX, y: b.toY, r: b.r, held: b === web.grabbed
+                }))
+                if (sl && !sl.seek) out.push({ name: "slider", at: sl.value, points: [0, 1, 2, 3, 4, 5, 6].map(i => {
+                    const p = sl.pointAt((i / 6 - 0.5) * sl.length, 0)
+                    return [p.x, p.y]
+                }) })
+                return JSON.stringify(out)
+            }
         }
         // the shells' shared keys (hypr/modules/dialBinds.lua, through scripts/shell): each one
         // opens Droplet straight at its circle, and lets it go when pressed again there

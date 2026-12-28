@@ -77,7 +77,7 @@ function entries(index, all) {
     for (const s of all)
         out.push({ kind: "setting", title: s.label, sub: "Setting  ·  " + s.place + "  ·  " + s.group, text: s.help, words: s.place + " " + s.group, icon: "tune",
                    go: { settings: s.link }, weight: s.fine ? 0.55 : 1 })
-    out.push({ kind: "video", title: "Make the overview video", sub: "Guide", text: "A video of what the shells do differently, then every feature, one after the other.", words: "movie film record trailer showcase tour",
+    out.push({ kind: "video", title: "Make a video of the shells", sub: "Guide", text: "A video of the shells being used, cut to music.", words: "movie film record trailer showcase tour",
                icon: "movie", go: { over: "video" }, weight: 1 })
     out.push({ kind: "differences", title: "Not in every shell", sub: "Guide", text: "What one or two of the shells can do and the others can't.", words: "missing only difference compare lacks parity",
                icon: "compare", go: { page: "shells", tab: "some" }, weight: 1 })

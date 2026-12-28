@@ -219,8 +219,8 @@ ShellRoot {
     IpcHandler {
         target: "guide"
         function open(where: string): void { if (where) app.show(where); win.visible = true }
-        // makes the overview video: `only` a shell's id, or "" for everything; `live`: your screen's recorded
-        function video(only: string, live: bool): void { app.show("video"); film.only = app.index.shells.some(s => s.id === only) ? only : ""; film.live = live; film.start() }
+        // makes the video of the shells in use: `only` a shell's id, or "" for everything
+        function video(only: string): void { app.show("video"); film.only = app.index.shells.some(s => s.id === only) ? only : ""; film.start() }
         function close(): void { Qt.exit(0) }
     }
 
@@ -306,7 +306,7 @@ ShellRoot {
                             text: {
                                 const f = app.over.startsWith("feature/") ? app.featureOf[app.over.slice(8)] : null
                                 const d = app.over.startsWith("doc/") ? app.index.docs[app.over.slice(4)] : null
-                                return f ? f.name : d ? d.title : app.over === "video" ? "Overview video" : app.starting ? "First start" : app.placeInfo.label
+                                return f ? f.name : d ? d.title : app.over === "video" ? "Video of the shells" : app.starting ? "First start" : app.placeInfo.label
                             }
                         }
                         IconButton {
@@ -379,8 +379,7 @@ ShellRoot {
             }
         }
 
-        // (past the window's edge: it draws the video's cards, which nobody is to see here)
-        Film { id: film; x: win.width + 100 }
+        Film { id: film }
 
         AskDialog { anchors.fill: parent; z: 30 }
     }

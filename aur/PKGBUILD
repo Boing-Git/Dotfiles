@@ -34,12 +34,14 @@ optdepends=(
     'spicetify-cli: Spotify theming (AUR)'
     'whisper-cpp: voice dictation (scripts/dictate)'
     'wtype: voice dictation types the words'
-    'ffmpeg: OmniAction converts sound and video, Guide makes its overview video'
+    'ffmpeg: OmniAction converts sound and video, Guide makes its video'
     'libreoffice-fresh: OmniAction makes PDFs of documents'
     'kdeconnect: OmniAction shares with your phone'
     'telegram-desktop: OmniAction shares on Telegram'
     'tesseract-data-eng: Circle to search reads the words in it'
-    'wf-recorder: Guide records the shells for its overview video'
+    'wf-recorder: Guide films the shells for its video'
+    'mpv: Guide plays the music while it films'
+    'mpv-mpris: the shells show that music in their players'
     'ollama: the local AI'
 )
 makedepends=(cargo)

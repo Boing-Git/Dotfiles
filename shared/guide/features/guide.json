@@ -4,7 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "menu_book",
-  "say": "This app: every feature, shortcut and setting, read from the files themselves so it stays right. It can also make a video of all of it.",
+  "say": "This app: every feature, shortcut and setting, read from the files themselves so it stays right. It can also film the shells being used, with music.",
   "words": "help manual documentation overview video film",
   "app": "guide",
   "keys": [

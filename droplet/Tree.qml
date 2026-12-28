@@ -191,8 +191,8 @@ Singleton {
             () => { const on = !!wifiAdapter && Networking.wifiEnabled; return group("Wi-Fi", on ? "wifi" : "wifi_off", wifi, { on: on, note: wifiNote() }) },
             () => { const a = Bluetooth.defaultAdapter, on = !!a && a.enabled; return group("Bluetooth", on ? "bluetooth" : "bluetooth_disabled", bluetooth, { on: on, note: btNote() }) },
             () => group("Volume", volumeIcon, volume, { note: muted ? "Muted" : Math.round(level * 100) + "%" }),
-            () => group("Sound out", "speaker", outputs, { note: sink ? nameOf(sink) : "" }),
-            () => group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: micMuted ? "Muted" : source ? nameOf(source) : "" }),
+            () => group("Sound out", "speaker", outputs, { note: sink && !Shared.filming ? nameOf(sink) : "" }),
+            () => group("Microphone", micMuted ? "mic_off" : "mic", microphones, { note: micMuted ? "Muted" : source && !Shared.filming ? nameOf(source) : "" }),
             () => group("Brightness", "brightness_6", brightness, { note: Math.round(bright * 100) + "%" }),
             notifyCircle,
             () => group("Clipboard", "content_paste", clipboard, { note: copies.length === 0 ? "Empty" : copies.length + (copies.length === 1 ? " copy" : " copies") })
@@ -292,7 +292,7 @@ Singleton {
         if (!wifiAdapter) return "No adapter"
         if (!Networking.wifiEnabled) return "Off"
         const n = networks().find(n => n.connected)
-        return n ? n.name : "Not connected"
+        return n ? (Shared.filming ? "Connected" : n.name) : "Not connected"
     }
     function bars(strength) { return strength > 0.66 ? "wifi" : strength > 0.33 ? "wifi_2_bar" : "wifi_1_bar" }
 
@@ -352,7 +352,7 @@ Singleton {
         if (!a) return "No adapter"
         if (!a.enabled) return "Off"
         const d = Bluetooth.devices.values.find(d => d.connected)
-        return d ? (d.name || d.deviceName) : "On"
+        return d ? (Shared.filming ? "Connected" : d.name || d.deviceName) : "On"
     }
     function bluetooth() {
         const a = Bluetooth.defaultAdapter

@@ -292,12 +292,14 @@ in
       wtype
       # reads the keyboard layout, for vim keys that stay in place (scripts/parts/vimkeys.py)
       libxkbcommon
-      # OmniAction's sound and video conversion (scripts/parts/omniaction.py), and Guide's overview video
+      # OmniAction's sound and video conversion (scripts/parts/omniaction.py), and Guide's video
       ffmpeg-headless
       # Circle to search reads the words (scripts/lens); add your languages to the list
       (tesseract.override { enableLanguages = [ "eng" ]; })
-      # Guide's overview video, with your screen recorded (scripts/parts/film.py)
+      # Guide's video of the shells being used (scripts/parts/film.py): records the screen, and plays its
+      # music where the shells' media players see it (yours goes first, if you have an mpv of your own)
       wf-recorder
+      (lib.lowPrio (mpv.override { scripts = [ mpvScripts.mpris ]; }))
       # OmniAction: documents to PDF, and Share → Telegram
       libreoffice
       telegram-desktop

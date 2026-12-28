@@ -60,6 +60,14 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md â
 DONE
 ----
 
+task 73: Guide's video shows the shells being used, with music (2026-12-28)
+  You asked: the video maker shows the shells in action, no cards, with music, for r/unixporn.
+  `omniformis guide video` or `omniformis guide film make`: 14 takes (scripts/parts/takes.py), a mouse and a
+  keyboard of its own, cut on the beat of a song written for it (shared/guide/film). A minute and a quarter.
+  Needs mpv with its MPRIS script: rebuild first. Tried on real Hyprland without a graphics card, one
+  screen; on your PC look whether the recording keeps up at your screen's size, and listen to the song.
+  The subreddit's rules couldn't be read: check its sidebar
+
 task 72: one name, OmniFormis (2026-12-28)
   Asked: call the dotfiles OmniFormis again, everywhere, never "OmniFormis Shell". The apps, their help, the README and
   docs, the Nix module, the Arch package's texts, the installer and the six app READMEs (at the next publish) say it.

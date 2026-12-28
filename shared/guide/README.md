@@ -61,19 +61,26 @@ Pictures are 16:9, 1120 px wide at most.
 
 Shells → Not in every shell, from `differences.json`: `in` has the shells that can, `how` to get to it there and the
 `file` it's in. Bring something to another shell and add that shell here; once every shell can, take the row
-out. The overview video shows the list too.
+out.
 
-## The overview video
+## The video of the shells
 
-Home → Overview video, `omniformis guide video`, or `qs ipc -p shared/guide call guide video "" false` (a
-shell's id for only that one; `true` records your screen): what the shells do differently, side by side,
-then every feature, out of the same catalog, so a new feature is in the next one. It's saved in your Videos.
+Home → Video of the shells, `omniformis guide video`, or `omniformis guide film make` (`film plan` lists what's in
+it; `scripts/parts/film.py` has the options): every shell being used, cut to music, no words and no cards. A
+minute and a quarter, saved in your Videos.
 
-`film.py plan` lists the scenes. Guide draws a card of words for each (`Film.qml`, `FilmCard.qml`), so
-it has your theme, font and mascots. `film.py make` puts them together with ffmpeg. With *Record my
-screen* it also starts each shell on an empty workspace, opens what has an `open` that can close by itself
-and records it with wf-recorder; the rest, and what fails, shows its picture or its icon. Your shell, workspace
-and Do not disturb are put back, also when it's stopped.
+- `scripts/parts/takes.py` has the takes: what the hands do and where the camera looks, on the beats of the
+  music. Add one, and mind that the whole stays as long as the song (`guide-film.test.py` does).
+- `scripts/parts/hands.py` is the mouse and the keyboard.
+- `film/surface-tension.ogg` is the music. `film/song.py` makes it from nothing but arithmetic (no samples, so
+  there's nobody else to credit and it's under this repo's licence), `film/cover.py` draws its cover.
+
+Each take is filmed by itself with wf-recorder, on an empty workspace with a wallpaper and its colours put on
+first, then cut and moved over with ffmpeg. The song plays in mpv meanwhile, so the shells' covers and
+visualizers are on it. Your shell, wallpaper, theme, volume, workspace, player and
+Do not disturb are put back, also when it's stopped. It runs on its own and says how far it is in
+`~/.local/state/guide-film.json`: its colours reload Guide, and would end what Guide itself runs. With Wallpaper
+Maker, Emoji or Settings open it asks you to close them first, since it films with them.
 
 ## The first start
 
