@@ -563,14 +563,15 @@ def camera(points):
         + ":sense=source:interpolation=cubic:eval=frame,"
 
 
-def cut_args(clip, begins, shots, beats, size, out, opens=False, closes=False):
-    """ffmpeg's arguments for one take: exactly as long as its beats"""
+def cut_args(clip, begins, shots, beats, size, out, closes=False):
+    """ffmpeg's arguments for one take: exactly as long as its beats. (No fade at the start: a post's
+    thumbnail is often the first picture)"""
     w, h = size
     frames = round((beats * BEAT + (RING if closes else 0)) * FPS)
     end = frames / FPS
     graph = f"trim=start={begins:.4f},setpts=PTS-STARTPTS,fps={FPS},{camera(shots)}" \
             f"scale={w}:{h}:flags=lanczos:out_color_matrix=bt709:out_range=tv,setsar=1,tpad=stop=-1:stop_mode=clone" \
-            f"{',fade=in:0:d=0.4' if opens else ''}{f',fade=out:st={end - 1.8:.3f}:d=1.8' if closes else ''},format=yuv420p"
+            f"{f',fade=out:st={end - 1.8:.3f}:d=1.8' if closes else ''},format=yuv420p"
     return ["-i", clip, "-vf", graph, "-frames:v", frames, "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-profile:v", "high",
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-video_track_timescale", "15360", out]
 
@@ -594,7 +595,7 @@ def make(takes, wanted, song, silent, only, say):
 
         def one(i):
             clip, begins, shots = clips[i]
-            ffmpeg(cut_args(clip, begins, shots, takes[i].beats, size, folder / f"{i:02}.mp4", i == 0, i == len(takes) - 1))
+            ffmpeg(cut_args(clip, begins, shots, takes[i].beats, size, folder / f"{i:02}.mp4", i == len(takes) - 1))
         # (half the processors, so the desktop stays quick)
         with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 8)) as pool:
             for _ in pool.map(one, range(len(takes))):
