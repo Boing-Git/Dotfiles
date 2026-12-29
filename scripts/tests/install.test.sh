@@ -60,7 +60,7 @@ guide=~/.local/state/dotfiles-guide/settings.json
 grep -q '"start": true' $guide && grep -q '"login": true' $guide || fail "the Guide won't open at the first login"
 [ "$(cat ~/.config/hypr.bak-*/hyprland.conf)" = mine ] || fail "the old Hyprland config is gone"
 for l in hypr quickshell matugen spicetify wezterm fish cava btop fastfetch starship.toml; do [ -e ~/.config/$l ] || fail "~/.config/$l isn't there"; done
-dead=$(find -L ~/.config ~/.local ~/Dotfiles/{quickshell,puffy,droplet,shared,config,spicetify} -type l -not -path '*/.bak*' 2>/dev/null)
+dead=$(find -L ~/.config ~/.local ~/Dotfiles/{quickshell,puffy,droplet,spotlight,shared,config,spicetify} -type l -not -path '*/.bak*' 2>/dev/null)
 [ -z "$dead" ] || fail "links that lead nowhere: $dead"
 [ "$(readlink -f ~/.local/bin/dotfiles)" = "$HOME/Dotfiles/scripts/dotfiles" ] || fail "no dotfiles command"
 grep -q "^Exec=$HOME/Dotfiles/scripts/settings" ~/.local/share/applications/dotfiles-settings.desktop || fail "Settings isn't in the launcher"

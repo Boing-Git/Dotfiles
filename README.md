@@ -15,19 +15,20 @@ A deeply modular, dynamic, and hardware-accelerated desktop environment built fo
 
 ## ✨ Overview
 
-Welcome to OmniFormis! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
+Welcome to OmniFormis! This repository is my whole desktop: Hyprland, four shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
 
 One theming engine based on **Material 3 Expressive** colours everything (the shells, the terminal, GTK and Qt, Spotify and more) from the wallpaper, or from a fixed scheme.
 
-## 🐚 Three Shells, One Desktop
+## 🐚 Four Shells, One Desktop
 
-One runs at a time, over the same Hyprland, settings, theme, notifications and local AI. Switch in Settings → All shells, or with `scripts/shell switch <dial-e|puffy|droplet>`.
+One runs at a time, over the same Hyprland, settings, theme, notifications and local AI. Switch in Settings → All shells, or with `scripts/shell switch <dial-e|puffy|droplet|spotlight>`.
 
 | Shell | The idea |
 |---|---|
 | **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, wallpapers, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
 | **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: where OmniFormis began, with a launcher, a notification centre, an overview and desktop widgets |
 | **Droplet** ([droplet/](droplet/README.md)) | Everything is a drop. Pull one out of the edge and drag it onto the next: Control center → Wi-Fi → your network |
+| **Spotlight** ([spotlight/](spotlight/README.md)) | One bar in three pieces for everything: type or scroll to an app, a setting, a control or a wallpaper, and the search field turns into its slider, switch or list |
 
 ## 🚀 Key Technologies & Stack
 
@@ -47,10 +48,10 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | | |
 |---|---|
 | 🎛️ **Live settings** | Every setting applies the moment you change it, no shell restart unless it truly needs one |
-| ⚙️ **One settings app** | Hyprland, the theme, the three shells, Wi-Fi, Bluetooth and your apps in one window, whichever shell runs |
+| ⚙️ **One settings app** | Hyprland, the theme, the four shells, Wi-Fi, Bluetooth and your apps in one window, whichever shell runs |
 | 🤖 **A local AI** | Ask any shell for a change ("make the gaps bigger"): nothing leaves the computer ([docs](docs/assistant.md)) |
 | 🪟 **Attached panels** | Puffy's panels fuse into the screen edge with concave inverted corners that stay seamless while morphing |
-| 💧 **Liquid glass** | A look of all three shells: surfaces that bend, frost and light up what's behind them |
+| 💧 **Liquid glass** | A look of Dial-E, Puffy and Droplet: surfaces that bend, frost and light up what's behind them |
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
 | 🔔 **Notifications** | Each shell shows them its own way, from one list that survives switching shells |
 | 🎨 **Scheme switcher** | Every colour scheme previews itself, in the active light or dark mode |
@@ -65,7 +66,7 @@ One window for everything (`scripts/settings`, Super + , in every shell). No she
 
 * **Hyprland**: every variable, and every animation in its docs with its curve drawn (bezier handles and springs, applied live).
 * **Theme**: the colour schemes, light and dark.
-* **Dial-E, Puffy and Droplet**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the liquid glass, the action sounds, an equalizer.
+* **Dial-E, Puffy, Droplet and Spotlight**: each one's settings, and its springs or curves played in that shell's own example. **All shells** holds what they share: Do not disturb, the AI, Reduce motion, the font, the liquid glass, the action sounds, an equalizer.
 * **System**: Wi-Fi, Bluetooth, a task manager, About.
 * **Apps**: WezTerm, cava, btop, fastfetch and Starship, written into their own files.
 * *Search everything* finds any setting, page or shortcut.
@@ -74,7 +75,7 @@ A change never restarts a shell unless it has to:
 
 | Setting | What happens |
 |---|---|
-| Dial-E, Droplet, what every shell shares | The running shell watches the file, and it applies at once |
+| Dial-E, Droplet, Spotlight, what every shell shares | The running shell watches the file, and it applies at once |
 | Hyprland | Saved, then a single `hyprctl reload`. The shell keeps running |
 | Puffy | Applied at once if a component binds to it, worked out at runtime by [`SettingsApply`](puffy/core/SettingsApply.qml); only the rest reload the shell |
 
@@ -354,7 +355,7 @@ It takes the newest version (your own uncommitted changes stay), reloads Hyprlan
 This repository avoids monolithic configuration files. Every component is meticulously split into clean, logical modules:
 
 ### The shells
-Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
+Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md), [spotlight/](spotlight/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
 
 ### [What they share](shared/README.md)
 The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in OmniFormis, every shortcut and setting, and how each part works, and makes an overview video of all of it (`omniformis guide video`).
@@ -397,6 +398,7 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── quickshell/      Dial-E, the dial shell
 ├── puffy/           Puffy, the panel shell
 ├── droplet/         Droplet, the circle shell
+├── spotlight/       Spotlight, the search bar shell
 ├── shared/          what the shells share, and the apps: settings, nixos, screentime, emoji, clipboard, omniaction, lens, guide, wallmaker
 ├── hypr/            Hyprland (Lua): hyprland.lua and its modules/
 ├── matugen/         the templates that colour every app

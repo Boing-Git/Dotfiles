@@ -381,7 +381,7 @@ Item {
                                 id: scene
                                 anchors.fill: parent
                                 anchors.bottomMargin: 26
-                                sourceComponent: page.shell === "dial-e" ? dialScene : page.shell === "puffy" ? puffyScene : dropletScene
+                                sourceComponent: page.shell === "dial-e" ? dialScene : page.shell === "puffy" ? puffyScene : page.shell === "droplet" ? dropletScene : spotlightScene
                                 onLoaded: {
                                     item.values = Qt.binding(() => page.values)
                                     item.picked = Qt.binding(() => page.token ? page.token.id : "")
@@ -461,4 +461,5 @@ Item {
     Component { id: dialScene; DialScene {} }
     Component { id: puffyScene; PuffyScene {} }
     Component { id: dropletScene; DropletScene {} }
+    Component { id: spotlightScene; SpotlightScene {} }
 }

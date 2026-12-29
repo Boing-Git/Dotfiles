@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import "curves.js" as C
 
-// The shells' own motion: each shell's motion.js (quickshell/, puffy/theme/, droplet/), all in
+// The shells' own motion: each shell's motion.js (quickshell/, puffy/theme/, droplet/, spotlight/), all in
 // the one format curves.js reads (readMotion), so every shell is read, shown and written the
 // same way. Edits stay here until Apply, which rewrites that one file in one atomic write,
 // numbers only; the shell reloads to use them (each reads its file once at start), so it's
@@ -105,7 +105,7 @@ Singleton {
     function _wrote(shell) { setStatus("ok", "Applied to " + info(shell).name + ": it reloads with them") }
     function _writeFailed(shell, err) { setStatus("error", "Couldn't write " + info(shell).file + " (error " + err + ")") }
 
-    // one file each (an inline component can't see `shells`, so three plain ones)
+    // one file each (an inline component can't see `shells`, so four plain ones)
     FileView {
         id: dialFile
         path: shells.root + "/" + C.shellInfo("dial-e").file
@@ -136,7 +136,17 @@ Singleton {
         onSaved: shells._wrote("droplet")
         onSaveFailed: err => shells._writeFailed("droplet", err)
     }
-    function fileOf(shell) { return shell === "dial-e" ? dialFile : shell === "puffy" ? puffyFile : shell === "droplet" ? dropletFile : null }
+    FileView {
+        id: spotlightFile
+        path: shells.root + "/" + C.shellInfo("spotlight").file
+        watchChanges: true; atomicWrites: true; printErrors: false
+        onLoaded: shells._read("spotlight", text())
+        onFileChanged: reload()
+        onLoadFailed: shells._failed("spotlight")
+        onSaved: shells._wrote("spotlight")
+        onSaveFailed: err => shells._writeFailed("spotlight", err)
+    }
+    function fileOf(shell) { return shell === "dial-e" ? dialFile : shell === "puffy" ? puffyFile : shell === "droplet" ? dropletFile : shell === "spotlight" ? spotlightFile : null }
 
     // who reads each value: one grep per shell over its QML for the names the value goes by
     // (the command is made when it runs: the tokens are plain objects, not something to bind to)

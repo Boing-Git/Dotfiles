@@ -25,7 +25,7 @@ Item {
     // { on, days: [{ date, apps: { class: seconds } }] }, today first
     property var usage: ({ on: true, days: [] })
     property Process _reader: Process {
-        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "json", "7"]
+        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|spotlight|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "json", "7"]
         stdout: StdioCollector { onStreamFinished: { try { st.usage = JSON.parse(text) } catch (e) {} } }
     }
 

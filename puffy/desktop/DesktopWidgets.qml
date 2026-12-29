@@ -3,7 +3,7 @@ import Quickshell
 import "Widgets"
 import ".."   // SettingsApply (a singleton of the shell folder's qmldir)
 
-// The desktop widgets, the same in every shell (Dial-E and Droplet show them through their
+// The desktop widgets, the same in every shell (Dial-E, Droplet and Spotlight show them through their
 // link to puffy/): the clock, calendar, media player, system vitals and music visualizer, a window
 // each on every screen. Settings app → Widgets switches each on and styles it; drag one to place
 // it (it stays there in every shell). In game mode they are torn down.

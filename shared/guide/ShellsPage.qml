@@ -41,7 +41,7 @@ Page {
         role: "bodyLarge"
         wrapMode: Text.Wrap
         color: Colors.on_surface_variant
-        text: page.shell ? page.shell.say + "." : page.tab === "some" ? page.some.length + " things one or two of the shells can do and the others can't" + (app.live.shell ? ". What " + app.index.shells.find(s => s.id === app.live.shell).name + " is missing comes first." : ".") : "What works the same whichever shell runs, and the desktop round them."
+        text: page.shell ? page.shell.say + "." : page.tab === "some" ? page.some.length + " things some of the shells can do and the others can't" + (app.live.shell ? ". What " + app.index.shells.find(s => s.id === app.live.shell).name + " is missing comes first." : ".") : "What works the same whichever shell runs, and the desktop round them."
     }
     Repeater {
         model: page.tab === "some" ? page.gaps : []

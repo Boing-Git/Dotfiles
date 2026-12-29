@@ -36,6 +36,7 @@ ShellRoot {
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
         { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
+        { id: "spotlight", label: "Spotlight", icon: "search", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { header: "System" },
         { id: "wifi", label: "Wi-Fi", icon: "wifi", tabs: [{ id: "settings", label: "Networks" }] },
         { id: "bluetooth", label: "Bluetooth", icon: "bluetooth", tabs: [{ id: "settings", label: "Devices" }] },
@@ -71,7 +72,7 @@ ShellRoot {
     // the tab narrow the page to them ("shells/settings/Reduce motion")
     function go(where) {
         let w = String(where || "")
-        if (["dial-e", "puffy", "droplet"].indexOf(w) >= 0 && Quickshell.env("MOTION_PAGE") === w) w += "/motion"
+        if (["dial-e", "puffy", "droplet", "spotlight"].indexOf(w) >= 0 && Quickshell.env("MOTION_PAGE") === w) w += "/motion"
         const parts = w.split("/"), p = placeOf(parts[0])
         if (!p) return
         place = p.id
@@ -100,7 +101,7 @@ ShellRoot {
     // every page, shortcut and setting as one list: a setting changes right there (its id carries
     // whose it is), a page or a shortcut opens
     function sourceOf(at) {
-        return { hyprland: hyprSrc, shells: commonSrc, "dial-e": dialSrc, puffy: puffySrc, widgets: puffySrc, droplet: dropletSrc, guide: guideSrc }[at]
+        return { hyprland: hyprSrc, shells: commonSrc, "dial-e": dialSrc, puffy: puffySrc, widgets: puffySrc, droplet: dropletSrc, spotlight: spotlightSrc, guide: guideSrc }[at]
             || apps.itemAt(apps.model.findIndex(p => p.id === at)).src
     }
     readonly property var everything: {
@@ -120,6 +121,7 @@ ShellRoot {
         add("dial-e", dialSrc.items)
         add("puffy", puffySrc.items.filter(i => !i.widget))
         add("droplet", dropletSrc.items)
+        add("spotlight", spotlightSrc.items)
         add("guide", guideSrc.items)
         for (const p of apps.model) add(p.id, sourceOf(p.id).items)
         return out
@@ -150,6 +152,7 @@ ShellRoot {
     }
     DialSettings { id: dialSrc; onFailed: t => snack.show(t, "error") }
     DropletSettings { id: dropletSrc; onFailed: t => snack.show(t, "error") }
+    SpotlightSettings { id: spotlightSrc; onFailed: t => snack.show(t, "error") }
     CommonSettings { id: commonSrc; onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) }
     GuideSettings { id: guideSrc; onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) }
 
@@ -352,6 +355,13 @@ ShellRoot {
                     }
                     SettingsList {
                         anchors.fill: parent
+                        visible: app.page === "spotlight/settings"
+                        items: spotlightSrc.items; error: spotlightSrc.error; query: app.query
+                        note: "Spotlight's own: they change at once. What every shell shares is on the All shells page."
+                        onChanged: (id, v) => spotlightSrc.set(id, v)
+                    }
+                    SettingsList {
+                        anchors.fill: parent
                         visible: app.page === "guide/settings"
                         items: guideSrc.items; query: app.query
                         note: "The app that explains OmniFormis: what's in it, every shortcut and setting, and how each part works."
@@ -387,6 +397,7 @@ ShellRoot {
                     ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
                     ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }
                     ShellPage { anchors.fill: parent; visible: app.page === "droplet/motion"; shell: "droplet" }
+                    ShellPage { anchors.fill: parent; visible: app.page === "spotlight/motion"; shell: "spotlight" }
 
                     // what just happened: errors, notes, and what Apply did
                     Snackbar {

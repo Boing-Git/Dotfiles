@@ -79,7 +79,7 @@ function entries(index, all) {
                    go: { settings: s.link }, weight: s.fine ? 0.55 : 1 })
     out.push({ kind: "video", title: "Make a video of the shells", sub: "Guide", text: "A video of the shells being used, cut to music.", words: "movie film record trailer showcase tour",
                icon: "movie", go: { over: "video" }, weight: 1 })
-    out.push({ kind: "differences", title: "Not in every shell", sub: "Guide", text: "What one or two of the shells can do and the others can't.", words: "missing only difference compare lacks parity",
+    out.push({ kind: "differences", title: "Not in every shell", sub: "Guide", text: "What some of the shells can do and the others can't.", words: "missing only difference compare lacks parity",
                icon: "compare", go: { page: "shells", tab: "some" }, weight: 1 })
     for (const c of index.commands)
         out.push({ kind: "command", title: c.usage, sub: "Command", text: sentence(plain(c.say)), icon: "terminal", go: { page: "hood", tab: "commands" }, weight: 0.7 })

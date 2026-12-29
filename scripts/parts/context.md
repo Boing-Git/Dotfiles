@@ -50,6 +50,7 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
     dial-e-advanced. `quickshell/variables.js` holds its defaults and presets.
   - Puffy `puffy/`: a bar and panels. Settings: source puffy.
   - Droplet `droplet/`: circles. `droplet/Settings.qml`.
+  - Spotlight `spotlight/`: a search bar in three pieces. `spotlight/Settings.qml`.
   A shell picks up a change to its own files by itself.
 - `scripts/`: the helpers (`shell` switches shells, `theme-apply.sh` themes from a
   wallpaper). `automate/`: the app that runs automations (`scripts/parts/automate.py`).

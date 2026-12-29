@@ -338,6 +338,12 @@ hl.layer_rule({
     blur = true,
     ignore_alpha = 0.3
 })
+-- Spotlight's pieces arrive and leave by themselves: Hyprland doesn't fade or slide their layers as well
+hl.layer_rule({
+    name = "spotlight",
+    match = { namespace = "^spotlight(-osd|-notify|-handle)?$" },
+    no_anim = true
+})
 -- Puffy's wallpaper overlay (the shape cut out round the clock) is the wallpaper itself: no blur
 -- behind it, or its inner shadow showed a blurred ring
 hl.layer_rule({

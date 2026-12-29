@@ -294,5 +294,5 @@ hl.define_submap("omniformis_capture", function()
 end)
 
 -- the AI in whichever shell runs (each has its own: Dial-E's Ask control, Puffy's panel,
--- Droplet's drop from the top edge), through scripts/shell
+-- Droplet's drop from the top edge, Spotlight's own field), through scripts/shell
 bind("AssistantBind", hl.dsp.exec_cmd("~/Dotfiles/scripts/shell ipc call assistant toggle"), { description = "Ask the local AI" })

@@ -92,7 +92,7 @@ QtObject {
     // (screen time's switch is shared with the other shells: the truth is the tracker's own)
     property Process _screenTimeState: Process {
         running: true
-        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "status"]
+        command: [Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|spotlight|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", "status"]
         stdout: StdioCollector { onStreamFinished: root.screenTime = text.trim() !== "off" }
     }
     // (the screen AI's model is shared with the other shells too: the truth is Free Hand's own)
@@ -574,7 +574,7 @@ QtObject {
             _save()
 
             // screen time's switch is the shared one (every shell's): the counting follows it
-            if (key === "screenTime") Quickshell.execDetached([Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", r.value ? "on" : "off"])
+            if (key === "screenTime") Quickshell.execDetached([Quickshell.shellDir.replace(/\/(quickshell|droplet|puffy|spotlight|shared\/settings)\/?$/, "") + "/scripts/dotfiles", "screentime", r.value ? "on" : "off"])
             if (key === "screenAiClaude") Quickshell.execDetached(["freehand", "backend", r.value ? "claude" : "local"])
         }
         return ""

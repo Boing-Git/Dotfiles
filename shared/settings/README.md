@@ -1,11 +1,11 @@
 # Settings
 
-OmniFormis's settings app: Hyprland, the shortcuts, the theme, the three shells, the system
+OmniFormis's settings app: Hyprland, the shortcuts, the theme, the four shells, the system
 (Wi-Fi, Bluetooth, the task manager, About) and the apps, each with its settings and (for Hyprland
 and the shells) its motion, in one Material 3 Expressive window. It is the only place settings
 live: no shell has its own any more. Every shell opens it at its own page: Super + , (in every
 shell), Dial-E's Settings tile, Puffy's Settings, Droplet's Settings circle, or
-`scripts/settings [place[/tab]]` (`scripts/motion [hyprland | dial-e | puffy | droplet]` opens a
+`scripts/settings [place[/tab]]` (`scripts/motion [hyprland | dial-e | puffy | droplet | spotlight]` opens a
 Motion tab). It is its own Quickshell instance (`qs -p shared/settings`), so it can't take
 a shell down.
 
@@ -27,6 +27,7 @@ lists fold into a menu on the picked thing's name.
 | Dial-E | Settings · Motion | Dial-E's own Prefs, Presets and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches (how its liquid glass looks is on All shells) · `quickshell/motion.js` |
 | Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its shell style (solid, translucent, liquid glass), the wallpaper's transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
 | Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
+| Spotlight | Settings · Motion | `~/.local/state/spotlight/settings.json` · `spotlight/motion.js` |
 | Wi-Fi, Bluetooth, Task manager, About | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
 | Guide | Settings | `GuideSettings.qml`: `~/.local/state/dotfiles-guide/settings.json`, which a running Guide watches |
 | Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | in `config/`: `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
@@ -83,7 +84,7 @@ Colours are always the theme's roles (`Colors.qml` links the current scheme).
   (`qs ipc -p shared/settings call settings open <place[/tab]>` / `leaf <name>` / `close`).
 - `Hypr.qml`, `Shells.qml`: Motion's two stores. `curves.js`: Motion's maths, the tree, the Lua,
   the `motion.js` format (tested by `scripts/tests/motion-curves.test.js`).
-- `CommandSettings.qml`, `FileSettings.qml`, `DropletSettings.qml`: the settings sources;
+- `CommandSettings.qml`, `FileSettings.qml`, `DropletSettings.qml`, `SpotlightSettings.qml`: the settings sources;
   `schema.js`: what each page shows.
 - `MOTION_DRY=1` sends and writes nothing; `MOTION_HYPR_DIR` / `MOTION_SHELLS_DIR` point Motion at
   copies (for tests).

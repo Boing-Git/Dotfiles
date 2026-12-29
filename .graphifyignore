@@ -2,5 +2,7 @@
 docs/design-language/
 # a link to Dial-E's folder (its screenshot tool): already in the graph as quickshell/
 droplet/dial-e/
+spotlight/dial-e/
+spotlight/puffy/
 shared/settings/dial-e/
 shared/settings/puffy/

@@ -254,10 +254,25 @@ def dial_cards(s):
         s.hands.wheel(1, 0.05)
 
 
-def puffy_song(s):
-    s.ipc("center", "toggle")
-    s.look(0, 1.2, 0.5, 0.75)
-    s.look(4, 2.1, 0.5, 0.66)
+def spotlight_volume(s):
+    """a word, and the search field is its slider"""
+    s.ipc("spotlight", "open")
+    s.look(0, 1.5, 0.5, 0.1)
+    s.beat(1)
+    s.hands.write("vol", 0.25)
+    s.look(3.5, 2.0, 0.5, 0.12)
+    for b in (2.5, 2.75, 3, 3.25, 3.5):
+        s.beat(b)
+        s.hands.key("Left")
+
+
+def spotlight_roll(s):
+    """round everything there is, a kind of thing at a time"""
+    s.ipc("spotlight", "open")
+    s.look(0, 1.5, 0.5, 0.1)
+    for b in (1.5, 2.5, 3.5):
+        s.beat(b)
+        s.hands.key("Tab")
 
 
 def droplet_apps(s):
@@ -277,16 +292,6 @@ def puffy_walls(s):
     s.hands.wheel(4, 0.5)
     s.beat(3)
     s.hands.to(*s.mid(270, 260), 0.35)
-
-
-def dial_song(s):
-    s.ipc("center", "toggle")
-    s.look(0, 1.6, 0.0, 0.0)
-    s.look(4, 2.3, 0.0, 0.0)
-    s.wait(0.5)
-    s.hands.to(*s.on_dial("center", 0.67, -14), 0.3)
-    s.beat(2)
-    s.hands.wheel(16, 0.6)
 
 
 # ── the end ──
@@ -311,9 +316,9 @@ TAKES = [
     Take("puffy-apps", 12, puffy_apps, "puffy", 2, start=(0.6, 0.7)),
     Take("canvas", 20, canvas, "puffy", 2, set=windows),
     Take("dial-cards", 4, dial_cards, "dial-e", 1, start=(0.05, 0.86)),
-    Take("puffy-song", 4, puffy_song, "puffy", 2, start=(0.6, 0.6)),
+    Take("spotlight-volume", 4, spotlight_volume, "spotlight", 2, start=(0.6, 0.8)),
     Take("droplet-apps", 4, droplet_apps, "droplet", 0, start=(0.98, 0.5)),
     Take("puffy-wallpapers", 4, puffy_walls, "puffy", 2, start=(0.34, 0.9)),
-    Take("dial-song", 4, dial_song, "dial-e", 1, start=(0.1, 0.15), set=turned_to("media")),
+    Take("spotlight-roll", 4, spotlight_roll, "spotlight", 1, start=(0.6, 0.8)),
     Take("colours", 12, colours, "puffy", 2, set=windows, leaves=True),
 ]

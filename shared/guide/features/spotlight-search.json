@@ -1,0 +1,29 @@
+{
+  "id": "spotlight-search",
+  "name": "Type for anything",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Search",
+  "icon": "keyboard",
+  "say": "Just type: the bar rolls to the best match, whatever it is, and Enter uses it. “lou” is the volume, “dnd” Do not disturb, and what it can't find it hands to the AI.",
+  "order": 2,
+  "words": "find search",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "spotlight",
+      "toggle"
+    ]
+  },
+  "files": [
+    "spotlight/search.js",
+    "spotlight/Items.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-search.jpg",
+  "see": [
+    "spotlight-bar",
+    "spotlight-apps"
+  ]
+}

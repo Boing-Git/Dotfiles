@@ -1,0 +1,26 @@
+{
+  "id": "spotlight-apps",
+  "name": "Apps",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Opening apps",
+  "icon": "apps",
+  "say": "Your apps, the ones you use most first. Type a letter or two, or scroll, and Enter opens it.",
+  "order": 3,
+  "words": "launcher open program",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "apps",
+      "toggle"
+    ]
+  },
+  "files": [
+    "spotlight/Items.qml"
+  ],
+  "see": [
+    "spotlight-search"
+  ]
+}

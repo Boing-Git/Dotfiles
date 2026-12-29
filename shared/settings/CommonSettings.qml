@@ -21,8 +21,8 @@ Item {
 
     readonly property var items: [
         { id: "shell", group: "Shell", label: "Shell", help: "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
-          value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet"],
-          optionLabels: ["Dial-E", "Puffy", "Droplet"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet"][i]) >= 0 ? l + " (rework)" : l) },
+          value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet", "spotlight"],
+          optionLabels: ["Dial-E", "Puffy", "Droplet", "Spotlight"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet", "spotlight"][i]) >= 0 ? l + " (rework)" : l) },
         { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used, for every shell's Screen time. Off stops the counting.", type: "bool", value: screenTime },
         { id: "screenModel", group: "Every shell", label: "Screen AI model", help: "What Free Hand (Super + Shift + A) sees the screen with. Ollama and Magnitude keep everything on this computer; Magnitude is for a model bigger than the graphics card, and needs one that can see. Claude sends its screenshots to Anthropic.", type: "choice",
           value: screenModel, default: "local", options: ["local", "magnitude", "claude"], optionLabels: ["Ollama", "Magnitude", "Claude"] },
@@ -40,7 +40,7 @@ Item {
           options: ["theme", "google", "off"], optionLabels: ["Theme colours", "Google colours", "Off"] },
         { id: "automations", group: "Every shell", label: "Automations", help: "Runs of steps you keep (open Steam and Spotify, play…), in every shell. Ask the AI to make one.", type: "bool", value: Shared.automations, default: true },
         { id: "mascot", group: "Every shell", label: "Mascot", help: "Each shell's mascot, hiding in plain sight.", type: "bool", value: Shared.mascot, default: true },
-        { id: "lockTime", group: "Lock screen", label: "Time", help: "The time on every shell's lock screen. Dial-E shows it as its ring of beads, so this one is Droplet's and Puffy's.", type: "choice",
+        { id: "lockTime", group: "Lock screen", label: "Time", help: "The time on every shell's lock screen. Dial-E shows it as its ring of beads, so this one is Droplet's, Puffy's and Spotlight's.", type: "choice",
           value: Shared.lockTime, default: "12", options: ["12", "12ap", "24", "off"], optionLabels: ["1:05", "1:05 PM", "13:05", "Off"] },
         { id: "lockDate", group: "Lock screen", label: "Date", help: "The date on every shell's lock screen.", type: "choice",
           value: Shared.lockDate, default: "long", options: ["long", "short", "numbers", "off"], optionLabels: ["Wednesday 16 December", "Wed 16 Dec", "16/12/2026", "Off"] },
@@ -88,7 +88,7 @@ Item {
           value: Shared.glassShadowSpread, default: 14, min: 0, max: 40, step: 1, decimals: 0, unit: "px" },
         { id: "glassShadowDrop", group: "Liquid glass of Dial-E and Puffy", label: "Shadow drop", help: "How far down the glass's shadow falls (below 0: up).", type: "number",
           value: Shared.glassShadowDrop, default: 2, min: -20, max: 20, step: 1, decimals: 0, unit: "px" },
-        { id: "sounds", group: "Sound", label: "Action sounds", help: "How loud Dial-E, Droplet and these windows answer what you do: open, pick, switch, drop, throw away, lock, take a screenshot. A notification sounds too. 0: silent.", type: "number",
+        { id: "sounds", group: "Sound", label: "Action sounds", help: "How loud Dial-E, Droplet, Spotlight and these windows answer what you do: open, pick, switch, drop, throw away, lock, take a screenshot. A notification sounds too. 0: silent.", type: "number",
           value: Math.round(Shared.sounds * 100), default: 50, min: 0, max: 100, step: 5, unit: "%" },
         { id: "eq", group: "Equalizer", label: "Equalizer", help: "Five bands in front of all the sound, on whichever output plays it. Off: the sound as it comes.", type: "bool", value: eq.on },
         { id: "eqPreset", group: "Equalizer", needs: "eq", label: "Preset", help: "Sets the five bands below; moving one of them makes it Custom.", type: "choice", value: eq.preset,

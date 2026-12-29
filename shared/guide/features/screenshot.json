@@ -1,11 +1,7 @@
 {
   "id": "screenshot",
   "name": "Screenshot tool",
-  "shells": [
-    "dial-e",
-    "puffy",
-    "droplet"
-  ],
+  "shells": [],
   "kind": "feature",
   "icon": "screenshot_region",
   "say": "The screen holds still while you move and resize a box, or take all of it. The picture is copied and saved at once.",

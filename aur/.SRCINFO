@@ -1,5 +1,5 @@
 pkgbase = omniformis-dotfiles-git
-	pkgdesc = OmniFormis, a Hyprland and Quickshell desktop with three shells (Dial-E, Puffy, Droplet) and one settings app
+	pkgdesc = OmniFormis, a Hyprland and Quickshell desktop with four shells (Dial-E, Puffy, Droplet, Spotlight) and one settings app
 	pkgver = r244.397f5ed
 	pkgrel = 1
 	url = https://github.com/Boing-Git/Dotfiles

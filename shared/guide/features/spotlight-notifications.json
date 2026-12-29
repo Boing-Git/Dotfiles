@@ -1,0 +1,29 @@
+{
+  "id": "spotlight-notifications",
+  "name": "Notifications",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Notifications",
+  "icon": "notifications",
+  "say": "They come down from the top as three pieces: what it says, the app, and one that sends it away. A click opens it, a right-click dismisses it.",
+  "order": 7,
+  "words": "alerts messages toast",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "spotlight",
+      "go",
+      "notifications"
+    ]
+  },
+  "files": [
+    "spotlight/Toast.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-notifications.jpg",
+  "see": [
+    "notifications",
+    "spotlight-control"
+  ]
+}

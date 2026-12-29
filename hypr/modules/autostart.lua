@@ -19,7 +19,7 @@ local vars = require("modules.variables")
     hl.exec_cmd("wl-paste --type image --watch ~/Dotfiles/scripts/clip-store.sh")
     hl.exec_cmd("awww-daemon --format xrgb")
     hl.exec_cmd("sleep 1 && awww restore")
-    -- the chosen shell (Dial-E, Puffy or Droplet): scripts/shell remembers which
+    -- the chosen shell (Dial-E, Puffy, Droplet or Spotlight): scripts/shell remembers which
     hl.exec_cmd("~/Dotfiles/scripts/shell start")
     -- screen time: how long each app is used, for every shell (scripts/parts/screentime.py)
     hl.exec_cmd("~/Dotfiles/scripts/dotfiles screentime daemon")

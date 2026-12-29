@@ -1,0 +1,29 @@
+{
+  "id": "spotlight-wallpapers",
+  "name": "Wallpapers as you scroll",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "icon": "wallpaper",
+  "say": "The second piece grows into the picture. Scroll through them and each is on your desktop at once, with its colours when you stop. The bar stays open, so you can look.",
+  "order": 5,
+  "words": "background picture preview",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "wallpaper",
+      "toggle"
+    ]
+  },
+  "settings": "spotlight/settings/Wallpapers as you scroll",
+  "files": [
+    "spotlight/Items.qml",
+    "spotlight/ItemCell.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-wallpapers.jpg",
+  "see": [
+    "wallpaper-maker",
+    "theme"
+  ]
+}

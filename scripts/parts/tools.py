@@ -1085,7 +1085,7 @@ TOOLS = {
     "keybinds_search": (keybinds_search, "Find keyboard shortcuts by what they do or by key.", {"query": p("string", "e.g. 'screenshot' or 'SUPER + T'")}, ["query"], False),
     "shortcut_run": (shortcut_run, "Do what a keyboard shortcut does, without pressing it: special workspaces (music, scratchboard...), the shell's dials and panels, window moves, screenshots, every action keybinds_search finds.",
                      {"name": p("string", "the shortcut's name from keybinds_search (or what it does, or its keys)")}, ["name"], False),
-    "shell_switch": (shell_switch, "Switch the desktop shell.", {"name": p("string", "the shell", ["dial-e", "puffy", "droplet"])}, ["name"], False),
+    "shell_switch": (shell_switch, "Switch the desktop shell.", {"name": p("string", "the shell", ["dial-e", "puffy", "droplet", "spotlight"])}, ["name"], False),
     "shell_actions": (shell_actions, "List what the running shell can do (its IPC targets and functions).", {}, [], False),
     "shell_action": (shell_action, "Run one of the running shell's actions listed by shell_actions (each shell has its own).",
                      {"target": p("string", "IPC target"), "function": p("string", "function name"), "args": {"type": "array", "items": {"type": "string"}, "description": "its arguments"}}, ["target", "function"], False),

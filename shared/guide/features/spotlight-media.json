@@ -1,0 +1,29 @@
+{
+  "id": "spotlight-media",
+  "name": "Now playing",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Music",
+  "icon": "music_note",
+  "say": "The cover, cut to the bar's own cookie, stretches with the song, beside the buttons and the timeline. A click on the cover makes it your wallpaper.",
+  "order": 6,
+  "words": "music player song cover",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "spotlight",
+      "go",
+      "media"
+    ]
+  },
+  "files": [
+    "spotlight/MediaPanel.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-media.jpg",
+  "see": [
+    "music-stretch",
+    "music-wallpaper"
+  ]
+}

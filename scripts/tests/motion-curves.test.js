@@ -112,8 +112,8 @@ test("problems catch what Hyprland would refuse", () => {
         assert.ok(p.includes(w), "missing: " + w)
 })
 
-// ── the shells' motion.js: one format for all three ──
-const SHELL_FILES = { "dial-e": "quickshell/motion.js", puffy: "puffy/theme/motion.js", droplet: "droplet/motion.js" }
+// ── the shells' motion.js: one format for all of them ──
+const SHELL_FILES = { "dial-e": "quickshell/motion.js", puffy: "puffy/theme/motion.js", droplet: "droplet/motion.js", spotlight: "spotlight/motion.js" }
 
 test("every shell's motion.js reads in the one format, with groups and help", () => {
     for (const shell in SHELL_FILES) {

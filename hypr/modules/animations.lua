@@ -39,7 +39,7 @@ local module_name = style_map[style_lower]
 
 -- Puffy's pill on a side (Left / Right) stacks its workspaces up and down, so they slide
 -- vertically; it also sets where layers slide in from. Only while Puffy is the shell in use
--- (scripts/shell remembers it): Dial-E and Droplet have no pill.
+-- (scripts/shell remembers it): Dial-E, Droplet and Spotlight have no pill.
 local is_vert = false
 local pill_dir = "top"
 local home_dir = os.getenv("HOME") or "/home/boing"

@@ -6,7 +6,7 @@
 pkgname=omniformis-dotfiles-git
 pkgver=r244.397f5ed
 pkgrel=1
-pkgdesc="OmniFormis, a Hyprland and Quickshell desktop with three shells (Dial-E, Puffy, Droplet) and one settings app"
+pkgdesc="OmniFormis, a Hyprland and Quickshell desktop with four shells (Dial-E, Puffy, Droplet, Spotlight) and one settings app"
 arch=('x86_64')
 url="https://github.com/Boing-Git/Dotfiles"
 license=('GPL-3.0-only')

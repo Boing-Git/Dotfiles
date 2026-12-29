@@ -21,6 +21,7 @@ places = {p["id"]: p for p in guide.places()}
 calls = guide.ipc()
 listed = {"shells": guide.listed("shared/settings/CommonSettings.qml", "readonly property var items: ["),
           "droplet": guide.listed("shared/settings/DropletSettings.qml", "readonly property var items: ["),
+          "spotlight": guide.listed("shared/settings/SpotlightSettings.qml", "readonly property var items: ["),
           "guide": guide.listed("shared/settings/GuideSettings.qml", "readonly property var items: ["),
           # (Advanced's too: DialSettings.qml puts them last on the page, under "Advanced · <file> · <section>")
           "dial-e": guide.dial_settings() + [{"label": a["label"], "help": a["help"], "id": f"advanced/{a['type']}/{a['key']}",
@@ -72,7 +73,7 @@ def problems(f, ids):
     return out
 
 
-# ── what only some shells can do (differences.json): each is in one or two, at a file that's there ──
+# ── what only some shells can do (differences.json): each is in some and not all, at a file that's there ──
 some = json.loads((ROOT / "shared/guide/differences.json").read_text())
 assert len({d["name"] for d in some}) == len(some)
 for d in some:

@@ -253,12 +253,12 @@ arch() {
 
     glass
     # the QML language server: Quickshell fills this file in while the shell runs
-    touch "$repo"/{quickshell,puffy,droplet}/.qmlls.ini
+    touch "$repo"/{quickshell,puffy,droplet,spotlight}/.qmlls.ini
 
     [ -z "$apps" ] || boings_apps
 
     say "Done. Restart, then log in to Hyprland"
-    echo "Switch shells with: ~/.local/bin/omniformis shell switch <dial-e|puffy|droplet>"
+    echo "Switch shells with: ~/.local/bin/omniformis shell switch <dial-e|puffy|droplet|spotlight>"
     [ -z "$glass_later" ] || echo "For the glass on windows, run this again once from inside Hyprland"
     ! grep -qs '"start": true' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json" ||
         echo "The Guide opens by itself then: it gets you online and lets you pick a web browser"

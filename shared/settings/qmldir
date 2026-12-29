@@ -18,6 +18,7 @@ Mover 1.0 Mover.qml
 DialScene 1.0 DialScene.qml
 PuffyScene 1.0 PuffyScene.qml
 DropletScene 1.0 DropletScene.qml
+SpotlightScene 1.0 SpotlightScene.qml
 Goo 1.0 Goo.qml
 AiAnswer 1.0 AiAnswer.qml
 AiGlow 1.0 AiGlow.qml
@@ -37,6 +38,7 @@ SettingsList 1.0 SettingsList.qml
 CommandSettings 1.0 CommandSettings.qml
 FileSettings 1.0 FileSettings.qml
 DropletSettings 1.0 DropletSettings.qml
+SpotlightSettings 1.0 SpotlightSettings.qml
 ThemePage 1.0 ThemePage.qml
 SearchBar 1.0 SearchBar.qml
 ShortcutsPage 1.0 ShortcutsPage.qml

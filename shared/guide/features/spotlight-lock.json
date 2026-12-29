@@ -1,0 +1,22 @@
+{
+  "id": "spotlight-lock",
+  "name": "Lock screen",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Lock screen",
+  "icon": "lock",
+  "say": "The time over the bar's three pieces, a small cookie for each letter you type. They drop out when it's wrong, and the pieces leave one by one when it's right.",
+  "order": 9,
+  "words": "password security",
+  "settings": "shells/settings/Lock screen",
+  "files": [
+    "spotlight/Lock.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-lock.jpg",
+  "see": [
+    "lock-clock",
+    "spotlight-bar"
+  ]
+}

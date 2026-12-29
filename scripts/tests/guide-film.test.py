@@ -36,7 +36,7 @@ if shutil.which("ffprobe"):
 
 # what they ask the shells for is there
 source = inspect.getsource(takes)
-known = {(t, f) for d in ("quickshell", "puffy", "droplet", "shared") for p in (ROOT / d).rglob("*.qml") if p.is_file()
+known = {(t, f) for d in ("quickshell", "puffy", "droplet", "spotlight", "shared") for p in (ROOT / d).rglob("*.qml") if p.is_file()
          for block in re.findall(r"IpcHandler\s*\{(.*?)\n\s*\}(?:\n|$)|IpcHandler\s*\{(.*)\}\s*$", p.read_text(), re.S | re.M) for text in block if text
          for t in re.findall(r'target:\s*"(\w+)"', text) for f in re.findall(r"function (\w+)\(", text)}
 asked = set(re.findall(r'\.ipc\("(\w+)", "(\w+)"', source + inspect.getsource(film).replace("ipc(", ".ipc(")))

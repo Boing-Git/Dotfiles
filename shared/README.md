@@ -10,24 +10,24 @@ it. Edit the files here; every shell picks the change up.
 | File | What it is | Linked in |
 |---|---|---|
 | `Shared.qml` | the settings every shell shares (Settings app → All shells): Do not disturb, the font, the music's stretch, the liquid glass (`glass*`), Reduce motion, the action sounds, the AI and its glow, automations, the mascot, OmniAction's menu, the lock screen's time and date. Kept in `~/.local/state/dotfiles-shared.json` | every shell, Settings |
-| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | every shell, Settings |
+| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | their shells, Settings |
 | `SmoothText.qml`, `SymbolIcon.qml` | words and icons (Material Symbols Rounded), smooth at any size | every shell, Settings |
 | `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |
-| `SpringValue.qml` | a number that moves like a spring | Droplet, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
+| `SpringValue.qml` | a number that moves like a spring | Droplet, Spotlight, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
 | `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
 | `Cava.qml`, `music.js` | what's playing, as cava hears it, and a shape stretched by it | every shell |
-| `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Settings |
-| `AiGlow.qml` | the light round whatever the AI is working in, after Google's way with Gemini: a sharp front edge with a tail that spreads out runs round it while it thinks, laps it once with the answer, then goes out; dots in its colours fill part of the box (All shells → AI glow) | Droplet, Settings, Guide, NixOS Manager; copied into Free Hand's overlay, in its own repo (docs/screen-ai.md): copy a change there too |
+| `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Spotlight, Settings |
+| `AiGlow.qml` | the light round whatever the AI is working in, after Google's way with Gemini: a sharp front edge with a tail that spreads out runs round it while it thinks, laps it once with the answer, then goes out; dots in its colours fill part of the box (All shells → AI glow) | Droplet, Spotlight, Settings, Guide, NixOS Manager; copied into Free Hand's overlay, in its own repo (docs/screen-ai.md): copy a change there too |
 | `Soften.qml` | a picture blurred, for what glass sees behind it | Droplet, Puffy |
 | `shaders/` | the shaders of the glow, Droplet's glass (`dropglass`), Puffy's glass and squircle corners (`puffyglass`, `squircle`, `squirclecut`), the blur (`soften`) and Wallpaper Maker's hills. Qt loads the `.qsb` beside each: after an edit, also of a `.glsl` they include, run `quickshell/scripts/build-shaders.sh` and commit both. Dial-E's own are in `quickshell/primitive/shaders` | Droplet, Puffy, the apps |
-| `GameMode.qml` | Hyprland's game mode, one switch for every shell | Dial-E, Droplet |
+| `GameMode.qml` | Hyprland's game mode, one switch for every shell | Dial-E, Droplet, Spotlight |
 | `WifiNets.qml`, `BtDevices.qml` | the Wi-Fi networks and Bluetooth devices, and what picking one does | Settings, Puffy's control centre |
 | `settings/FocusRing.qml` | the ring round what the keyboard is on | Dial-E, Droplet |
 
 A QML file linked into a folder for the first time also goes in that folder's `qmldir`, or it
 isn't found.
 
-Puffy's desktop widgets are in every shell too: Dial-E and Droplet reach them through a `puffy`
+Puffy's desktop widgets are in every shell too: Dial-E, Droplet and Spotlight reach them through a `puffy`
 link (`puffy/desktop/DesktopWidgets.qml`), and the Settings app's Widgets page sets them.
 
 ## Apps of their own

@@ -1,0 +1,34 @@
+singleton Colors 1.0 Colors.qml
+singleton Settings 1.0 Settings.qml
+singleton Items 1.0 Items.qml
+singleton Ease 1.0 Ease.qml
+singleton Asker 1.0 Asker.qml
+singleton Shared 1.0 Shared.qml
+singleton Sounds 1.0 Sounds.qml
+singleton GameMode 1.0 GameMode.qml
+Bar 1.0 Bar.qml
+Piece 1.0 Piece.qml
+Mode 1.0 Mode.qml
+Reel 1.0 Reel.qml
+RollArea 1.0 RollArea.qml
+ItemCell 1.0 ItemCell.qml
+Cookie 1.0 Cookie.qml
+Move 1.0 Move.qml
+Level 1.0 Level.qml
+Knob 1.0 Knob.qml
+SmallButton 1.0 SmallButton.qml
+Rows 1.0 Rows.qml
+MediaPanel 1.0 MediaPanel.qml
+AskPanel 1.0 AskPanel.qml
+Handle 1.0 Handle.qml
+Osd 1.0 Osd.qml
+Toast 1.0 Toast.qml
+Lock 1.0 Lock.qml
+WifiNets 1.0 WifiNets.qml
+BtDevices 1.0 BtDevices.qml
+Cava 1.0 Cava.qml
+CanvasOverview 1.0 CanvasOverview.qml
+AiGlow 1.0 AiGlow.qml
+SpringValue 1.0 SpringValue.qml
+SmoothText 1.0 SmoothText.qml
+SymbolIcon 1.0 SymbolIcon.qml

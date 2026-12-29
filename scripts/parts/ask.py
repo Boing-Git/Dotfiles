@@ -374,8 +374,8 @@ def chats(argv):
     return 0
 
 
-# each shell's AI is its mascot
-NAMES = {"dial-e": "Dial-E", "puffy": "Puffy", "droplet": "Droplet"}
+# each shell's AI is its mascot (Spotlight has none: it's the shell itself that answers)
+NAMES = {"dial-e": "Dial-E", "puffy": "Puffy", "droplet": "Droplet", "spotlight": "Spotlight"}
 
 
 # a request, start to end: the model picks tools, they run, results go back, until it answers

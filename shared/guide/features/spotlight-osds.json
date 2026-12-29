@@ -1,0 +1,27 @@
+{
+  "id": "spotlight-osds",
+  "name": "Volume and brightness",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Volume and brightness",
+  "icon": "volume_up",
+  "say": "The bar in small at the bottom of the screen as they change. Drag it, scroll on it, or click its cookie to mute.",
+  "order": 8,
+  "words": "osd sound screen slider",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "volume",
+      "open"
+    ]
+  },
+  "files": [
+    "spotlight/Osd.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-osds.jpg",
+  "see": [
+    "spotlight-control"
+  ]
+}

@@ -32,8 +32,8 @@ from pathlib import Path
 DOTS = Path(__file__).resolve().parents[2]
 CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "dotfiles-guide"
 SETTINGS = DOTS / "shared" / "settings"
-SHELLS = {"dial-e": "quickshell", "puffy": "puffy", "droplet": "droplet"}
-DOCS = ["README.md", "shared/README.md", "shared/settings/README.md", "droplet/README.md", "docs/assistant.md",
+SHELLS = {"dial-e": "quickshell", "puffy": "puffy", "droplet": "droplet", "spotlight": "spotlight"}
+DOCS = ["README.md", "shared/README.md", "shared/settings/README.md", "droplet/README.md", "spotlight/README.md", "docs/assistant.md",
         "docs/plymouth.md", "docs/screen-ai.md", "automate/README.md"]
 # what the index is read from, besides the shells' QML
 SOURCES = ["hypr/modules/*.lua", "shared/settings/*.qml", "shared/settings/schema.js", "shared/*/dotfiles-*.desktop",
@@ -323,6 +323,7 @@ def build():
             "dial": dial_settings(),
             "advanced": [{k: r[k] for k in ("type", "label", "key", "section", "help")} for r in tools.advanced_settings()],
             "droplet": listed("shared/settings/DropletSettings.qml", "readonly property var items: ["),
+            "spotlight": listed("shared/settings/SpotlightSettings.qml", "readonly property var items: ["),
             "shells": listed("shared/settings/CommonSettings.qml", "readonly property var items: ["),
             "guide": listed("shared/settings/GuideSettings.qml", "readonly property var items: ["),
         },
@@ -389,8 +390,8 @@ def now():
 
 
 # ── the local AI ── (the shells' own: scripts/parts/ask.py)
-SAY = """You answer questions about one person's Linux desktop, OmniFormis (Hyprland, with the shells Dial-E, Puffy and \
-Droplet) from the FACTS below, and only those: they are its own shortcuts, settings, features and docs.
+SAY = """You answer questions about one person's Linux desktop, OmniFormis (Hyprland, with the shells Dial-E, Puffy, \
+Droplet and Spotlight) from the FACTS below, and only those: they are its own shortcuts, settings, features and docs.
 - answer: what to do, in one to three plain sentences, no markdown. Name the shortcut's keys or where the setting is.
 - used: the numbers of the facts the answer came from, the most useful first, at most 4.
 - If the facts don't answer it, say you don't know that one, and use none."""

@@ -1,0 +1,31 @@
+{
+  "id": "spotlight-bar",
+  "name": "One bar",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Getting around",
+  "icon": "search",
+  "say": "Three pieces that hold everything: what you type or change, the thing itself and its kind. Scroll or press ↑ ↓ through the things, Tab through App, Setting, Control and Wallpaper. A click on the handle at the bottom of the screen opens it.",
+  "order": 1,
+  "words": "three pieces cookie scroll handle",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "spotlight",
+      "toggle"
+    ]
+  },
+  "settings": "spotlight/settings/Handle",
+  "files": [
+    "spotlight/Bar.qml",
+    "spotlight/Reel.qml",
+    "spotlight/Handle.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-bar.jpg",
+  "see": [
+    "spotlight-search",
+    "spotlight-control"
+  ]
+}

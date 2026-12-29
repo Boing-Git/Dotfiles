@@ -1,0 +1,30 @@
+{
+  "id": "spotlight-control",
+  "name": "A field that becomes the control",
+  "shells": [
+    "spotlight"
+  ],
+  "kind": "feature",
+  "job": "Control center",
+  "icon": "tune",
+  "say": "The search field turns into what you picked: a slider for the volume, a switch for dark mode, a list for Wi-Fi, Bluetooth, notifications, windows, the clipboard and power. ← → change it, Enter steps into a list.",
+  "order": 4,
+  "words": "control center quick settings slider switch list",
+  "open": {
+    "ipc": [
+      "spotlight",
+      "center",
+      "toggle"
+    ]
+  },
+  "files": [
+    "spotlight/Bar.qml",
+    "spotlight/Rows.qml",
+    "spotlight/Level.qml"
+  ],
+  "picture": "docs/media/guide/spotlight-control.jpg",
+  "see": [
+    "spotlight-osds",
+    "spotlight-notifications"
+  ]
+}

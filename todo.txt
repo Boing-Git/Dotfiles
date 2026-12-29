@@ -23,6 +23,14 @@ waits for you (2026-12-24)
   - upload the AUR package once Arch opens sign-ups again (closed since the summer of 2026, and you have no
     account): dev into main first, then aur/README.md. Until then it is built from aur/, as the README says
 
+Spotlight, the fourth shell    [BUILT 2026-12-29, on dev with your OK]
+  You asked: make your "M3E Spotlight Shell" design a real shell, and put it in dev
+  [x] the bar in three pieces with your apps, settings, controls and wallpapers (spotlight/README.md)
+  [x] volume and brightness, notifications and a lock screen made of the same pieces
+  [x] in scripts/shell, Settings, the Guide and its video, the AI's tools, the installer, the tests
+  Not in it: a mascot, Liquid Glass, a window for the administrator's password (only Puffy has one)
+  [ ] try it on the real PC: a real Wi-Fi password, the monitor's brightness, more than one screen
+
 the Guide's first start        [BUILT 2026-12-28, on dev with your OK]
   You asked: the Guide on at the first install, asking for the basics (network, Bluetooth, web browser), with icons
   [x] it opens at the first login after an install, once (scripts/install, scripts/guide --login)

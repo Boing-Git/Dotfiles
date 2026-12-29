@@ -13,8 +13,9 @@ Downloads", "dark mode", "next song", "how long was I in Firefox today") and pre
 - **Droplet**: pull a drop down out of the middle of the **top edge**. It stretches, pinches
   off and spreads into a bar; what it did drips out of the bar as a card; Esc, a click outside
   or pushing the bar back up sends it home.
+- **Spotlight**: the search field grows into it. Words that match nothing go to it too: Enter asks.
 
-All three run the same `scripts/parts/ask.py`, and one switch hides it in all of them: Settings →
+All four run the same `scripts/parts/ask.py`, and one switch hides it in all of them: Settings →
 All shells → Ask the AI.
 
 ## Chats

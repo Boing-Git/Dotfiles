@@ -445,7 +445,7 @@ function usersOf(doc, curveName) {
 }
 
 // ── the shells' motion.js ── Every shell keeps its own motion in one file of one shape
-// (quickshell/motion.js, puffy/theme/motion.js, droplet/motion.js):
+// (quickshell/motion.js, puffy/theme/motion.js, droplet/motion.js, spotlight/motion.js):
 //
 //   const springs = {                                   a section: springs, curves or durations
 //       // ── Circles ──                                 starts a group
@@ -546,7 +546,7 @@ function valueText(kind, v) {
 
 // The shells: where their motion.js is, and the originals each value is compared with (the
 // dashed ghost, and what "Back to …" puts back): M3E's springs for Dial-E, M3's curves for
-// Puffy, the numbers Droplet shipped with.
+// Puffy, the numbers Droplet and Spotlight shipped with.
 const SHELLS = [
     { id: "dial-e", name: "Dial-E", folder: "quickshell", file: "quickshell/motion.js", origin: "M3E", originals: {
         standardFastSpatial: { stiffness: 1400, dampingRatio: 0.9 }, standardFastEffects: { stiffness: 3800, dampingRatio: 1 },
@@ -567,6 +567,12 @@ const SHELLS = [
         keeper: { stiffness: 260, dampingRatio: 0.6 }, assistantDrop: { stiffness: 500, dampingRatio: 0.75 },
         assistantRise: { stiffness: 260, dampingRatio: 0.62 }, assistantReturn: { stiffness: 420, dampingRatio: 0.8 },
         assistantSpread: { stiffness: 420, dampingRatio: 0.55 }, assistantCard: { stiffness: 380, dampingRatio: 0.62 } } },
+    { id: "spotlight", name: "Spotlight", folder: "spotlight", file: "spotlight/motion.js", origin: "how it shipped", originals: {
+        arrive: { stiffness: 200, dampingRatio: 0.8 }, resize: { stiffness: 380, dampingRatio: 0.8 },
+        corners: { stiffness: 800, dampingRatio: 0.6 }, roll: { stiffness: 420, dampingRatio: 0.78 },
+        cookie: { stiffness: 380, dampingRatio: 0.8 }, control: { stiffness: 800, dampingRatio: 0.6 },
+        shake: { stiffness: 1400, dampingRatio: 0.16 },
+        leave: [0.3, 0, 0.8, 0.15], leaveTime: 440, stagger: 70, fade: 160 } },
 ]
 function shellInfo(id) { return SHELLS.find(s => s.id === id) || null }
 
@@ -574,6 +580,8 @@ function shellInfo(id) { return SHELLS.find(s => s.id === id) || null }
 function usesOf(shell, id) {
     if (shell === "puffy") return [id === "base" ? "Vars.animationDuration" : "Vars.custom" + id.charAt(0).toUpperCase() + id.slice(1)]
     if (shell === "droplet") return ["springs." + id]
+    // (Spotlight's Ease.qml makes curves of them; the time a piece takes to leave goes with its curve)
+    if (shell === "spotlight") return ["springs." + id, "Ease." + (id === "leaveTime" ? "leave" : id)]
     // Dial-E reads Vars.springs.<mode>.<speed>.<kind>, and curves variables.js makes from them
     if (id === "shake") return ["shakeSpring"]
     const m = /^(standard|expressive)(Fast|Default|Slow)(Spatial|Effects)$/.exec(id)
