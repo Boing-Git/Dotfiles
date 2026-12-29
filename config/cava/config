@@ -5,8 +5,9 @@
 theme = custom.ini
 
 [general]
+bar_spacing = 0
 bars = 0
-sensitivity = 85
+sensitivity = 70
 bar_width = 2
 # Framerate (1-144) - higher = smoother but more CPU intensive
 framerate = 60
@@ -18,6 +19,8 @@ method = pipewire
 source = auto
 
 [output]
+channels = stereo
+orientation = top
 # Output method: ncurses, terminal, raw, or circle
 method = ncurses
 # Terminal color scheme
@@ -39,13 +42,13 @@ style = stereo
 [smoothing]
 # Noise reduction (0-100) - higher = smoother but less responsive
 # 77 is default, 85 provides good balance for smooth visualization
-noise_reduction = 81
+noise_reduction = 61
 
 # Monstercat smoothing (0 or 1) - adds smoothing between adjacent bars
 monstercat = 1
 
 # Wave effect (0 or 1) - creates wave-like motion across bars
-waves = 0
+waves = 1
 
 # Gravity (0-200) - controls how fast bars fall
 # 100 = normal gravity, 150 = faster fall, 50 = slower fall

@@ -125,7 +125,7 @@ local vars = {
 
     -- Window design
     -- How windows look ("solid", "translucent", "liquid"). The shells' own style is on All shells.
-    windowStyle = "solid",
+    windowStyle = "translucent",
     -- Which glass liquid windows are made of ("apple", "glass", "clear", "contrasted")
     liquidGlassPreset = "apple",
 
@@ -159,9 +159,9 @@ local vars = {
     -- Set cursor theme
     cursor_theme = "GoogleDot-Black",
     -- Set X cursor size
-    env_xcursor_size = 24,
+    env_xcursor_size = 30,
     -- Set Hypr cursor size
-    env_hyprcursor_size = 24,
+    env_hyprcursor_size = 32,
     -- Set Qt scale factor
     env_qt_scale_factor = 1,
 

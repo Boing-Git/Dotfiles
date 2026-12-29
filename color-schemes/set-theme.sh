@@ -137,10 +137,8 @@ if [ -f "$CURRENT_DIR/spicetify.ini" ]; then
     done
     echo "Linked spicetify.ini into Spicetify themes"
     
-    # Reload Spicetify quietly. Set current_theme explicitly: an old matugen post_hook
-    # (from a pre-rebuild Nix-store copy) resets it to the removed "text" theme, and
-    # `spicetify apply` then aborts with 'Theme "text" not found'.
-    nohup bash -c "spicetify config current_theme M3E color_scheme MaterialYou && spicetify apply" >/tmp/spicetify-apply.log 2>&1 &
+    # (never opens a closed Spotify: a plain `spicetify apply` does)
+    nohup "$(dirname "$(readlink -f "$0")")/../matugen/post-hook-scripts/spicetify-reload.sh" >/tmp/spicetify-apply.log 2>&1 &
 fi
 
 # Update AdwSteamGtk Theme
