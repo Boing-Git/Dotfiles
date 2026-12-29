@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Finds the main colour of every wallpaper in a folder and keeps them in a JSON
+# Finds the main colour of every wallpaper in a folder (and the folders in it) and keeps them in a JSON
 # cache: { "/full/path.png": {color, palette, mtime, v}, ... }. Pictures already in the cache
 # (and unchanged since) are skipped, so only new ones cost time.
 #
@@ -11,15 +11,14 @@
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
-EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tga", ".tiff", ".tif",
-        ".pnm", ".pbm", ".pgm", ".ppm", ".pam", ".ff", ".farbfeld", ".webp", ".heic", ".heif"}
+EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 WALLPAPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "wallpaper")
 VERSION = 3     # of an entry: older ones are read again (1 got a 16-bit picture's colours wrong,
                 # 2 made no PNG of a WebP)
 
 def main_colour(path):
     try:
-        # a HEIC or WebP: its PNG (made once, and Dial-E's thumbnail of it)
+        # a HEIC or WebP: its PNG (made once, and the pickers' thumbnail of it)
         if path.lower().endswith((".heic", ".heif", ".webp")):
             path = subprocess.run([WALLPAPER, "readable", path], capture_output=True, text=True, timeout=120).stdout.strip() or path
         out = subprocess.run(
@@ -61,10 +60,10 @@ def main(argv):
     except Exception:
         cache = {}
     files = []
-    for name in os.listdir(folder):
-        p = os.path.join(folder, name)
-        if os.path.isfile(p) and os.path.splitext(name)[1].lower() in EXTS:
-            files.append(p)
+    for inside, folders, names in os.walk(folder, followlinks=True):
+        if inside[len(folder):].count(os.sep) >= 3:     # (as deep as shared/Looks.qml lists them)
+            folders.clear()
+        files += [os.path.join(inside, n) for n in names if os.path.splitext(n)[1].lower() in EXTS and os.path.isfile(os.path.join(inside, n))]
     todo = [p for p in files
             if not (p in cache and cache[p].get("mtime") == os.path.getmtime(p)
                     and cache[p].get("v") == VERSION)]
@@ -74,7 +73,11 @@ def main(argv):
                 cache[p] = {"color": c[0], "palette": c[1], "mtime": os.path.getmtime(p), "v": VERSION}
 
     # forget pictures that were deleted
-    cache = {p: v for p, v in cache.items() if os.path.exists(p)}
+    gone = [p for p in cache if not os.path.exists(p)]
+    for p in gone:
+        del cache[p]
+    if not todo and not gone:
+        return 0
     os.makedirs(os.path.dirname(cache_path), exist_ok=True)
     tmp = cache_path + ".tmp"
     json.dump(cache, open(tmp, "w"))

@@ -25,7 +25,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 
 | Shell | The idea |
 |---|---|
-| **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, wallpapers, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
+| **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
 | **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: where OmniFormis began, with a launcher, a notification centre, an overview and desktop widgets |
 | **Droplet** ([droplet/](droplet/README.md)) | Everything is a drop. Pull one out of the edge and drag it onto the next: Control center → Wi-Fi → your network |
 | **Spotlight** ([spotlight/](spotlight/README.md)) | One bar in three pieces for everything: type or scroll to an app, a setting, a control or a wallpaper, and the search field turns into its slider, switch or list |
@@ -54,8 +54,8 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | 💧 **Liquid glass** | A look of Dial-E, Puffy and Droplet: surfaces that bend, frost and light up what's behind them |
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
 | 🔔 **Notifications** | Each shell shows them its own way, from one list that survives switching shells |
-| 🎨 **Scheme switcher** | Every colour scheme previews itself, in the active light or dark mode |
-| 🖼️ **Wallpaper switcher** | Loading indicators on thumbnails and while a wallpaper is being applied |
+| 🎨 **Themes** | Every colour scheme shows its own colours, in the active light or dark mode (Settings → Theme) |
+| 🖼️ **Wallpapers** | Beside your desktop in edit mode, in every shell: search them by name or by colour |
 | 🦀 **`omniformis` CLI** | Validated, atomic, script-friendly control over every Quickshell and Hyprland variable |
 | ⌨️ **Shortcuts** | Click a shortcut, press the keys, done. Full combinations with variables |
 | ⌨️ **Colemak-DH** | Home-row navigation across the whole desktop |
@@ -91,10 +91,10 @@ A change never restarts a shell unless it has to:
 * **Attached style**: the panel is square where it meets the screen edge and blends into it through concave **inverted corners**. Framed and floating styles are supported too.
 * **No seams while morphing**: a panel and its inverted corners are one outline, drawn by [one shader](shared/shaders/squircle.glsl), so the springy resize never exposes a hairline gap.
 * **Squircle corners**: *Corner curve* (Settings → Puffy) shapes every corner, the panels' and those of what's in them, from a circle's arc to nearly square.
-* **Liquid glass** (Settings → Puffy → Quick & presets → Shell style; windows have their own, under Settings → Hyprland → Window design): the panels bend, frost and light up the wallpaper and the windows behind them. How the glass looks is under Settings → All shells.
+* **Liquid glass** (Settings → All shells → Shell style, and Widget style for the desktop widgets; windows have their own, under Settings → Hyprland → Window design): the panels bend, frost and light up the wallpaper and the windows behind them. How the glass looks is under Settings → All shells.
 * **Black and white parts**: *Inner component colours* turns the tiles, sliders and buttons to one ink, while the panels keep the scheme's colour.
-* **Content stays inside**: Launcher, Power Menu, Scheme Switcher, notification popup and Polkit dialog clip their content to the panel, even mid-animation.
-* **Quick & presets** (Settings → Puffy): save the whole look (wallpaper, scheme, panel settings) and put it back in one click.
+* **Content stays inside**: Launcher, Power Menu and notification popup clip their content to the panel, even mid-animation.
+* **Presets** (Settings → All shells → Presets, in every shell): save the whole look under a name (wallpaper and colours, style, widgets and their places, every shell's settings, the windows) and put it back in one click, or with `omniformis preset apply NAME`.
 
 ### 🔔 Puffy's Notification Center
 
@@ -102,16 +102,10 @@ A change never restarts a shell unless it has to:
 * Swipe a card away or click it. Both take the same collapse-and-remove path.
 * The empty state and the action bar fade in and out with the list.
 
-### 🎨 Puffy's Colour Scheme Switcher
+### 🖼️ Wallpapers
 
-* Each tile is painted with the scheme's own surface and shows its **primary, secondary and tertiary** swatches, so you see the result before applying it.
-* Follows the active light or dark mode and refreshes when you toggle it. The active scheme is detected automatically and badged.
-* Live incremental search, animated tile add and remove, hover and press feedback, and Colemak-DH keyboard navigation.
-
-### 🖼️ Puffy's Wallpaper Switcher
-
-* Every thumbnail shows a **loading indicator** until its image has decoded.
-* A second indicator runs while a wallpaper is applied and its colours are generated.
+* **Super + Ctrl + W**, in every shell, opens edit mode at its wallpapers; the desktop's right-click menu has them too. Click one and it's on, with its colours everywhere.
+* Type to search: part of a name, what's in it ("city"), a colour ("blue", "teal", "#3050ff"), or several of them. Enter puts the first one on.
 
 ### 🕒 Puffy's Clock Pill
 
@@ -207,7 +201,7 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 * **Fuzzy scoring** that prioritises prefixes, word boundaries, camel-case capitals and consecutive matches.
 * **Shadow-key model syncing** keeps typing instant, even with large app lists.
 * **One row of cards** for the apps and every tool: scroll, drag or flick it, point at a card, or walk it with the arrows or the home row. A card you rest on turns over to say more.
-* **Tools**: `/` lists them. Ask Puffy (`/ask`), automations (`/run`), clipboard history with image previews (`/clipboard`), emoji (`/emoji`), web search (`/web`), sums (`=25 * 4`) and files (`./name`).
+* **Tools**: `/` lists them. Ask Puffy (`/ask`), automations (`/run`), web search (`/web`), sums (`=25 * 4`) and files (`./name`).
 
 ### 🎨 Wallpaper Palette Engine
 
@@ -216,11 +210,6 @@ Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen wit
 * **Median saturation analysis** in [auto_scheme_matugen.sh](scripts/auto_scheme_matugen.sh) classifies wallpapers correctly, including dark or monochrome ones with tiny neon accents.
 * **Histogram accent extraction** pulls the most vibrant colours through a 16-colour quantisation, keeping accents punchy on dark and OLED themes.
 * **Automatic Material 3 scheme choice** among `expressive`, `vibrant`, `fidelity`, `monochrome`, `neutral` and `tonal-spot`.
-
-### 🎮 Steam Game Library
-
-* [extract_steam_games.py](scripts/parts/steam.py) recursively reads `libraryfolders.vdf` across every mounted drive and Steam root.
-* Banners are discovered and cached for Puffy's Game Library.
 
 ### ❄️ Nix Module
 
@@ -241,6 +230,7 @@ On every machine:
 
 * NVIDIA environment variables and the software cursor only apply when the NVIDIA driver is loaded, so Intel and AMD keep hardware video decoding and a hardware cursor.
 * The shell reacts to setting changes instead of polling for them ten times a second.
+* A shell takes about 120 to 200 MB of memory: the wallpaper mask and the Settings app's pages exist only while they are used, and what a closed panel used is given back after a second.
 * The brightness keys, including a laptop's `XF86MonBrightness` keys, drive the backlight with `brightnessctl` and fall back to DDC/CI.
 
 **Minimum GPU**: Hyprland needs OpenGL ES 3.0. On ThinkPads that means Sandy Bridge graphics (X220, T420) or newer. The X201, T410, X200 and older only reach OpenGL ES 2.0 and can't start Hyprland at all.

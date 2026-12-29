@@ -1,48 +1,17 @@
 import Quickshell
 import QtQuick
 import Quickshell.Io
-import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import "primitive"
 import "screenshot"
 import "lock"
 import "variables.js" as Vars
 import "puffy/desktop" as Puffy
+import "puffy/theme" as PuffyLook
+import "puffy/windows" as PuffyWindows
 
-PanelWindow{
+ShellRoot {
     id: root
-    // the screen the shell lives on (Dials.screen): when the monitor goes away and comes
-    // back (a DisplayPort monitor does as it sleeps) the window follows it back
-    screen: Dials.screen
-
-    anchors {
-        right: true
-        bottom: true
-        top: true
-        left: true
-    }
-    color: "transparent"
-
-    // take the keyboard only while the wallpaper search is being typed in
-    // (OnDemand focus flickers on Hyprland, so typing never arrived)
-    // take the keyboard while the dial is open, so it can be used with keys
-    WlrLayershell.keyboardFocus: wallpaperDial.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: Region {
-        Region { item: wallpaperDial }
-    }
-
-    WallpaperDial {
-        id: wallpaperDial
-
-        // M3E roles: surface container dial, outline-variant edge,
-        // a surface step up for the film strip, primary for the loading indicator
-        color: Roles.surface_container
-        borderColor: Roles.outline_variant
-        reelColor: Roles.surface_container_high
-        holeColor: Roles.outline_variant
-        loadingColor: Roles.primary
-        selectedColor: Roles.primary
-    }
 
     AppLauncher {}
 
@@ -62,16 +31,16 @@ PanelWindow{
     // settings in the control center's Settings control): off means no window at all, not
     // a hidden one
     // pops up on volume changes
-    Loader { active: Prefs.osdVolume; sourceComponent: AudioOsd {} }
+    LazyLoader { active: Prefs.osdVolume; AudioOsd {} }
 
     // pops up on brightness changes
-    Loader { active: Prefs.osdBrightness; sourceComponent: BrightnessOsd {} }
+    LazyLoader { active: Prefs.osdBrightness; BrightnessOsd {} }
 
     // pops up in a corner while you move between workspaces
-    Loader { active: Prefs.osdWorkspaces; sourceComponent: WorkspaceOsd {} }
+    LazyLoader { active: Prefs.osdWorkspaces; WorkspaceOsd {} }
 
-    // the desktop widgets every shell shows (Puffy's: puffy/desktop/DesktopWidgets.qml)
-    Puffy.DesktopWidgets {}
+    // the desktop widgets every shell shows (shared/desktop/DesktopWidgets.qml, through the link to Puffy's folder)
+    Puffy.DesktopWidgets { id: desktopWidgets; wantsWallpapers: true }
 
     // a notification arriving: comes out of the control center's spot as a pill (the
     // shell is the notification server: Notifs.qml)
@@ -81,14 +50,6 @@ PanelWindow{
     // qs -p <this folder> ipc call screenshot open
     ScreenshotTool {}
 
-    // open / close from a keybind:  qs -p <this folder> ipc call wallpaper toggle
-    IpcHandler {
-        target: "wallpaper"
-        function toggle(): void { wallpaperDial.open = !wallpaperDial.open }
-        function open(): void { wallpaperDial.open = true }
-        function close(): void { wallpaperDial.open = false }
-    }
-
     PowerMenu{
         id:topLeft
     }
@@ -97,12 +58,26 @@ PanelWindow{
     // qs ipc call lock lock
     LockScreen {}
 
-    // the first-run tour (replay: the Help pill in the control center's Dials control, or
-    // qs ipc call hints tour)
-    Onboarding {}
+    // the shells' mascots (shared/About.qml): the About pill, qs ipc call about open
+    About {
+        id: about
+        here: "dial-e"
+        screen: Dials.screen
+        roles: Roles
+        glass: Component { CardGlass { over: about } }
+        Component.onCompleted: Dials.about = about
+    }
 
-    // the shells' mascots, and switching between them (the About pill, qs ipc call about open)
-    About {}
+    // the administrator's password, when an app needs it (shared/PolkitDialog.qml)
+    PolkitDialog {
+        id: password
+        screen: Dials.screen
+        roles: Roles
+        glass: Component { CardGlass { over: password } }
+    }
+
+    // every workspace at once (shared/overview, drawn with Puffy's parts): Super + Tab, or the Overview pill
+    PuffyWindows.OverviewPopup { id: overview; Component.onCompleted: Dials.overview = overview }
 
     // what the closed corners say (the volume as an arc, a bead per new notification): one
     // tiny window per spot, only where there's something to say
@@ -121,15 +96,15 @@ PanelWindow{
         value: Mpris.players.values.some(p => p.isPlaying)
     }
 
-    // what liquid glass sees through itself (Backdrop): the wallpaper on screen, at the
-    // screen's size (this window covers it)
-    Binding { target: Backdrop; property: "wallpaper"; value: wallpaperDial.currentPath }
-    Binding { target: Backdrop; property: "screenSize"; value: Qt.size(root.width, root.height) }
+    // what liquid glass sees through itself (Backdrop), and the lock's sheet: the wallpaper on screen, at the
+    // screen's size. (Not known, or no screen while the monitor sleeps: the last one stays)
+    readonly property string wallpaper: (Dials.screen && desktopWidgets.wallpapers[Dials.screen.name]) || ""
+    Binding { target: Backdrop; property: "wallpaper"; value: root.wallpaper; when: root.wallpaper !== ""; restoreMode: Binding.RestoreNone }
+    Binding { target: Backdrop; property: "albumWall"; value: desktopWidgets.albumWall }
+    Binding { target: Backdrop; property: "screenSize"; value: Dials.screen ? Qt.size(Dials.screen.width, Dials.screen.height) : Qt.size(0, 0) }
     Binding { target: Backdrop; property: "dpr"; value: Dials.screen ? Dials.screen.devicePixelRatio : 1 }
     Binding { target: Backdrop; property: "output"; value: Dials.screen ? Dials.screen.name : "" }
     Binding { target: Backdrop; property: "dialOpen"; value: { Dials.revision; return Dials.spots.some(s => Dials.busyAt(s)) } }
-
-    Component.onCompleted: Dials.register("wallpaper", wallpaperDial)
 
     // Quickshell 0.3.2 on Qt 6.12 crashes while showing its own "reloaded"
     // popup, so don't show it (reloads still happen; the log still says so)
@@ -162,19 +137,22 @@ PanelWindow{
     }
     Connections {
         target: Dials.lock
-        function onLockedChanged() { if (!Dials.lock.locked) root.rebuildForScreens() }
+        // (later: the lock has to be let go first, or it's destroyed still holding)
+        function onLockedChanged() { if (!Dials.lock.locked) Qt.callLater(root.rebuildForScreens) }
     }
 
     // A new theme (color-schemes/set-theme.sh asks, after it has moved the link that Colors.qml is; Quickshell
     // sees a file change, not a link): rebuild with it, once that call is answered. Not under the
     // lock, a screenshot being taken or an open dial (its Ask may be what changed the theme): as
-    // soon as they're done
+    // soon as they're done. Nor under edit mode, which picks wallpapers: it and the widgets take the
+    // colours where they stand
     property bool restyled: false
     readonly property bool engaged: Backdrop.dialOpen || (!!Dials.lock && Dials.lock.locked)
         || (!!Dials.screenshot && Dials.screenshot.phase !== "idle")
+        || Puffy.DesktopEdit.wanted || Puffy.DesktopEdit.raised || overview.shown || password.shown
     onEngagedChanged: restyle.restart()
     Timer { id: restyle; interval: 50; onTriggered: if (root.restyled && !root.engaged) Quickshell.reload(false) }
-    IpcHandler { target: "theme"; function reload(): void { root.restyled = true; restyle.restart() } }
+    IpcHandler { target: "theme"; function reload(): void { PuffyLook.Theme.reload(); root.restyled = true; restyle.restart() } }
 
     // Quickshell only watches .qml files, so saving variables.js wouldn't
     // reload anything. Watch it ourselves and reload when it changes (not while the

@@ -4,7 +4,7 @@
 
 Every section starts with the **short version**. Read only that if it's all you need.
 
-The numbers in the examples come from the wallpaper dial at its default size (`expandedSize: 400`):
+The numbers in the examples come from a dial of pictures, `expandedSize: 400`:
 
 | | Outer ring (frames) | Inner ring (previews) |
 |---|---|---|
@@ -236,7 +236,7 @@ A slot is only drawn while it's within **one step** of the visible arc. That's e
 
 **Short version:** give the second ring a bigger step and multiply its scroll by `bigStep / smallStep`. Both rings then put the same item at the mark at the same time.
 
-The wallpaper dial has small frames outside and big previews inside, driven by **one** `DialRotation`. Previews are bigger, so their step is bigger (102.8° vs 21.29°). If both rings used the same `scroll`, the outer ring would move one item while the inner one moved a fifth of one, and they'd fall out of step.
+That dial has small frames outside and big previews inside, driven by **one** `DialRotation`. Previews are bigger, so their step is bigger (102.8° vs 21.29°). If both rings used the same `scroll`, the outer ring would move one item while the inner one moved a fifth of one, and they'd fall out of step.
 
 So the inner ring turns faster by the **gear ratio**:
 

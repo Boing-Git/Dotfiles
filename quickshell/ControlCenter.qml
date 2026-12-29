@@ -8,7 +8,7 @@ import "controlcenter"
 import "screenshot"
 
 // The control center: a corner dial. The outer ring picks a control (Wi-Fi, Bluetooth,
-// Audio, Dials, Media, Notifications, Settings), the inner ring shows what's inside it,
+// Audio, Dials, Media, Notifications, Tray…), the inner ring shows what's inside it,
 // two knobs between the rings turn the volume and the brightness, and a control can add a
 // wavy timeline ring, a corner card, and a value of its own to turn in the knobs' place.
 // The controls themselves live in controlcenter/.
@@ -142,10 +142,10 @@ PanelWindow {
 
         // ── a control on a dial of its own (`only`) ── made for that one control: no outer
         // ring of tiles (there is only it), and of the volume and brightness knobs only what
-        // goes with it (Media: its volume, in the middle of the gap). Its own value (Settings)
+        // goes with it (Media and Audio: the volume, in the middle of the gap). Its own value (Settings)
         // and the timeline stay. The disc ends a band's margin past the last of them
         readonly property bool solo: center.only !== ""
-        readonly property bool soloVolume: solo && !!currentControl && currentControl.key === "media"
+        readonly property bool soloVolume: solo && !!currentControl && (currentControl.key === "media" || currentControl.key === "audio")
         readonly property real soloEdge: {
             let r = settings.innerBandOuter
             if (knobs || (currentControl && currentControl.value)) r = Math.max(r, settings.knobsMid + settings.knobGemSize / 2)
@@ -330,6 +330,9 @@ PanelWindow {
         // what the knobs turn (controlcenter/AudioLevel.qml, BrightnessLevel.qml)
         AudioLevel { id: volume }
 
+        // the volume knob turns the control's own `volume` while it has one (Audio: the app at the mark)
+        readonly property var volumeLevel: currentControl && currentControl.volume && currentControl.volume.available ? currentControl.volume : volume
+
         // the one brightness level the whole shell shares (Brightness.qml), so the knob and
         // the brightness OSD never disagree
         readonly property var brightness: Brightness.level
@@ -404,9 +407,14 @@ PanelWindow {
             else if (overTimeline) { if (timeline.activate) timeline.activate() }
             else if (overValue) { if (valueLevel.activate) valueLevel.activate() }
             else if (overGap) currentControl.gapClick()
-            else if (overVolume) volume.toggleMute()
+            else if (overVolume) volumeLevel.toggleMute()
             else if (overBrightness) { /* nothing to switch: scroll it */ }
-            else if (overInner) { if (subItems.length > 0) subItems[ring2.wrap(spin2.heading)].activate() }
+            else if (overInner) {
+                // (open first: a pill may close the dial)
+                dial.open = true
+                if (subItems.length > 0) subItems[ring2.wrap(spin2.heading)].activate()
+                return
+            }
             else {
                 const c = controls[selectedControl], at = tileCenter(spin.pos)
                 c.toggle()
@@ -625,12 +633,14 @@ PanelWindow {
         //   devices   - a function returning what's inside it (the inner ring):
         //               [{ label, icon, shape, on, status, activate }]
         //               status is "loading" | "connected" | "paired" | "none"
-        //               optional: badgeIcon (an icon for the selected pill's badge), and
+        //               optional: image (a picture in the icon's place), badgeIcon (an icon for the
+        //               selected pill's badge), and
         //               drag: "dial" | "screenshot" (the pill can be dragged off the ring)
         //   size      - the dial grows to this size (px) while it is selected (default 460)
         //   badges    - false: no number / status badge on its inner ring
         //   dateIcon  - false: hide the date badge while it is selected
         //   corner    - a Component shown in the corner of the dial (see MediaPlayer.qml)
+        //   volume    - a level the volume knob turns instead, while it is `available`
         //   timeline  - a third, wavy ring between the other two that you scroll to seek:
         //                 ticks()    how many ticks it has
         //                 tick()     the current tick
@@ -661,7 +671,6 @@ PanelWindow {
                 // (pull it off the ring to start it where you drop it). Edit / Done turns
                 // arranging on and off
                 devices: () => [
-                    dial.dialPill("wallpaper"),
                     dial.dialPill("apps"),
                     dial.dialPill("power"),
                     dial.dialPill("center")
@@ -670,6 +679,11 @@ PanelWindow {
                         label: "Screenshot", icon: "screenshot_region", shape: "Circle", on: false, status: "none",
                         drag: "screenshot",
                         activate: () => { if (!dial.arranging) dial.takeScreenshot(NaN, NaN) }
+                    },
+                    {
+                        // every workspace at once (shared/overview)
+                        label: "Overview", icon: "grid_view", shape: "Circle", on: false, status: "none",
+                        activate: () => { dial.arranging = false; dial.snapClose(); if (Dials.overview) Dials.overview.toggle() }
                     },
                     {
                         label: dial.arranging ? "Done" : "Edit", icon: dial.arranging ? "check" : "edit",
@@ -694,31 +708,21 @@ PanelWindow {
                         activate: () => { dial.arranging = false; dial.open = false; Quickshell.execDetached([Vars.scriptsDir + "/guide", "shells/dial-e"]) }
                     },
                     {
-                        // the place to re-learn: replays the tour, and every gesture's hint
-                        // shows once more the next time you meet it
-                        label: "Help", icon: "help", shape: "Circle", on: false, status: "none",
-                        activate: () => dial.showHelp()
+                        // the place to re-learn: every gesture's hint shows once more the next
+                        // time you meet it, the first one now
+                        label: "Hints", icon: "lightbulb", shape: "Circle", on: false, status: "none",
+                        activate: () => { Hints.revive(); arranger.showHint("reach") }
                     },
                     {
-                        // the shells' mascots: switch shells there (About.qml)
+                        // the shells' mascots (shared/About.qml)
                         label: "About", icon: "info", shape: "Circle", on: false, status: "none",
                         activate: () => { dial.arranging = false; dial.open = false; if (Dials.about) Dials.about.open() }
                     }
                 ])
             },
             media.control,
-            notify.control,
-            clipboardControl.control
-        ].concat(Prefs.assistant ? [askControl.control] : [], Prefs.screenTime ? [screenTimeControl.control] : [],
-                 Prefs.automations ? [automationsControl.control] : [])
-
-        // the Help pill: the tour again (it closes this dial so the tour can point at it)
-        function showHelp() {
-            arranging = false
-            Hints.revive()
-            open = false
-            if (Dials.onboarding) Dials.onboarding.begin()
-        }
+            notify.control
+        ].concat(Prefs.assistant ? [askControl.control] : [], Prefs.automations ? [automationsControl.control] : [], Tray.items.length > 0 ? [trayControl.control] : [])
 
         // ── the tiles' order ── keys in the order you dragged them to (saved in
         // Vars.controlOrderPath); controls not in it keep their built-in place at the end
@@ -781,9 +785,8 @@ PanelWindow {
         AudioControl { id: audioOut; dial: center.dialItem }
         MediaPlayer { id: media; dial: center.dialItem; shapes: shapeLib; seekPos: spin3.pos }
         NotifyControl { id: notify; dial: center.dialItem }
-        ClipboardControl { id: clipboardControl; dial: center.dialItem }
+        TrayControl { id: trayControl; dial: center.dialItem }
         AskControl { id: askControl; dial: center.dialItem; bar: valueBar }
-        ScreenTimeControl { id: screenTimeControl; dial: center.dialItem }
         AutomationsControl {
             id: automationsControl
             dial: center.dialItem
@@ -825,7 +828,6 @@ PanelWindow {
         // controls moved out to dials of their own
         readonly property var dialInfo: {
             const info = {
-                wallpaper: { label: "Wallpaper", icon: "wallpaper" },
                 apps: { label: "Apps", icon: "apps" },
                 power: { label: "Power", icon: "power_settings_new" },
                 center: { label: "Control center", icon: "tune" },
@@ -1045,7 +1047,7 @@ PanelWindow {
 
             // Ask has no inner ring (its words take the place), unless Yes / No are on it
             opacity: dial.currentControl && dial.currentControl.key === "ask" && dial.subItems.length === 0 ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration } }
+            Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             holeColor: Roles.outline_variant
         }
 
@@ -1078,7 +1080,7 @@ PanelWindow {
             anchors.fill: parent
             dial: center.dialItem
             shapes: shapeLib
-            level: volume
+            level: dial.volumeLevel
             radius: dial.solo ? dial.settings.knobsMid : dial.settings.volumeRadius
             shown: dial.knobs
             gemShape: dial.settings.volumeGemShape
@@ -1114,7 +1116,7 @@ PanelWindow {
             id: rimSliders
             anchors.fill: parent
             dial: center.dialItem
-            levels: [volume, dial.brightness]
+            levels: [dial.volumeLevel, dial.brightness]
             r: dial.rimR
             visible: dial.rimOn
             hot: dial.overRim ? sliderAt(angleOf(dial.hoverX - dial.pivotX, dial.hoverY - dial.pivotY)) : -1

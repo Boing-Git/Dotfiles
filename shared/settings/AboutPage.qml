@@ -1,12 +1,36 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
-// About (Puffy's page, in the app's look): this computer, as fastfetch sees it.
+// This computer: how big its screen draws, the free space on its drives, and what it is, as fastfetch sees it.
 Page {
     id: page
-    note: "This computer, as fastfetch sees it."
+    note: "This computer: its screen, its drives and what it is made of."
+
+    // ── the screen ── each one's scale, changed at once. Hyprland's config sets it again when it is next read
+    readonly property var scales: [1, 1.25, 1.5, 2]
+    function setScale(m, scale) {
+        const o = m.lastIpcObject
+        Quickshell.execDetached(["hyprctl", "eval", `hl.monitor({ output = "${m.name}", mode = "${m.width}x${m.height}@${(o.refreshRate || 60).toFixed(2)}", position = "${m.x}x${m.y}", scale = ${scale} })`])
+        asked.restart()
+    }
+    Timer { id: asked; interval: 400; onTriggered: Hyprland.refreshMonitors() }
+    Component.onCompleted: Hyprland.refreshMonitors()
+
+    // ── the drives ── (nothing under 100 MB: the firmware's own little ones)
+    property var drives: []
+    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: df.running = true }
+    Process {
+        id: df
+        command: ["df", "-B1", "--output=size,avail,pcent,target", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay", "-x", "efivarfs"]
+        stdout: StdioCollector {
+            onStreamFinished: page.drives = text.trim().split("\n").slice(1).map(l => l.trim().split(/\s+/))
+                .map(p => ({ size: +p[0], free: +p[1], used: parseInt(p[2]) || 0, place: p.slice(3).join(" ") })).filter(d => d.size >= 104857600)
+        }
+    }
+    function gb(bytes) { return (bytes / 1073741824).toFixed(0) + " GB" }
 
     readonly property var rows: [
         { key: "OS", icon: "deployed_code" }, { key: "Host", icon: "computer" }, { key: "Kernel", icon: "terminal" },
@@ -30,7 +54,53 @@ Page {
         }
     }
 
-    Heading { text: "This computer" }
+    Heading { text: "Screen scale" }
+    Repeater {
+        model: Hyprland.monitors
+        ListRow {
+            id: screenRow
+            required property var modelData
+            icon: "fit_screen"
+            label: modelData.name
+            help: modelData.width + " × " + modelData.height + ". Bigger draws everything larger. It lasts until Hyprland reads its config again."
+            ButtonGroup {
+                model: page.scales.map(s => ({ id: String(s), label: s + "×" }))
+                current: String(screenRow.modelData.scale)
+                onPicked: id => page.setScale(screenRow.modelData, +id)
+            }
+        }
+    }
+
+    Heading { text: "Storage" }
+    Repeater {
+        model: page.drives
+        ListRow {
+            id: drive
+            required property var modelData
+            icon: "hard_drive"
+            label: modelData.place
+            help: page.gb(modelData.free) + " free of " + page.gb(modelData.size)
+            clickable: true
+            onClicked: Qt.openUrlExternally("file://" + modelData.place)
+            under: Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 8
+                radius: 4
+                color: Colors.secondary_container
+                Accessible.role: Accessible.ProgressBar
+                Accessible.name: drive.modelData.used + "% full"
+                Rectangle {
+                    width: Math.max(height, parent.width * drive.modelData.used / 100)
+                    height: parent.height
+                    radius: 4
+                    // (nearly full: it says so)
+                    color: drive.modelData.used >= 90 ? Colors.error : Colors.primary
+                }
+            }
+        }
+    }
+
+    Heading { text: "About" }
     Repeater {
         model: page.rows.filter(r => page.facts[r.key])
         ListRow {

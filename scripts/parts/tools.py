@@ -507,10 +507,12 @@ def find_window(app):
 def window_show(app):
     c = find_window(app)
     here = json.loads(run(["hyprctl", "activeworkspace", "-j"]) or "{}").get("id")
-    if c["workspace"]["id"] == here and run(["omniformis", "hypr", "get", "Layout"]).strip().lower() == "infinite":
-        run(["omniformis", "canvas", "show", c["address"]])
-    else:
+    # (a special workspace opens over the canvas, and isn't on it)
+    canvas = not c["workspace"]["name"].startswith("special") and run(["omniformis", "hypr", "get", "Layout"]).strip().lower() == "infinite"
+    if c["workspace"]["id"] != here or not canvas:
         run(["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:%s" })' % c["address"]])
+    if canvas:
+        run(["omniformis", "canvas", "show", c["address"]])
     # in front of the rest too: on the canvas floating windows overlap, and a focused one can stay
     # behind another (nothing to do for a tile)
     run(["hyprctl", "dispatch", "hl.dsp.window.bring_to_top()"], check=False)

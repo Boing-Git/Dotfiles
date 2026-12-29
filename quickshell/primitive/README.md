@@ -1,6 +1,6 @@
 # Dial primitives: developer guide
 
-The building blocks for corner dials in Quickshell. The wallpaper switcher is built from them, and you can build any other dial the same way: app launchers, workspaces, media controls, and so on.
+The building blocks for corner dials in Quickshell. The app launcher is built from them, and you can build any other dial the same way: workspaces, media controls, and so on.
 
 None of these files use singletons or global config. Everything is set through properties, so the folder works in any config.
 
@@ -690,7 +690,7 @@ DialRing { stepDeg: spin.stepDeg; scroll: spin.scroll;        ... }   // small
 DialRing { stepDeg: bigStep;      scroll: spin.scroll * gear; ... }   // big
 ```
 
-HOW-IT-WORKS explains why this lines up. `WallpaperRing.qml` is a full example.
+HOW-IT-WORKS explains why this lines up.
 
 ### A selected-item preview in the middle
 
@@ -719,12 +719,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore       // don't push other windows aside
     mask: Region {
         Region { item: appsDial }
-        Region { item: wallpaperDial }
+        Region { item: powerDial }
     }
 
     // every dial needs its colours passed: there are no defaults
     AppsDial      { id: appsDial;      corner: "topLeft";     color: "#ffb4a2"; borderColor: "#561f11" }
-    WallpaperDial { id: wallpaperDial; corner: "bottomRight"; color: "#ffb4a2"; borderColor: "#561f11"; reelColor: "#723425"; holeColor: "#561f11"; loadingColor: "#f1dfda" }
+    PowerDial     { id: powerDial;     corner: "bottomRight"; color: "#ffb4a2"; borderColor: "#561f11" }
 }
 ```
 

@@ -42,7 +42,7 @@ Page {
                     help: (modelData.about || "").replace(/\s+/g, " ")
                     clickable: true
                     onClicked: app.show("options", { option: modelData.option })
-                    Icon { name: "chevron_right"; color: Colors.on_surface_variant }
+                    SymbolIcon { size: 20; text: "chevron_right"; color: Colors.on_surface_variant }
                 }
             }
         }
@@ -58,7 +58,7 @@ Page {
             help: "set here: " + page.info.mine[modelData]
             clickable: true
             onClicked: app.show("options", { option: modelData })
-            Icon { name: "chevron_right"; color: Colors.on_surface_variant }
+            SymbolIcon { size: 20; text: "chevron_right"; color: Colors.on_surface_variant }
         }
     }
 

@@ -41,8 +41,8 @@ ShaderEffect {
     readonly property real reach: Math.ceil(flare + (shade > 0 ? 2.4 * spread + Math.abs(drop) : 0)) + 2
 
     // a panel that closes fades its colour away, and its glass goes with that
-    readonly property real present: Vars.panelOpacity > 0 ? Math.min(1, panel.color.a / Vars.panelOpacity) : 1
-    readonly property vector4d tint: Qt.vector4d(panel.color.r, panel.color.g, panel.color.b, Vars.panelOpacity * Shared.glassTint)
+    readonly property real present: scene.opaque > 0 ? Math.min(1, panel.color.a / scene.opaque) : 1
+    readonly property vector4d tint: Qt.vector4d(panel.color.r, panel.color.g, panel.color.b, scene.opaque * Shared.glassTint)
     readonly property vector2d readable: Shared.glassLight(Theme.on_surface_variant)   // (the quieter words)
 
     readonly property real bend: Shared.glassBend * 2

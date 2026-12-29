@@ -50,7 +50,7 @@ Item {
         width: parent.width
         height: parent.height
         property real targetRad: Math.min(root.width, root.height) / 2
-        color: Vars.tColor(Theme.surface, Vars.panelOpacity)
+        color: Vars.tColor(Theme.panel, Vars.panelOpacity)
         topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
         bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)

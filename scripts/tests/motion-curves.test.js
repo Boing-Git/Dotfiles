@@ -56,6 +56,15 @@ test("the three damping branches meet at critical damping", () => {
     near(at(1.00001), at(1), 1e-3, "over vs critical")
 })
 
+test("what a panel holds comes in when the panel is first at its full size", () => {
+    const M = load(path.join(root, "puffy/theme/motion.js"))
+    for (const p of [[0.42, 1.67, 0.21, 0.9], [0.38, 1.21, 0.22, 1], [0.2, 0, 0, 1], [0, 0, 1, 1]]) {
+        const at = M.lands(p), b = C.bake(p)
+        near(C.bezierY(b, at), 0.99, 0.03, "there at " + at)
+        assert.ok(at === 1 || C.bezierY(b, at * 0.9) < 0.985, "and not before")
+    }
+})
+
 test("a spring ends where Hyprland stops it, and reports bounces", () => {
     const r = C.run({ type: "spring", mass: 1, stiffness: 100, damping: 4 }, 99)
     assert.ok(r.bounces >= 3 && r.overshoot > 0.3, JSON.stringify({ b: r.bounces, o: r.overshoot }))
@@ -191,6 +200,26 @@ test("a spring becomes the QML curve the shells use (8 pieces, ends at 1)", () =
     assert.strictEqual(c.bezier[46], 1)
     assert.strictEqual(c.bezier[47], 1)
     near(c.duration, 213, 3, "fast spatial lasts")
+})
+
+// every QML and JS file of the shells, each once (not through the links between them)
+const files = []
+const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    if (e.isDirectory() && e.name !== "target") walk(path.join(d, e.name))
+    else if (e.isFile() && /\.(qml|js)$/.test(e.name)) files.push(path.join(d, e.name))
+} }
+for (const d of ["droplet", "quickshell", "puffy", "shared"]) walk(path.join(root, d))
+
+test("a curve handed straight to Qt is six numbers long (it ignores any other)", () => {
+    const greeter = load(path.join(root, "puffy/greeter/variables/variables.js"))
+    for (const [k, v] of Object.entries(greeter)) if (/^(m3|custom)[A-Z]/.test(k) && Array.isArray(v)) assert.strictEqual(v.length % 6, 0, "greeter " + k)
+    for (const f of files) for (const m of fs.readFileSync(f, "utf8").matchAll(/bezierCurve: \[([^\]]*)\]/g))
+        assert.strictEqual(m[1].split(",").length % 6, 0, path.relative(root, f) + ": " + m[0])
+})
+
+test("whatever changes on a Behavior has a curve (or is a spring)", () => {
+    for (const f of files) for (const m of fs.readFileSync(f, "utf8").matchAll(/Behavior on [\w.]+ \{[^{}]*\b(?:Number|Color)Animation \{([^{}]*)\}/g))
+        assert.ok(m[1].includes("easing"), path.relative(root, f) + ": " + m[0].replace(/\s+/g, " "))
 })
 
 console.log(`\n${n} passed`)

@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "hourglass_top",
+  "art": "shared/screentime/icon.svg",
   "say": "How long each app had you today, this week or this month. It counts whichever shell runs, and everything stays on this computer.",
   "words": "usage hours wellbeing",
   "app": "screentime",

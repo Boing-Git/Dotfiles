@@ -104,9 +104,9 @@ Item {
                 radius: width / 2
                 color: scene.mix(Colors.secondary_container, Colors.primary, lit.value)
             }
-            Icon {
+            SymbolIcon {
                 anchors.centerIn: parent
-                name: scene.icons[tile.index]
+                text: scene.icons[tile.index]
                 size: tile.size * 0.52
                 filled: lit.value > 0.5
                 color: scene.mix(Colors.on_secondary_container, Colors.on_primary, lit.value)
@@ -122,10 +122,10 @@ Item {
         x: -kr
         y: scene.height - kr
         color: Colors.surface_container_high
-        Icon {
+        SymbolIcon {
             x: parent.kr + parent.kr * 0.42 - width / 2
             y: parent.kr - parent.kr * 0.42 - height / 2
-            name: scene.icons[scene.notch]
+            text: scene.icons[scene.notch]
             size: Math.max(8, parent.kr * 0.42)
             filled: true
             color: Colors.primary

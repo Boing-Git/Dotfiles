@@ -75,6 +75,9 @@ Item {
         opacity: 0
         // 0: rolled up to one item, 1: all of it (a little past while the spring overshoots)
         property real s: 0
+        // what it lists comes once it has first unrolled, and is gone before it rolls up
+        property bool landed: false
+        onSChanged: if (s > 0.99) landed = true; else if (s < 0.1) landed = false
 
         RectangularShadow {
             anchors.fill: box
@@ -100,6 +103,8 @@ Item {
                 height: pop.height - 8
                 // the side away from the button is what unrolls
                 y: pop.below ? 4 : box.height - pop.height + 4
+                opacity: menu.shown && pop.landed ? 1 : 0
+                ContentFade on opacity {}
                 model: menu.options
                 boundsBehavior: Flickable.StopAtBounds
                 keyNavigationEnabled: true
@@ -126,13 +131,14 @@ Item {
                             radius: parent.radius
                             color: item.on ? Colors.on_tertiary_container : Colors.on_surface
                             opacity: hit.pressed ? Look.pressed : hit.containsMouse || (menu.keyed && item.ListView.isCurrentItem) ? Look.hover : 0
+                            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                         }
                     }
-                    Icon {
+                    SymbolIcon {
                         x: 12
                         anchors.verticalCenter: parent.verticalCenter
                         visible: item.on
-                        name: "check"
+                        text: "check"
                         size: 20
                         color: Colors.on_tertiary_container
                     }
@@ -171,10 +177,13 @@ Item {
         NumberAnimation { target: pop; property: "opacity"; to: 1; duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier }
     }
     // back up into the button: quicker and without the bounce
-    ParallelAnimation {
+    SequentialAnimation {
         id: shrink
-        NumberAnimation { target: pop; property: "s"; to: 0; duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier }
-        NumberAnimation { target: pop; property: "opacity"; to: 0; duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier }
+        PauseAnimation { duration: 80 }
+        ParallelAnimation {
+            NumberAnimation { target: pop; property: "s"; to: 0; duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier }
+            NumberAnimation { target: pop; property: "opacity"; to: 0; duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier }
+        }
         onFinished: menu.visible = false
     }
 

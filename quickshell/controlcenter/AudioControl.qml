@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import "../primitive"
 
 // The Audio control of the control center: where the sound goes. The tile mutes /
 // unmutes the output; the inner ring lists the outputs (speakers, HDMI, Bluetooth…),
@@ -10,52 +11,28 @@ import Quickshell.Services.Pipewire
 //
 //   output pill  click: make it the default output    right-click: mute / unmute it
 //   mic pill     click: make it the default input     right-click: mute / unmute it
-//   app pill     click: send that app to the next output (cycles through them)
+//   app pill     click: send that app to the next output (cycles through them)    right-click: mute / unmute it
+//                while it's at the mark the volume knob is its own
 Item {
     id: audio
 
     required property var dial
 
-    // ── the nodes ── isSink / isStream are known straight away; `properties` (media.class,
-    // app name…) and volumes only arrive once a node is tracked, so every node is tracked
-    function cls(n) { return n && n.properties ? String(n.properties["media.class"] || "") : "" }
-    readonly property var nodes: Pipewire.nodes.values
-    PwObjectTracker { objects: audio.nodes }
+    readonly property var sink: Sound.output
 
-    readonly property var sinks: nodes.filter(n => n.audio && n.isSink && !n.isStream)
-    readonly property var sources: nodes.filter(n => n.audio && !n.isSink && !n.isStream)
-
-    // apps playing sound (not apps recording: their class is Stream/Input/Audio)
-    readonly property var streams: nodes.filter(n => n.audio && n.isStream && cls(n) !== "Stream/Input/Audio")
-
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property var source: Pipewire.defaultAudioSource
-
-    // ── names and icons ──
-    // the short name: the nick ("Odyssey G40B"), else the description, else the node name
-    function nameOf(n) {
-        if (!n) return ""
-        return n.nickname || n.description || n.name
-    }
-
-    // the Material Symbols icon for an output: Bluetooth / headphones / HDMI / speaker
-    function sinkIcon(n) {
-        if (!n) return "volume_off"
-        const p = n.properties || {}
-        const name = String(n.name || "")
-        const ff = String(p["device.form-factor"] || "")
-        const bus = String(p["device.bus"] || p["device.api"] || "")
-        if (ff === "headphone" || ff === "headset") return "headphones"
-        if (name.indexOf("bluez") === 0 || bus.indexOf("bluez") === 0) return "headphones"
-        if (name.indexOf("hdmi") >= 0 || name.indexOf("displayport") >= 0) return "tv"
-        if (bus === "usb") return "speaker_group"
-        return "speaker"
-    }
-
-    // the app's name for a stream
-    function appOf(n) {
-        const p = n.properties || {}
-        return String(p["application.name"] || n.description || n.name || "App")
+    // ── the app at the mark ── the volume knob turns it instead of the speaker (ControlCenter's volumeLevel)
+    readonly property bool active: dial.open && !!dial.currentControl && dial.currentControl.key === "audio"
+    readonly property var app: active ? Sound.apps[dial.innerIndex - Sound.outputs.length - Sound.inputs.length] || null : null
+    QtObject {
+        id: appLevel
+        readonly property bool available: !!audio.app
+        readonly property real value: audio.app ? Sound.volumeOf(audio.app) : 0
+        readonly property bool muted: !!audio.app && Sound.mutedOf(audio.app)
+        readonly property bool locked: false
+        readonly property string icon: muted || value <= 0 ? "music_off" : "music_note"
+        readonly property string subject: audio.app ? audio.app.name : ""
+        function set(v) { if (audio.app) Sound.setVolume(audio.app, v) }
+        function toggleMute() { if (audio.app) Sound.toggleMute(audio.app) }
     }
 
     // the output a stream is linked to right now (null while it isn't linked)
@@ -66,17 +43,15 @@ Item {
     }
 
     // ── actions ──
-    function useSink(n) { Pipewire.preferredDefaultAudioSink = n }
-    function useSource(n) { Pipewire.preferredDefaultAudioSource = n }
     function toggleMute(n) { if (n && n.audio) n.audio.muted = !n.audio.muted }
 
     // send every stream of an app to the next output (after the one it plays on now).
     // WirePlumber moves a stream when its `target.object` metadata is set
     function cycleApp(list) {
-        if (sinks.length === 0) return
+        if (Sound.outputs.length === 0) return
         const cur = targetOf(list[0]) || sink
-        const i = sinks.indexOf(cur)
-        const next = sinks[(i + 1) % sinks.length]
+        const sinks = Sound.outputs
+        const next = sinks[(sinks.indexOf(cur) + 1) % sinks.length]
         for (const s of list)
             mover.run(["pw-metadata", String(s.id), "target.object", next.name, "Spa:String"])
     }
@@ -100,7 +75,7 @@ Item {
 
     // the tile's icon: muted, or the kind of the output in use
     readonly property bool muted: !!(sink && sink.audio && sink.audio.muted)
-    readonly property string tileIcon: !sink ? "volume_off" : muted ? "volume_off" : sinkIcon(sink)
+    readonly property string tileIcon: !sink ? "volume_off" : muted ? "volume_off" : Sound.iconOf(sink)
 
     readonly property var control: ({
         key: "audio",
@@ -108,49 +83,46 @@ Item {
         icon: audio.tileIcon,
         shape: "Clamshell",
         shapeSelected: "Bun",
+        volume: appLevel,
         on: !!audio.sink && !audio.muted,
         toggle: () => audio.toggleMute(audio.sink),
 
         // outputs (the one in use first), then microphones, then the apps playing
         devices: () => {
-            const outs = audio.sinks
+            const outs = Sound.outputs
                 .map(n => ({
-                    label: audio.nameOf(n),
-                    icon: n.audio && n.audio.muted ? "volume_off" : audio.sinkIcon(n),
+                    label: Sound.nameOf(n),
+                    icon: n.audio && n.audio.muted ? "volume_off" : Sound.iconOf(n),
                     shape: "Circle",
                     on: n === audio.sink,
                     status: n === audio.sink ? "connected" : "none",
-                    activate: () => audio.useSink(n),
+                    activate: () => Sound.use(n),
                     secondary: () => audio.toggleMute(n)
                 }))
                 .sort((a, b) => b.on - a.on)
 
-            const mics = audio.sources.map(n => ({
-                label: audio.nameOf(n),
+            const mics = Sound.inputs.map(n => ({
+                label: Sound.nameOf(n),
                 icon: n.audio && n.audio.muted ? "mic_off" : "mic",
                 shape: "Circle",
-                on: n === audio.source,
-                status: n === audio.source ? "connected" : "none",
-                activate: () => audio.useSource(n),
+                on: n === Sound.input,
+                status: n === Sound.input ? "connected" : "none",
+                activate: () => Sound.use(n),
                 secondary: () => audio.toggleMute(n)
             }))
 
             // one pill per app (a game can open several streams), named "App → Output"
-            const byApp = {}
-            for (const s of audio.streams) {
-                const k = audio.appOf(s)
-                ;(byApp[k] = byApp[k] || []).push(s)
-            }
-            const apps = Object.keys(byApp).map(k => {
-                const t = audio.targetOf(byApp[k][0])
+            const apps = Sound.apps.map(a => {
+                const t = audio.targetOf(a.streams[0])
                 return {
-                    label: t ? k + " → " + audio.nameOf(t) : k,
-                    icon: t ? audio.sinkIcon(t) : "music_note",
+                    label: t ? a.name + " → " + Sound.nameOf(t) : a.name,
+                    icon: Sound.mutedOf(a) ? "volume_off" : t ? Sound.iconOf(t) : "music_note",
                     badgeIcon: "swap_horiz",
                     shape: "Circle",
                     on: false,
                     status: "none",
-                    activate: () => audio.cycleApp(byApp[k])
+                    activate: () => audio.cycleApp(a.streams),
+                    secondary: () => Sound.toggleMute(a)
                 }
             })
 

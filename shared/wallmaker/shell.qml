@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "settings"
+import "settings/keynav.js" as Nav
 import "recipes.js" as Recipes
 
 // Wallpaper Maker: layered hills under a sky, drawn live (shaders/hills.frag) from a recipe of
@@ -202,6 +203,11 @@ ShellRoot {
         readonly property bool wide: width >= 900
 
         ColumnLayout {
+            // the arrows, Page Up / Page Down, Home and End (keynav.js); Tab, Enter and Space are the controls' own
+            id: keysIn
+            focus: true
+            Keys.onPressed: e => e.accepted = Nav.keys(e, keysIn, Window.activeFocusItem)
+            Window.onActiveFocusItemChanged: Nav.follow(keysIn, Window)
             anchors.fill: parent
             anchors.leftMargin: 24
             anchors.rightMargin: 24

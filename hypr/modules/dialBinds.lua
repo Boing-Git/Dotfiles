@@ -5,8 +5,10 @@ local bind = require("modules.keybind_engine").bind
 -- ~/.config/quickshell, and the switcher starts them from the repo's folders
 local dial = "~/Dotfiles/scripts/shell ipc call "
 
-bind("DialWallpaperBind", hl.dsp.exec_cmd(dial .. "wallpaper toggle"), { description = "Wallpaper Dial" })
+bind("DialWallpaperBind", hl.dsp.exec_cmd(dial .. "wallpaper toggle"), { description = "Wallpapers" })
 bind("DialAppsBind", hl.dsp.exec_cmd(dial .. "apps toggle"), { description = "App Launcher Dial" })
+-- the desktop clock's timer, stopwatch and alarm
+bind("DialClockBind", hl.dsp.exec_cmd(dial .. "widgets clock"), { description = "Clock Timer and Alarm" })
 bind("DialCenterBind", hl.dsp.exec_cmd(dial .. "center toggle"), { description = "Control Center Dial" })
 bind("DialPowerBind", hl.dsp.exec_cmd(dial .. "power toggle"), { description = "Power Menu Dial" })
 -- the shell's screenshot tool, or with no shell the whole screen in Satty (scripts/screenshot)

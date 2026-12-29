@@ -17,7 +17,7 @@ Singleton {
         return Qt.rgba(col.r, col.g, col.b, alpha);
     }
 
-    // the wallpaper's shaped mask (desktop/WallpaperOverlay.qml, Puffy's alone): whether this shell has it, and its colour
+    // the wallpaper's shaped mask (panels/WallpaperOverlay.qml, Puffy's alone): whether this shell has it, and its colour
     property bool masked: false
     function maskColor(name) {
         return ["background", "primary", "secondary", "tertiary", "surface_variant", "error"].indexOf(name) >= 0 ? theme[name] : "transparent";
@@ -79,6 +79,9 @@ Singleton {
     property color surface_container_highest: "#3d3230"
     property color surface_container_low: "#231917"
     property color surface_container_lowest: "#140c0a"
+    // what every panel, card and widget is made of (Dial-E's and Droplet's too: their surface_container), in
+    // black and white as well, where the role itself turns into ink
+    property color panel: surface_container
     property color surface_dim: "#1a110f"
     property color surface_tint: "#ffb4a3"
     property color surface_variant: "#534340"
@@ -93,12 +96,12 @@ Singleton {
     // washes of it, and what's picked in solid ink. The panels themselves, and red, keep the scheme's colours
     readonly property bool mono: Vars.componentColors === "mono"
     onMonoChanged: paint()
-    function part(color, solid) {
+    function part(color, solid, widget) {
         if (!mono)
-            return solid ? color : Vars.tColor(color, Vars.componentOpacity);
+            return solid ? color : Vars.tColor(color, Vars.componentOpacity, widget);
         // as much ink as is in the part's grey (0.55: what the opacity starts at)
         const much = (color.r - on_primary.r) / ((primary.r - on_primary.r) || 1);
-        return Qt.rgba(primary.r, primary.g, primary.b, Math.max(0, Math.min(1, much * (Vars.isTranslucent() ? Vars.componentOpacity / 0.55 : 1))));
+        return Qt.rgba(primary.r, primary.g, primary.b, Math.max(0, Math.min(1, much * (Vars.isTranslucent(widget) ? Vars.componentOpacity / 0.55 : 1))));
     }
     function picked(color) { return Vars.tColorSelected(mono ? primary : color); }
     function onPicked(color) { return mono ? on_primary : color; }
@@ -117,6 +120,7 @@ Singleton {
         for (const name in _roles)
             if (name in theme)
                 theme[name] = _roles[name];
+        panel = _roles.surface_container ?? surface_container;
         if (!mono)
             return;
         const back = on_surface.hslLightness > 0.5 ? 0 : 1, ink = back ? [0.08, 0.08, 0.09] : [1, 1, 1];
@@ -160,23 +164,6 @@ Singleton {
                 retries = 0;
             else if (retries++ < 10)
                 theme.reload();
-        }
-    }
-
-    // A wallpaper's colours, in the scheme chosen in Settings → Theme, made and worn for a mode
-    // (scripts/theme-apply.sh wear, whose set-theme.sh has Puffy read them). image "" is the wallpaper on
-    // screen; `choices` ("scheme", "scheme-rainbow", …) are chosen first. A newer request replaces one still running
-    readonly property bool generating: generator.running
-    function fromWallpaper(image, mode_, choices) {
-        generator.running = false;
-        generator.command = [Quickshell.env("HOME") + "/Dotfiles/scripts/theme-apply.sh", "wear", String(image || "").replace(/^file:\/\//, ""), mode_ || theme.mode].concat(choices || []);
-        generator.running = true;
-    }
-
-    Process {
-        id: generator
-        stderr: StdioCollector {
-            onStreamFinished: if (text.trim() !== "") console.warn("Theme.fromWallpaper: " + text.trim())
         }
     }
 

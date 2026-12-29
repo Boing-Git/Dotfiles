@@ -1,0 +1,82 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// The look of the whole desktop, the same in every shell: the wallpapers there are, putting one on, and
+// the presets of it all (scripts/parts/presets.py keeps them and puts them back). For the desktop's menu
+// and edit mode (desktop/) and the Settings app (All shells → Presets).
+Singleton {
+    id: root
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string scripts: home + "/Dotfiles/scripts/"
+
+    // ── the wallpapers ── read when something shows them
+    property var wallpapers: []
+    property bool listed: false     // looked for once: none is then none, not "not yet"
+    function load() { lister.running = true }
+    Process {
+        id: lister
+        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 4 -type f | grep -iE "\\.(jpe?g|png|webp|hei[cf])$" | sort -f); '
+            + 'printf "%s\\n" "$list" | grep -iE "\\.(hei[cf]|webp)$" | xargs -r -d "\\n" "$1/wallpaper" readable >/dev/null; printf "%s\\n" "$list"', "sh", root.scripts]
+        stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").filter(p => p !== ""); if (l.join() !== root.wallpapers.join()) root.wallpapers = l; root.listed = true } }
+    }
+    // the picture a file scripts/wallpaper drew was made from (as `wallpaper query` says it)
+    function original(path) { return String(path || "").replace(/^.*\/wallpaper\/[a-z]+-[a-z]+\//, "/").replace(/^.*\/wallpaper-heic\//, "/").replace(/\.(heic|heif|webp)\.png$/i, ".$1") }
+    function source(path) { return path ? "file://" + Shared.picture(path).split("/").map(encodeURIComponent).join("/") : "" }
+
+    // puts one on, with the transition chosen in Settings → Theme, and makes its colours. A newer one
+    // takes over from colours still being made (`making`)
+    readonly property alias making: colours.running
+    function wear(path) {
+        const file = String(path).replace(/^file:\/\//, "")
+        Quickshell.execDetached([scripts + "wallpaper", file, "--transition-type", Shared.wallpaperTransition, "--transition-angle", "30", "--transition-step", "90"])
+        colours.running = false
+        colours.command = [scripts + "theme-apply.sh", "wear", file, ""]
+        colours.running = true
+    }
+    Process {
+        id: colours
+        stderr: StdioCollector { onStreamFinished: if (text.trim() !== "") console.warn("Looks.wear: " + text.trim()) }
+    }
+
+    // ── the presets ── [{ id, name, timestamp, wallpaper, … }], the newest last
+    property var presets: []
+    property bool before: false         // there is a look from before the last one to go back to (undo)
+    readonly property bool busy: runner.running
+    function save(name) { run("save", name || "") }
+    function apply(p) { run("apply", p.id) }
+    function remove(p) { run("remove", p.id) }
+    function undo() { run("undo", "") }
+    signal failed(string text)
+
+    // one at a time, the last one asked for waiting: one cut short would leave half a look
+    property var _next: null
+    function run(verb, name) {
+        if (runner.running) { _next = [verb, name]; return }
+        runner.command = [scripts + "dotfiles", "preset", verb].concat(name === "" ? [] : [name])
+        runner.running = true
+    }
+    Process {
+        id: runner
+        // (listing them first also takes in the ones Puffy and Dial-E once kept of their own)
+        running: true
+        command: [root.scripts + "dotfiles", "preset", "list"]
+        stderr: StdioCollector { id: wrong }
+        onExited: code => {
+            if (code !== 0) root.failed(wrong.text.trim().split("\n").pop() || "That didn't take")
+            file.reload()
+            const n = root._next
+            root._next = null
+            if (n) root.run(n[0], n[1])
+        }
+    }
+    FileView {
+        id: file
+        path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/dotfiles-presets.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { const d = JSON.parse(text()); root.presets = d.presets || []; root.before = !!d.before } catch (e) {} }
+    }
+}

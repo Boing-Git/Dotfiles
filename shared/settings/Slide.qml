@@ -5,7 +5,7 @@ import QtQuick
 // ends, up to min / max). The slider is to the token: a 16 px track, fully round at its ends and
 // 2 px round beside the handle, a 4 × 44 handle bar (2 px wide while held), 6 px gaps either side
 // of it, a stop dot at the end, and the value in a bubble above the handle while dragging.
-// `log` spreads wide ranges evenly (stiffness 10 … 2000); the wheel nudges by one step.
+// `log` spreads wide ranges evenly (stiffness 10 … 2000); the wheel nudges by one step, and so do left and right.
 Item {
     id: root
     property string label
@@ -45,6 +45,7 @@ Item {
         const r = Math.round(v / s) * s
         return Math.max(min, Math.min(max, +r.toFixed(decimals)))
     }
+    function nudge(dir) { moved(snap(log ? value * Math.pow(1.03, dir) : value + dir * step)) }
     function show(v) { const s = (+v).toFixed(decimals); return s.indexOf(".") >= 0 ? s.replace(/\.?0+$/, "") : s }
 
     Row {
@@ -68,7 +69,7 @@ Item {
         color: "transparent"
         border.width: field.activeFocus ? 2 : 1
         border.color: field.activeFocus ? Colors.primary : boxMouse.containsMouse ? Colors.on_surface : Colors.outline
-        TextInput {
+        SmoothInput {
             id: field
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: unitText.left
@@ -106,6 +107,14 @@ Item {
         anchors.rightMargin: 16
         anchors.bottom: parent.bottom
         height: 44
+        activeFocusOnTab: true
+        Keys.onLeftPressed: root.nudge(-1)
+        Keys.onRightPressed: root.nudge(1)
+        FocusRing { corner: 8 }
+        Accessible.role: Accessible.Slider
+        Accessible.name: root.label
+        Accessible.onIncreaseAction: root.nudge(1)
+        Accessible.onDecreaseAction: root.nudge(-1)
         readonly property real hw: drag.pressed ? 2 : 4
         readonly property real hx: root.pos(root.value) * (width - 4) + 2      // the handle's middle
         readonly property real gap: 6
@@ -169,7 +178,10 @@ Item {
         }
         // the value while dragging: inverse surface, label large
         Rectangle {
-            visible: drag.pressed
+            scale: drag.pressed ? 1 : 0
+            visible: scale > 0.01
+            transformOrigin: Item.Bottom
+            Behavior on scale { NumberAnimation { duration: Look.pop.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.pop.bezier } }
             z: 5
             width: Math.max(48, bubble.implicitWidth + 32)
             height: 44
@@ -186,10 +198,7 @@ Item {
             function set(mx) { root.moved(root.snap(root.at((mx - 2) / Math.max(1, width - 4)))) }
             onPressed: mouse => { field.focus = false; set(mouse.x) }
             onPositionChanged: mouse => { if (pressed) set(mouse.x) }
-            onWheel: wheel => {
-                const dir = wheel.angleDelta.y > 0 ? 1 : -1
-                root.moved(root.snap(root.log ? root.value * Math.pow(1.03, dir) : root.value + dir * root.step))
-            }
+            onWheel: wheel => root.nudge(wheel.angleDelta.y > 0 ? 1 : -1)
         }
     }
 }

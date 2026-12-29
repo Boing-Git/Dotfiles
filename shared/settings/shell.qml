@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "schema.js" as S
+import "keynav.js" as Nav
 
 // Settings: the dotfiles' settings app, Material 3 Expressive to the token. A navigation rail of
 // places (Hyprland, the shells, ...), each with its tabs (its settings, its motion), in one
@@ -31,17 +32,17 @@ ShellRoot {
         { id: "shortcuts", label: "Shortcuts", icon: "keyboard", tabs: [{ id: "settings", label: "Shortcuts" }] },
         { id: "theme", label: "Theme", icon: "palette", tabs: [{ id: "scheme", label: "Scheme" }] },
         { header: "Shells" },
-        { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "time", label: "Screen time" }, { id: "chats", label: "Chats" }] },
+        { id: "shells", label: "All shells", icon: "swap_horiz", tabs: [{ id: "settings", label: "Settings" }, { id: "presets", label: "Presets" }, { id: "time", label: "Screen time" }, { id: "chats", label: "Chats" }] },
         { id: "widgets", label: "Widgets", icon: "widgets", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "dial-e", label: "Dial-E", icon: "radio_button_checked", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
-        { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "quick", label: "Quick & presets" }, { id: "motion", label: "Motion" }] },
+        { id: "puffy", label: "Puffy", icon: Shells.rework.indexOf("puffy") >= 0 ? "construction" : "cloud", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { id: "droplet", label: "Droplet", icon: "water_drop", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { id: "spotlight", label: "Spotlight", icon: "search", tabs: [{ id: "settings", label: "Settings" }, { id: "motion", label: "Motion" }] },
         { header: "System" },
         { id: "wifi", label: "Wi-Fi", icon: "wifi", tabs: [{ id: "settings", label: "Networks" }] },
         { id: "bluetooth", label: "Bluetooth", icon: "bluetooth", tabs: [{ id: "settings", label: "Devices" }] },
         { id: "tasks", label: "Task manager", short: "Tasks", icon: "monitor_heart", tabs: [{ id: "settings", label: "Processes" }] },
-        { id: "about", label: "About", icon: "computer", tabs: [{ id: "about", label: "About" }] },
+        { id: "about", label: "Computer", icon: "computer", tabs: [{ id: "about", label: "This computer" }] },
         { header: "Apps" },
         { id: "guide", label: "Guide", icon: "menu_book", tabs: [{ id: "settings", label: "Settings" }] },
         { id: "terminal", label: "Terminal", icon: "terminal", app: "terminal", tabs: [{ id: "settings", label: "Settings" }] },
@@ -109,23 +110,29 @@ ShellRoot {
         const out = []
         for (const p of places) for (const t of p.tabs || [])
             out.push({ id: "|" + p.id + "/" + t.id, type: "link", group: "Pages", label: p.label + (p.tabs.length > 1 ? "  ·  " + t.label : "") })
-        for (const b of keysPage.items)
-            out.push({ id: "|shortcuts/settings/" + b.description, type: "link", group: "Shortcuts", label: b.description, help: b.category + "  ·  " + (keysPage.chips(b.value).join(" + ") || "Off") })
+        for (const b of keysPage.item?.items ?? [])
+            out.push({ id: "|shortcuts/settings/" + b.description, type: "link", group: "Shortcuts", label: b.description, help: b.category + "  ·  " + (keysPage.item.chips(b.value).join(" + ") || "Off") })
         const add = (at, list) => {
             const name = placeOf(at).label
             for (const i of list) out.push(Object.assign({}, i, { id: at + "|" + i.id, needs: i.needs && at + "|" + i.needs, group: i.group === name ? name : name + "  ·  " + i.group }))
         }
         add("hyprland", hyprSrc.items)
+        // (parts of the Computer page: no settings of a list)
+        for (const l of [["Screen scale", "How big everything on the screen is drawn"], ["Storage", "The free space on each drive"]])
+            out.push({ id: "|about/about", type: "link", group: "Computer", label: l[0], help: l[1] })
         add("shells", commonSrc.items)
+        // (kept with Puffy's, but every shell's)
+        for (const i of overviewItems) out.push(Object.assign({}, i, { id: "puffy|" + i.id, group: "All shells  ·  " + i.group }))
         add("widgets", puffySrc.items.filter(i => i.widget))
         add("dial-e", dialSrc.items)
-        add("puffy", puffySrc.items.filter(i => !i.widget))
+        add("puffy", puffySrc.items.filter(i => !i.widget && !i.common))
         add("droplet", dropletSrc.items)
         add("spotlight", spotlightSrc.items)
         add("guide", guideSrc.items)
         for (const p of apps.model) add(p.id, sourceOf(p.id).items)
         return out
     }
+    readonly property var overviewItems: puffySrc.items.filter(i => i.common)
     function useResult(id, value) {
         const cut = id.indexOf("|"), key = id.slice(cut + 1)
         if (cut > 0) { sourceOf(id.slice(0, cut)).set(key, value); return }
@@ -191,7 +198,14 @@ ShellRoot {
         Shortcut { sequences: [StandardKey.Undo]; enabled: app.page === "hyprland/animations"; onActivated: Hypr.undo() }
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
 
+        Shortcut { sequences: [StandardKey.Find]; onActivated: app.searchable ? search.focusInput() : rail.focusSearch() }
+
         RowLayout {
+            // the arrows, Page Up / Page Down, Home and End (keynav.js); Tab, Enter and Space are the controls' own
+            id: keysIn
+            focus: true
+            Keys.onPressed: e => e.accepted = Nav.keys(e, keysIn, Window.activeFocusItem)
+            Window.onActiveFocusItemChanged: Nav.follow(keysIn, Window)
             anchors.fill: parent
             spacing: 0
 
@@ -250,7 +264,7 @@ ShellRoot {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
                             rightPadding: 8
-                            Icon { anchors.verticalCenter: parent.verticalCenter; name: Hypr.statusKind === "busy" ? "sync" : "check_circle"; size: 20; color: Colors.on_surface_variant }
+                            SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: Hypr.statusKind === "busy" ? "sync" : "check_circle"; size: 20; color: Colors.on_surface_variant }
                             Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: Hypr.status; color: Colors.on_surface_variant }
                         }
                         IconButton {
@@ -285,6 +299,7 @@ ShellRoot {
                     Layout.topMargin: 8
                     Layout.bottomMargin: 24
 
+                    // every page is made only while it's open: all of them at once took 700 MB
                     Txt {
                         visible: app.page === "hyprland/animations" && !Hypr.ready
                         anchors.centerIn: parent
@@ -292,80 +307,121 @@ ShellRoot {
                         text: Hypr.loadError || "Reading Hyprland's animations…"
                         color: Hypr.loadError ? Colors.error : Colors.on_surface_variant
                     }
-                    HyprPage { anchors.fill: parent; visible: app.page === "hyprland/animations" && Hypr.ready }
-                    SettingsList {
+                    Loader { anchors.fill: parent; active: app.page === "hyprland/animations" && Hypr.ready; sourceComponent: Component { HyprPage {} } }
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "hyprland/settings"
-                        items: hyprSrc.items; error: hyprSrc.error; loading: hyprSrc.loading; query: app.query
-                        note: "Saved in hypr/modules/variables.lua. Hyprland reloads with each change."
-                        onChanged: (id, v) => hyprSrc.set(id, v)
+                        active: app.page === "hyprland/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: hyprSrc.items; error: hyprSrc.error; loading: hyprSrc.loading; query: app.query
+                                note: "Saved in hypr/modules/variables.lua. Hyprland reloads with each change."
+                                onChanged: (id, v) => hyprSrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.place === "search"
-                        results: true
-                        items: app.everything
-                        query: app.find
-                        onChanged: (id, v) => app.useResult(id, v)
+                        active: app.place === "search"
+                        sourceComponent: Component {
+                            SettingsList {
+                                results: true
+                                items: app.everything
+                                query: app.find
+                                onChanged: (id, v) => app.useResult(id, v)
+                            }
+                        }
                     }
-                    ShortcutsPage {
+                    Loader {
                         id: keysPage
                         anchors.fill: parent
+                        active: app.page === "shortcuts/settings" || app.place === "search"
                         visible: app.page === "shortcuts/settings"
-                        omni: app.omni
-                        query: app.query
-                        onFailed: t => snack.show(t, "error")
+                        sourceComponent: Component {
+                            ShortcutsPage {
+                                omni: app.omni
+                                query: app.query
+                                onFailed: t => snack.show(t, "error")
+                            }
+                        }
                     }
-                    ThemePage { anchors.fill: parent; visible: app.page === "theme/scheme"; onFailed: t => snack.show(t, "error") }
-                    SettingsList {
+                    Loader { anchors.fill: parent; active: app.page === "theme/scheme"; sourceComponent: Component { ThemePage { onFailed: t => snack.show(t, "error") } } }
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "dial-e/settings"
-                        items: dialSrc.items; error: dialSrc.error; loading: dialSrc.loading; query: app.query
-                        note: "Dial-E's settings, its presets and every Advanced one, saved in its own files: they change here whichever shell runs, and at once in a running Dial-E."
-                        onChanged: (id, v) => dialSrc.set(id, v)
+                        active: app.page === "dial-e/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: dialSrc.items; error: dialSrc.error; loading: dialSrc.loading; query: app.query
+                                note: "Dial-E's settings, its presets and every Advanced one, saved in its own files: they change here whichever shell runs, and at once in a running Dial-E."
+                                onChanged: (id, v) => dialSrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "puffy/settings"
-                        items: puffySrc.items.filter(i => !i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
-                        note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: expect rough edges. " : "")
-                            + "Saved in puffy/theme/variables.js. Puffy picks each change up as it's written. The desktop widgets are on the Widgets page."
-                        onChanged: (id, v) => puffySrc.set(id, v)
+                        active: app.page === "puffy/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: puffySrc.items.filter(i => !i.widget && !i.common); error: puffySrc.error; loading: puffySrc.loading; query: app.query
+                                note: (Shells.rework.indexOf("puffy") >= 0 ? "Puffy is being reworked: expect rough edges. " : "")
+                                    + "Saved in puffy/theme/variables.js. Puffy picks each change up as it's written. The desktop widgets have a page of their own (Widgets); only their corners, letters and inner colours follow the Theme group here."
+                                onChanged: (id, v) => puffySrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "widgets/settings"
-                        items: puffySrc.items.filter(i => i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
-                        note: "The desktop widgets, the same in every shell: switch each on and style it here. Drag one on the desktop to move it, and it stays there whichever shell runs."
-                        onChanged: (id, v) => puffySrc.set(id, v)
+                        active: app.page === "widgets/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: puffySrc.items.filter(i => i.widget); error: puffySrc.error; loading: puffySrc.loading; query: app.query
+                                note: "The desktop widgets, the same in every shell: switch each on and style it here. To move them, right-click the wallpaper and pick Edit layout; each stays there whichever shell runs. Solid, translucent or liquid glass: All shells → Widget style."
+                                onChanged: (id, v) => puffySrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "shells/settings"
-                        items: commonSrc.items; error: commonSrc.error; query: app.query
-                        note: "What every shell shares: which one runs, its notifications, AI, font and music, and the sound. Each change takes at once, in whichever shell runs, and stays when you switch."
-                        onChanged: (id, v) => commonSrc.set(id, v)
+                        active: app.page === "shells/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: commonSrc.items.concat(app.overviewItems); error: commonSrc.error; query: app.query
+                                note: "What every shell shares: which one runs, its notifications, AI, font and music, and the sound. Each change takes at once, in whichever shell runs, and stays when you switch."
+                                onChanged: (id, v) => (app.overviewItems.some(i => i.id === id) ? puffySrc : commonSrc).set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "droplet/settings"
-                        items: dropletSrc.items; error: dropletSrc.error; query: app.query
-                        note: "Droplet's own: they change at once. What every shell shares is on the All shells page."
-                        onChanged: (id, v) => dropletSrc.set(id, v)
+                        active: app.page === "droplet/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: dropletSrc.items; error: dropletSrc.error; query: app.query
+                                note: "Droplet's own: they change at once. What every shell shares is on the All shells page."
+                                onChanged: (id, v) => dropletSrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "spotlight/settings"
-                        items: spotlightSrc.items; error: spotlightSrc.error; query: app.query
-                        note: "Spotlight's own: they change at once. What every shell shares is on the All shells page."
-                        onChanged: (id, v) => spotlightSrc.set(id, v)
+                        active: app.page === "spotlight/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: spotlightSrc.items; error: spotlightSrc.error; query: app.query
+                                note: "Spotlight's own: they change at once. What every shell shares is on the All shells page."
+                                onChanged: (id, v) => spotlightSrc.set(id, v)
+                            }
+                        }
                     }
-                    SettingsList {
+                    Loader {
                         anchors.fill: parent
-                        visible: app.page === "guide/settings"
-                        items: guideSrc.items; query: app.query
-                        note: "The app that explains OmniFormis: what's in it, every shortcut and setting, and how each part works."
-                        onChanged: (id, v) => guideSrc.set(id, v)
+                        active: app.page === "guide/settings"
+                        sourceComponent: Component {
+                            SettingsList {
+                                items: guideSrc.items; query: app.query
+                                note: "The app that explains OmniFormis: what's in it, every shortcut and setting, and how each part works."
+                                onChanged: (id, v) => guideSrc.set(id, v)
+                            }
+                        }
                     }
                     // the apps: each one's settings in its own config file
                     Repeater {
@@ -378,26 +434,30 @@ ShellRoot {
                             anchors.fill: parent
                             visible: app.page === modelData.id + "/settings"
                             FileSettings { id: fileSrc; app: appPage.modelData.app; onFailed: t => snack.show(t, "error") }
-                            SettingsList {
+                            Loader {
                                 anchors.fill: parent
-                                items: fileSrc.items; error: fileSrc.error; query: app.query
-                                note: "Saved in " + fileSrc.info.file + ". " + fileSrc.info.note
-                                onChanged: (id, v) => fileSrc.set(id, v)
+                                active: app.page === appPage.modelData.id + "/settings"
+                                sourceComponent: Component {
+                                    SettingsList {
+                                        items: fileSrc.items; error: fileSrc.error; query: app.query
+                                        note: "Saved in " + fileSrc.info.file + ". " + fileSrc.info.note
+                                        onChanged: (id, v) => fileSrc.set(id, v)
+                                    }
+                                }
                             }
                         }
                     }
-                    // the system pages (they were Puffy's), each made only while it's open: they poll
                     Loader { anchors.fill: parent; active: app.page === "wifi/settings"; sourceComponent: Component { WifiPage { query: app.query } } }
                     Loader { anchors.fill: parent; active: app.page === "bluetooth/settings"; sourceComponent: Component { BluetoothPage { query: app.query } } }
                     Loader { anchors.fill: parent; active: app.page === "tasks/settings"; sourceComponent: Component { TasksPage { query: app.query; onFailed: t => snack.show(t, "error") } } }
                     Loader { anchors.fill: parent; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
-                    Loader { anchors.fill: parent; active: app.page === "puffy/quick"; sourceComponent: Component { PuffyQuickPage { onFailed: t => snack.show(t, "error"); onGo: where => app.go(where) } } }
+                    Loader { anchors.fill: parent; active: app.page === "shells/presets"; sourceComponent: Component { PresetsPage { onFailed: t => snack.show(t, "error") } } }
                     Loader { anchors.fill: parent; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
                     Loader { anchors.fill: parent; active: app.page === "shells/chats"; sourceComponent: Component { ChatsPage { onFailed: t => snack.show(t, "error"); onSaid: t => snack.show(t, "note") } } }
-                    ShellPage { anchors.fill: parent; visible: app.page === "dial-e/motion"; shell: "dial-e" }
-                    ShellPage { anchors.fill: parent; visible: app.page === "puffy/motion"; shell: "puffy" }
-                    ShellPage { anchors.fill: parent; visible: app.page === "droplet/motion"; shell: "droplet" }
-                    ShellPage { anchors.fill: parent; visible: app.page === "spotlight/motion"; shell: "spotlight" }
+                    Loader { anchors.fill: parent; active: app.page === "dial-e/motion"; sourceComponent: Component { ShellPage { shell: "dial-e" } } }
+                    Loader { anchors.fill: parent; active: app.page === "puffy/motion"; sourceComponent: Component { ShellPage { shell: "puffy" } } }
+                    Loader { anchors.fill: parent; active: app.page === "droplet/motion"; sourceComponent: Component { ShellPage { shell: "droplet" } } }
+                    Loader { anchors.fill: parent; active: app.page === "spotlight/motion"; sourceComponent: Component { ShellPage { shell: "spotlight" } } }
 
                     // what just happened: errors, notes, and what Apply did
                     Snackbar {
@@ -433,7 +493,7 @@ ShellRoot {
         Column {
             anchors.centerIn: parent
             spacing: 8
-            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "animation"; size: 40; color: Colors.on_primary_container; filled: true }
+            SymbolIcon { anchors.horizontalCenter: parent.horizontalCenter; text: "animation"; size: 40; color: Colors.on_primary_container; filled: true }
             Txt { anchors.horizontalCenter: parent.horizontalCenter; role: "titleLarge"; text: "Motion test"; color: Colors.on_primary_container }
         }
         Timer { id: testWinTimer; onTriggered: testWin.visible = false }

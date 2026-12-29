@@ -9,9 +9,6 @@
 #   wallpaper readable IMAGE...          each IMAGE as a file every tool reads: a HEIC / HEIF
 #                                        (which awww, matugen and Qt can't) or a WebP (Qt can't
 #                                        without a plugin) as a PNG made once
-#   wallpaper art [URL]                  the song's cover (file:// or https) as the wallpaper, big
-#                                        on itself blurred; the next song shows its own cover;
-#                                        again (or the music stopping) puts the picture back
 #
 # A new effect or colours shows on the wallpaper on screen at once. A drawing is kept at
 # $XDG_STATE_HOME/wallpaper/<effect>-<colours>/<the picture's path> (not the cache: `awww restore`
@@ -128,56 +125,6 @@ case ${1:-} in
         exit 0 ;;
     query) query ;;
     readable) shift; for f in "$@"; do readable "$f" || exit 1; done ;;
-    art)
-        a=$dir/art
-        mkdir -p "$a"
-        # --next: the next song's cover over the last one (its watcher asks), the picture kept
-        next=; [ "${2:-}" = --next ] && { next=1; shift; }
-        # showing a cover: the picture back (its watcher goes with it)
-        if [ -z "$next" ] && [ -f "$a/from" ]; then
-            from=$(cat "$a/from"); rm -f "$a/from"
-            rm -f "$a/pid"   # (its watcher sees that and stops at the player's next change)
-            show "$from" --transition-type fade
-        fi
-        url=${2:?usage: wallpaper art URL}
-        case $url in
-            file://*) cover=${url#file://}; cover=$(printf '%b' "${cover//%/\\x}") ;;
-            http*) cover=$a/cover; curl -fsSL --max-time 10 -o "$cover" "$url" || { echo "wallpaper: couldn't fetch the cover" >&2; exit 1; } ;;
-            *) cover=$url ;;
-        esac
-        [ -f "$cover" ] || { echo "wallpaper: no cover at $url" >&2; exit 1; }
-        size=$(awww query 2>/dev/null | grep -o '[0-9]\+x[0-9]\+' | sort -t x -k1,1n | tail -n1)
-        w=${size%x*} h=${size#*x}; [ -n "$size" ] || { w=1920 h=1080; }
-        s=$((h * 55 / 100)) r=$((h * 4 / 100)) out=$a/shown-$(date +%s%N).png
-        # the cover covering the screen, blurred and dimmed, and itself in the middle with round corners
-        magick "$cover" -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" -blur 0x40 -modulate 70 \
-            \( "$cover" -resize "${s}x${s}^" -gravity center -extent "${s}x${s}" \
-               \( -size "${s}x${s}" xc:black -fill white -draw "roundrectangle 0,0,$((s - 1)),$((s - 1)),$r,$r" \) \
-               -alpha off -compose CopyOpacity -composite \) \
-            -gravity center -compose Over -composite "$out" || exit 1
-        [ -n "$next" ] && [ -f "$a/from" ] || query | sed -n 's/.*image: //p' | head -n1 >"$a/from"
-        find "$a" -name 'shown-*' ! -path "$out" -delete
-        awww img "$out" --transition-type grow --transition-pos center
-        # the next song's cover when the song changes, the picture back when the music stops
-        # (shortcut: playerctl's own pick of player, which may differ from the shell's when two
-        # play at once)
-        (
-            me=$BASHPID
-            echo "$me" >"$a/pid"
-            playerctl --follow -f '{{status}} {{mpris:artUrl}}' metadata 2>/dev/null | while read -r line; do
-                [ "$(cat "$a/pid" 2>/dev/null)" = "$me" ] || exit 0
-                st=${line%% *} art=
-                case $line in *" "*) art=${line#* } ;; esac
-                case $st in
-                    # (between two songs a player may briefly have no cover: wait for the next)
-                    Playing | Paused) [ -z "$art" ] || [ "$art" = "$url" ] && continue
-                        rm -f "$a/pid"; exec "$0" art --next "$art" ;;
-                    *) rm -f "$a/pid"; exec "$0" art ;;
-                esac
-            done
-        ) </dev/null >/dev/null 2>&1 &
-        disown
-        exit 0 ;;
-    "" | -h | --help) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    "" | -h | --help) sed -n '2,11s/^# \{0,1\}//p' "$0"; exit 2 ;;
     *) show "$@" ;;
 esac

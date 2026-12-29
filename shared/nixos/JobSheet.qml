@@ -40,12 +40,12 @@ Item {
     // the job's state as one icon, in the pill and on the sheet: it turns while the job runs (the
     // wait is time itself), and when it ends it stands upright (a stopped turn left the tick at any
     // angle) and pops (done) or shakes once (failed), so the end registers from the corner of an eye
-    component StatusIcon: Icon {
+    component StatusIcon: SymbolIcon {
         id: st
         required property int code          // -1 while running
         required property bool spin         // running, and the sheet is on screen
         property real shakeT: 1
-        name: code < 0 ? "progress_activity" : code === 0 ? "check_circle" : "error"
+        text: code < 0 ? "progress_activity" : code === 0 ? "check_circle" : "error"
         size: 24
         filled: code > 0
         color: code > 0 ? Colors.error : Colors.primary
@@ -57,7 +57,7 @@ Item {
         NumberAnimation { id: shake; target: st; property: "shakeT"; from: 0; to: 1; duration: 360 }
     }
     visible: opacity > 0
-    opacity: shown || docked ? 1 : 0
+    opacity: shown || docked || page.opacity > 0.02 ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
 
     // one surface that is the sheet or the pill: it grows and shrinks between the two in place
@@ -67,8 +67,11 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: pill ? 16 : 0
+        readonly property real tall: pill ? 56 : Math.min(parent.height, Math.max(360, parent.height * 0.62))
         width: pill ? Math.min(parent.width, pillRow.implicitWidth + 40) : parent.width
-        height: pill ? 56 : Math.min(parent.height, Math.max(360, parent.height * 0.62))
+        height: tall
+        // it is the one or the other: only then what that one holds
+        readonly property bool there: Math.abs(height - tall) < 2
         radius: pill ? 28 : Look.cornerExtraLarge
         Behavior on anchors.bottomMargin { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
         Behavior on width { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
@@ -76,7 +79,7 @@ Item {
         Behavior on radius { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
         clip: true
         color: pill ? Colors.surface_container_high : Colors.surface_container_low
-        Behavior on color { ColorAnimation { duration: Look.effects.duration } }
+        Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         border.width: 1
         border.color: Colors.outline_variant
 
@@ -84,8 +87,8 @@ Item {
         Item {
             anchors.fill: parent
             visible: opacity > 0
-            opacity: card.pill ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+            opacity: card.pill && card.there ? 1 : 0
+            ContentFade on opacity {}
             activeFocusOnTab: card.pill
             Keys.onReturnPressed: sheet.shown = true
             Keys.onEnterPressed: sheet.shown = true
@@ -98,6 +101,7 @@ Item {
                 radius: card.radius
                 color: Colors.on_surface
                 opacity: back.pressed ? Look.pressed : back.containsMouse ? Look.hover : 0
+                Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
             }
             MouseArea { id: back; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sheet.shown = true }
             RowLayout {
@@ -114,16 +118,17 @@ Item {
                     color: sheet.code > 0 ? Colors.error : Colors.on_surface
                     text: (app.job ? app.job.title : "") + "  ·  " + (sheet.running ? "running" : sheet.code === 0 ? "done" : "failed")
                 }
-                Icon { name: "expand_less"; color: Colors.on_surface_variant }
+                SymbolIcon { size: 20; text: "expand_less"; color: Colors.on_surface_variant }
                 // finished: put it away from here too
                 IconButton { visible: !sheet.running; icon: "close"; tip: "Close"; onClicked: sheet.docked = false }
             }
         }
 
         ColumnLayout {
+            id: page
             visible: opacity > 0
-            opacity: card.pill ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+            opacity: !card.pill && card.there ? 1 : 0
+            ContentFade on opacity {}
             // laid out at the sheet's full size always: shrinking clips it, never squeezes it
             x: 24
             y: 24
@@ -173,7 +178,7 @@ Item {
                     model: sheet.lines
                     boundsBehavior: Flickable.StopAtBounds
                     onCountChanged: if (atYEnd || count < 3) Qt.callLater(positionViewAtEnd)
-                    delegate: Text {
+                    delegate: SmoothText {
                         required property string modelData
                         width: log.width
                         wrapMode: Text.WrapAnywhere

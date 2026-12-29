@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "settings"
+import "settings/keynav.js" as Nav
 import "facts.js" as Facts
 import "search.js" as Search
 
@@ -243,12 +244,14 @@ ShellRoot {
         Shortcut { sequences: ["Alt+Left", "Escape", StandardKey.Back]; enabled: app.over !== "" && !app.ask; onActivated: app.back() }
         Shortcut { sequences: [StandardKey.Find, "/"]; enabled: !app.starting; onActivated: app.focusSearch() }
 
-        // typing anywhere on a page starts a search
+        // the arrows, Page Up / Page Down, Home and End (keynav.js), and typing anywhere on a page starts a search
         Item {
             id: keysIn
             anchors.fill: parent
             focus: true
+            Window.onActiveFocusItemChanged: if (!app.ask) Nav.follow(keysIn, Window)
             Keys.onPressed: e => {
+                if (!app.ask && Nav.keys(e, keysIn, Window.activeFocusItem)) { e.accepted = true; return }
                 // (any one character that shows; Qt's regular expressions don't know \p{L})
                 if (app.ask || app.starting || e.modifiers & ~Qt.ShiftModifier || !/^[^\s\x00-\x1f\x7f]$/.test(e.text)) return
                 e.accepted = true

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Magnitude's first model, by itself: waits while it measures this computer, takes the best one it
-recommends (`magnitude models recommend`) that can use tools and fits the disk, and downloads it.
+"""Magnitude's first model, by itself: waits while it measures this computer, takes the lightest one
+it recommends (`magnitude models recommend`) that can use tools and fits the disk, and downloads it.
 nix/magnitude.nix runs this as root (dotfiles-magnitude-setup.service, which you may start without a
 password); ask.py starts it, and says how far it is from the file it writes:
 
@@ -47,13 +47,15 @@ def state(m):
     return (m.get("acquisitionState") or {}).get("_tag", "")
 
 
-def best(models, free):
-    """the first it recommends (its own order, best first) that can use tools and leaves room; or None"""
-    for m in (r["model"] for r in models):
-        can = (m.get("servingState") or {}).get("capabilities") or {}
-        if can.get("tools") and m["storageBytes"] + SPARE < free:
-            return m
-    return None
+def lightest(models, free):
+    """the smallest it recommends that can use tools and leaves room, in its smallest version; or None"""
+    fits = [r for r in models if ((r["model"].get("servingState") or {}).get("capabilities") or {}).get("tools")
+            and r["model"]["storageBytes"] + SPARE < free]
+    if not fits:
+        return None
+    r = min(fits, key=lambda r: r["model"]["storageBytes"])
+    # (its "model" is the largest version that runs well here; "rungs" are all of them, smallest first)
+    return {**r["model"], "modelId": (r.get("rungs") or [r["model"]["modelId"]])[0]}
 
 
 def patiently(tries=100):
@@ -83,7 +85,8 @@ def main():
     m = next((m for m in got["models"] if state(m) == "Installing"), None)     # (going on after a restart)
     if not m:
         free = shutil.disk_usage(DISK).free
-        m = best(cli("models", "recommend")["models"], free)
+        # (all of them: it lists 10 unless told, the cleverest first, so the light ones would be cut off)
+        m = lightest(cli("models", "recommend", "--limit", "100")["models"], free)
         if not m:
             raise RuntimeError(f"none of the models it recommends fits: {free / 1e9:.0f} GB is free where they are kept")
         cli("models", "pull", m["modelId"])
@@ -91,6 +94,7 @@ def main():
     while True:
         now = next((x for x in patiently()["models"] if x["modelId"] == about["model"]), {})
         at = now.get("acquisitionState") or {}
+        about["size"] = now.get("storageBytes") or about["size"]      # (the version it took is smaller)
         if at.get("_tag") in HAVE:
             return say("ready", **about)
         if at.get("_tag") != "Installing":

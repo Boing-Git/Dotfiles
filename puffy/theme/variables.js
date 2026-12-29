@@ -1,14 +1,12 @@
 .pragma library
 
-var _liquidGlass = false;
-var _translucent = true;
 var reduceMotion = false;
 var blurAmount = 22;
 var clockDateBadgeColor = "secondary";
 var clockDateShape = "12SidedCookie";
-var clockHandThickness = 11;
+var clockHandThickness = 16;
 var clockSecondHandStyle = "Orbiting Dot";
-var clockShape = "12SidedCookie";
+var clockShape = "SoftBurst";
 var clockShowCenterDot = false;
 var clockShowDate = true;
 var clockShowTicks = false;
@@ -19,52 +17,62 @@ var cornerPower = 3;
 var desktopCalenderAnchorCurve = 0;
 var desktopCalenderAnchorEnabled = false;
 var desktopCalenderAnchorPoint = "Center";
-var desktopCalenderEnabled = false;
+var desktopCalenderEnabled = true;
 var desktopClockAnchorCurve = 2;
 var desktopClockAnchorEnabled = false;
 var desktopClockAnchorPoint = "Center";
-var desktopClockEnabled = false;
+var desktopClockEnabled = true;
+var desktopIconsEnabled = true;
+var desktopIconsPlacement = "Free";
+var desktopIconsSpacing = 0;
+var desktopFolderStyle = "Cookie";
+var desktopFolderOpening = "Bloom";
 var desktopMediaPlayerAnchorCurve = 4;
-var desktopMediaPlayerAnchorEnabled = true;
-var desktopMediaPlayerAnchorExpandFix = true;
-var desktopSystemVitalsEnabled = false;
-var desktopSystemVitalsAnchorEnabled = true;
+var desktopMediaPlayerAnchorEnabled = false;
+var desktopMediaPlayerAnchorExpandFix = false;
+var desktopSystemVitalsEnabled = true;
+var desktopSystemVitalsAnchorEnabled = false;
 var desktopSystemVitalsAnchorPoint = "Center";
 var desktopSystemVitalsAnchorCurve = 2;
 var desktopSystemVitalsBackgroundEnabled = true;
-var desktopAudioVisualizerEnabled = false;
+var desktopWeatherEnabled = true;
+var desktopWeatherPlace = "";
+var desktopWeatherUnit = "Fahrenheit";
+var desktopTodoEnabled = true;
+var desktopWaterEnabled = true;
+var desktopWaterGoal = 8;
+var desktopBatteryEnabled = true;
+var desktopSystemVitalsShowDisk = true;
+var desktopAudioVisualizerEnabled = true;
 var desktopAudioVisualizerAnchorEnabled = false;
 var desktopAudioVisualizerAnchorPoint = "Center";
 var desktopAudioVisualizerAnchorCurve = 1;
-var desktopAudioVisualizerBars = 17;
+var desktopAudioVisualizerBars = 23;
 var desktopAudioVisualizerBackgroundEnabled = true;
-var desktopAudioVisualizerShape = "Circle";
+var desktopAudioVisualizerShape = "Flower";
 var desktopAudioVisualizerShapeMode = "All Shapes";
-var desktopAudioVisualizerColorMode = "Theme";
-var desktopAudioVisualizerColor = "primary";
-var desktopAudioVisualizerGradientStart = "error";
-var desktopAudioVisualizerGradientEnd = "primary";
-var desktopAudioVisualizerLayout = "Grid";
+var desktopAudioVisualizerColorMode = "Gradient";
+var desktopAudioVisualizerColor = "surface_variant";
+var desktopAudioVisualizerGradientStart = "tertiary";
+var desktopAudioVisualizerGradientEnd = "error";
+var desktopAudioVisualizerLayout = "Linear";
 var desktopAudioVisualizerLineArrangement = "Shape";
-var desktopAudioVisualizerLineThickness = 8;
+var desktopAudioVisualizerLineThickness = 16;
 var desktopAudioVisualizerLineMirror = true;
-var desktopAudioVisualizerLineDirection = "";
-var desktopAudioVisualizerPositionShape = "Clamshell";
-var desktopAudioVisualizerShapeSize = 23;
+var desktopAudioVisualizerLineDirection = "Right to Left";
+var desktopAudioVisualizerPositionShape = "Circle";
+var desktopAudioVisualizerShapeSize = 30;
 var desktopAudioVisualizerSpacing = 5;
-var desktopAudioVisualizerRadius = 58;
+var desktopAudioVisualizerRadius = 104;
 var desktopAudioVisualizerPresets = "[]";
 var desktopMediaPlayerAnchorPoint = "Center";
-var desktopMediaPlayerEnabled = false;
+var desktopMediaPlayerEnabled = true;
 var flickDeceleration = 1500;
 var fontBaselineEnabled = true;
 var fontGrading = -11;
 var fontItalic = false;
 var fontRounding = 100;
 var fontWeight = 600;
-var gameLibraryColumns = 4;
-var gameLibraryRows = 2;
-var gameLibraryScale = 1;
 var gameMode = false;
 var m3EmphasizedAccelerate = [ 0.300000, 0.000000, 0.800000, 0.150000 ];
 var m3EmphasizedDecelerate = [ 0.050000, 0.700000, 0.100000, 1.000000 ];
@@ -81,8 +89,8 @@ var mediaPlayerExpandOverlaps = false;
 var mediaPlayerLyricsAutoScroll = true;
 var mediaPlayerLyricsExpansion = "Vertical";
 var mediaPlayerOrientation = "Vertical";
-var mediaPlayerShape = "6SidedCookie";
-var mediaPlayerWaveThickness = 4;
+var mediaPlayerShape = "7SidedCookie";
+var mediaPlayerWaveThickness = 10;
 var overviewGridColumns = 5;
 var overviewGridRows = 2;
 var overviewScale = 0.7;
@@ -90,8 +98,9 @@ var paddingLarge = 24;
 var paddingMedium = 16;
 var paddingSmall = 8;
 var panelOpacity = 0.65;
+var widgetOpacity = 0.65;
 var panelStyle = "Attached";
-var pillPosition = "Bottom";
+var pillPosition = "Left";
 var clockPillMode = "Dodge Windows";
 var radiusAmount = 0.5;
 var radiusSmall = 8;
@@ -101,12 +110,12 @@ var spacingSmall = 11;
 var wallpaperMaskColor = "primary";
 var wallpaperMaskEnabled = false;
 var wallpaperMaskOffsetX = 0;
-var wallpaperMaskOffsetY = 0;
-var wallpaperMaskScale = 1.1;
+var wallpaperMaskOffsetY = 93;
+var wallpaperMaskScale = 1;
 var wallpaperMaskShape = "Clamshell";
 
           // "Flat" positions flush against the screen edge exactly the same as "Attached" does
-          // (see defaultEdgeMargin in TopPills.qml, activeMargin in Overview.qml/GameLibrary.qml,
+          // (see defaultEdgeMargin in TopPills.qml, activeMargin in Overview.qml,
           // and the margin in ClockStrut.qml — all four already treat the two styles identically
           // for zero margin) but this file only zeroed the edge-touching corner for "Attached",
           // not "Flat" — so a "Flat" pill sat flush against the screen edge while still rendering
@@ -209,26 +218,6 @@ var wallpaperMaskShape = "Clamshell";
                   if (!found) return 0;
               }
               return totalScore - lowerStr.length;
-          }
-
-          function isTranslucent() {
-              return _translucent && !gameMode;
-          }
-
-          function tColor(baseColor, alpha) {
-              if (!isTranslucent()) return baseColor;
-              return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, alpha);
-          }
-
-          function tColorActive(isActive, baseColor, alpha) {
-              if (!isActive) return "transparent";
-              return tColor(baseColor, alpha);
-          }
-
-          function tColorSelected(baseColor, alpha) {
-              if (!isTranslucent()) return baseColor;
-              var targetAlpha = (alpha !== undefined && alpha !== null) ? alpha : 0.90;
-              return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, targetAlpha);
           }
 
           var notificationHistory = [];

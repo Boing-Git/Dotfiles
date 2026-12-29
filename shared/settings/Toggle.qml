@@ -35,6 +35,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         color: root.checked ? Colors.primary : Colors.on_surface
         opacity: mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : root.hot ? Look.hover : 0
+        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         Behavior on x { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
     }
     Rectangle {

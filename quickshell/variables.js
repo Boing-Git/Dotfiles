@@ -4,7 +4,7 @@
 
 // Shell configuration, as a shared QML JavaScript library.
 // Import it in QML with:   import "variables.js" as Vars
-// and read values as Vars.wallpapersPath, Vars.SortBy.Name, ...
+// and read values as Vars.scrollMomentum, Vars.snapDuration, ...
 //
 // `.pragma library` loads this file once and shares it between every importer.
 // Every top-level const is readable from QML; no `export` needed (that's only
@@ -21,59 +21,7 @@ const stateDir = home + "/.local/state/dial-quickshell";
 const cacheDir = home + "/.cache/dial-quickshell";
 const scriptsDir = home + "/Dotfiles/scripts";
 
-// ───────────────────────── enums ─────────────────────────
-/** What the dial is ordered by. */
-const SortBy = Object.freeze({
-    Name: "name",   // file name                 (a.png, b.png, c.png ...)
-    Time: "time",   // last modified             (oldest first)
-    Size: "size",   // file size in bytes        (smallest first)
-    Type: "type",   // extension                 (.gif, .jpg, .png grouped)
-    None: "none",   // filesystem order, no sorting
-});
-
 // ───────────────────────── animation ─────────────────────────
-
-// ───────────────────────── wallpapers ─────────────────────────
-
-// folder scanned for wallpapers (not recursive: sub-folders are ignored)
-const wallpapersPath = home + "/Pictures/Wallpapers/Wallpapers-Bank";
-
-// ── wallpaper categories ──
-// Name categories: a wallpaper is in a category when its file name contains any
-// of the words (upper/lower case ignored). Add your own categories or words.
-// Colour categories (red, orange, yellow, green, cyan, blue, purple, pink,
-// grey, dark, light) are found automatically from each picture's main colour.
-const categoryKeywords = {
-    anime:    ["anime", "girl", "manga", "waifu", "sidonia", "ghibli", "naruto", "kimi"],
-    city:     ["city", "street", "town", "urban", "building", "tokyo", "neon", "skyline", "rooftop", "balcony"],
-    nature:   ["nature", "forest", "forrest", "tree", "mountain", "garden", "flower", "lake", "river", "field", "leaf", "butterfl"],
-    space:    ["space", "star", "planet", "galaxy", "comet", "moon", "nebula", "cosmos", "astronaut"],
-    sky:      ["sky", "sunset", "sunrise", "cloud", "dawn", "dusk"],
-    night:    ["night", "dark", "midnight"],
-    game:     ["game", "arcade", "pixel", "retro", "minecraft", "zelda"],
-    room:     ["room", "classroom", "lofi", "desk", "window", "cafe", "bedroom", "library"],
-    ocean:    ["ocean", "sea", "beach", "wave", "water", "island"],
-    abstract: ["abstract", "minimal", "geometric", "pattern", "gradient", "shape"],
-    vehicle:  ["car", "train", "bike", "plane", "ship", "boat"],
-};
-
-// where the main colour of every wallpaper is remembered between runs
-const colorCachePath = cacheDir + "/colors.json";
-
-// include dot-files such as ".hidden.png"
-const showHidden = false;
-
-// ── sorting ──
-const sortBy = SortBy.Name;
-
-// false = A→Z, oldest→newest, smallest→biggest
-// true  = Z→A, newest→oldest, biggest→smallest
-const sortDescending = false;
-
-// Only for SortBy.Name. false: "Zebra.png" and "apple.png" sort as a, z.
-// true: all upper-case names sort before lower-case ones.
-// (Plain text sort: "img10.png" still comes before "img2.png".)
-const sortCaseSensitive = false;
 
 // ── scrolling ──
 
@@ -116,21 +64,18 @@ const snapDuration = 421;
 // border around the dial, px (0 = none)
 const dialBorderWidth = 3;
 
-// how round each wallpaper's corners are, px (0 = square corners)
-const wallpaperRadius = 10;
-
 // Glass: how solid each kind of shell surface is, 0.3 (very clear) .. 1 (solid, not
 // translucent at all). Below 1 it turns to frosted glass and the wallpaper shows through;
 // only the containers do: tiles, pills, text and icons on them stay solid, so they stay
 // readable over any wallpaper. Also in the Settings control (Look), live
-//   dials   the discs of the dials with a corner (control center, apps, wallpaper, power)
+//   dials   the discs of the dials with a corner (control center, apps, power)
 //   rings   the bands and search bars on them (glass over glass, so they read a step up)
 //   popups  the pop-up dials (volume, brightness, workspaces, an arriving notification)
 //   lock    the lock screen's dial (over the lock's own blurred wallpaper)
 // Good glass: dials 0.72, rings 0.8, popups 0.62, lock 0.6. With Hyprland's blur off (game
 // mode, low spec) the dials and pop-ups never go below 0.9: clear glass with nothing
 // frosting it would make them hard to read
-const glass = { dials: 1, rings: 1, popups: 1, lock: 1 };
+const glass = { dials: 0.72, rings: 0.8, popups: 0.62, lock: 0.6 };
 
 // Frost: Hyprland blurs what is behind the glass. One switch for the dials, one for the
 // pop-ups (off: clear glass, the windows behind stay sharp). `frostOver`: "everything"
@@ -166,7 +111,7 @@ const screenTime = true;
 // glass sees the lock's softened picture), with a bevelled rim, highlights and a drop
 // shadow. A container's colour (and its kind's Glass solidity above) fills the glass's body
 // and clears across the bevel, so even a solid dial gets a liquid rim. Also in the Settings
-// control (Liquid glass), live. `mode`: "off", "on", or "button" (on, and a dial's glass
+// control (Liquid glass), live. On while the shell style is (Settings app → All shells). `mode`: "on", or "button" (a dial's glass
 // brightens under the mouse and flattens while pressed, the library's button mode).
 // The library's own settings (blur, bend, fringes, light, shadow…) are every shell's:
 // Shared.qml glass*, Settings app → All shells → Liquid glass. Of what it sees (glassSees):
@@ -178,7 +123,7 @@ const screenTime = true;
 //                    gain under the bend and blur), counting windows up to `liveMargin` px
 //                    past the dial's box (the bend and the shadow reach out of it)
 const liquid = {
-    mode: "off",
+    mode: "on",
     rings: true,
     windowsSettle: 300,
     windowsRefresh: 4000,
@@ -228,7 +173,7 @@ const design = {
 // Apple's Liquid Glass, as the Liquid settings: glass that reacts to the pointer, and no
 // glass on glass (its look, an approximation of iOS 26's Control Center, is what the shared
 // glass settings start at)
-const liquidApple = { liquidGlass: "button", liquidRings: false };
+const liquidApple = { shellStyle: "liquid", liquidGlass: "button", liquidRings: false };
 
 // where liquid glass keeps the wallpaper blurred ahead of time (ImageMagick, once per
 // wallpaper and Blur level)
@@ -249,27 +194,12 @@ const lockStatePath = stateDir + "/locked";
 // so locking never waits for a blur
 const lockCachePath = cacheDir + "/lock";
 
-// the one script every shell themes through (matugen, never prompting, one run at a time), in the
-// scheme chosen in Settings → Theme
-const themeApplyScript = scriptsDir + "/theme-apply.sh";
-// and the one every shell shows a wallpaper through (awww, in the effect chosen in Settings → Theme)
-const wallpaperScript = scriptsDir + "/wallpaper";
-
-// ── shuffle ──
-
-// Fixed scramble on top of sortBy. The same wallpaper keeps the same neighbours
-// until you change shuffleSeed or the number of files changes.
-const shuffle = false;
-
-// different seed = different scramble; any whole number
-const shuffleSeed = 1;
-
 // ── Dials Settings ──
 // Where each dial lives. Any of the 8 spots:
 //   corners (a quarter circle):         "topLeft" "topRight" "bottomLeft" "bottomRight"
 //   edge middles (a half circle):       "top" "bottom" "left" "right"
 // These are the starting spots: Edit in the control center's Dials control moves the
-// wallpaper, apps and power dials, and remembers where you put them (in
+// apps and power dials, and remembers where you put them (in
 // dialPositionsPath; delete that file, or run `qs ipc call dials reset`, to come back here).
 const dialPositionsPath = stateDir + "/positions.json";
 
@@ -285,8 +215,8 @@ const hintsPath = stateDir + "/hints.json";
 const hintHold = 5000;
 
 // A hint also comes back once when its gesture went unused this many days (so a rare
-// gesture isn't forgotten by the time it's needed). 0: never. The Help pill in the control
-// center's Dials control replays the tour and the hints whenever you ask
+// gesture isn't forgotten by the time it's needed). 0: never. The Hints pill in the control
+// center's Dials control brings them all back whenever you ask
 const hintRemindDays = 30;
 
 // The order of the control center's outer-ring tiles (drag a tile along the ring while
@@ -298,7 +228,7 @@ const controlOrderPath = stateDir + "/control-order.json";
 const mascotSpotsPath = stateDir + "/mascot-spots.json";
 
 // ── live settings ── the values below (and scrollMomentum, flickStrength, hintTimes,
-// osdEnabled, the sorting and the tick sound further up and down this file) can also be
+// osdEnabled and the tick sound further up and down this file) can also be
 // changed from inside the shell: the control center's Settings control, or
 // `qs ipc call prefs set <key> <value>` (`prefs list` shows them all). A change made there
 // applies at once with no reload, is remembered in settingsPath and wins over this file;
@@ -308,24 +238,9 @@ const settingsPath = stateDir + "/settings.json";
 // where Settings → Advanced keeps the values changed in the settings files (primitive/Advanced.qml)
 const advancedPath = stateDir + "/advanced.json";
 
-// the Clipboard control (controlcenter/ClipboardControl.qml): how many of the newest copies
-// its ring lists, where the pins are kept (cliphist forgets its oldest past 750), and where a
-// copied picture is decoded to be shown
-const clipboard = {
-    shown: 40,
-    pinsDir: stateDir + "/clipboard-pins",
-    cacheDir: cacheDir + "/clipboard"
-};
-
-// the switcher every shell starts through (Settings → All shells → Shell runs `<it> switch <name>`)
-const shellSwitcher = scriptsDir + "/shell";
-
 // the dotfiles' Settings app every shell opens (Settings → Settings): Hyprland, the shortcuts,
 // the theme, every shell's settings and motion, the apps (shared/settings), a window of its own
 const settingsApp = scriptsDir + "/settings";
-
-// the presets (Presets.qml): one JSON file each, so they can be copied in and out, or kept in git
-const presetsPath = home + "/.config/dial-quickshell/presets";
 
 // How far a dial overshoots as it opens, 0 (none) to 10, and how quickly it opens and
 // closes, 1 to 10. Bounce 2 / speed 6 is M3E's standard default spring (0.9 / 700): opening
@@ -337,7 +252,8 @@ const openSpeed = 6;
 // Presets per Settings group (Prefs.qml): each is a Preset chip in that group, and sets
 // the settings in `values` (any of the group's keys, as `qs ipc call prefs list` names
 // them). Default (variables.js) and Custom (your own last values) are always there; a
-// group's own "default" entry stands in for the generated Default (its label and values).
+// group's own (and `shellStyle`: every shell's and the widgets' style, Shared.qml). A
+// "default" entry stands in for the generated Default (its label and values).
 //
 // Design: the whole look at once. M3 Expressive is this file's design with no liquid
 // glass; Apple Liquid: round shapes, Inter, nothing overshoots (Apple's motion settles
@@ -350,7 +266,7 @@ const presets = {
     Design: [
         { value: "default", label: "M3 Expressive", values: {
             shapeStyle: design.shapes, tileStyle: design.tiles, trackStyle: design.tracks,
-            openBounce: openBounce, liquidGlass: liquid.mode,
+            openBounce: openBounce, shellStyle: "solid",
             ringColors: design.ringColors, inactiveScale: design.inactiveScale, levelStyle: design.levels
         } },
         { value: "apple", label: "Apple Liquid", values: Object.assign({
@@ -359,7 +275,7 @@ const presets = {
         }, liquidApple) },
         { value: "sensu", label: "Sensu", values: {
             shapeStyle: "pie", tileStyle: "tonal", trackStyle: "straight",
-            openBounce: openBounce, liquidGlass: "off", ringColors: "surface", inactiveScale: 1,
+            openBounce: openBounce, shellStyle: "solid", ringColors: "surface", inactiveScale: 1,
             levelStyle: "rim"
         } }
     ],
@@ -406,9 +322,6 @@ const appOrderPath = stateDir + "/app-order.json";
 
 // The PowerMenu Dial
 const powerMenuPosition = "topRight";
-
-// The Wallpaper Dial
-const wallpaperDialPosition = "bottomRight";
 
 // The AppLauncher Dial
 const appLauncherPosition ="bottomLeft";

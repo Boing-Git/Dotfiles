@@ -172,15 +172,15 @@ for Big.strict in (False, True):
     replies[:] = [{"role": "assistant", "content": '```json\n{"a": 1}\n```'}]
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=HERE, env=dict(os.environ, DOTS_AI_ENGINE="magnitude", DOTS_AI_URL=bigurl))
     assert json.loads(json.loads(out.stdout)["content"]) == {"a": 1}, out
-# Magnitude's first model, by itself: the best that can use tools and fits, waited for and downloaded
+# Magnitude's first model, by itself: the lightest that can use tools and fits, in its smallest version, waited for and downloaded
 FAKE = """import json, sys
 from pathlib import Path
 s = Path(sys.argv[0]).with_suffix(".n"); n = int(s.read_text()) if s.exists() else 0; s.write_text(str(n + 1))
 a = sys.argv[1:-1]
-m = lambda i, size, tools=True: {"modelId": i, "storageBytes": size, "presentation": {"displayName": i.upper()}, "servingState": {"capabilities": {"tools": tools}}}
+m = lambda i, size, tools=True: {"modelId": i, "storageBytes": size, "presentation": {"displayName": i.split("-")[0].upper()}, "servingState": {"capabilities": {"tools": tools}}}
 at = [None, None, None, None, ("Installing", 25), ("Installing", 75), (%r, 0)]
 if n == 0: print("starting", file=sys.stderr); sys.exit(1)
-if a[1] == "recommend": print(json.dumps({"models": [{"model": x} for x in (m("huge", 9e18), m("mute", 5, False), m("good", 100), m("next", 90))]}))
+if a[1] == "recommend": print(json.dumps({"models": [{"model": m(*x), "rungs": r} for x, r in ((("huge", 9e18), []), (("clever", 500), ["clever"]), (("mute", 5, False), ["mute"]), (("good-q8", 200), ["good", "good-q8"]))][:None if "--limit" in a else 2]}))
 elif a[1] == "pull": print(json.dumps({"_tag": "Model", "modelId": a[2]})); Path(sys.argv[0]).with_suffix(".pulled").write_text(a[2]); s.write_text("4")
 else:
     got = at[min(n, 6)]
@@ -443,6 +443,9 @@ assert ran[-2] == ["hyprctl", "dispatch", 'hl.dsp.focus({ window = "address:0xc"
 layout[0] = "Infinite"
 tools.call("window_show", {"app": "spotify"})                              # another workspace: go there
 assert ran[-2][1] == "dispatch" and "0xb" in ran[-2][2], ran
+CLIENTS[0]["workspace"] = {"id": 2, "name": "2"}
+tools.call("window_show", {"app": "zen"})                                  # on another canvas: there, and into its middle
+assert "0xa" in ran[-3][2] and ran[-2] == ["omniformis", "canvas", "show", "0xa"], ran
 assert tools.call("window_move", {"app": "spotify", "workspace": "music"})[0] == "ok"
 assert ran[-1][2] == 'hl.dsp.window.move({ window = "address:0xb", workspace = "special:music", follow = false })', ran
 tools.call("window_move", {"app": "zen", "workspace": "3"})

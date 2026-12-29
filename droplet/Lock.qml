@@ -146,7 +146,7 @@ Scope {
                 readonly property real gap: 30
                 readonly property real r: 10
                 property color fill: root.wrong ? Colors.error : root.checking ? Colors.tertiary : Colors.primary
-                Behavior on fill { ColorAnimation { duration: 160 } }
+                Behavior on fill { ColorAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
                 // where the newest drop rests (the mascot follows it)
                 readonly property real endX: width / 2 + (root.opening ? 0 : (root.count - 1) / 2 * gap)

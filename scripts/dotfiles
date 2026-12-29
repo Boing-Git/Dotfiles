@@ -34,6 +34,7 @@ Look, sound and keys
     omniformis theme|hypr|bezier|qs|canvas ...      themes, Hyprland's variables, curves, Quickshell, the canvas
     omniformis theme-apply IMAGE                    every app's colours from a picture; get, set, save too
     omniformis motion [SHELL]                       the Settings app, at its animations
+    omniformis preset list|save|apply|undo|remove   presets of the whole look, for every shell
     omniformis equalizer on|off|preset|band ...     the audio equalizer every shell shares
     omniformis brightness up|down                   the screen's brightness
     omniformis vim-keys [show | langmap [LAYOUT]]   vim keys that stay in place on any keyboard layout
@@ -45,7 +46,6 @@ What the apps and scripts use
     omniformis wallmaker save|ask ...               draws and keeps a wallpaper
     omniformis wallpaper-colors FOLDER CACHE        each wallpaper's colours (Dial-E's library)
     omniformis auto_scheme_matugen IMAGE            the matugen scheme that suits a picture
-    omniformis steam                                Steam's games, for the launchers
     omniformis lyrics ...                           song lyrics
     omniformis clip-store                           what keeps each copy in the clipboard's history
     omniformis claude-statusline                    Claude Code's status line, in your colours
@@ -76,9 +76,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 PARTS = {"omniaction": "omniaction", "screentime": "screentime", "ask": "ask", "tools": "tools",
-         "automate": "automate", "steam": "steam", "wallpaper-colors": "wallpaper_colors",
+         "automate": "automate", "wallpaper-colors": "wallpaper_colors",
          "comment-spacing": "comment_spacing", "nixos": "nixos", "guide": "guide", "wallmaker": "wallmaker",
-         "vim-keys": "vimkeys"}
+         "vim-keys": "vimkeys", "preset": "presets"}
 PROGRAMS = {"omniformis": "omniformis", "lyrics": "lyrics-fetcher"}     # built from their folders here
 # what the omniformis program does itself (a part or a script of the same name wins)
 OMNIFORMIS = {"theme", "qs", "bezier", "hypr", "canvas", "credits", "kill", "launch", "reload"}

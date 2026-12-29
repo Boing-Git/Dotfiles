@@ -1,0 +1,1 @@
+../../shared/desktop/AlbumWallpaper.qml

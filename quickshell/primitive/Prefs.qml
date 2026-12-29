@@ -126,8 +126,8 @@ QtObject {
     property string lockBackground: Vars.lockBackground
     property string lockFace: Vars.lockFace
 
-    // ── liquid glass ── (LiquidGlass.qml) "off", "on" or "button" (on, and a dial's glass
-    // brightens under the mouse and flattens while pressed)
+    // ── liquid glass ── (LiquidGlass.qml) on while the shell style is liquid: "on", or "button" (a dial's
+    // glass brightens under the mouse and flattens while pressed)
     property string liquidGlass: Vars.liquid.mode
 
     // the rings are liquid glass too; off: a flat wash with hairline edges (Apple never
@@ -135,7 +135,7 @@ QtObject {
     property bool liquidRings: Vars.liquid.rings
 
     // (off in game mode: the shader is the heaviest thing the shell draws)
-    readonly property bool liquidOn: liquidGlass !== "off" && !GameMode.on
+    readonly property bool liquidOn: Shared.shellStyle === "liquid" && !GameMode.on
 
     // how the glass looks is every shell's (Shared.qml, Settings app → All shells → Liquid
     // glass), here under the liquid glass library's names, blur 0..3 and refraction 0..2 in
@@ -167,17 +167,6 @@ QtObject {
     // one sets its values; Custom brings back the last values that matched no preset
     readonly property string presetDesign: { revision; return _matching("Design") }
     readonly property string presetLiquid: { revision; return _matching("Liquid") }
-
-    // ── wallpapers ──
-    property string wallpaperSort: Vars.sortBy
-    property bool wallpaperDescending: Vars.sortDescending
-    property bool wallpaperShuffle: Vars.shuffle
-
-    // colours the whole desktop from `image`, as chosen in Settings → Theme (the wallpaper dial,
-    // a preset). Detached: the script queues runs itself
-    function applyTheme(image) {
-        if (image) Quickshell.execDetached([Vars.themeApplyScript, image])
-    }
 
     // ── worked out from the settings above ──
     // glide level → momentum (DialRotation.momentum); level 8 is the old default, 0.98
@@ -219,18 +208,16 @@ QtObject {
     // "popup" or "lock"); at 100% it comes back unchanged (solid). Only for containers:
     // what sits on them stays solid. With Hyprland's blur off nothing frosts the dials, so
     // they stay almost solid (0.9 at least) to keep them readable; the lock blurs its own
-    // wallpaper, so it doesn't need Hyprland, and liquid glass sees the wallpaper itself
-    // (there it's how much of the colour fills the glass's body: LiquidGlass.tint)
-    // a container colour as it fills liquid glass (LiquidGlass.tint, and a ring's `under`):
-    // glass() times Body fill
+    // wallpaper, so it doesn't need Hyprland. With the shell style solid all of them are
+    // a container colour as it fills liquid glass (LiquidGlass.tint, and a ring's `under`)
     function liquidBody(c, kind) {
-        const g = glass(c, kind)
+        const g = typeof c === "string" ? Qt.color(c) : c
         return Qt.rgba(g.r, g.g, g.b, g.a * liquidFill)
     }
 
     function glass(c, kind) {
         let a = kind === "ring" ? glassRings : kind === "popup" ? glassPopups : kind === "lock" ? glassLock : glassDials
-        if (a >= 1) return c
+        if (a >= 1 || Shared.shellStyle === "solid") return c
         if (kind !== "lock" && !blurAvailable && !liquidOn) a = Math.max(a, 0.9)
         const q = typeof c === "string" ? Qt.color(c) : c
         return Qt.rgba(q.r, q.g, q.b, q.a * a)
@@ -346,7 +333,7 @@ QtObject {
         { key: "cornerUnread", group: "Corners", label: "Unread", icon: "mark_chat_unread", type: "bool",
           help: "The control center's closed corner shows a bead per waiting notification." },
         { key: "screenTime", group: "Extras", label: "Screen time", icon: "hourglass_top", type: "bool",
-          help: "Counts how long each app is used, per day, and shows it in the Screen time control. One switch for every shell: off stops the counting too." },
+          help: "Counts how long each app is used, per day, for the Screen Time app. One switch for every shell: off stops the counting too." },
         { key: "screenAiClaude", group: "Extras", label: "Screen AI: Claude", icon: "cloud", type: "bool",
           help: "Free Hand (Super + Shift + A asks about the screen, Super + Shift + D acts) uses Claude, which sends its screenshots to Anthropic. Off, it uses the local model and nothing leaves this computer. One switch for every shell." },
         { key: "notifyHold", group: "Notify", label: "Stay", icon: "timer", type: "number", min: 2, max: 20, step: 1, unit: " s",
@@ -363,7 +350,7 @@ QtObject {
           options: [{ value: "24h", label: "24 h" }, { value: "12h", label: "12 h" }, { value: "12hAmPm", label: "12 h AM/PM" }],
           help: "How the control center's clock counts the hours." },
         { key: "glassDials", group: "Look", label: "Dials", icon: "radio_button_partial", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
-          help: "How solid the dials are (control center, apps, wallpaper, power). 100%: solid; lower turns them to frosted glass." },
+          help: "How solid the dials are (control center, apps, power). 100%: solid; lower turns them to frosted glass. Only while the shell style is translucent (All shells → Style)." },
         { key: "glassRings", group: "Look", label: "Rings", icon: "trip_origin", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
           help: "How solid the rings and search bars on the dials are, over the dial's own glass." },
         { key: "glassPopups", group: "Look", label: "Pop-ups", icon: "picture_in_picture", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
@@ -385,19 +372,11 @@ QtObject {
         { key: "lockFace", group: "Look", label: "Lock face", icon: "lock_clock", type: "choice",
           options: [{ value: "dial", label: "Dial" }, { value: "eclipse", label: "Eclipse" }],
           help: "Dial: the clock, and a bead on the ring per letter. Eclipse: the time in beads; each letter pulls one into the ring, so the clock thins as you type. Wrong sends them back, right sends them to your dials." },
-        { key: "liquidGlass", group: "Liquid", label: "Liquid glass", icon: "water_drop", type: "choice",
-          options: [{ value: "off", label: "Off" }, { value: "on", label: "On" }, { value: "button", label: "Button" }],
-          help: "Every dial, ring and pop-up turns to glass that bends the wallpaper. Button: brighter under the mouse, flatter while pressed. How the glass looks is on the All shells page." },
+        { key: "liquidGlass", group: "Liquid", label: "Glass answers", icon: "water_drop", type: "choice",
+          options: [{ value: "on", label: "Still" }, { value: "button", label: "Button" }],
+          help: "Button: a dial's liquid glass is brighter under the mouse, flatter while pressed. Liquid glass itself is the Shell style, on the All shells page." },
         { key: "liquidRings", group: "Liquid", label: "Rings", icon: "trip_origin", type: "bool",
-          help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." },
-        { key: "wallpaperSort", group: "Wallpaper", label: "Sort by", icon: "sort", type: "choice",
-          options: [{ value: "name", label: "Name" }, { value: "time", label: "Time" }, { value: "size", label: "Size" },
-                    { value: "type", label: "Type" }, { value: "none", label: "None" }],
-          help: "What the wallpaper ring is ordered by." },
-        { key: "wallpaperDescending", group: "Wallpaper", label: "Reverse", icon: "swap_vert", type: "bool",
-          help: "Z to A, newest first, biggest first." },
-        { key: "wallpaperShuffle", group: "Wallpaper", label: "Shuffle", icon: "shuffle", type: "bool",
-          help: "A fixed scramble on top of the order." }
+          help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." }
     ]
 
     // every setting, with a Preset choice first in each group that has presets
@@ -445,7 +424,7 @@ QtObject {
     function _matching(group) {
         if (!_ready) return "default"
         for (const p of presetsOf(group)) {
-            const hit = Object.keys(p.values).filter(k => entry(k)).every(k => { const r = check(k, p.values[k]); return r.ok && root[k] === r.value })
+            const hit = (!p.values.shellStyle || p.values.shellStyle === Shared.shellStyle) && Object.keys(p.values).filter(k => entry(k)).every(k => { const r = check(k, p.values[k]); return r.ok && root[k] === r.value })
             if (hit) return p.value
         }
         const own = (Vars.presets[group] || []).some(p => p.value === "default")
@@ -469,6 +448,7 @@ QtObject {
         else if (name === "default") { values = {}; for (const k of _groupKeys(group)) values[k] = _defaults[k] }
         else if (name === "custom") values = _custom[group] || null
         if (!values) return name === "custom" ? "no custom values for " + group + " yet" : "no preset '" + name + "' in " + group
+        if (values.shellStyle) Shared.setStyle(values.shellStyle)
         for (const k in values) {
             const r = check(k, values[k])
             if (r.ok) root[k] = r.value
@@ -481,7 +461,7 @@ QtObject {
     // the groups, in the order they first appear, with the icon of their pill
     readonly property var groupIcons: ({
         Design: "style", Feel: "touch_app", Sound: "volume_up", Hints: "lightbulb", Corners: "rounded_corner",
-        Notify: "notifications", Dials: "apps", Look: "blur_on", Liquid: "water_drop", Wallpaper: "wallpaper"
+        Notify: "notifications", Dials: "apps", Look: "blur_on", Liquid: "water_drop"
     })
     readonly property var groups: {
         const out = []
@@ -580,7 +560,7 @@ QtObject {
         return ""
     }
 
-    // a bool flips; a choice with an "off" (liquidGlass, ticks, cornerVolume) goes off, and
+    // a bool flips; a choice with an "off" (ticks, cornerVolume) goes off, and
     // back on to what it was before (or its first other option)
     function toggle(key) {
         const e = entry(key)

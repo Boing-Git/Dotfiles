@@ -32,11 +32,6 @@ Item {
         }
     }
 
-    onExpandedChanged: {
-        if (expanded) MorphState.notifyOpened(380, panel.targetHeight, panel.targetRad, panel);
-        else MorphState.notifyClosed();
-    }
-
     // Safety timer: collapse if notifications were dismissed externally
     Timer {
         interval: 500
@@ -72,61 +67,13 @@ Item {
     }
 
     // The visual panel that morphs from clock pill
-    Primitives.SquircleMask {
+    MorphPanel {
         id: panel
-        docked: true
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
-        // the old edge while the other axis has already moved to the new one (that mismatch is
-        // what made expanded popups fail to render their content after a live position change).
-        x: {
-            if (Vars.pillPosition === "Left") return 0;
-            if (Vars.pillPosition === "Right") return parent.width - width;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (Vars.pillPosition === "Bottom") return parent.height - height;
-            if (Vars.pillPosition === "Left" || Vars.pillPosition === "Right") return (parent.height - height) / 2;
-            return 0;
-        }
-
-        property real targetHeight: root.expanded ? contentColumn.implicitHeight + 24 : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
-        width: root.expanded ? 380 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
-        height: targetHeight
-
-        onTargetHeightChanged: {
-            if (root.expanded) MorphState.updateDimensions(380, targetHeight, targetRad);
-        }
-
-        color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-
-        opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
-        // visible: opacity > 0 // Removed to preserve Behavior when hidden
-
-        Behavior on width {
-            enabled: !root.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
-        Behavior on height {
-            enabled: !root.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
+        open: root.expanded
+        enabled: open     // (closed, it still has the size of the panel that is open, over it)
+        openWidth: 380
+        openHeight: contentColumn.implicitHeight + 24
+        inside: innerUI
 
         // EXPANDED UI
         Item {
@@ -138,13 +85,7 @@ Item {
 
             opacity: root.expanded ? 1.0 : 0.0
             visible: opacity > 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Vars.animationDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.expanded ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate
-                }
-            }
+            Primitives.PanelFade on opacity {}
 
             ColumnLayout {
                 id: contentColumn

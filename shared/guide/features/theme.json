@@ -15,7 +15,9 @@
   ],
   "picture": "docs/media/guide/theme.jpg",
   "see": [
-    "wallpaper-effects",
-    "puffy-schemes"
+    "wallpaper-effects"
+  ],
+  "keys": [
+    "QsColorSchemeBind"
   ]
 }

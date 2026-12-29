@@ -3,8 +3,8 @@ import Quickshell.Widgets
 import "settings"
 import "facts.js" as Facts
 
-// A feature's screenshot, cut to the room it's given; without one (or with pictures off) its icon
-// on an M3E shape, always the same one for the same feature.
+// A feature's screenshot, cut to the room it's given; without one (or with pictures off) an
+// app's own icon (`art`), else the feature's on an M3E shape, always the same one for the same feature.
 ClippingRectangle {
     id: pic
     property var f
@@ -30,8 +30,17 @@ ClippingRectangle {
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
+    Image {
+        id: art
+        visible: !pic.has && status === Image.Ready
+        anchors.centerIn: parent
+        width: Math.min(96, pic.height * 0.6)
+        height: width
+        source: pic.f.art ? "file://" + app.dotfiles + "/" + pic.f.art : ""
+        sourceSize: Qt.size(Math.ceil(96 * Screen.devicePixelRatio), Math.ceil(96 * Screen.devicePixelRatio))
+    }
     Cookie {
-        visible: !pic.has
+        visible: !pic.has && !art.visible
         anchors.centerIn: parent
         size: Math.min(96, pic.height * 0.6)
         shape: Facts.shapeOf(pic.f.id)

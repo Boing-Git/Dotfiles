@@ -29,9 +29,13 @@ Item {
     readonly property real gap: 16
 
     anchors.fill: parent
-    opacity: shown ? 1 : 0
+    opacity: out ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 180 } }
+    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+    // what is on it once it is all there, and gone before it goes
+    readonly property bool out: shown || held > 0.02
+    property real held: shown && reveal > 0.98 ? 1 : 0
+    ContentFade on held {}
 
     // which way the words go: +1 the way the sweep grows, -1 back from its far end
     readonly property real mid: a0 + sweep / 2
@@ -66,7 +70,7 @@ Item {
     }
 
     // the band, drawing itself from where the words start
-    property real reveal: shown ? 1 : 0
+    property real reveal: out ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
     Shape {
         parent: root.glassy ? root.glass.shapes : root
@@ -76,7 +80,7 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeColor: root.glassy ? root.glass.paint("neutral") : Colors.surface_container_high
+            strokeColor: root.glassy ? root.glass.paint("neutral") : Colors.surface_container
             strokeWidth: root.band
             capStyle: ShapePath.RoundCap
             fillColor: "transparent"
@@ -98,7 +102,7 @@ Item {
         text: "search"
         size: root.iconSize
         color: Colors.on_surface
-        opacity: root.reveal
+        opacity: root.held
     }
 
     // the words, a letter at a time along the arc
@@ -115,7 +119,7 @@ Item {
             text: ch
             font: fm.font
             color: root.typed ? Colors.on_surface : Colors.on_surface_variant
-            opacity: root.reveal
+            opacity: root.held
         }
     }
 
@@ -131,7 +135,7 @@ Item {
         rotation: root.angleAt(u)
         antialiasing: true
         color: Colors.primary
-        visible: root.shown
+        visible: root.shown && root.held > 0.9
         SequentialAnimation on opacity {
             running: root.shown
             loops: Animation.Infinite

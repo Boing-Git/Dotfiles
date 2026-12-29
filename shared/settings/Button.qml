@@ -11,7 +11,7 @@ Item {
     property string variant: "filled"      // filled | tonal | outlined | text
     property string size: "s"              // xs | s | m
     signal clicked()
-    onClicked: Sounds.play("tap")
+    onClicked: { Sounds.play("tap"); glyph.pop() }
 
     readonly property var spec: size === "xs" ? { h: 32, pad: 12, icon: 20, gap: 4, pressedR: Look.cornerSmall, role: "labelLarge" }
         : size === "m" ? { h: 56, pad: 24, icon: 24, gap: 8, pressedR: Look.cornerMedium, role: "titleMedium" }
@@ -51,10 +51,11 @@ Item {
         anchors.centerIn: parent
         spacing: root.spec.gap
         opacity: root.enabled ? 1 : Look.disabled
-        Icon {
+        SymbolIcon {
+            id: glyph
             visible: root.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
-            name: root.icon
+            text: root.icon
             size: root.spec.icon
             color: root.content
         }

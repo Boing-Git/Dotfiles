@@ -12,14 +12,16 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from parts import guide, tools  # noqa: E402
 
-FIELDS = {"id": str, "name": str, "shells": list, "kind": str, "job": str, "icon": str, "order": int, "say": str, "words": str, "app": str, "keys": list,
+FIELDS = {"id": str, "name": str, "shells": list, "kind": str, "job": str, "icon": str, "art": str, "order": int, "say": str, "words": str, "app": str, "keys": list,
           "open": dict, "settings": str, "files": list, "picture": str, "see": list}
 NEEDED = ("id", "name", "shells", "kind", "icon", "say", "files")
 
 binds = set(re.findall(r"^\s*(\w+)\s*=\s*\"", (ROOT / "hypr/modules/keybinds.lua").read_text(), re.M))
 places = {p["id"]: p for p in guide.places()}
 calls = guide.ipc()
-listed = {"shells": guide.listed("shared/settings/CommonSettings.qml", "readonly property var items: ["),
+# (All shells has the overview's too, kept with Puffy's: schema.js)
+overview = [{"id": k, "label": k, "help": "", "group": "Overview"} for k in re.findall(r"\boverview[A-Z]\w+", (ROOT / "puffy/theme/variables.js").read_text())]
+listed = {"shells": guide.listed("shared/settings/CommonSettings.qml", "readonly property var items: [") + overview,
           "droplet": guide.listed("shared/settings/DropletSettings.qml", "readonly property var items: ["),
           "spotlight": guide.listed("shared/settings/SpotlightSettings.qml", "readonly property var items: ["),
           "guide": guide.listed("shared/settings/GuideSettings.qml", "readonly property var items: ["),
@@ -38,7 +40,7 @@ def problems(f, ids):
         return out
     out += [f"no shell called {s}" for s in f["shells"] if s not in guide.SHELLS]
     out += [f"no shortcut called {k}" for k in f.get("keys", []) if k not in binds]
-    out += [f"no file {p}" for p in f["files"] + ([f["picture"]] if "picture" in f else []) if not (ROOT / p).exists()]
+    out += [f"no file {p}" for p in f["files"] + [f[k] for k in ("picture", "art") if k in f] if not (ROOT / p).exists()]
     out += [f"no feature called {s}" for s in f.get("see", []) if s not in ids or s == f["id"]]
     if f["kind"] not in ("feature", "app"):
         out.append(f"kind is feature or app, not {f['kind']}")

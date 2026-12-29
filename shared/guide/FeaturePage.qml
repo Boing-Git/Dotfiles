@@ -79,7 +79,7 @@ Page {
         label: page.f && page.f.settings ? page.placeName(page.f.settings) : ""
         clickable: true
         onClicked: app.settingsAt(page.f.settings)
-        Icon { anchors.verticalCenter: parent.verticalCenter; name: "open_in_new"; size: 20; color: Colors.on_surface_variant }
+        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "open_in_new"; size: 20; color: Colors.on_surface_variant }
     }
     Heading { visible: !!page.f && page.f.files.length > 0; text: "How it's made" }
     Repeater {

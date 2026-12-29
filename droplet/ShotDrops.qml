@@ -56,8 +56,10 @@ Item {
         else tool.shoot()
     }
 
-    opacity: tool ? tool.shown * (tool.selecting ? 0.4 : 1) : 0
-    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+    // (only the stepping back is eased here: `shown` is on its own way already)
+    property real dim: tool && tool.selecting ? 0.4 : 1
+    opacity: tool ? tool.shown * dim : 0
+    Behavior on dim { NumberAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
     // the glass they're made of, in the Liquid Glass design (Glass.qml)
     Glass { id: pane; anchors.fill: parent }

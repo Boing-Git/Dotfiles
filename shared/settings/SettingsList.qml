@@ -202,7 +202,7 @@ Item {
                                     opacity: 1   // the row dims it (not twice)
                                     onToggled: v => page.changed(row.it.id, v)
                                 }
-                                Icon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; name: row.it.icon || "chevron_right"; size: 24; color: Colors.on_surface_variant }
+                                SymbolIcon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; text: row.it.icon || "chevron_right"; size: 24; color: Colors.on_surface_variant }
                                 // many choices: the value, opening the menu
                                 Rectangle {
                                     id: dropdown
@@ -226,6 +226,7 @@ Item {
                                         radius: parent.radius
                                         color: Colors.primary
                                         opacity: ddHit.pressed ? Look.pressed : dropdown.activeFocus ? Look.focus : ddHit.containsMouse ? Look.hover : 0
+                                        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                     }
                                     Row {
                                         id: ddRow
@@ -233,7 +234,7 @@ Item {
                                         spacing: 4
                                         Swatch { anchors.verticalCenter: parent.verticalCenter; visible: !!row.it.swatches; roles: row.it.swatches ? row.it.swatches[row.it.options.indexOf(row.it.value)] || [] : [] }
                                         Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: page.optionLabel(row.it, row.it.value); color: Colors.primary }
-                                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_drop_down"; size: 20; color: Colors.primary }
+                                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 20; color: Colors.primary }
                                     }
                                     MouseArea {
                                         id: ddHit

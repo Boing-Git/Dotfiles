@@ -10,29 +10,8 @@ Item {
     id: mainContainer
 
     property bool isVertical: Vars.pillPosition === "Left" || Vars.pillPosition === "Right"
-    // Both axes grow to the overlay's real content size while it's shown, regardless of
-    // orientation — the workspace grid is two-dimensional, so collapsing either axis to its
-    // resting-state size (even just the cross-axis one) clips/squeezes the expanded grid into a
-    // size it was never actually laid out for. isVertical only changes the *resting* size.
-    width: overlayVisible ? workspaceLayout.implicitWidth + Vars.spacingLarge : (isVertical ? 40 : 100)
-    height: overlayVisible ? workspaceLayout.implicitHeight + Vars.spacingLarge : (isVertical ? 100 : Vars.clockPillThickness)
-
-    Behavior on width {
-        enabled: !mainContainer.gameMode
-        NumberAnimation {
-            duration: Vars.animationDuration
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Vars.customExpressiveSpatialSlow
-        }
-    }
-    Behavior on height {
-        enabled: !mainContainer.gameMode
-        NumberAnimation {
-            duration: Vars.animationDuration
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Vars.customExpressiveSpatialSlow
-        }
-    }
+    width: bg.width
+    height: bg.height
 
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
     property bool forceHidePill: false
@@ -56,7 +35,7 @@ Item {
     // Overlay visibility for morph effect
     property bool overlayVisible: false
     // still on screen, fading out: the clock comes back after it, never under it
-    readonly property bool drawn: bg.visible || workspaceLayout.visible
+    readonly property bool drawn: bg.opacity > 0
     Timer {
         id: overlayTimer
         interval: 2000
@@ -105,29 +84,14 @@ Item {
         }
     }
 
-    Primitives.SquircleMask {
+    MorphPanel {
         id: bg
-        docked: true
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
-        anchors.fill: parent
-        color: Vars.tColor(Theme.surface, Vars.panelOpacity)
-        property real targetRad: Math.min(mainContainer.width, mainContainer.height) / 2
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-
-        opacity: (overlayVisible && !mainContainer.forceHidePill) ? (Vars.isTranslucent() && !Vars.glass ? 0.85 : 1.0) : 0.0
-        visible: opacity > 0
-        Behavior on opacity {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customStandard
-            }
-        }
+        // both ways as big as what it holds, whichever edge it's on: the five stand side by side in it
+        open: mainContainer.overlayVisible && !mainContainer.forceHidePill
+        openWidth: workspaceLayout.implicitWidth + Vars.spacingLarge
+        openHeight: workspaceLayout.implicitHeight + Vars.spacingLarge
+        openRadius: Math.min(openWidth, openHeight) / 2
+        inside: workspaceLayout
     }
 
     GridLayout {
@@ -137,16 +101,9 @@ Item {
         rows: mainContainer.isVertical ? 5 : 1
         rowSpacing: Vars.spacingSmall / 2
         columnSpacing: Vars.spacingSmall / 2
-        opacity: (overlayVisible && !mainContainer.forceHidePill) ? 1.0 : 0.0
+        opacity: bg.open ? 1.0 : 0.0
         visible: opacity > 0
-        Behavior on opacity {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customStandard
-            }
-        }
+        Primitives.PanelFade on opacity {}
 
         Repeater {
             model: 5

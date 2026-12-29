@@ -12,6 +12,11 @@ Singleton {
     readonly property bool filming: store.filming             // Guide's video is being filmed: your networks' and devices' names aren't shown
     readonly property string textFont: store.textFont         // every shell's words
     readonly property real musicStretch: store.musicStretch   // how far the music stretches album art
+    // the surfaces, "solid", "translucent" (frosted by Hyprland) or "liquid" (glass that bends what's behind it): every
+    // shell's own, and the desktop widgets'. Picking the shell's (setStyle) sets the widgets' too; theirs can be changed after
+    readonly property string shellStyle: store.shellStyle
+    readonly property string widgetStyle: store.widgetStyle
+    function setStyle(style) { store.shellStyle = style; store.widgetStyle = style }
     // liquid glass, in every shell that has it (Droplet's Glass.qml, Dial-E's LiquidGlass, Puffy's GlassBody), each 0..1:
     // how much of the surface's colour is in it, how blurred what's behind is, how far the rim bends it
     readonly property real glassTint: store.glassTint
@@ -40,6 +45,7 @@ Singleton {
         const l = 0.2126 * f(ink.r) + 0.7152 * f(ink.g) + 0.0722 * f(ink.b)
         return l > 0.18 ? Qt.vector2d(0, (l + 0.05) / 4.6 - 0.05) : Qt.vector2d(Math.min(0.95, (l + 0.05) * 4.6 - 0.05), 1)
     }
+    readonly property string wallpaperTransition: store.wallpaperTransition   // how a new wallpaper comes in (awww's; Looks.qml)
     readonly property bool reduceMotion: store.reduceMotion   // nothing bounces, spins or drifts (SpringValue, each shell's loops)
     readonly property real sounds: store.sounds               // how loud an action's sound is, 0..1 (Sounds.qml)
     readonly property bool assistant: store.assistant         // Ask the AI
@@ -77,6 +83,8 @@ Singleton {
             property bool filming: false
             property string textFont: "Google Sans Flex"
             property real musicStretch: 0.3
+            property string shellStyle: "translucent"
+            property string widgetStyle: "translucent"
             property real glassTint: 0.35
             property real glassFrost: 0.35
             property real glassBend: 0.6
@@ -95,6 +103,7 @@ Singleton {
             property real glassShadow: 0.1
             property real glassShadowSpread: 14
             property real glassShadowDrop: 2
+            property string wallpaperTransition: "wipe"
             property bool reduceMotion: false
             property real sounds: 0.5
             property bool assistant: true

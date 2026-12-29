@@ -20,5 +20,5 @@ Rectangle {
     opacity: of.opacity
     antialiasing: true
     color: glass.paint(kind)
-    Behavior on color { ColorAnimation { duration: 180 } }
+    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 }

@@ -20,3 +20,6 @@ Squircle 1.0 Squircle.qml
 SquircleCut 1.0 SquircleCut.qml
 GlassScene 1.0 GlassScene.qml
 GlassBody 1.0 GlassBody.qml
+ContentFade 1.0 ContentFade.qml
+PanelFade 1.0 PanelFade.qml
+Unfold 1.0 Unfold.qml

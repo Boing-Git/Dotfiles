@@ -13,7 +13,7 @@ framerate = 60
 
 [input]
 # Audio input method: pulse, alsa, fifo, or portaudio
-method = pulse
+method = pipewire
 # Audio device (leave as default for auto-detection)
 source = auto
 

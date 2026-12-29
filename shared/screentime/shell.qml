@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "settings"
+import "settings/keynav.js" as Nav
 
 // Screen Time: how long each app had you today, in a window of its own. The tracker runs beside
 // any shell (Hyprland starts `omniformis screentime daemon`), so this works whichever shell runs,
@@ -26,9 +27,14 @@ ShellRoot {
         color: Colors.surface
         onVisibleChanged: if (!visible) Qt.exit(0)
         onClosed: Qt.exit(0)
-        Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
+        Shortcut { sequences: [StandardKey.Close, StandardKey.Quit, "Escape"]; onActivated: Qt.exit(0) }
 
         ColumnLayout {
+            // the arrows, Page Up / Page Down, Home and End (keynav.js); Tab, Enter and Space are the controls' own
+            id: keysIn
+            focus: true
+            Keys.onPressed: e => e.accepted = Nav.keys(e, keysIn, Window.activeFocusItem)
+            Window.onActiveFocusItemChanged: Nav.follow(keysIn, Window)
             anchors.fill: parent
             anchors.leftMargin: 24
             anchors.rightMargin: 24

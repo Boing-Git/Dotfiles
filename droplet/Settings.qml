@@ -18,17 +18,14 @@ Singleton {
 
     // how far the loudest music stretches the Media circle (a share of its radius; 0: it doesn't)
     readonly property real musicStretch: Shared.musicStretch
-    // how see-through the circles on offer are, Hyprland blurring the desktop behind them
-    // (hypr/modules/winrules.lua: the "droplet" layer); 0: solid. The chain stays solid (the
+    // how see-through the circles on offer are unless the shell style is solid, Hyprland blurring the desktop behind them
+    // (hypr/modules/winrules.lua: the "droplet" layer). The chain stays solid (the
     // accent), and so is everything in game mode, where Hyprland doesn't blur
     property real frost: 0.3
-    readonly property real glass: GameMode.on ? 1 : 1 - frost
+    readonly property real glass: GameMode.on || Shared.shellStyle === "solid" ? 1 : 1 - frost
     function frosted(c) { return Qt.rgba(c.r, c.g, c.b, c.a * glass) }
-    // the design: "material" (M3 Expressive: flat, frosted), or "glass": Liquid Glass (Glass.qml), its
-    // colour (0 clear), how blurred what's behind it is, and how far its rim bends it
-    property string design: "material"
-    readonly property var designs: ["material", "glass"]
-    readonly property bool liquid: design === "glass" && !GameMode.on
+    // the shell style is liquid glass (Glass.qml): its colour (0 clear), how blurred what's behind it is, and how far its rim bends it
+    readonly property bool liquid: Shared.shellStyle === "liquid" && !GameMode.on
     // (every shell's: Settings app → All shells → Liquid glass)
     readonly property real glassTint: Shared.glassTint
     readonly property real glassFrost: Shared.glassFrost
@@ -72,8 +69,7 @@ Singleton {
             try {
                 const o = JSON.parse(text())
                 if (root.edges.indexOf(o.edge) >= 0) root.edge = o.edge
-                if (typeof o.frost === "number" && o.frost >= 0 && o.frost <= 0.6) root.frost = o.frost
-                if (root.designs.indexOf(o.design) >= 0) root.design = o.design
+                if (typeof o.frost === "number" && o.frost >= 0.05 && o.frost <= 0.6) root.frost = o.frost
                 if (root.circleColorses.indexOf(o.circleColors) >= 0) root.circleColors = o.circleColors
                 if (root.circleShapes.indexOf(o.circleShape) >= 0) root.circleShape = o.circleShape
             } catch (e) { /* none yet, or broken: the defaults */ }
@@ -94,7 +90,6 @@ Singleton {
     Process { id: writer }
     function _write() {
         writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
-                     "sh", root.path, JSON.stringify({ edge: root.edge, frost: root.frost, circleColors: root.circleColors, circleShape: root.circleShape,
-                         design: root.design }, null, 2)])
+                     "sh", root.path, JSON.stringify({ edge: root.edge, frost: root.frost, circleColors: root.circleColors, circleShape: root.circleShape }, null, 2)])
     }
 }

@@ -33,7 +33,7 @@ Item {
         searchBar.forceActiveFocus();
     }
 
-    // The cards of a carousel: the apps, or a tool's rows (/web, /ask, /run, /emoji, /clipboard,
+    // The cards of a carousel: the apps, or a tool's rows (/web, /ask, /run,
     // = sums, ./ files; / lists them), all from LauncherModel.
     // the carousel lies along the pill's edge, its search on the inner side: standing up by a
     // left or right pill (text reading downward on the right, upward on the left), lying down by
@@ -75,9 +75,6 @@ Item {
             launcherModel.runAutomation(cmd[1]);
             Qt.callLater(() => carousel.reset());   // (how far it has got is the first card, once the rows have it)
             return;
-        case "INTERNAL:CLEAR_CLIPBOARD":
-            launcherModel.clearClipboard();
-            return;
         }
         Quickshell.execDetached({
             command: cmd,
@@ -89,15 +86,9 @@ Item {
 
     // nothing matched: say so, and where else to look
     readonly property string nothing: {
-        const words = "\u201c" + searchText.replace(/^\/(emoji|clipboard)\s*|\.\//, "").trim() + "\u201d";
-        if (searchText.startsWith("/clipboard"))
-            return words === "\u201c\u201d" ? "Nothing copied yet" : "Nothing copied matches " + words;
-        if (searchText.startsWith("/emoji"))
-            return "No emoji matches " + words;
+        const words = "\u201c" + searchText.trim() + "\u201d";
         if (searchText.startsWith("/"))
             return "No tool is called " + words + "  \u00b7  / shows them all";
-        if (searchText.indexOf("./") >= 0)
-            return "No file matches " + words;
         return "No app matches " + words + "  \u00b7  /web " + searchText + " searches the web";
     }
 
@@ -109,7 +100,7 @@ Item {
         id: launcherModel
         filterText: root.searchText
         // the best match is the current one again
-        onNewResults: carousel.reset(start)
+        onNewResults: carousel.reset()
     }
 
 
@@ -117,12 +108,9 @@ Item {
     // Clear search when closed, focus when opened
     onExpandedChanged: {
         if (!expanded) {
-            MorphState.notifyClosed();
             searchBar.text = "";
             carousel.reset();
         } else {
-            MorphState.notifyOpened(panel.targetWidth, panel.targetHeight, panel.targetRad, panel);
-            launcherModel.refreshClipboard();
             innerUI.visible = true;
             // the hero turns over after a rest, as any item does
             carousel.reset();
@@ -150,56 +138,18 @@ Item {
             return _bleed;
         }
 
-        width: root.expanded ? panel.targetWidth + 40 : 0
-        height: root.expanded ? panel.targetHeight + 40 : 0
+        width: root.expanded ? panel.openWidth + 40 : 0
+        height: root.expanded ? panel.openHeight + 40 : 0
     }
 
     // The visual panel that animates
-    Primitives.SquircleMask {
+    MorphPanel {
         id: panel
-        docked: true
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
-        // the old edge while the other axis has already moved to the new one (that mismatch is
-        // what made expanded popups fail to render their content after a live position change).
-        x: {
-            if (Vars.pillPosition === "Left") return 0;
-            if (Vars.pillPosition === "Right") return parent.width - width;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (Vars.pillPosition === "Bottom") return parent.height - height;
-            if (Vars.pillPosition === "Left" || Vars.pillPosition === "Right") return (parent.height - height) / 2;
-            return 0;
-        }
-        
-        property real targetWidth: root.appsWidth
-        property real targetHeight: root.expanded ? root.appsHeight : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
-        width: root.expanded ? targetWidth : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
-        height: targetHeight
-        
-        onTargetHeightChanged: {
-            if (root.expanded) MorphState.updateDimensions(targetWidth, targetHeight, targetRad);
-        }
-        onTargetWidthChanged: {
-            if (root.expanded) MorphState.updateDimensions(targetWidth, targetHeight, targetRad);
-        }
-        
-        opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
-        // visible: opacity > 0 // Removed to preserve Behavior when hidden
-        
-        color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        open: root.expanded
+        openWidth: root.appsWidth
+        openHeight: root.appsHeight
+        openRadius: Vars.radiusLarge
+        inside: innerUI
 
         MouseArea {
             anchors.fill: parent
@@ -237,7 +187,7 @@ Item {
             
             opacity: root.expanded ? 1.0 : 0.0
             visible: root.expanded || opacity > 0
-            Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.expanded) } }
+            Primitives.PanelFade on opacity {}
 
             Primitives.HeroCarousel {
                 id: carousel
@@ -250,8 +200,7 @@ Item {
                 textAngle: root.textAngle
                 searchSide: root.horizontal ? (root.barFirst ? "up" : "down") : (root.barFirst ? "left" : "right")
                 onActivated: (index, itemData) => root.launch(itemData)
-                // a clip is forgotten (Delete, or a right click)
-                onDismissed: (index, itemData) => itemData.clipId !== "" ? launcherModel.deleteClipboardItem(itemData.clipId, itemData.fullLine) : searchBar.forceActiveFocus()
+                onDismissed: searchBar.forceActiveFocus()
                 onSearchWanted: typed => {
                     searchBar.forceActiveFocus();
                     searchBar.searchInput.insert(searchBar.searchInput.length, typed);
@@ -272,7 +221,6 @@ Item {
                             rotation: root.textAngle
                             LC.RowIcon {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                visible: !frontSide.faced || frontSide.row.clipId === ""
                                 size: Math.round((parent.width + 12) * (frontSide.faced ? 0.36 : 0.58))
                                 row: frontSide.row
                                 ink: frontSide.ink
@@ -286,7 +234,7 @@ Item {
                                 color: frontSide.ink
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
-                                maximumLineCount: frontSide.faced && frontSide.row.clipId === "" ? 2 : 4
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                             }
                         }
@@ -394,7 +342,7 @@ Item {
                     rotation: -root.textAngle   // (upright, also on a bar standing on its side)
                     opacity: root.asking && Vars.mascots ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 160 } }
+                    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     kind: "puffy"
                     happyColor: Theme.tertiary_container
                     sadColor: Theme.secondary_container

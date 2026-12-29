@@ -26,6 +26,13 @@ Item {
     function px(t) { return padL + t / tMax * (width - padL - padR) }
     function py(v) { return padT + (vMax - v) / (vMax - vMin) * (height - padT - padB) }
 
+    // the times along the bottom: round steps, as many as fit the width (a label needs ~64 px)
+    readonly property var ticks: {
+        const ms = tMax * 1000, fit = Math.max(2, Math.floor((width - padL - padR) / 64))
+        const step = [10, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => ms / s <= fit) || 5000
+        return Array.from({ length: Math.floor((ms + 0.001) / step) + 1 }, (_, i) => i * step)
+    }
+
     Canvas {
         id: canvas
         anchors.fill: parent
@@ -36,34 +43,20 @@ Item {
             const g = getContext("2d")
             g.reset()
             const w = width, h = height
-            g.font = "11px '" + Look.mono + "'"
             g.lineWidth = 1
 
-            // time grid: round steps, as many as fit the width (a label needs ~64 px); the
-            // unit only on the last one
-            const ms = root.tMax * 1000
-            const fit = Math.max(2, Math.floor((w - root.padL - root.padR) / 64))
-            const step = [10, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find(s => ms / s <= fit) || 5000
-            const last = Math.floor(ms / step) * step
-            g.textAlign = "center"
-            g.textBaseline = "top"
-            for (let t = 0; t <= ms + 0.001; t += step) {
+            // the time grid
+            for (const t of root.ticks) {
                 const x = root.px(t / 1000)
                 g.strokeStyle = Colors.outline_variant
                 g.globalAlpha = 0.6
                 g.beginPath(); g.moveTo(x, root.padT); g.lineTo(x, h - root.padB); g.stroke()
                 g.globalAlpha = 1
-                g.fillStyle = Colors.on_surface_variant
-                g.fillText(t === last ? t + " ms" : String(t), Math.min(Math.max(x, 22), w - 26), h - root.padB + 7)
             }
             // from and to
-            g.textAlign = "right"
-            g.textBaseline = "middle"
             for (const v of [0, 1]) {
                 g.strokeStyle = Colors.outline_variant
                 g.beginPath(); g.moveTo(root.padL, root.py(v)); g.lineTo(w - root.padR, root.py(v)); g.stroke()
-                g.fillStyle = Colors.on_surface_variant
-                g.fillText(v === 0 ? "from" : "to", root.padL - 8, root.py(v))
             }
             if (root.showSettle) {
                 g.fillStyle = Colors.primary
@@ -102,13 +95,47 @@ Item {
                 g.setLineDash([2, 3])
                 g.beginPath(); g.moveTo(sx, root.padT); g.lineTo(sx, h - root.padB); g.stroke()
                 g.setLineDash([])
-                g.fillStyle = Colors.primary
-                g.font = "600 11px '" + Look.mono + "'"
-                g.textAlign = sx > w - 80 ? "right" : "left"
-                g.textBaseline = "top"
-                g.fillText(Look.ms(root.run.settle), sx + (sx > w - 80 ? -6 : 6), root.padT + 2)
             }
         }
+    }
+
+    // the words on it: the times (the unit only on the last one), from and to, and where it settles
+    Repeater {
+        model: root.ticks
+        SmoothText {
+            required property int index
+            required property real modelData
+            x: Math.min(Math.max(root.px(modelData / 1000), 22), root.width - 26) - width / 2
+            y: root.height - root.padB + 6
+            text: index === root.ticks.length - 1 ? modelData + " ms" : modelData
+            font.family: Look.mono
+            font.pixelSize: 11
+            color: Colors.on_surface_variant
+        }
+    }
+    Repeater {
+        model: ["from", "to"]
+        SmoothText {
+            required property int index
+            required property string modelData
+            x: root.padL - 8 - width
+            y: root.py(index) - height / 2
+            text: modelData
+            font.family: Look.mono
+            font.pixelSize: 11
+            color: Colors.on_surface_variant
+        }
+    }
+    SmoothText {
+        visible: root.showSettle && !!root.run
+        readonly property real at: root.run ? root.px(root.run.settle) : 0
+        x: at > root.width - 80 ? at - 6 - width : at + 6
+        y: root.padT + 1
+        text: root.run ? Look.ms(root.run.settle) : ""
+        font.family: Look.mono
+        font.pixelSize: 11
+        font.weight: 600
+        color: Colors.primary
     }
 
     // the dot riding the curve while a preview plays

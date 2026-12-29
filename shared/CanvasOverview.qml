@@ -34,7 +34,7 @@ Scope {
     property bool calm: false
     // the shell's Sounds (none: it's silent)
     property var sounds: null
-    onOpenChanged: sounds?.play(open ? "open" : "close")
+    onOpenChanged: { if (open) up = true; sounds?.play(open ? "open" : "close") }
     function role(name, fallback) { return roles && roles[name] !== undefined ? roles[name] : fallback }
     readonly property color cScrim: role("scrim", "#000000")
     readonly property color cPanel: role("surface_container", "#211f26")
@@ -58,6 +58,7 @@ Scope {
     readonly property real rWindow: 16
 
     property bool open: false
+    property bool up: false     // still to be seen: it closes the way it opened
     // the windows as drawn: { handle, address, x, y, w, h, ... } in canvas px, and the box
     // round them all (the screen included) they are fitted into
     property var wins: []
@@ -194,7 +195,7 @@ Scope {
     // (SpringAnimation 4.5 / 0.32); colour and opacity are fast fades (150 ms) that never bounce
 
     LazyLoader {
-        active: root.open
+        active: root.up
 
         PanelWindow {
             id: win
@@ -204,16 +205,17 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "canvas-overview"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: Region { width: root.open ? win.width : 0; height: root.open ? win.height : 0 }
 
             // outside the panel: the scrim, a click closes
             Rectangle {
                 id: scrim
                 anchors.fill: parent
                 color: root.cScrim
-                opacity: 0
+                opacity: panel.out ? 0.45 : 0
                 focus: true
-                Component.onCompleted: { opacity = 0.45; forceActiveFocus() }
+                Component.onCompleted: forceActiveFocus()
                 Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                 Keys.onPressed: e => e.accepted = root.press(e.key)
                 MouseArea { anchors.fill: parent; onClicked: root.close() }
@@ -229,9 +231,17 @@ Scope {
                 y: (win.height - height) / 2
                 radius: root.rPanel
                 color: root.cPanel
-                scale: 0.86
-                opacity: 0
-                Component.onCompleted: { scale = 1; opacity = 1 }
+                // what it holds comes once it is there at its size, and is gone before it goes
+                property bool ready: false
+                property bool landed: false
+                property real held: root.open && landed ? 1 : 0
+                ContentFade on held {}
+                readonly property bool out: ready && (root.open || held > 0.02)
+                Component.onCompleted: ready = true
+                onScaleChanged: if (scale > 0.99) landed = true
+                onOpacityChanged: if (opacity === 0 && !root.open) Qt.callLater(() => { if (!root.open) root.up = false })
+                scale: out ? 1 : 0.86
+                opacity: out ? 1 : 0
                 Behavior on scale { SpringAnimation { spring: 4.5; damping: root.calm ? 0.5 : 0.32; epsilon: 0.002 } }
                 Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
@@ -240,6 +250,7 @@ Scope {
                     id: bar
                     anchors { top: parent.top; left: parent.left; right: parent.right }
                     height: 64
+                    opacity: panel.held
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
@@ -328,6 +339,7 @@ Scope {
                     radius: root.rWell
                     color: root.cWell
                     clip: true
+                    opacity: panel.held
 
                 Item {
                     id: viewport
@@ -484,6 +496,7 @@ Scope {
                                                 width: parent.width * 0.62
                                                 height: width
                                                 sourceSize: Qt.size(128, 128)
+                                                mipmap: true
                                             }
                                         }
                                         SmoothText {
@@ -502,6 +515,11 @@ Scope {
                                         anchors.fill: parent
                                         live: true
                                         property bool resting: false
+                                        // shrunk from half the window's size with mipmaps, so its words don't crumble
+                                        layer.enabled: hasContent
+                                        layer.smooth: true
+                                        layer.mipmap: true
+                                        layer.textureSize: Qt.size(Math.max(width, sourceSize.width / 2), Math.max(height, sourceSize.height / 2))
                                         captureSource: resting ? null : thumb.modelData.handle
                                         Timer {
                                             interval: 1500

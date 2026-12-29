@@ -1,5 +1,6 @@
 singleton NotificationService 1.0 daemons/NotificationService.qml
 singleton MorphState 1.0 core/MorphState.qml
+MorphPanel 1.0 core/MorphPanel.qml
 TopPills 1.0 panels/TopPills.qml
 NotificationDaemon 1.0 daemons/NotificationDaemon.qml
 NotificationData 1.0 daemons/NotificationData.qml
@@ -13,23 +14,16 @@ VolumeOsd 1.0 popups/VolumeOsd.qml
 MediaIsland 1.0 popups/MediaIsland.qml
 Cava 1.0 popups/Cava.qml
 BrightnessOsd 1.0 popups/BrightnessOsd.qml
-WallpaperSwitcher 1.0 windows/WallpaperSwitcher.qml
-ColorSchemeSwitcher 1.0 windows/ColorSchemeSwitcher.qml
-EmojiPicker 1.0 windows/EmojiPicker.qml
-KeybindCheatSheet 1.0 windows/KeybindCheatSheet.qml
 
 NotificationCard 1.0 popups/NotificationCard.qml
 NotificationPopup 1.0 popups/NotificationPopup.qml
 PowerMenu 1.0 windows/PowerMenu.qml
 singleton Theme 1.0 theme/Theme.qml
 
-PolkitAuth 1.0 daemons/PolkitAuth.qml
-PolkitDialog 1.0 popups/PolkitDialog.qml
 Overview 1.0 windows/Overview.qml
-GameLibrary 1.0 windows/GameLibrary.qml
 singleton HyprlandData 1.0 daemons/HyprlandData.qml
 ModuleStore 1.0 panels/ControlCenter/ModuleStore.qml
-WallpaperOverlay 1.0 desktop/WallpaperOverlay.qml
+WallpaperOverlay 1.0 panels/WallpaperOverlay.qml
 M3Shapes 1.0 core/primitives/M3Shapes.qml
 AnalogClock 1.0 desktop/Widgets/AnalogClock.qml
 DesktopClock 1.0 desktop/Widgets/DesktopClock.qml
@@ -39,17 +33,28 @@ DesktopMediaPlayer 1.0 desktop/Widgets/DesktopMediaPlayer.qml
 DesktopSystemVitals 1.0 desktop/Widgets/DesktopSystemVitals.qml
 DesktopAudioVisualizer 1.0 desktop/Widgets/DesktopAudioVisualizer.qml
 DesktopWidgets 1.0 desktop/DesktopWidgets.qml
-ScreenFrame 1.0 desktop/ScreenFrame.qml
+ScreenFrame 1.0 panels/ScreenFrame.qml
 SearchBar 1.0 core/primitives/SearchBar.qml
 singleton LockScreen 1.0 LockScreen.qml
 QsText 1.0 core/primitives/QsText.qml
 singleton SettingsApply 1.0 core/SettingsApply.qml
 CanvasOverview 1.0 CanvasOverview.qml
-singleton NowPlaying 1.0 daemons/NowPlaying.qml
+ContentFade 1.0 core/primitives/ContentFade.qml
+singleton NowPlaying 1.0 desktop/NowPlaying.qml
+singleton Timekeeper 1.0 desktop/Timekeeper.qml
+singleton AlbumWall 1.0 desktop/AlbumWall.qml
+singleton DesktopEdit 1.0 desktop/DesktopEdit.qml
+singleton DesktopNotes 1.0 desktop/DesktopNotes.qml
+EditPanel 1.0 desktop/EditPanel.qml
+DesktopStage 1.0 desktop/DesktopStage.qml
+AlbumCover 1.0 desktop/AlbumCover.qml
+AlbumWallpaper 1.0 desktop/AlbumWallpaper.qml
 singleton Brightness 1.0 daemons/Brightness.qml
 LevelOsd 1.0 popups/LevelOsd.qml
 SmoothText 1.0 theme/SmoothText.qml
+RollText 1.0 theme/RollText.qml
+SmoothInput 1.0 theme/SmoothInput.qml
 SymbolIcon 1.0 theme/SymbolIcon.qml
 Squircle 1.0 core/primitives/Squircle.qml
-singleton Wallpapers 1.0 daemons/Wallpapers.qml
+singleton Wallpapers 1.0 desktop/Wallpapers.qml
 GlassScene 1.0 core/primitives/GlassScene.qml

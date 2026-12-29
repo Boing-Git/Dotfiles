@@ -42,6 +42,7 @@ Item {
                     anchors.fill: parent
                     color: tab.on ? Colors.primary : Colors.on_surface
                     opacity: hit.pressed ? Look.pressed : tab.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
+                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                 }
                 Txt {
                     id: label
@@ -49,6 +50,7 @@ Item {
                     role: "titleSmall"
                     text: tab.modelData.label
                     color: tab.on ? Colors.primary : Colors.on_surface_variant
+                    Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                 }
                 MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.picked(tab.modelData.id) }
                 FocusRing { corner: Look.cornerSmall }

@@ -58,10 +58,6 @@ Item {
             for (const v of [0, 1]) {
                 g.beginPath(); g.moveTo(root.px(0), root.py(v)); g.lineTo(root.px(1), root.py(v)); g.stroke()
             }
-            g.font = "11px '" + Look.mono + "'"
-            g.fillStyle = Colors.on_surface_variant
-            g.textAlign = "right"; g.textBaseline = "middle"
-            g.fillText("1", root.px(0) - 6, root.py(1)); g.fillText("0", root.px(0) - 6, root.py(0))
 
             function curve(p, dashed, colour, width) {
                 g.save()
@@ -83,6 +79,19 @@ Item {
             g.beginPath(); g.moveTo(root.px(0), root.py(0)); g.lineTo(root.px(root.p[0]), root.py(root.p[1])); g.stroke()
             g.beginPath(); g.moveTo(root.px(1), root.py(1)); g.lineTo(root.px(root.p[2]), root.py(root.p[3])); g.stroke()
             curve(root.p, false, Colors.primary, 3)
+        }
+    }
+
+    Repeater {
+        model: 2
+        SmoothText {
+            required property int index
+            x: root.px(0) - 6 - width
+            y: root.py(index) - height / 2
+            text: index
+            font.family: Look.mono
+            font.pixelSize: 11
+            color: Colors.on_surface_variant
         }
     }
 

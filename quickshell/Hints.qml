@@ -28,8 +28,7 @@ QtObject {
         notify: "Flick it away to dismiss it",
         notifyCenter: "Scroll the tick ring for an app's other messages  ·  Flick its pill away to clear them",
         reach: "Pull further out while you turn: the further, the finer",
-        shortcut: "Click, then press the new keys  ·  Esc cancels  ·  Backspace turns it off",
-        tour: "(the first-run tour: Onboarding.qml)"
+        shortcut: "Click, then press the new keys  ·  Esc cancels  ·  Backspace turns it off"
     })
 
     function text(key) { return texts[key] || "" }
@@ -50,7 +49,7 @@ QtObject {
     // true when the gesture went unused (and its hint unshown) for hintRemindDays days.
     // A gesture met for the first time starts counting from now
     function due(key) {
-        if (Prefs.hintRemindDays <= 0 || key === "tour") return false
+        if (Prefs.hintRemindDays <= 0) return false
         const t = touched[key]
         if (t === undefined) { touch(key, Date.now()); return false }
         return Date.now() - t > Prefs.hintRemindDays * 86400000
@@ -77,10 +76,10 @@ QtObject {
         if (Date.now() - (touched[key] || 0) > 3600000) touch(key, Date.now())
     }
 
-    // every gesture's hint is due once more (the Help pill: "teach me again")
+    // every gesture's hint is due once more (the Hints pill: "teach me again")
     function revive() {
         const next = {}
-        for (const k in texts) if (k !== "tour") next[k] = 0
+        for (const k in texts) next[k] = 0
         touched = next
         save()
     }
@@ -120,12 +119,5 @@ QtObject {
     property IpcHandler _ipc: IpcHandler {
         target: "hints"
         function reset(): void { root.reset() }
-
-        // replays the first-run tour (Onboarding.qml)
-        function tour(): void { if (Dials.onboarding) Dials.onboarding.begin() }
-
-        // jumps the tour to step n (1-based), e.g. to look at one card; ends it
-        function tourStep(n: int): void { if (Dials.onboarding) { if (!Dials.onboarding.shown) Dials.onboarding.begin(); Dials.onboarding.step = Math.max(0, n - 1) } }
-        function tourEnd(): void { if (Dials.onboarding) Dials.onboarding.finish() }
     }
 }

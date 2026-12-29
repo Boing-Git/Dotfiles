@@ -34,13 +34,10 @@ Item {
     
     onExpandedChanged: {
         if (expanded) {
-            MorphState.notifyOpened(isVertical ? 96 : 432, isVertical ? 432 : 96, panel.targetRad, panel);
             currentIndex = 0;
             innerUI.visible = true;
             root.forceActiveFocus();
             innerUI.visible = Qt.binding(() => root.expanded || innerUI.opacity > 0);
-        } else {
-            MorphState.notifyClosed();
         }
     }
 
@@ -131,44 +128,12 @@ Item {
         height: root.expanded ? 200 : 0
     }
 
-    Primitives.SquircleMask {
+    MorphPanel {
         id: panel
-        docked: true
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
-        // the old edge while the other axis has already moved to the new one (that mismatch is
-        // what made expanded popups fail to render their content after a live position change).
-        x: {
-            if (Vars.pillPosition === "Left") return 0;
-            if (Vars.pillPosition === "Right") return parent.width - width;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (Vars.pillPosition === "Bottom") return parent.height - height;
-            if (Vars.pillPosition === "Left" || Vars.pillPosition === "Right") return (parent.height - height) / 2;
-            return 0;
-        }
-
-        width: root.expanded ? (isVertical ? 96 : 432) : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
-        height: root.expanded ? (isVertical ? 432 : 96) : (MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight)
-        
-        color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        // clip removed for shadow
-
-        opacity: isBackgroundActive || innerUI.opacity > 0 ? 1.0 : 0.0
-        // visible: opacity > 0 // Removed to preserve Behavior when hidden
-
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on color { enabled: !root.gameMode; ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        open: root.expanded
+        openWidth: isVertical ? 96 : 432
+        openHeight: isVertical ? 432 : 96
+        inside: innerUI
 
         GridLayout {
             id: innerUI
@@ -188,7 +153,7 @@ Item {
             
             opacity: root.expanded ? 1.0 : 0.0
             visible: root.expanded || opacity > 0
-            Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.expanded) } }
+            Primitives.PanelFade on opacity {}
 
             PowerMenuButton {
                 id: btn0
@@ -268,7 +233,7 @@ Item {
                 color: btn.isActive ? Theme.on_primary : Theme.on_surface
                 opacity: btn.isActive ? 0.0 : 1.0
                 scale: btn.isActive ? 0.8 : 1.0
-                Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
             }
@@ -282,7 +247,7 @@ Item {
                 color: btn.isActive ? Theme.on_primary : Theme.on_surface
                 opacity: btn.isActive ? 1.0 : 0.0
                 scale: btn.isActive ? 1.0 : 0.5
-                Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
             }

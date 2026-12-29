@@ -80,7 +80,7 @@ DetailPage {
                         color: Theme.part(Theme.surface_container_highest)
                         border.width: psk.activeFocus ? 2 : 0
                         border.color: Theme.primary
-                        TextInput {
+                        SmoothInput {
                             id: psk
                             anchors.fill: parent
                             anchors.leftMargin: 16

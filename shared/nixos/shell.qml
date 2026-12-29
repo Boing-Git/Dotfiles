@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "settings"
+import "settings/keynav.js" as Nav
 
 // NixOS Manager: your NixOS flake (~/Nixos) in the Settings app's Material 3 Expressive look. Build and
 // update it, add and remove packages, set any option your config has (learnt from its own docs),
@@ -172,8 +173,14 @@ ShellRoot {
         Component.onCompleted: app.railOpen = width >= 1200
 
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
+        Shortcut { sequences: [StandardKey.Find]; enabled: !app.ask; onActivated: rail.focusSearch() }
 
         RowLayout {
+            // the arrows, Page Up / Page Down, Home and End (keynav.js); Tab, Enter and Space are the controls' own
+            id: keysIn
+            focus: true
+            Keys.onPressed: e => e.accepted = Nav.keys(e, keysIn, Window.activeFocusItem)
+            Window.onActiveFocusItemChanged: Nav.follow(keysIn, Window)
             anchors.fill: parent
             spacing: 0
 
@@ -253,7 +260,7 @@ ShellRoot {
                             y: 16
                             width: parent.width - 32
                             spacing: 16
-                            Icon { Layout.alignment: Qt.AlignTop; name: check.bad ? "error" : check.warn ? "warning" : "info"; filled: true; size: 24; color: check.ink }
+                            SymbolIcon { Layout.alignment: Qt.AlignTop; text: check.bad ? "error" : check.warn ? "warning" : "info"; filled: true; size: 24; color: check.ink }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4

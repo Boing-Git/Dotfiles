@@ -102,7 +102,7 @@ Item {
             Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         }
 
-        TextInput {
+        SmoothInput {
             id: searchInput
             Layout.fillWidth: true
             font.family: Vars.fontFamily

@@ -54,12 +54,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: row.clicked()
     }
-    Icon {
+    SymbolIcon {
         id: lead
         visible: row.icon !== "" && row.image === ""
         x: 16
         y: (row.head - height) / 2
-        name: row.icon
+        text: row.icon
         size: 24
         filled: row.iconFilled
         color: row.picked ? Colors.on_secondary_container : Colors.on_surface_variant

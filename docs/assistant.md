@@ -111,11 +111,13 @@ services.dotfiles-magnitude.enable = true;
 ```
 
 Rebuild, then pick Settings → All shells → AI engine → Magnitude. It measures the computer, takes the
-best model it recommends that can use tools and fits the disk, and downloads it, all in the background
+lightest model it recommends that can use tools and fits the disk (Liquid LFM3 1.7B, about 1 GB, when this
+was written), and downloads it, all in the background
 (`scripts/parts/magnitude.py`, as `dotfiles-magnitude-setup.service`). Open the AI meanwhile and it
 says how far that is. Settings → All shells pauses and resumes it
 (`omniformis ask --pause`, `--setup`); shutting down is fine too, it goes on from where it was. Keep the drive it's on
-plugged in, and don't cancel it in Magnitude: that deletes the part you have. A model you already have is never replaced. To choose another yourself:
+plugged in, and don't cancel it in Magnitude: that deletes the part you have. A model you already have is never replaced:
+`magnitude models rm <id>` it first (`magnitude models list` says its id). To choose another yourself, such as a larger one that follows long requests better:
 
 ```sh
 magnitude models recommend      # what suits this computer, with its size and speed
@@ -140,8 +142,7 @@ Magnitude; commands in dry-run mode).
 `scripts/parts/screentime.py` (started at login) counts how long each app has the focus, per day,
 not while you're away (2 minutes without input) or asleep; `screen_time` is one of the AI's
 commands. It has an app of its own (`scripts/screentime`), a page in the Settings app (All
-shells → Screen time), and a place in the shells: Dial-E's Screen time control, Droplet's Screen
-time circle (and its Apps' places fill from it). One switch for every shell (Settings → All
+shells → Screen time), and Droplet's Apps' places fill from it. One switch for every shell (Settings → All
 shells → Screen time, or `omniformis screentime on | off`). Kept in
 `~/.local/state/screentime/<date>.json`; nothing leaves the machine.
 

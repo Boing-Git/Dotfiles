@@ -177,7 +177,10 @@ Scope {
         SpringValue {
             id: spread
             // closing is opening backwards: the bar stays wide until the card is back in it
-            to: (root.phase === "open" && dy.value > root.barY - 8) || (root.phase === "closing" && card.t > 0.04) ? 1 : 0
+            to: (root.phase === "open" && dy.value > root.barY - 8) || (root.phase === "closing" && (card.t > 0.04 || input.opacity > 0.02)) ? 1 : 0
+            // (it swings a little round its size: there from when it first is)
+            property bool there: false
+            onValueChanged: if (value > 0.99) there = true; else if (value < 0.5) there = false
             stiffness: Motion.springs.assistantSpread.stiffness; dampingRatio: Motion.springs.assistantSpread.dampingRatio; epsilon: 0.002
         }
 
@@ -249,7 +252,7 @@ Scope {
             width: win.barW
             height: win.barH
             radius: height / 2
-            color: pane.on ? "transparent" : Colors.surface_container_high
+            color: pane.on ? "transparent" : Colors.surface_container
             visible: dy.value > -root.dropR * 1.5
             clip: true
             border.width: pane.on ? 0 : 1
@@ -303,11 +306,11 @@ Scope {
                 }
             }
 
-            TextInput {
+            SmoothInput {
                 id: input
                 anchors { left: spark.right; leftMargin: 14; right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
-                opacity: root.phase === "open" && spread.value > 0.85 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                opacity: root.phase === "open" && spread.there ? 1 : 0
+                ContentFade on opacity {}
                 enabled: root.phase === "open"
                 font.family: Shared.textFont
                 font.pixelSize: 16
@@ -334,8 +337,10 @@ Scope {
         // say yes to)
         Rectangle {
             id: card
-            readonly property bool wanted: root.phase === "open" && root.hasCard && spread.value > 0.9
-            SpringValue { id: cardT; to: card.wanted ? 1 : 0; stiffness: Motion.springs.assistantCard.stiffness; dampingRatio: Motion.springs.assistantCard.dampingRatio; epsilon: 0.002 }
+            readonly property bool wanted: root.phase === "open" && root.hasCard && spread.there
+            property bool landed: false
+            onTChanged: if (t > 0.99) landed = true; else if (t < 0.5) landed = false
+            SpringValue { id: cardT; to: card.wanted || content.opacity > 0.02 ? 1 : 0; stiffness: Motion.springs.assistantCard.stiffness; dampingRatio: Motion.springs.assistantCard.dampingRatio; epsilon: 0.002 }
             readonly property real t: Math.max(0, cardT.value)
             readonly property real fullH: content.implicitHeight + 36
 
@@ -357,8 +362,8 @@ Scope {
                 x: 22; y: 18
                 width: card.width - 44
                 spacing: 10
-                opacity: card.wanted && card.t > 0.85 ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 90 } }
+                opacity: card.wanted && card.landed ? 1 : 0
+                ContentFade on opacity {}
 
                 SmoothText {
                     visible: root.question !== ""
@@ -433,7 +438,7 @@ Scope {
                                     radius: parent.radius
                                     color: button.ink
                                     opacity: hit.pressed || button.activeFocus ? 0.1 : hit.containsMouse ? 0.08 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                                 }
                                 SmoothText {
                                     id: label

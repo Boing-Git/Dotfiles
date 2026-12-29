@@ -168,7 +168,7 @@ def listed(rel, start):
 
 
 def dial_settings():
-    """Dial-E's: its Prefs with each group's Preset, its presets, and Advanced (DialSettings.qml)"""
+    """Dial-E's: its Prefs with each group's Preset"""
     prefs = [s for s in listed("quickshell/primitive/Prefs.qml", "property var _settings: [")
              if s["id"] not in ("screenTime", "screenAiClaude")]          # (All shells has them)
     presets = re.search(r"^const presets = \{(.*?)^\}", read("quickshell/variables.js"), re.S | re.M)
@@ -179,7 +179,7 @@ def dial_settings():
             out.append({"id": "preset" + s["group"], "group": s["group"], "label": "Preset", "type": "choice",
                         "help": "A ready-made look for this group, or one you saved."})
         out.append(s)
-    return out + listed("shared/settings/DialSettings.qml", "const presets = [")
+    return out
 
 
 def omni(*args):
@@ -198,7 +198,8 @@ def ipc():
     out = {}
     for shell, folder in SHELLS.items():
         found = {}
-        for f in shell_files(folder):
+        # (the desktop and the overview are in every shell)
+        for f in dict.fromkeys(f.resolve() for f in (*shell_files(folder), *shell_files("shared/desktop"), *shell_files("shared/overview"))):
             text = f.read_text(errors="replace")
             for m in re.finditer(r"\bIpcHandler\s*\{", text):
                 body = block(text, m.end() - 1)

@@ -96,7 +96,7 @@ Item {
     function jiggle(amount) { if (!Shared.reduceMotion) wob.kick(amount * Math.sqrt(wob.stiffness)) }
 
     // landing squashes it; a touch, joining the chain and the chain being done each push it
-    onArrivedChanged: if (arrived) jiggle(-0.2)
+    onArrivedChanged: if (arrived) { landed = true; jiggle(-0.2) }
     onHotChanged: if (hot) jiggle(0.1)
     onRoleChanged: {
         if (role === "chain") jiggle(0.26)
@@ -110,6 +110,12 @@ Item {
     property bool started: false
     readonly property bool arrived: started && Math.hypot(cx - homeX, cy - homeY) < 14
 
+    // what it holds (its icon or picture, then its name) comes once it has first landed there, and is
+    // gone before it is drawn back in (the seed has it always: a hand pulls it out)
+    property bool landed: fixedSize
+    property real held: landed && role !== "gone" ? 1 : 0
+    ContentFade on held {}
+
     SpringValue { id: sx; to: root.toX; stiffness: root.stiffness; dampingRatio: root.damping; epsilon: 0.1 }
     SpringValue { id: sy; to: root.toY; stiffness: root.stiffness; dampingRatio: root.damping; epsilon: 0.1 }
 
@@ -117,7 +123,7 @@ Item {
     SpringValue {
         id: grow
         to: root.fixedSize ? 1
-            : !root.started || root.role === "gone" ? 0
+            : !root.started || root.going ? 0
             : root.role === "chain" || root.role === "done" ? 1.12
             : root.hot ? 1.1 : 1
         stiffness: Motion.springs.pop.stiffness
@@ -158,14 +164,17 @@ Item {
     function leaveInto(x, y) {
         role = "gone"
         hot = false
-        toX = x
-        toY = y
+        back = Qt.point(x, y)
         goner.restart()
     }
-    Timer {
+    property point back
+    property bool going: false
+    SequentialAnimation {
         id: goner
-        interval: 360
-        onTriggered: root.destroy()
+        PauseAnimation { duration: 60 }
+        ScriptAction { script: { root.toX = root.back.x; root.toY = root.back.y; root.going = true } }
+        PauseAnimation { duration: 360 }
+        ScriptAction { script: root.destroy() }
     }
 
     // a ring that runs out from it (it was just connected, or the chain was completed)
@@ -188,18 +197,15 @@ Item {
     // the way it last travelled (degrees): the wobble swings along it
     property real heading: 0
 
-    // a picture to pick (a wallpaper) is a rounded square, so it reads as a picture, not a
-    // button; everything else is round
-    readonly property real corner: node && node.square ? r * 0.42 : r
+    readonly property real corner: r
 
     // Settings → Circle shape, M3E shapes: each circle wears a shape of its own from M3E's
-    // library (the soft ones: no points), picked by its name, so it always looks the same; a
-    // picture stays a rounded square. "" round
+    // library (the soft ones: no points), picked by its name, so it always looks the same. "" round
     readonly property var softShapes: ["4SidedCookie", "6SidedCookie", "7SidedCookie", "9SidedCookie", "12SidedCookie",
         "Sunny", "VerySunny", "4LeafClover", "8LeafClover", "Flower", "Puffy", "SoftBurst", "Pill", "Oval", "Gem",
         "Pentagon", "Clamshell", "Bun", "Square", "Slanted", "PuffyDiamond"]
     readonly property string shapeName: {
-        if (Settings.circleShape !== "m3e" || (node && node.square)) return ""
+        if (Settings.circleShape !== "m3e") return ""
         const s = node ? node.key || node.label || "" : ""
         let h = 7
         for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003
@@ -387,7 +393,7 @@ Item {
                 ShapePath {
                     strokeColor: "transparent"
                     fillColor: root.paint
-                    Behavior on fillColor { ColorAnimation { duration: 180 } }
+                    Behavior on fillColor { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                     PathSvg { path: root.shapePath }
                 }
             }
@@ -397,7 +403,7 @@ Item {
                 radius: root.corner
                 antialiasing: true
                 color: root.paint
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
             }
         }
 
@@ -410,7 +416,7 @@ Item {
             ShapePath {
                 strokeColor: "transparent"
                 fillColor: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, root.hot && root.role === "candidate" ? 0.1 : 0)
-                Behavior on fillColor { ColorAnimation { duration: 150 } }
+                Behavior on fillColor { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                 PathSvg { path: root.shapePath }
             }
         }
@@ -420,7 +426,7 @@ Item {
             radius: root.corner
             color: root.ink
             opacity: root.hot && root.role === "candidate" ? 0.1 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         }
 
         // a cover fills the circle (what's playing), a rim of the circle's own colour left
@@ -438,6 +444,7 @@ Item {
             anchors.fill: parent
             rotation: root.turn
             visible: body.covered
+            opacity: root.held
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: "transparent"
@@ -475,6 +482,7 @@ Item {
             source: root.node.image || ""
             sourceSize: Qt.size(96, 96)
             smooth: true
+            opacity: root.held
         }
         SymbolIcon {
             anchors.centerIn: parent
@@ -482,7 +490,8 @@ Item {
             text: (root.role === "done" || root.lit) && root.node.leaf ? "check" : (root.node.icon || "circle")
             size: root.r * 0.82
             color: root.ink
-            Behavior on color { ColorAnimation { duration: 180 } }
+            opacity: root.held
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         }
 
         // a dot on the rim: it is on (switched on, connected, playing, the one in use)
@@ -496,8 +505,8 @@ Item {
             color: root.role === "chain" ? Colors.tertiary : Colors.primary
             border.width: 2.5
             border.color: Colors.surface_container
-            scale: shown ? 1 : 0
-            Behavior on scale { NumberAnimation { duration: 240; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
+            scale: shown && root.landed && !root.going ? 1 : 0
+            Behavior on scale { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.005 } }
         }
     }
 
@@ -517,11 +526,14 @@ Item {
         height: words.implicitHeight + 7
         radius: Math.min(height / 2, 13)
         color: Settings.frosted(Colors.surface_container)
-        opacity: root.arrived && root.role !== "gone" ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+        readonly property bool wanted: root.arrived && root.role !== "gone"
+        opacity: wanted || words.opacity > 0.02 ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         Column {
             id: words
             anchors.centerIn: parent
+            opacity: plate.wanted && plate.opacity > 0.98 ? 1 : 0
+            ContentFade on opacity {}
             SmoothText {
                 id: label
                 anchors.horizontalCenter: parent.horizontalCenter

@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "adjust",
+  "art": "shared/omniaction/icon.svg",
   "say": "Copy a file and press its keys: a ring opens round the pointer to open, share, convert or zip it, or make it your wallpaper.",
   "words": "file share convert pdf zip send phone localsend",
   "keys": [

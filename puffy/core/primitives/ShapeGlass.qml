@@ -79,7 +79,7 @@ Item {
             readonly property real shade: Shared.glassShadow
             readonly property vector4d veil: Qt.vector4d(0, 0, 0, 0)
 
-            readonly property vector4d neutral: Qt.vector4d(Theme.surface_container_high.r, Theme.surface_container_high.g, Theme.surface_container_high.b, Vars.panelOpacity * Shared.glassTint)
+            readonly property vector4d neutral: Qt.vector4d(Theme.panel.r, Theme.panel.g, Theme.panel.b, root.scene.opaque * Shared.glassTint)
             readonly property vector2d neutralLight: Shared.glassLight(Theme.on_surface_variant)
             // (its other tones: Droplet's drops, none here)
             readonly property vector4d quiet: neutral

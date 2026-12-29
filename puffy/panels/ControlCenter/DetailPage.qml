@@ -4,7 +4,7 @@ import "../../theme"
 import "../.."
 import "../../core/primitives" as Primitives
 
-// A control-centre detail page (Wi-Fi, Bluetooth, Display, Disk), one frame for all four: a
+// A control-centre detail page (Wi-Fi, Bluetooth, Sound), one frame for them all: a
 // header (back, title, what's going on, the page's on/off) and a scrolling list, or a line
 // saying why the list is empty. It grows out of the tile it was opened from and shrinks back
 // into it (`home`, in its parent's coordinates); the header sits by the pill's edge, as the

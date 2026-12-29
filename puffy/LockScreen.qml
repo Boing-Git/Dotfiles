@@ -141,7 +141,7 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     opacity: status === Image.Ready ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -295,7 +295,7 @@ Item {
                             scale: passwordInput.activeFocus ? 1.04 : 1.0
 
                             Behavior on color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                            Behavior on border.color { ColorAnimation { duration: 250 } }
+                            Behavior on border.color { ColorAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                             Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
                             TextInput {
@@ -368,14 +368,14 @@ Item {
                                 add: Transition {
                                     ParallelAnimation {
                                         NumberAnimation { property: "scale"; from: 0; to: 1; duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
-                                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 300 }
+                                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
                                         NumberAnimation { property: "rotation"; from: -90; to: 0; duration: 400; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
                                     }
                                 }
                                 remove: Transition {
                                     ParallelAnimation {
                                         NumberAnimation { property: "scale"; to: 0; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
-                                        NumberAnimation { property: "opacity"; to: 0; duration: 200 }
+                                        NumberAnimation { property: "opacity"; to: 0; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
                                     }
                                 }
                                 displaced: Transition {
@@ -409,7 +409,7 @@ Item {
                             color: root.authError ? Theme.error : Theme.on_surface_variant
                             visible: root.statusMessage !== ""
                             opacity: visible ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration } }
+                            Behavior on opacity { NumberAnimation { duration: Motion.durations.base.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
                         
                         Item { Layout.fillHeight: true }

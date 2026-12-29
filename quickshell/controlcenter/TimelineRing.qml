@@ -19,7 +19,8 @@ Item {
     required property var spin
 
     // buttons on the ring either side of the gem (e.g. previous / next):
-    // [{ icon, act }], first one on the reading-left side. The dial calls `act` on a
+    // [{ at, icon, act, on }], `at` -1 and -2 on the reading-left side, 1 and 2 on the other;
+    // `on` true / false: a switch, filled while it's on. The dial calls `act` on a
     // click (see sideAt): they have no MouseArea of their own, which would count as the
     // mouse leaving the dial and close it.
     property var sides: []
@@ -36,7 +37,12 @@ Item {
 
     // degrees from the gem to a side button's centre
     readonly property real sideDeg: (gem.width / 2 + st("sideGap", 6) + sideSize / 2) / Math.max(1, ring.radius) * 180 / Math.PI
-    function sideAngle(i) { return dial.midDeg + (i === 0 ? 1 : -1) * (flipped ? -1 : 1) * sideDeg }
+    // and from one side button to the next
+    readonly property real sideStep: (sideSize + st("sideGap", 6)) / Math.max(1, ring.radius) * 180 / Math.PI
+    function sideAngle(i) {
+        const at = sides[i].at
+        return dial.midDeg - Math.sign(at) * (flipped ? -1 : 1) * (sideDeg + (Math.abs(at) - 1) * sideStep)
+    }
     function sidePos(i) {
         const a = sideAngle(i) * Math.PI / 180
         return Qt.point(dial.centerX + ring.radius * Math.cos(a), dial.centerY + ring.radius * Math.sin(a))
@@ -107,7 +113,7 @@ Item {
     // plus `controlGap` px of empty space, plus room for the line's round end. Without: 8°.
     readonly property real lineCap: (st("playedThickness", 5.5) + (scrubbing ? st("scrubThicken", 0) : 0)) / 2
     readonly property real gemGap: sides.length > 0
-        ? sideDeg + (sideSize / 2 + st("controlGap", 4) + lineCap) / Math.max(1, ring.radius) * 180 / Math.PI
+        ? sideDeg + (Math.max(...sides.map(s => Math.abs(s.at))) - 1) * sideStep + (sideSize / 2 + st("controlGap", 4) + lineCap) / Math.max(1, ring.radius) * 180 / Math.PI
         : 8
 
     opacity: dial.hasTimeline ? 1 : 0
@@ -289,6 +295,7 @@ Item {
             required property var modelData
             required property int index
             readonly property point at: root.sidePos(index)
+            readonly property bool on: !!modelData.on
             readonly property bool hot: root.hoveredSide === index
             width: root.sideSize
             height: root.sideSize
@@ -302,11 +309,11 @@ Item {
                 id: sideShape
                 anchors.fill: parent
                 preferredRendererType: Shape.CurveRenderer
-                rotation: side.hot ? (side.index === 0 ? -1 : 1) * root.st("sideHotTurn", 0) : 0
+                rotation: side.hot ? Math.sign(side.modelData.at) * root.st("sideHotTurn", 0) : 0
                 Behavior on rotation { NumberAnimation { duration: root.st("sideTurnDuration", 400); easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
                 ShapePath {
                     strokeColor: "transparent"
-                    fillColor: side.hot ? Roles.tertiary_container : Roles.secondary_container
+                    fillColor: side.hot ? Roles.tertiary_container : side.on ? Roles.primary : Roles.secondary_container
                     scale: root.shapes.fitScale(sideShape)
                     PathSvg { path: root.shapes.getPath(side.hot ? root.st("sideHotShape", root.st("sideShape", "Circle")) : root.st("sideShape", "Circle")) }
                     Behavior on fillColor { ColorAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
@@ -318,7 +325,7 @@ Item {
                 text: side.modelData.icon
                 size: root.st("sideIconSize", 20)
                 filled: true
-                color: side.hot ? Roles.on_tertiary_container : Roles.on_secondary_container
+                color: side.hot ? Roles.on_tertiary_container : side.on ? Roles.on_primary : Roles.on_secondary_container
                 Behavior on color { ColorAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
             }
         }

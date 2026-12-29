@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import "settings"
 
 // OmniAction (scripts/parts/omniaction.py opens it, Super + X): what to do with the file you copied,
-// as a ring of M3E buttons round the pointer, in the Settings app's look (its Colors, Look, Icon,
+// as a ring of M3E buttons round the pointer, in the Settings app's look (its Colors, Look, SymbolIcon,
 // Txt), the same in every shell. The file sits in the hub; the pointer picks by direction (a pie
 // menu: no need to land on a button), a pill under the ring names the one picked. A click does it
 // (omniaction.py run, detached) and closes the ring; one with more (Open with, Share, Convert to)
@@ -35,11 +35,11 @@ ShellRoot {
     Component.onCompleted: Sounds.play("open")
 
     function act(item) {
-        if (!item) return
+        if (!item || leaving) return
         Sounds.play(item.children ? "open" : "tap")
         if (item.children) { opened = item; current = -1; return }
         Quickshell.execDetached(["python3", script, "omniaction", "run", item.id].concat(menu.files || []))
-        Qt.exit(0)
+        go()
     }
     function back() {
         if (!opened) { leave(); return }
@@ -47,7 +47,13 @@ ShellRoot {
         opened = null
         current = -1
     }
-    function leave() { Sounds.play("close"); Qt.exit(0) }
+    // back the way it came: the buttons into the hub, the hub into the pointer
+    property bool leaving: false
+    property bool folding: false    // (once their icons are gone)
+    function leave() { if (!leaving) { Sounds.play("close"); go() } }
+    function go() { leaving = true; fold.start() }
+    Timer { id: fold; interval: 70; onTriggered: { root.folding = true; bye.start() } }
+    Timer { id: bye; interval: 180; onTriggered: Qt.exit(0) }
 
     IpcHandler {
         target: "omni"
@@ -62,7 +68,8 @@ ShellRoot {
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "omniaction"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root.leaving ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+        mask: Region { width: root.leaving ? 0 : win.width; height: root.leaving ? 0 : win.height }
 
         readonly property int n: root.items.length
         readonly property real button: 56
@@ -126,20 +133,27 @@ ShellRoot {
             y: win.cy - height / 2
             color: Colors.secondary_container
             scale: grow.value
-            property SpringValue grow: SpringValue { value: 0.6; stiffness: Look.springs.expressiveFastSpatial.stiffness; dampingRatio: Look.springs.expressiveFastSpatial.dampingRatio }
-            Component.onCompleted: grow.to = 1
+            opacity: root.folding ? 0 : 1
+            Behavior on opacity { SequentialAnimation { PauseAnimation { duration: 80 } NumberAnimation { duration: 90; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } } }
+            // the icon once the hub is there
+            property bool landed: false
+            property SpringValue grow: SpringValue { onValueChanged: if (value > 0.99) hubItem.landed = true; value: 0.6; stiffness: Look.springs.expressiveFastSpatial.stiffness; dampingRatio: Look.springs.expressiveFastSpatial.dampingRatio }
+            Component.onCompleted: grow.to = Qt.binding(() => root.folding ? 0.6 : 1)
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: Colors.on_secondary_container
                 opacity: root.current < 0 && hubHover.hovered ? Look.hover : 0
+                Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
             }
             HoverHandler { id: hubHover }
-            Icon {
+            SymbolIcon {
                 anchors.centerIn: parent
-                name: root.opened ? "arrow_back" : "draft"
+                text: root.opened ? "arrow_back" : "draft"
                 size: 28
                 color: Colors.on_secondary_container
+                opacity: hubItem.landed && !root.leaving ? 1 : 0
+                ContentFade on opacity {}
             }
         }
 
@@ -159,8 +173,12 @@ ShellRoot {
                 y: win.cy + Math.sin(a) * win.ring * out.value - height / 2
                 scale: 0.5 + 0.5 * Math.min(1, out.value)
                 opacity: Math.min(1, out.value * 3)
-                property SpringValue out: SpringValue { stiffness: Look.springs.expressiveFastSpatial.stiffness; dampingRatio: Look.springs.expressiveFastSpatial.dampingRatio }
-                Timer { running: true; interval: 30 * btn.index; onTriggered: btn.out.to = 1 }
+                // its icon once it is in its place
+                property bool landed: false
+                property real held: landed && !root.leaving ? 1 : 0
+                ContentFade on held {}
+                property SpringValue out: SpringValue { onValueChanged: if (value > 0.99) btn.landed = true; stiffness: Look.springs.expressiveFastSpatial.stiffness; dampingRatio: Look.springs.expressiveFastSpatial.dampingRatio }
+                Timer { running: true; interval: 30 * btn.index; onTriggered: btn.out.to = Qt.binding(() => root.folding ? 0 : 1) }
 
                 RectangularShadow {
                     anchors.fill: face
@@ -184,13 +202,15 @@ ShellRoot {
                     width: 28
                     height: 28
                     sourceSize: Qt.size(56, 56)
+                    opacity: btn.held
                     source: btn.appIcon
                 }
-                Icon {
+                SymbolIcon {
                     anchors.centerIn: parent
                     visible: btn.appIcon === ""
-                    name: btn.modelData.icon || ""
+                    text: btn.modelData.icon || ""
                     size: 24
+                    opacity: btn.held
                     color: btn.on ? Colors.on_primary : Colors.on_surface_variant
                 }
                 // more inside: a small dot at the outer edge, where its own ring will open
@@ -199,6 +219,7 @@ ShellRoot {
                     width: 6
                     height: 6
                     radius: 3
+                    opacity: btn.held
                     x: btn.width / 2 + Math.cos(btn.a) * (btn.width / 2 - 8) - 3
                     y: btn.height / 2 + Math.sin(btn.a) * (btn.height / 2 - 8) - 3
                     color: btn.on ? Colors.on_primary : Colors.on_surface_variant
@@ -208,6 +229,8 @@ ShellRoot {
 
         // the label: what the picked button does, or what the hub holds
         Rectangle {
+            id: label
+            readonly property bool wanted: hubItem.landed && !root.leaving
             readonly property var picked: root.current >= 0 ? root.items[root.current] : null
             width: Math.min(360, words.implicitWidth + 32)
             height: words.implicitHeight + 16
@@ -215,10 +238,12 @@ ShellRoot {
             x: win.cx - width / 2
             y: win.cy + win.reach + 16
             color: Colors.surface_container_highest
-            opacity: hubItem.grow.value > 0.9 ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Look.effects.duration } }
+            opacity: wanted || words.opacity > 0.02 ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
             Column {
                 id: words
+                opacity: label.wanted && label.opacity > 0.98 ? 1 : 0
+                ContentFade on opacity {}
                 anchors.centerIn: parent
                 width: Math.min(328, Math.max(title.implicitWidth, note.visible ? note.implicitWidth : 0))
                 Txt {

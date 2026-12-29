@@ -6,7 +6,7 @@
 #   imports = [ inputs.omniformis.nixosModules.magnitude ];
 #   services.dotfiles-magnitude.enable = true;
 #
-# then Settings → All shells → AI engine → Magnitude: the best model for this computer is picked and
+# then Settings → All shells → AI engine → Magnitude: the lightest model for this computer is picked and
 # downloaded by itself (scripts/parts/magnitude.py). `magnitude models …` changes it.
 { config, lib, pkgs, ... }:
 
@@ -69,7 +69,7 @@ in
     # its first model: ask.py starts this, without a password (it takes no arguments), and stops
     # the container to pause the download (Magnitude goes on with what it has when it starts again)
     systemd.services.dotfiles-magnitude-setup = {
-      description = "Pick and download the best model for this computer";
+      description = "Pick and download the lightest model for this computer";
       requires = [ "${engine}-magnitude.service" ];
       after = [ "${engine}-magnitude.service" "network-online.target" ];
       wants = [ "network-online.target" ];

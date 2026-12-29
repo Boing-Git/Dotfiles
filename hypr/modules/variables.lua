@@ -95,7 +95,7 @@ local vars = {
     -- Set rounding power (higher = larger area the rounding is applied)
     rounding_power = 10,
     -- Set inactive window opacity
-    inactive_opacity = 0.95,
+    inactive_opacity = 1,
     -- Set the opacity of the window you're using
     windowOpacity = 0.9,
     -- Enable gap size for single window
@@ -124,8 +124,8 @@ local vars = {
     blur_vibrancy = 0.1696,
 
     -- Window design
-    -- How windows look ("solid", "translucent", "liquid"). The shells have their own on their pages.
-    windowStyle = "translucent",
+    -- How windows look ("solid", "translucent", "liquid"). The shells' own style is on All shells.
+    windowStyle = "solid",
     -- Which glass liquid windows are made of ("apple", "glass", "clear", "contrasted")
     liquidGlassPreset = "apple",
 

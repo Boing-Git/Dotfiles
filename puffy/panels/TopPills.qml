@@ -16,7 +16,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.namespace: "quickshell"
     WlrLayershell.layer: WlrLayer.Top
-    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded
+    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded
     WlrLayershell.keyboardFocus: hasAnyPopupOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
@@ -62,11 +62,14 @@ PanelWindow {
     Binding { target: MorphState; property: "pillWidth"; value: clockPill.width }
     Binding { target: MorphState; property: "pillHeight"; value: clockPill.height }
     // A panel stays drawn until it has shrunk back into the pill's shape
-    readonly property bool anyPanelGrown: MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel)
+    readonly property bool anyPanelGrown: panelsUp([])
 
     // everything that opens over the pill, in one list (ux-expert law 7: every "is something
     // else open" check below reads it, so a new panel is added once, here)
-    readonly property var overlays: [launcherItem, controlCenterItem, wallpaperSwitcherItem, colorSchemeSwitcherItem, powerMenuItem, polkitItem, notificationPopupItem, emojiPickerItem, cheatSheetItem, volumeOsdItem, brightnessOsdItem, mediaIslandItem]
+    readonly property var overlays: [launcherItem, controlCenterItem, powerMenuItem, notificationPopupItem, volumeOsdItem, brightnessOsdItem, mediaIslandItem]
+    // any of their panels open or still closing, but those in `skip`. (Not by its size: a closed one takes the size of
+    // the one that is open)
+    function panelsUp(skip) { return overlays.some(it => skip.indexOf(it) < 0 && it.panel.up) }
     // any of them up but `self` and those in `skip`
     function othersUp(self, skip) {
         return overlays.some(it => it !== self && !(skip && skip.indexOf(it) >= 0) && (it.expanded === true || it.isVisible === true))
@@ -89,7 +92,7 @@ PanelWindow {
         topWindow.pillHoverGrace = false;
     }
     signal openOverviewRequested
-    signal openGameLibraryRequested
+    signal openAboutRequested
 
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
 
@@ -111,11 +114,7 @@ PanelWindow {
     function closeAllExcept(item) {
         if (item !== launcherItem) launcherItem.expanded = false;
         if (item !== controlCenterItem) controlCenterItem.expanded = false;
-        if (item !== wallpaperSwitcherItem) wallpaperSwitcherItem.expanded = false;
-        if (item !== colorSchemeSwitcherItem) colorSchemeSwitcherItem.expanded = false;
         if (item !== powerMenuItem) powerMenuItem.expanded = false;
-        if (item !== emojiPickerItem) emojiPickerItem.expanded = false;
-        if (item !== cheatSheetItem) cheatSheetItem.expanded = false;
         if (item !== notificationPopupItem) notificationPopupItem.expanded = false;
         if (item !== workspacesItem) workspacesItem.cancelOverlay();
         if (item !== volumeOsdItem) volumeOsdItem.isVisible = false;
@@ -146,22 +145,7 @@ PanelWindow {
             item: powerMenuItem.expanded ? powerMenuItem.panelMask : null
         }
         Region {
-            item: polkitItem.expanded ? polkitScrim : null
-        }
-        Region {
-            item: wallpaperSwitcherItem.expanded ? wallpaperSwitcherItem.panelMask : null
-        }
-        Region {
-            item: colorSchemeSwitcherItem.expanded ? colorSchemeSwitcherItem.panelMask : null
-        }
-        Region {
             item: notificationPopupItem.expanded ? notificationPopupItem.panelMask : null
-        }
-        Region {
-            item: emojiPickerItem.expanded ? emojiPickerItem.panelMask : null
-        }
-        Region {
-            item: cheatSheetItem.expanded ? cheatSheetItem.panelMask : null
         }
         Region {
             item: volumeOsdItem.isVisible ? volumeOsdItem.panelMask : null
@@ -223,7 +207,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton
             onEntered: {
-                if (!(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (!(launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -231,7 +215,7 @@ PanelWindow {
                 topWindow.suppressHover = false;
             }
             onPositionChanged: {
-                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -386,6 +370,8 @@ PanelWindow {
         property bool handingOver: false
         onHasAnyOverlayChanged: {
             if (hasAnyOverlay) handingOver = true;
+            // (the slim bar has no panel to swap with)
+            else if (volumeOsdItem.slim || brightnessOsdItem.slim) handingOver = false;
             else handoverEnd.restart();
         }
         Timer { id: handoverEnd; interval: 100; onTriggered: clockPill.handingOver = false }
@@ -492,138 +478,55 @@ PanelWindow {
     }
 
     function toggleLauncher() {
-        if (!polkitItem.expanded) {
-            if (launcherItem.expanded && !launcherItem.searchText.startsWith("/")) {
-                launcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(launcherItem);
-                launcherItem.expanded = true;
-                launcherItem.searchText = "";
-                _forceDropGrab = false;
-            }
+        if (launcherItem.expanded && !launcherItem.searchText.startsWith("/")) {
+            launcherItem.expanded = false;
+        } else {
+            topWindow.popupOpened();
+            _forceDropGrab = true;
+            closeAllExcept(launcherItem);
+            launcherItem.expanded = true;
+            launcherItem.searchText = "";
+            _forceDropGrab = false;
         }
     }
 
     function toggleControlCenter() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = controlCenterItem.expanded;
-            if (wasExpanded) {
-                controlCenterItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(controlCenterItem);
-                controlCenterItem.expanded = true;
-                _forceDropGrab = false;
-            }
-        }
-    }
-
-    function toggleWallpaper() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = wallpaperSwitcherItem.expanded;
-            if (wasExpanded) {
-                wallpaperSwitcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(wallpaperSwitcherItem);
-                wallpaperSwitcherItem.expanded = true;
-                _forceDropGrab = false;
-            }
-        }
-    }
-
-    function toggleCheatSheet() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = cheatSheetItem.expanded;
-            if (wasExpanded) {
-                cheatSheetItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(cheatSheetItem);
-                cheatSheetItem.expanded = true;
-                _forceDropGrab = false;
-            }
-        }
-    }
-
-    function toggleColorScheme() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = colorSchemeSwitcherItem.expanded;
-            if (wasExpanded) {
-                colorSchemeSwitcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(colorSchemeSwitcherItem);
-                colorSchemeSwitcherItem.expanded = true;
-                _forceDropGrab = false;
-            }
+        let wasExpanded = controlCenterItem.expanded;
+        if (wasExpanded) {
+            controlCenterItem.expanded = false;
+        } else {
+            topWindow.popupOpened();
+            _forceDropGrab = true;
+            closeAllExcept(controlCenterItem);
+            controlCenterItem.expanded = true;
+            _forceDropGrab = false;
         }
     }
 
     function togglePowerMenu() {
-        if (!polkitItem.expanded) {
-            let wasExpanded = powerMenuItem.expanded;
-            if (wasExpanded) {
-                powerMenuItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(powerMenuItem);
-                powerMenuItem.expanded = true;
-                _forceDropGrab = false;
-            }
-        }
-    }
-
-    function toggleEmojiPicker() {
-        if (!polkitItem.expanded) {
-            if (launcherItem.expanded && launcherItem.searchText === "/emoji ") {
-                launcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(launcherItem);
-                launcherItem.expanded = true;
-                launcherItem.searchText = "/emoji ";
-                _forceDropGrab = false;
-            }
-        }
-    }
-
-    function toggleClipboard() {
-        if (!polkitItem.expanded) {
-            if (launcherItem.expanded && launcherItem.searchText === "/clipboard ") {
-                launcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(launcherItem);
-                launcherItem.expanded = true;
-                launcherItem.searchText = "/clipboard ";
-                _forceDropGrab = false;
-            }
+        let wasExpanded = powerMenuItem.expanded;
+        if (wasExpanded) {
+            powerMenuItem.expanded = false;
+        } else {
+            topWindow.popupOpened();
+            _forceDropGrab = true;
+            closeAllExcept(powerMenuItem);
+            powerMenuItem.expanded = true;
+            _forceDropGrab = false;
         }
     }
 
     // the AI: the launcher in its /ask mode (Super + A, through scripts/shell)
     function toggleAssistant() {
-        if (!polkitItem.expanded) {
-            if (launcherItem.expanded && launcherItem.searchText.startsWith("/ask")) {
-                launcherItem.expanded = false;
-            } else {
-                topWindow.popupOpened();
-                _forceDropGrab = true;
-                closeAllExcept(launcherItem);
-                launcherItem.expanded = true;
-                launcherItem.searchText = "/ask ";
-                _forceDropGrab = false;
-            }
+        if (launcherItem.expanded && launcherItem.searchText.startsWith("/ask")) {
+            launcherItem.expanded = false;
+        } else {
+            topWindow.popupOpened();
+            _forceDropGrab = true;
+            closeAllExcept(launcherItem);
+            launcherItem.expanded = true;
+            launcherItem.searchText = "/ask ";
+            _forceDropGrab = false;
         }
     }
 
@@ -658,55 +561,6 @@ PanelWindow {
             if (expanded) {
                 topWindow.popupOpened();
                 closeAllExcept(powerMenuItem);
-            }
-        }
-    }
-
-    Rectangle {
-        id: polkitScrim
-        anchors.fill: parent
-        color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.32)   // M3 scrim
-        opacity: polkitItem.expanded ? 1.0 : 0.0
-        visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-        
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onClicked: {
-                if (polkitItem.flow) {
-                    polkitItem.flow.cancelAuthenticationRequest();
-                }
-            }
-        }
-    }
-
-    PolkitDialog {
-        id: polkitItem
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        width: polkitItem.panel.width
-        height: polkitItem.panel.height
-        focusWindow: topWindow
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(polkitItem);
             }
         }
     }
@@ -771,20 +625,8 @@ PanelWindow {
             }
         }
 
-        onOpenColorSchemeRequested: {
-            toggleColorScheme();
-            // its header's back returns to the control centre
-            colorSchemeSwitcherItem.fromControlCenter = colorSchemeSwitcherItem.expanded;
-        }
-
         onOpenSettingsRequested: {
             toggleSettings();
-        }
-
-        onOpenWallpaperRequested: {
-            toggleWallpaper();
-            // its header's back returns to the control centre
-            wallpaperSwitcherItem.fromControlCenter = wallpaperSwitcherItem.expanded;
         }
 
         onOpenPowerMenuRequested: {
@@ -796,15 +638,9 @@ PanelWindow {
             Qt.callLater(() => { topWindow.openOverviewRequested(); });
         }
 
-        onOpenGameLibraryRequested: {
+        onOpenAboutRequested: {
             closeAll();
-            Qt.callLater(() => { topWindow.openGameLibraryRequested(); });
-        }
-
-        onOpenCheatSheetRequested: {
-            toggleCheatSheet();
-            // its header's back returns to the control centre
-            cheatSheetItem.fromControlCenter = cheatSheetItem.expanded;
+            Qt.callLater(() => { topWindow.openAboutRequested(); });
         }
     }
 
@@ -826,7 +662,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel) || brightnessOsdItem.isVisible
+        preventShow: topWindow.panelsUp([volumeOsdItem, brightnessOsdItem, mediaIslandItem]) || brightnessOsdItem.isVisible
     }
 
     BrightnessOsd {
@@ -847,7 +683,7 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        preventShow: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || colorSchemeSwitcherItem.expanded || powerMenuItem.expanded || polkitItem.expanded || notificationPopupItem.expanded || emojiPickerItem.expanded || cheatSheetItem.expanded || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(polkitItem.panel) || MorphState.grown(notificationPopupItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel) || volumeOsdItem.isVisible
+        preventShow: topWindow.panelsUp([volumeOsdItem, brightnessOsdItem, mediaIslandItem]) || volumeOsdItem.isVisible
     }
 
     // what's playing, grown out of the pill (a song starts or changes; a rest on the pill)
@@ -864,10 +700,8 @@ PanelWindow {
             if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
             return topWindow.defaultEdgeMargin;
         }
-        pillWidth: clockPill.width
-        pillHeight: clockPill.height
         pillHovered: topWindow.pillHoverActive
-        preventShow: topWindow.hasAnyPopupOpen || notificationPopupItem.expanded || volumeOsdItem.isVisible || brightnessOsdItem.isVisible || workspacesItem.overlayVisible || MorphState.grown(launcherItem.panel) || MorphState.grown(controlCenterItem.panel) || MorphState.grown(powerMenuItem.panel) || MorphState.grown(emojiPickerItem.panel) || MorphState.grown(wallpaperSwitcherItem.panel) || MorphState.grown(colorSchemeSwitcherItem.panel) || MorphState.grown(cheatSheetItem.panel)
+        preventShow: topWindow.hasAnyPopupOpen || topWindow.panelsUp([mediaIslandItem]) || workspacesItem.overlayVisible
         onPillClicked: {
             topWindow.suppressHover = true;
             pillGraceTimer.stop();
@@ -881,131 +715,5 @@ PanelWindow {
             toggleLauncher();
         }
         onScrolled: delta => workspacesItem.handleScroll(delta)
-    }
-
-    WallpaperSwitcher {
-        id: wallpaperSwitcherItem
-        onBackToControlCenter: topWindow.toggleControlCenter()
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        focusWindow: topWindow
-        forceHidePill: topWindow.othersUp(wallpaperSwitcherItem, [mediaIslandItem])
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(wallpaperSwitcherItem);
-            }
-        }
-
-        onCloseRequested: expanded = false
-    }
-
-    EmojiPicker {
-        id: emojiPickerItem
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        width: 100
-        height: 40
-        focusWindow: topWindow
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(emojiPickerItem);
-            }
-        }
-    }
-
-    ColorSchemeSwitcher {
-        id: colorSchemeSwitcherItem
-        onBackToControlCenter: topWindow.toggleControlCenter()
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        focusWindow: topWindow
-        forceHidePill: topWindow.othersUp(colorSchemeSwitcherItem, [mediaIslandItem])
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(colorSchemeSwitcherItem);
-            }
-        }
-
-        onCloseRequested: expanded = false
-    }
-
-    KeybindCheatSheet {
-        id: cheatSheetItem
-        onBackToControlCenter: topWindow.toggleControlCenter()
-        gameMode: topWindow.gameMode
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
-        // item part-anchored to the old edge while the other axis has already moved to the new
-        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
-        // size, right after a live position change).
-        x: {
-            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
-            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
-            return topWindow.defaultEdgeMargin;
-        }
-        focusWindow: topWindow
-        forceHidePill: topWindow.othersUp(cheatSheetItem, [mediaIslandItem])
-
-        onExpandedChanged: {
-            if (expanded) {
-                topWindow.popupOpened();
-                closeAllExcept(cheatSheetItem);
-            }
-        }
-
-        onCloseRequested: expanded = false
     }
 }

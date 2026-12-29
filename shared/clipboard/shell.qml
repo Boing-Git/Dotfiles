@@ -5,11 +5,13 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import "settings"
+import "settings/keynav.js" as Nav
 
 // Clipboard: what you copied lately, in a window of its own, whichever shell runs, or none.
 // cliphist keeps it (Hyprland's autostart stores each copy). Pick one and it's copied again
 // (paste it with Ctrl+V); × takes one out of the history, Clear all (at the end, two clicks) all
-// of it. Type to search; Enter copies the top one; Esc closes.
+// of it; Pause stops keeping copies until you want them again. Type to search; Enter copies the top one;
+// the arrows go down the list, where Enter copies that one and Delete takes it out; Esc closes.
 //
 //   scripts/clipboard      Super + V ; again while it's open, it closes
 //
@@ -63,13 +65,22 @@ ShellRoot {
     function remove(it) {
         Sounds.play("away")
         Quickshell.execDetached(["bash", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "_", it.line])
-        app.items = app.items.filter(i => i.id !== it.id)
+        app.leaving = Object.assign({}, app.leaving, { [it.id]: true })
+        closeUp.restart()
     }
+    // the ones just taken out, while their rows close up
+    property var leaving: ({})
+    Timer { id: closeUp; interval: 200; onTriggered: { app.items = app.items.filter(i => !app.leaving[i.id]); app.leaving = ({}) } }
     // the pictures decoded for the thumbnails go too: cleared, nothing of it is left
     function clearAll() {
         Quickshell.execDetached(["bash", "-c", "cliphist wipe; rm -rf -- \"${XDG_RUNTIME_DIR:?}/dotfiles-clipboard\""])
         app.items = []
     }
+    // copies are kept, or not for now (scripts/clip-store.sh looks for the flag)
+    property bool paused: false
+    readonly property string pauseFlag: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/clipboard-paused"
+    Process { running: true; command: ["test", "-e", app.pauseFlag]; onExited: code => app.paused = code === 0 }
+    function pause(on) { Quickshell.execDetached(on ? ["touch", "--", pauseFlag] : ["rm", "-f", "--", pauseFlag]); paused = on }
     property bool asking: false         // Clear all takes two clicks: the history doesn't come back
     Timer { id: stopAsking; interval: 4000; onTriggered: app.asking = false }
 
@@ -85,6 +96,16 @@ ShellRoot {
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit, "Escape"]; onActivated: Qt.exit(0) }
 
         Page {
+            id: page
+            focus: true
+            Window.onActiveFocusItemChanged: Nav.follow(page, Window)
+            // the arrows (keynav.js), and typing on a row goes on in the search
+            Keys.onPressed: e => {
+                e.accepted = true
+                if (Nav.keys(e, page, Window.activeFocusItem)) return
+                if (!(e.modifiers & ~Qt.ShiftModifier) && /^[^\s\x00-\x1f\x7f]$/.test(e.text)) { bar.text += e.text; bar.focusInput() }
+                else e.accepted = false
+            }
             anchors.fill: parent
             anchors.margins: 16
             anchors.bottomMargin: 0
@@ -96,7 +117,7 @@ ShellRoot {
                     placeholder: "Search what you copied"
                     Component.onCompleted: focusInput()
                     onTextChanged: app.query = text
-                    onAccepted: app.copy(app.shown[0])
+                    onAccepted: app.copy(app.shown.find(i => !app.leaving[i.id]))
                 }
             ]
             Txt {
@@ -107,10 +128,10 @@ ShellRoot {
                 wrapMode: Text.Wrap
                 color: Colors.on_surface_variant
                 text: app.items.length ? "Nothing you copied matches “" + app.query + "”."
-                                       : "Nothing copied yet. What you copy shows here."
+                                       : app.paused ? "Copies aren't kept for now." : "Nothing copied yet. What you copy shows here."
             }
             Repeater {
-                model: app.shown
+                model: ScriptModel { objectProp: "id"; values: app.shown }
                 ListRow {
                     id: row
                     required property var modelData
@@ -121,16 +142,34 @@ ShellRoot {
                     help: modelData.about
                     clickable: true
                     onClicked: app.copy(modelData)
-                    IconButton { icon: "close"; tip: "Take it out of the history"; onClicked: app.remove(row.modelData) }
+                    readonly property bool going: !!app.leaving[modelData.id]
+                    enabled: !going
+                    clip: going
+                    opacity: going ? 0 : 1
+                    Layout.preferredHeight: going ? 0 : implicitHeight
+                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+                    Behavior on Layout.preferredHeight { enabled: row.going; NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
+                    // the keys go to the next one (the last: the one before)
+                    function takeOut() {
+                        if (activeFocus || cross.activeFocus) Nav.move(page, "down", row) || Nav.move(page, "up", row)
+                        app.remove(modelData)
+                    }
+                    Keys.onDeletePressed: takeOut()
+                    IconButton { id: cross; icon: "close"; tip: "Take it out of the history (Delete)"; onClicked: row.takeOut() }
                 }
             }
-            Button {
-                visible: app.items.length > 0 && app.query === ""
+            RowLayout {
+                visible: app.loaded && app.query === ""
                 Layout.alignment: Qt.AlignRight
                 Layout.topMargin: 8
-                variant: "text"
-                text: app.asking ? "Clear all " + app.items.length + " for good" : "Clear all"
-                onClicked: { if (app.asking) { app.asking = false; app.clearAll() } else { app.asking = true; stopAsking.restart() } }
+                spacing: 8
+                Button { variant: app.paused ? "tonal" : "text"; text: app.paused ? "Paused: keep copies again" : "Pause"; onClicked: app.pause(!app.paused) }
+                Button {
+                    visible: app.items.length > 0
+                    variant: "text"
+                    text: app.asking ? "Clear all " + app.items.length + " for good" : "Clear all"
+                    onClicked: { if (app.asking) { app.asking = false; app.clearAll() } else { app.asking = true; stopAsking.restart() } }
+                }
             }
         }
     }

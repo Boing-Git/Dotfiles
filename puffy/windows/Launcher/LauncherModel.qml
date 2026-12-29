@@ -5,171 +5,23 @@ import "../.."
 import "../../theme"
 
 // The launcher's rows (filteredModel) for what is typed (filterText): the apps, or a tool's (/web,
-// /ask, /run, /emoji, /clipboard, = sums, ./ files; / alone lists them). Launcher.qml shows them
+// /ask, /run, = sums, ./ files; / alone lists them). Launcher.qml shows them
 // as cards and does what they say
 Item {
     id: rootModel
 
     // A row: its name and a line about it, what Enter runs (commandStr, JSON; "INTERNAL:…" is
-    // Launcher.launch()'s) and its picture: a symbol (iconName), an app's icon, an emoji (glyph) or
-    // a picture file. `face`: what its card says before it's turned over, where the picture is the
+    // Launcher.launch()'s) and its picture: a symbol (iconName) or an app's icon.
+    // `face`: what its card says before it's turned over, where the picture is the
     // same on every row; `words`: a row that is its words (an answer), turned over from the start;
     // `key`: what stays the same while the words change (else its name)
     function row(name, comment, command, iconName, more) {
         return Object.assign({ key: name, name: name, comment: comment, commandStr: JSON.stringify(command),
-            workingDirectory: Quickshell.env("HOME"), icon: "", iconName: iconName, glyph: "", picture: "",
-            face: "", words: false, danger: false, clipId: "", fullLine: "" }, more);
+            workingDirectory: Quickshell.env("HOME"), icon: "", iconName: iconName,
+            face: "", words: false }, more);
     }
 
     property string filterText: ""
-    property var emojiModel: []
-    property var fileModel: []
-    property var clipboardModel: []
-
-    property alias cliphistProcRunning: cliphistProc.running
-
-    function refreshClipboard() {
-        cliphistProc.running = true;
-    }
-
-    Process {
-        id: emojiLoader
-        command: ["cat", Qt.resolvedUrl("../../scripts/emojis.txt").toString().replace(/^file:\/\//, "")]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (this.text.length > 0) {
-                    var lines = this.text.split("\n");
-                    var arr = [];
-                    for (var i = 0; i < lines.length; i++) {
-                        var line = lines[i].trim();
-                        if (line.length > 0) {
-                            var firstSpace = line.indexOf(" ");
-                            var glyph = line;
-                            if (firstSpace !== -1) {
-                                glyph = line.substring(0, firstSpace);
-                            } else {
-                                glyph = line;
-                            }
-
-                            arr.push(rootModel.row(line.substring(glyph.length).trim() || glyph, "Enter copies it", ["wl-copy", glyph], "", { key: glyph, glyph: glyph }));
-                        }
-                    }
-                    rootModel.emojiModel = arr;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: fileFinderProc
-        command: ["bash", "-c", "find ~/ -maxdepth 3 -type f -o -type d | grep -v '/\\.'"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = this.text.split("\n");
-                var arr = [];
-                for (var i = 0; i < lines.length; i++) {
-                    var path = lines[i].trim();
-                    if (path.length > 0 && path !== Quickshell.env("HOME") && path !== Quickshell.env("HOME") + "/") {
-                        var name = path.substring(path.lastIndexOf('/') + 1);
-                        var isDir = (path.indexOf('.') === -1 || path.lastIndexOf('.') < path.lastIndexOf('/'));
-                        arr.push(rootModel.row(name, path.replace(Quickshell.env("HOME"), "~"), ["xdg-open", path], isDir ? "folder" : "description", { key: path, face: name }));
-                    }
-                }
-                rootModel.fileModel = arr;
-            }
-        }
-    }
-
-    Process {
-        id: cliphistProc
-        command: ["bash", "-c", "mkdir -p /tmp/qs_clip && cliphist list | head -n 100 | while IFS=$'\t' read -r id snippet; do if [[ \"$snippet\" == *\"[[ binary data\"* ]]; then if [ ! -f \"/tmp/qs_clip/clip_$id.img\" ]; then cliphist decode \"$id\" > \"/tmp/qs_clip/clip_$id.img\"; fi; fi; echo -e \"$id\\t$snippet\"; done"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = this.text.split("\n");
-                var arr = [];
-                for (var i = 0; i < lines.length; i++) {
-                    var line = lines[i];
-                    if (line.trim().length > 0) {
-                        var tabIndex = line.indexOf("\t");
-                        if (tabIndex !== -1) {
-                            var id = line.substring(0, tabIndex);
-                            var snippet = line.substring(tabIndex + 1);
-
-                            var isImage = snippet.startsWith("[[ binary data") && (snippet.indexOf("png") !== -1 || snippet.indexOf("jpeg") !== -1 || snippet.indexOf("jpg") !== -1 || snippet.indexOf("webp") !== -1 || snippet.indexOf("bmp") !== -1);
-
-                            var isFileUri = snippet.startsWith("file://");
-                            var isUriImage = false;
-                            var cleanPath = "";
-                            if (isFileUri) {
-                                cleanPath = snippet.replace("file://", "").split(" ")[0].split("\n")[0].trim();
-                                try {
-                                    cleanPath = decodeURIComponent(cleanPath);
-                                } catch (e) {}
-                                var ext = cleanPath.substring(cleanPath.lastIndexOf('.')).toLowerCase();
-                                if (ext === ".png" || ext === ".jpg" || ext === ".jpeg" || ext === ".webp" || ext === ".gif") {
-                                    isUriImage = true;
-                                }
-                            }
-
-                            var clipImgPath = "";
-                            if (isImage)
-                                clipImgPath = "/tmp/qs_clip/clip_" + id + ".img";
-                            else if (isUriImage)
-                                clipImgPath = cleanPath;
-
-                            var dispName = snippet;
-                            if (isImage)
-                                dispName = "Copied Image (" + id + ")";
-                            else if (isFileUri)
-                                dispName = "File: " + cleanPath.substring(cleanPath.lastIndexOf('/') + 1);
-
-                            arr.push(rootModel.row(dispName, "Enter copies it again  \u00b7  Delete forgets it", ["bash", "-c", "cliphist decode " + id + " | wl-copy"], clipImgPath === "" ? "content_copy" : "",
-                                { key: "clip " + id, picture: clipImgPath, face: clipImgPath === "" ? dispName : "", clipId: id, fullLine: line }));
-                        }
-                    }
-                }
-                rootModel.clipboardModel = arr;
-            }
-        }
-    }
-
-    function clearClipboard() {
-        cliphistWipeProc.running = true;
-    }
-
-    function deleteClipboardItem(id, fullLine) {
-        // the line goes in as an argument, never as code: a copied "$(…)" must not run when it's deleted
-        cliphistDeleteProc.command = ["bash", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "_", fullLine];
-        cliphistDeleteProc.running = true;
-    }
-
-    Process {
-        id: cliphistWipeProc
-        command: ["cliphist", "wipe"]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                // Refresh clipboard
-                cliphistProc.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: cliphistDeleteProc
-        command: []
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                // Refresh clipboard
-                cliphistProc.running = true;
-            }
-        }
-    }
-
     // The DesktopEntries -> plain-object conversion (icon string building, command fallback,
     // JSON.stringify) was previously redone from scratch on every keystroke, which is the app
     // list's only genuinely expensive step. It now only reruns when the installed apps actually
@@ -195,7 +47,8 @@ Item {
 
                     var finalCommand = Array.isArray(execCmd) && execCmd.length > 0 ? execCmd : ["bash", "-c", "gtk-launch " + (rApp.id || "")];
                     out.push(rootModel.row(rApp.name || "Unknown", rApp.comment || rApp.genericName || "", finalCommand, "",
-                        { icon: iconStr || "application-x-executable", workingDirectory: rApp.workingDirectory || Quickshell.env("HOME") }));
+                        { key: rApp.id || rApp.name || "Unknown",      // (two apps can have one name: Settings is GNOME's too)
+                          icon: iconStr || "application-x-executable", workingDirectory: rApp.workingDirectory || Quickshell.env("HOME") }));
                 }
             }
         }
@@ -220,9 +73,7 @@ Item {
         Qt.callLater(rootModel.runSync);
     }
 
-    // the row to open on: the first, but never the one that forgets the whole clipboard
-    property int start: 0
-    // the rows for something typed anew (not the same ones changed: a clip gone, an answer come)
+    // the rows for something typed anew (not the same ones changed: an answer come)
     signal newResults()
     property string _shownFor: ""
 
@@ -255,7 +106,6 @@ Item {
                 dynamicModel.set(i, r);
         });
 
-        start = rows.length > 1 && rows[0].danger ? 1 : 0;
         if (filterText !== _shownFor || before === 0) {
             _shownFor = filterText;
             newResults();
@@ -456,9 +306,7 @@ Item {
             automationLister.running = true;
     }
     onBaseAppsChanged: scheduleSync()
-    onEmojiModelChanged: scheduleSync()
-    onFileModelChanged: scheduleSync()
-    onClipboardModelChanged: scheduleSync()
+    Connections { target: Finder; function onFilesChanged() { rootModel.scheduleSync(); } }
     Component.onCompleted: {
         rebuildBaseApps();
         scheduleSync();
@@ -467,38 +315,19 @@ Item {
     function computeTargetArray() {
         const typed = rootModel.filterText.trim(), text = typed.toLowerCase();
 
-        if (text.startsWith("=")) {
-            const sum = text.substring(1).trim();
-            let result;
-            // only sums: anything else (2x3, 2^3) gets no answer rather than a wrong one
-            if (/^[0-9+\-*/().%\s]+$/.test(sum))
-                try { result = eval(sum); } catch (e) {}
-            const answer = typeof result === "number" && isFinite(result) ? result.toString() : "";
-            return [answer !== "" ? row(answer, "Enter copies it", ["wl-copy", answer], "calculate", { key: "sum", words: true })
-                : row(sum || "Type a sum", sum ? "Not a whole sum yet: numbers and + \u2212 * / ( )" : "12*4, (3+4)/2, 100/7", ["INTERNAL:NOOP"], "calculate", { key: "sum", words: true })];
-        }
+        // a sum, the web or a file (shared/finder.js, the same in every shell)
+        const found = Finder.rows(typed);
+        if (found)
+            return found.map(r => row(r.label, r.note, r.command || ["INTERNAL:NOOP"], r.icon, r.key[0] === "/" ? { key: r.key, face: r.label } : { key: r.key, words: true }));
 
         if (text.startsWith("/")) {
             const query = text.substring(1).trim();
             // what's said to a tool, as typed (the rest here is in small letters)
             const said = tool => typed.substring(1).trim().substring(tool.length).trim();
-            if (query.startsWith("web")) {
-                const words = said("web");
-                return [row(words === "" ? "Search the web" : words, words === "" ? "Type what to look for" : "Enter asks Google, in your browser",
-                    words === "" ? ["INTERNAL:NOOP"] : ["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(words)], "travel_explore", { key: "web", words: true })];
-            }
             if (query.startsWith("run"))
                 return runRows(said("run").toLowerCase());
             if (query.startsWith("ask"))
                 return askRows(said("ask"));
-            if (query.startsWith("emoji"))
-                return best(emojiModel, said("emoji"));
-            if (query.startsWith("clipboard")) {
-                const words = said("clipboard");
-                if (words !== "" || clipboardModel.length === 0)
-                    return best(clipboardModel, words);
-                return [row("Clear Clipboard History", "Forgets everything you copied", ["INTERNAL:CLEAR_CLIPBOARD"], "delete", { danger: true })].concat(clipboardModel);
-            }
 
             // the tools: all, or those whose /word starts with what's typed, then those whose name has it
             const part = query.startsWith("tools") ? said("tools").toLowerCase() : query;
@@ -506,18 +335,12 @@ Item {
                 row("Ask Puffy", "/ask  \u00b7  A question, or a change like \u201cbigger gaps\u201d", ["INTERNAL:TYPE", "/ask "], "auto_awesome"),
                 row("Automations", "/run  \u00b7  Steps you keep, run in one go", ["INTERNAL:TYPE", "/run "], "bolt"),
                 row("Settings", "Puffy\u2019s, the desktop\u2019s and every shell\u2019s", ["INTERNAL:SETTINGS"], "settings"),
-                row("Clipboard Manager", "/clipboard  \u00b7  What you copied before", ["INTERNAL:TYPE", "/clipboard "], "content_paste"),
-                row("Emoji Picker", "/emoji  \u00b7  Find one by a word, Enter copies it", ["INTERNAL:TYPE", "/emoji "], "emoji_emotions"),
                 row("Calculator", "=  \u00b7  A sum: =12*4", ["INTERNAL:TYPE", "="], "calculate"),
                 row("Search the Web", "/web  \u00b7  Google, in your browser", ["INTERNAL:TYPE", "/web "], "travel_explore")
             ];
             const own = t => t.comment.startsWith("/" + part);
             return part === "" ? tools : tools.filter(own).concat(tools.filter(t => !own(t) && t.name.toLowerCase().includes(part)));
         }
-
-        // ./ finds files
-        if (text.indexOf("./") !== -1)
-            return best(fileModel, text.replace(/\.\//g, "").trim());
 
         // Built once in rebuildBaseApps() and kept up to date via the DesktopEntries connection,
         // instead of being rebuilt (with JSON.stringify per app) on every keystroke.

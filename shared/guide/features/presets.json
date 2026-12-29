@@ -1,0 +1,20 @@
+{
+  "id": "presets",
+  "name": "Presets",
+  "shells": [],
+  "kind": "feature",
+  "icon": "bookmarks",
+  "say": "The whole look under one name: the wallpaper and its colours, the style, the widgets and where they are, each shell's own settings and the windows. Each one shows the desktop it makes. Put it back with a click, whichever shell runs, and go back to the look before with another. Also in the desktop's right-click menu.",
+  "words": "save profile backup restore look undo theme",
+  "settings": "shells/presets",
+  "files": [
+    "shared/Looks.qml",
+    "shared/LookPreview.qml",
+    "scripts/parts/presets.py",
+    "shared/settings/PresetsPage.qml"
+  ],
+  "see": [
+    "widgets",
+    "theme"
+  ]
+}

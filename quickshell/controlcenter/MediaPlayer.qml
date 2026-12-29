@@ -10,7 +10,7 @@ import "music.js" as MusicPath
 
 // The media player of the control center: what's playing (MPRIS), the album-art card
 // in the dial's corner, the control on the outer ring (with its wavy timeline) and the
-// previous / next buttons beside the timeline's gem. ControlCenter.qml creates one and
+// previous / next, shuffle and repeat buttons beside the timeline's gem. ControlCenter.qml creates one and
 // uses `control`, `corner` and `gemSides`.
 Item {
     id: media
@@ -146,7 +146,11 @@ Item {
                 // (no layers / effects, which crashed the scene graph)
                 Shape {
                     id: artShape
+                    // (for the one that flies onto the wallpaper: shared/desktop/AlbumWallpaper.qml)
+                    readonly property real coverZoom: (1 + Shared.musicStretch) * media.cfg.artCoverScale
+                    readonly property bool coverUpright: media.cfg.artSpinMode === "edge"
                     anchors.fill: parent
+                    opacity: media.art !== "" && Backdrop.albumWall ? Backdrop.albumWall.left : 1
                     preferredRendererType: Shape.CurveRenderer
 
                     // turns slowly while playing (the cover turns with it, like a record)
@@ -210,19 +214,20 @@ Item {
                     Behavior on shade { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
                 }
 
-                // a tap: the cover becomes the wallpaper (again, or the song changing: the picture back)
+                // a tap: the cover flies onto the wallpaper (again: back in here)
                 MouseArea {
                     anchors.fill: parent
                     enabled: media.art !== ""
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Quickshell.execDetached([Vars.wallpaperScript, "art", media.art])
+                    onClicked: if (Backdrop.albumWall) Backdrop.albumWall.toggle(media.art, artShape, artShape.path)
                 }
 
                 // shown while there is no art (or it is still loading)
                 SymbolIcon {
                     anchors.centerIn: parent
-                    visible: artImage.status !== Image.Ready
-                    text: "music_note"
+                    readonly property bool out: artImage.status === Image.Ready && !!Backdrop.albumWall && Backdrop.albumWall.shown && Backdrop.albumWall.phase === ""
+                    visible: artImage.status !== Image.Ready || out
+                    text: out ? "wallpaper" : "music_note"   // (it is on the desktop: a tap brings it back)
                     size: card.artR * 0.8
                     filled: true
                     color: Roles.on_primary_container
@@ -319,9 +324,11 @@ Item {
         devices: () => []
     })
 
-    // previous / next: buttons on the timeline either side of the play / pause gem
+    // buttons on the timeline either side of the play / pause gem: previous / next, and past them
+    // shuffle / repeat where the player has them (`at`: how many places along, before or after it)
     readonly property var gemSides: [
-        { icon: "skip_previous", act: () => media.prev() },
-        { icon: "skip_next",     act: () => media.next() }
-    ]
+        { at: -1, icon: "skip_previous", act: () => media.prev() },
+        { at: 1, icon: "skip_next", act: () => media.next() }
+    ].concat(player && player.shuffleSupported ? [{ at: -2, icon: "shuffle", on: player.shuffle, act: () => { media.player.shuffle = !media.player.shuffle } }] : [],
+             player && player.loopSupported ? [{ at: 2, icon: Sound.repeatIcon(player), on: Sound.repeats(player), act: () => Sound.repeatNext(media.player) }] : [])
 }

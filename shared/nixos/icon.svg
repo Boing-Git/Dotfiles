@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100">
+  <path d="M35.31 14.36C43.49 6.44 56.51 6.44 64.69 14.36C67.19 16.78 70.26 18.55 73.62 19.50C84.58 22.60 91.09 33.84 88.30 44.86C87.45 48.23 87.45 51.77 88.30 55.14C91.09 66.16 84.58 77.40 73.62 80.50C70.26 81.45 67.19 83.22 64.69 85.64C56.51 93.56 43.49 93.56 35.31 85.64C32.81 83.22 29.74 81.45 26.38 80.50C15.42 77.40 8.91 66.16 11.70 55.14C12.55 51.77 12.55 48.23 11.70 44.86C8.91 33.84 15.42 22.60 26.38 19.50C29.74 18.55 32.81 16.78 35.31 14.36Z" fill="#9be1f5"/>
+  <g transform="rotate(0 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#063b4c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="rotate(60 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#1b8fb3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="rotate(120 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#063b4c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="rotate(180 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#1b8fb3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="rotate(240 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#063b4c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g transform="rotate(300 50 50)"><path d="M50 43V24M41.500 25.500L50 34L58.500 25.500" fill="none" stroke="#1b8fb3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

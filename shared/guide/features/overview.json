@@ -1,0 +1,26 @@
+{
+  "id": "overview",
+  "name": "Overview",
+  "shells": [],
+  "kind": "feature",
+  "icon": "grid_view",
+  "say": "Every workspace at once with its windows in it: click one to go there, drag a window to another workspace, or close it.",
+  "words": "workspaces expose windows",
+  "keys": [
+    "QsOverviewBind"
+  ],
+  "open": {
+    "ipc": [
+      "any",
+      "overview",
+      "toggle"
+    ]
+  },
+  "settings": "shells/settings/Overview",
+  "files": [
+    "shared/overview"
+  ],
+  "see": [
+    "infinite-layout"
+  ]
+}

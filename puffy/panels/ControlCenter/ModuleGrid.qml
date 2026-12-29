@@ -41,12 +41,8 @@ ColumnLayout {
     }
     signal subMenuRequested(string menuName)
     property point home: Qt.point(0, 0)     // the middle of the tile whose page was asked for
-    signal openColorSchemeRequested()
     signal openSettingsRequested()
-    signal openWallpaperRequested()
     signal openOverviewRequested()
-    signal openGameLibraryRequested()
-    signal openCheatSheetRequested()
     
     // External states for some modules
     property var audioNode: Pipewire.defaultAudioSink
@@ -82,62 +78,9 @@ ColumnLayout {
         return "\ue1a8";
     }
 
-    // Disk usage: kept at grid level (not inside the submenu) so the collapsed tile's subtitle
-    // stays live even while the submenu is closed, same "total" row DiskMenu.qml's detailed list
-    // excludes to avoid double-counting.
-    property var diskRows: []
-    property string diskSummary: ""
-
-    Process {
-        id: diskUsageProc
-        command: ["df", "-B1", "--output=target,size,used,avail,pcent", "--total", "-x", "tmpfs", "-x", "devtmpfs", "-x", "squashfs", "-x", "overlay"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = this.text.trim().split("\n");
-                var rows = [];
-                var totalLine = null;
-                for (var i = 1; i < lines.length; i++) {
-                    var parts = lines[i].trim().split(/\s+/);
-                    if (parts.length < 5) continue;
-                    var pcent = parts[4].replace("%", "");
-                    var rowSize = parseFloat(parts[1]) || 0;
-                    // Skip tiny pseudo-mounts (e.g. the EFI variables partition) that clutter the
-                    // list without being a filesystem anyone cares about the free space on.
-                    if (parts[0] !== "total" && rowSize < 104857600) continue;
-                    var row = {
-                        target: parts[0],
-                        size: rowSize,
-                        used: parseFloat(parts[2]) || 0,
-                        avail: parseFloat(parts[3]) || 0,
-                        percent: parseFloat(pcent) || 0
-                    };
-                    if (row.target === "total") totalLine = row;
-                    else rows.push(row);
-                }
-                moduleGridRoot.diskRows = rows;
-                if (totalLine) {
-                    var freeGb = (totalLine.avail / 1073741824).toFixed(0);
-                    var totalGb = (totalLine.size / 1073741824).toFixed(0);
-                    moduleGridRoot.diskSummary = freeGb + " GB free of " + totalGb + " GB";
-                } else {
-                    moduleGridRoot.diskSummary = "";
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 30000
-        running: moduleGridRoot.visible
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: diskUsageProc.running = true
-    }
-
     // ── the tiles ── every module there is; the ones on the grid in `order` ({ moduleId,
     // colSpan }), the rest wait in the stash under it while editing (ModuleStore.qml)
-    readonly property var allModules: ["wifi", "bluetooth", "audio", "display", "peace", "color", "wallpaper", "overview", "game_mode", "system_mode", "game_library", "disk", "cheat_sheet"]
+    readonly property var allModules: ["wifi", "bluetooth", "audio", "peace", "overview", "game_mode", "system_mode"]
     property var order: []
     function isOn(id) { return order.some(t => t.moduleId === id) }
 
@@ -190,7 +133,7 @@ ColumnLayout {
     property bool loaded: false
     function loadLayout() {
         const defaults = [{ moduleId: "wifi", colSpan: 2 }, { moduleId: "bluetooth", colSpan: 2 },
-                          { moduleId: "audio", colSpan: 1 }, { moduleId: "display", colSpan: 2 }]
+                          { moduleId: "audio", colSpan: 2 }, { moduleId: "overview", colSpan: 2 }]
         let list = []
         try { list = JSON.parse(layoutSettings.activeLayout) } catch (e) {}
         if (!Array.isArray(list) || list.length === 0) list = defaults
@@ -215,7 +158,7 @@ ColumnLayout {
     }
 
     function getDefaultColSpan(moduleId) {
-        return (moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "display" || moduleId === "color" || moduleId === "wallpaper" || moduleId === "overview" || moduleId === "game_library" || moduleId === "disk") ? 2 : 1;
+        return (moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "overview") ? 2 : 1;
     }
     function indexOfTile(id) { return order.findIndex(t => t.moduleId === id) }
     // no room for it: the tile shakes its head
@@ -273,15 +216,14 @@ ColumnLayout {
     function iconOf(id) {
         return id === "wifi" ? wifiIcon : id === "bluetooth" ? bluetoothIcon
             : id === "audio" ? (audioNode && audioNode.audio.muted ? "" : "")
-            : id === "display" ? "" : id === "peace" ? "" : id === "color" ? "palette"
-            : id === "wallpaper" ? "wallpaper" : id === "overview" ? "grid_view" : id === "game_mode" ? "sports_esports"
+            : id === "peace" ? ""
+            : id === "overview" ? "grid_view" : id === "game_mode" ? "sports_esports"
             : id === "system_mode" ? (effectiveSystemModeIsDark ? "dark_mode" : "light_mode")
-            : id === "game_library" ? "videogame_asset" : id === "disk" ? "hard_drive" : id === "cheat_sheet" ? "keyboard" : ""
+            : ""
     }
     function titleOf(id) {
-        return ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", audio: "Audio", display: "Display", peace: "Peace", color: "Colors",
-                  wallpaper: "Wallpaper", overview: "Overview", game_mode: "Game Mode", system_mode: "System Mode",
-                  game_library: "Game Library", disk: "Storage", cheat_sheet: "Shortcuts" })[id] || ""
+        return ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", audio: "Sound", peace: "Peace",
+                  overview: "Overview", game_mode: "Game Mode", system_mode: "System Mode" })[id] || ""
     }
 
     // ── the grid ──
@@ -327,7 +269,7 @@ ColumnLayout {
                 border.width: 1
                 border.color: Theme.outline_variant
                 opacity: moduleGridRoot.isEditorMode ? 0.6 : 0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
             }
         }
 
@@ -368,7 +310,7 @@ ColumnLayout {
                     opacity: slot.dragged && moduleGridRoot.overStash ? 0.6 : 1
                     Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
                     Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
                     // the keys (core/keynav.js): Enter does what a click on the tile does (its menu
                     // when it has one), Space switches it
@@ -383,7 +325,7 @@ ColumnLayout {
                                             (moduleId === "peace" ? NotificationService.peaceMode : false) ||
                                             (moduleId === "game_mode" ? moduleGridRoot.effectiveGameMode : false) ||
                                             (moduleId === "system_mode" ? moduleGridRoot.effectiveSystemModeIsDark : false)
-                    property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "display" || moduleId === "color" || moduleId === "wallpaper" || moduleId === "overview" || moduleId === "game_library" || moduleId === "disk"
+                    property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "overview"
                     readonly property string mIcon: moduleGridRoot.iconOf(moduleId)
                     readonly property string mTitle: moduleGridRoot.titleOf(moduleId)
 
@@ -397,17 +339,11 @@ ColumnLayout {
                                 if (count === 0) return "Not connected";
                                 if (count === 1) return !moduleGridRoot.connectDevice ? "" : Shared.filming ? "Connected" : moduleGridRoot.connectDevice.name;
                                 return count + " devices";
-                            case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : "Active";
-                            case "display": return "Default";
+                            case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : Sound.nameOf(moduleGridRoot.audioNode) || "No speaker";
                             case "peace": return isActive ? "Active" : "Inactive";
-                            case "color": return "Change Theme";
-                            case "wallpaper": return "Switcher";
                             case "overview": return "Workspaces";
                             case "game_mode": return isActive ? "On" : "Off";
                             case "system_mode": return moduleGridRoot.effectiveSystemModeIsDark ? "Dark" : "Light";
-                            case "game_library": return "Steam Games";
-                            case "disk": return moduleGridRoot.diskSummary;
-                            case "cheat_sheet": return "Keybinds";
                             default: return "";
                         }
                     }
@@ -416,13 +352,8 @@ ColumnLayout {
                         moduleGridRoot.home = mapToItem(moduleGridRoot, width / 2, height / 2)
                         if (moduleId === "wifi") moduleGridRoot.subMenuRequested("wifi");
                         else if (moduleId === "bluetooth") moduleGridRoot.subMenuRequested("bluetooth");
-                        else if (moduleId === "display") moduleGridRoot.subMenuRequested("display");
-                        else if (moduleId === "disk") moduleGridRoot.subMenuRequested("disk");
-                        else if (moduleId === "cheat_sheet") moduleGridRoot.openCheatSheetRequested();
-                        else if (moduleId === "color") moduleGridRoot.openColorSchemeRequested();
-                        else if (moduleId === "wallpaper") moduleGridRoot.openWallpaperRequested();
+                        else if (moduleId === "audio") moduleGridRoot.subMenuRequested("audio");
                         else if (moduleId === "overview") moduleGridRoot.openOverviewRequested();
-                        else if (moduleId === "game_library") moduleGridRoot.openGameLibraryRequested();
                         else doToggle();
                     }
 
@@ -453,13 +384,7 @@ ColumnLayout {
                     // no room: a quick shake
                     property real shake: 0
                     transform: Translate { x: tile.shake }
-                    SequentialAnimation {
-                        id: shakeAnim
-                        NumberAnimation { target: tile; property: "shake"; to: -6; duration: 50 }
-                        NumberAnimation { target: tile; property: "shake"; to: 6; duration: 80 }
-                        NumberAnimation { target: tile; property: "shake"; to: -3; duration: 70 }
-                        NumberAnimation { target: tile; property: "shake"; to: 0; duration: 60 }
-                    }
+                    Primitives.Shake { id: shakeAnim; target: tile; property: "shake"; amplitude: 6 }
                     Connections {
                         target: moduleGridRoot
                         function onRefused(id) { if (id === tile.moduleId) shakeAnim.restart() }
@@ -472,7 +397,7 @@ ColumnLayout {
                         antialiasing: true
                         color: Theme.on_surface
                         opacity: moduleGridRoot.isEditorMode ? 0 : tapArea.pressed ? 0.10 : tapArea.containsMouse ? 0.08 : 0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
 
                     // a small tile: its symbol. A click switches it (or opens it when
@@ -605,7 +530,7 @@ ColumnLayout {
                         spacing: 4
                         opacity: moduleGridRoot.isEditorMode && !slot.dragged ? 1 : 0
                         visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         Repeater {
                             model: [{ icon: "close", bad: true }]
                             Primitives.Squircle {

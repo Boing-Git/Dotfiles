@@ -27,7 +27,7 @@ Rectangle {
         spacing: 12
         RowLayout {
             spacing: 8
-            Icon { name: "auto_awesome"; size: 20; color: Colors.primary }
+            SymbolIcon { text: "auto_awesome"; size: 20; color: Colors.primary }
             Txt { text: "The local AI"; role: "labelLarge"; color: Colors.primary }
         }
         Txt { id: words; Layout.fillWidth: true; role: "bodyLarge"; wrapMode: Text.Wrap; textFormat: Text.PlainText }

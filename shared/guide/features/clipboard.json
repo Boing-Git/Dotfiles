@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "content_paste",
+  "art": "shared/clipboard/icon.svg",
   "say": "What you copied lately, pictures too: pick one and it's copied again.",
   "words": "copy paste history",
   "app": "clipboard",

@@ -17,5 +17,8 @@
   "see": [
     "colemak",
     "layouts"
+  ],
+  "keys": [
+    "QsCheatSheetBind"
   ]
 }

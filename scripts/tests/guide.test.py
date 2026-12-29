@@ -27,14 +27,14 @@ ix = json.loads(path.read_text())
 for part, least in {"places": 15, "shells": 3, "apps": 5, "features": 50, "folders": 10, "commands": 20, "tools": 20, "docs": 30}.items():
     assert len(ix[part]) >= least, (part, len(ix[part]))
 assert [s["id"] for s in ix["shells"]] == ["dial-e", "puffy", "droplet", "spotlight"] and all(s["say"] for s in ix["shells"])
-for part, least in {"dial": 40, "advanced": 200, "droplet": 4, "spotlight": 4, "shells": 12, "guide": 6}.items():
+for part, least in {"dial": 35, "advanced": 200, "droplet": 4, "spotlight": 4, "shells": 12, "guide": 6}.items():
     assert len(ix["settings"][part]) >= least, (part, len(ix["settings"][part]))
 assert all(s["label"] and s["group"] for part in ("dial", "droplet", "spotlight", "shells", "guide") for s in ix["settings"][part])
 assert all((ROOT / f["name"]).is_dir() for f in ix["folders"]), ix["folders"]
 if ix["omniformis"]:
     keys = {k["key"]: k for k in ix["keys"]}
     assert len(keys) > 100 and keys["GuideBind"]["resolved"] and not keys["GuideBind"]["conflicts"], keys["GuideBind"]
-    assert keys["QsOverviewBind"]["shells"] == ["puffy"] and keys["DialAppsBind"]["shells"] == [], "whose shortcuts they are"
+    assert keys["QsLauncherBind"]["shells"] == ["puffy"] and keys["QsOverviewBind"]["shells"] == [] and keys["DialAppsBind"]["shells"] == [], "whose shortcuts they are"
 
 # made once, kept while nothing changed, and made again when it's asked for
 before = path.stat().st_mtime_ns

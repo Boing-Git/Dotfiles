@@ -17,6 +17,7 @@ Item {
     width: parent ? parent.width : 360
     // Popups are sized by their morphing panel, so only list cards collapse / animate their height
     height: (rootCard.dismissing && !isPopup) ? 0 : container.height
+    implicitHeight: container.height    // (what a layout goes by: it reads `height` only once, before the text has its width)
 
     // Animate height changes for smooth insertions/removals
     Behavior on height {
@@ -307,6 +308,8 @@ Item {
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 40
                         sourceSize.height: 40
+                        layer.enabled: true
+                        layer.effect: Primitives.SquircleCut { radius: Vars.radiusSmall }
                     }
                 }
             }
@@ -329,7 +332,7 @@ Item {
                         radius: Vars.radiusSmall // Styled to match r2 = r1 - p spacing
                         antialiasing: true
                         color: actionHover.pressed ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.10) : (actionHover.containsMouse ? Qt.rgba(rootCard.textColor.r, rootCard.textColor.g, rootCard.textColor.b, 0.08) : "transparent")
-                        border.color: rootCard.textColor
+                        border.color: Qt.alpha(rootCard.textColor, 0.35)
                         border.width: 1
 
                         Behavior on color {

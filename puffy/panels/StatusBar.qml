@@ -12,7 +12,7 @@ Rectangle {
     id: systemTrayContainer
 
     signal openTrayMenuRequested(var menu)
-    color: Vars.tColor(Theme.surface_container_high, Vars.panelOpacity)
+    color: Vars.tColor(Theme.panel, Vars.panelOpacity)
     property bool isVertical: Vars.pillPosition === "Left" || Vars.pillPosition === "Right"
     radius: Vars.radiusLarge
     antialiasing: true
@@ -74,11 +74,12 @@ Rectangle {
                     height: 20
                     anchors.centerIn: parent
                     source: trayItem.icon ? trayItem.icon : "" 
+                    sourceSize: Qt.size(20, 20)
                     fillMode: Image.PreserveAspectFit
                     
                     // Dim inactive tray icons slightly to match the aesthetic
                     opacity: itemMouseArea.containsMouse ? 1.0 : 0.7
-                    Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
+                    Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 }
             }
         }

@@ -2,7 +2,7 @@ import QtQuick
 import "../../theme"
 
 // Circular icon button (back buttons, close buttons, etc). Used throughout the Control Center
-// submenus (WifiMenu, BluetoothMenu, DiskMenu, DisplayMenu) and anywhere else that needs the
+// submenus (WifiMenu, BluetoothMenu, SoundMenu) and anywhere else that needs the
 // same hover/press-tinted circle.
 Squircle {
     id: root
@@ -14,10 +14,11 @@ Squircle {
     property bool selected: false        // a toggle that is on: tonal fill, medium corner (M3E)
 
     signal clicked()
+    property alias glyph: glyph
 
     // the keys (core/keynav.js): Tab and the arrows reach it, Enter / Space work it
     activeFocusOnTab: true
-    function activate() { Sounds.play("tap"); root.clicked() }
+    function activate() { Sounds.play("tap"); glyph.pop(); root.clicked() }
     FocusRing {}
 
     width: size
@@ -30,6 +31,7 @@ Squircle {
     Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     SymbolIcon {
+        id: glyph
         anchors.centerIn: parent
         size: root.iconSize
         color: root.iconColor

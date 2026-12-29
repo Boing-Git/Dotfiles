@@ -1,0 +1,1 @@
+../../../shared/desktop/Widgets/EditShrink.qml

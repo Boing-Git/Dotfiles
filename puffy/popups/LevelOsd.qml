@@ -115,114 +115,61 @@ Item {
         }
     }
 
-    Primitives.SquircleMask {
+    MorphPanel {
         id: osdBackground
-        docked: true
-        anchors.centerIn: parent
-        width: mainContainer.isVertical ? (mainContainer.slimNow ? mainContainer.slimAcross : 80) : (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132)
-        height: mainContainer.isVertical ? (mainContainer.isVisible ? (mainContainer.slimNow ? 260 : 352) : 132) : (mainContainer.slimNow ? mainContainer.slimAcross : 80)
-        property real targetRad: mainContainer.slimNow ? 6 : 20
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
+        readonly property real across: mainContainer.slimNow ? mainContainer.slimAcross : 80
+        readonly property real along: mainContainer.slimNow ? 260 : 352
+        open: mainContainer.isVisible
+        enabled: open     // (closed, it still has the size of the panel that is open, over it)
+        openWidth: mainContainer.isVertical ? across : along
+        openHeight: mainContainer.isVertical ? along : across
+        openRadius: mainContainer.slimNow ? 6 : 20
+        inside: held
         // the panel while it's full; the slim bar has none, as Droplet's
-        color: mainContainer.slimNow ? "transparent" : Vars.tColor(Theme.surface, Vars.panelOpacity)
-        Behavior on color { enabled: !mainContainer.gameMode; ColorAnimation { duration: 150 } }
-        
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
+        color: mainContainer.slimNow ? "transparent" : Vars.tColor(Theme.panel, Vars.panelOpacity)
+        Behavior on color { enabled: !mainContainer.gameMode && mainContainer.isVisible; ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    }
 
+    // the slider, or the slim bar in its place
+    Item {
+        id: held
+        anchors.fill: parent
         opacity: mainContainer.isVisible ? 1.0 : 0.0
         visible: opacity > 0
+        Primitives.PanelFade on opacity {}
 
-        Behavior on width {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
-        Behavior on height {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
-        Behavior on opacity {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customStandard
-            }
-        }
-    }
+        Primitives.Slider {
+            id: bg
+            anchors.centerIn: parent
 
-    Primitives.Slider {
-        id: bg
-        anchors.centerIn: parent
+            orientation: mainContainer.isVertical ? Qt.Vertical : Qt.Horizontal
+            width: mainContainer.isVertical ? 48 : 320
+            height: mainContainer.isVertical ? 320 : 48
+            padding: 0
 
-        orientation: mainContainer.isVertical ? Qt.Vertical : Qt.Horizontal
-        width: mainContainer.isVertical ? 48 : (mainContainer.isVisible ? 320 : 100)
-        height: mainContainer.isVertical ? (mainContainer.isVisible ? 320 : 100) : 48
-        padding: 0
+            trackHeight: mainContainer.trackHeight
+            gap: mainContainer.gap
+            handleWidth: mainContainer.handleWidth
+            icon: mainContainer.icon
 
-        trackHeight: mainContainer.trackHeight
-        gap: mainContainer.gap
-        handleWidth: mainContainer.handleWidth
-        icon: mainContainer.icon
+            opacity: mainContainer.slimNow ? 0.0 : 1.0
+            visible: opacity > 0
 
-        opacity: mainContainer.isVisible && !mainContainer.slimNow ? 1.0 : 0.0
-        visible: opacity > 0
+            Behavior on opacity { enabled: !mainContainer.gameMode; NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
-        Behavior on width {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
-        Behavior on height {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customExpressiveSpatialSlow
-            }
-        }
-        Behavior on opacity {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customStandard
-            }
+            value: mainContainer.level
+            onMoved: mainContainer.picked(value)
         }
 
-        value: mainContainer.level
-        onMoved: mainContainer.picked(value)
-    }
-
-    // the slim bar, as Droplet's (core/primitives/SlimBar.qml)
-    Primitives.SlimBar {
-        anchors.centerIn: osdBackground
-        width: mainContainer.isVertical ? mainContainer.slimBar : 260
-        height: mainContainer.isVertical ? 260 : mainContainer.slimBar
-        value: mainContainer.smoothLevel
-        opacity: mainContainer.isVisible && mainContainer.slimNow ? 1.0 : 0.0
-        visible: opacity > 0
-        Behavior on opacity {
-            enabled: !mainContainer.gameMode
-            NumberAnimation {
-                duration: Vars.animationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Vars.customStandard
-            }
+        // the slim bar, as Droplet's (core/primitives/SlimBar.qml)
+        Primitives.SlimBar {
+            anchors.centerIn: parent
+            width: mainContainer.isVertical ? mainContainer.slimBar : 260
+            height: mainContainer.isVertical ? 260 : mainContainer.slimBar
+            value: mainContainer.smoothLevel
+            opacity: mainContainer.slimNow ? 1.0 : 0.0
+            visible: opacity > 0
+            Behavior on opacity { enabled: !mainContainer.gameMode; NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         }
     }
 }

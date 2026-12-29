@@ -21,11 +21,11 @@ function settings(index) {
         if (p.app) add(p.id, S.APPS[p.app].settings)
         else if (p.id === "hyprland") add(p.id, S.hyprItems(s.hyprland))
         else if (p.id === "widgets") add(p.id, puffy.filter(i => i.widget))
-        else if (p.id === "puffy") add(p.id, puffy.filter(i => !i.widget))
+        else if (p.id === "puffy") add(p.id, puffy.filter(i => !i.widget && !i.common))
         else if (p.id === "dial-e") {
             add(p.id, s.dial)
             add(p.id, s.advanced.map(a => ({ group: "Advanced · " + a.label + " · " + a.section, label: S.advancedLabel(a.type, a.key), help: a.help })), true)
-        } else if (s[p.id]) add(p.id, s[p.id])
+        } else if (s[p.id]) add(p.id, p.id === "shells" ? s[p.id].concat(puffy.filter(i => i.common)) : s[p.id])
     }
     return out
 }

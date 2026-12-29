@@ -17,7 +17,7 @@ Item {
     property bool expanded: true
     property string searchHint: ""
     property alias searchText: find.text
-    function focusSearch() { find.focusInput() }
+    function focusSearch() { if (expanded) find.focusInput(); else searchClicked() }
     signal picked(string id)
     onPicked: Sounds.play("tap")
     signal menuClicked()
@@ -74,8 +74,9 @@ Item {
             radius: parent.radius
             color: Colors.on_surface
             opacity: dotHit.pressed ? Look.pressed : findDot.activeFocus ? Look.focus : dotHit.containsMouse ? Look.hover : 0
+            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         }
-        Icon { anchors.centerIn: parent; name: "search"; size: 24; color: Colors.on_surface }
+        SymbolIcon { anchors.centerIn: parent; text: "search"; size: 24; color: Colors.on_surface }
         MouseArea { id: dotHit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rail.searchClicked() }
     }
 
@@ -101,7 +102,7 @@ Item {
                     readonly property bool header: !!modelData.header
                     readonly property bool on: !header && rail.current === modelData.id
                     // the picked one stays in sight, however it was picked
-                    onOnChanged: if (on) Qt.callLater(show)
+                    onOnChanged: if (on) { Qt.callLater(show); glyph.pop() }
                     function show() { places.contentY = Math.max(Math.min(places.contentY, y), y + height - places.height) }
                     activeFocusOnTab: !header
                     Keys.onReturnPressed: rail.picked(modelData.id)
@@ -146,14 +147,16 @@ Item {
                             radius: parent.radius
                             color: item.on ? Colors.on_secondary_container : Colors.on_surface
                             opacity: hit.pressed ? Look.pressed : item.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
+                            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                         }
                         FocusRing { corner: pill.radius; shown: item.activeFocus }
                     }
-                    Icon {
+                    SymbolIcon {
+                        id: glyph
                         visible: !item.header
                         x: rail.expanded ? 12 + 16 : (parent.width - width) / 2
                         y: rail.expanded ? (56 - height) / 2 : (32 - height) / 2
-                        name: item.header ? "" : item.modelData.icon
+                        text: item.header ? "" : item.modelData.icon
                         size: 24
                         filled: item.on
                         color: item.on ? Colors.on_secondary_container : Colors.on_surface_variant

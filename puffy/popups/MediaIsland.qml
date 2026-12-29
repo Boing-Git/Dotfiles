@@ -27,9 +27,6 @@ Item {
     property bool gameMode: false
     // the pointer rests on the pill
     property bool pillHovered: false
-    // the pill's size: the island grows out of it and shrinks back into it
-    property real pillWidth: 48
-    property real pillHeight: 100
     property alias panel: island
     property alias panelMask: panelMask
 
@@ -90,25 +87,14 @@ Item {
         height: root.isVisible ? island.height + 40 : 0
     }
 
-    Primitives.SquircleMask {
+    MorphPanel {
         id: island
-        docked: true
-        anchors.centerIn: parent
-        width: root.isVisible ? root.openWidth : root.pillWidth
-        height: root.isVisible ? root.openHeight : root.pillHeight
-        property real targetRad: root.isVisible ? Vars.radiusLarge : Math.min(width, height) / 2
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        color: Vars.tColor(Theme.surface, Vars.panelOpacity)
-        opacity: root.isVisible ? 1 : 0
-        visible: opacity > 0
-        layer.enabled: false
-
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.isVisible) } }
+        open: root.isVisible
+        enabled: open     // (closed, it still has the size of the panel that is open, over it)
+        openWidth: root.openWidth
+        openHeight: root.openHeight
+        openRadius: Vars.radiusLarge
+        inside: content
 
         HoverHandler {
             id: hover
@@ -137,7 +123,7 @@ Item {
             width: root.openWidth - root.pad * 2
             height: root.coverSize
             opacity: root.isVisible ? 1 : 0
-            Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.getFadeCurve(root.isVisible) } }
+            Primitives.PanelFade on opacity {}
 
             // ── previous / play / next: M3E's connected group, stood up ──
             Item {
@@ -190,7 +176,7 @@ Item {
                             bottomRightRadius: parent.bottomRightRadius
                             color: index === 1 ? Theme.on_primary : Theme.on_secondary_container
                             opacity: btn.ctl.down ? 0.10 : btn.ctl.hovered ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
                         SymbolIcon {
                             filled: true
@@ -296,7 +282,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         // stays under the back while turned over, showing through it
                         opacity: cover.backShown && Vars.reduceMotion ? 0 : 1
-                        Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration } }
+                        Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
                         // turns slowly while playing, like a record, and holds its angle while paused
                         RotationAnimation on rotation {
@@ -348,7 +334,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         opacity: cover.backShown ? 1 : 0
                         visible: opacity > 0
-                        Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration } }
+                        Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         transform: Rotation {
                             origin.x: back.width / 2
                             origin.y: back.height / 2
@@ -535,7 +521,7 @@ Item {
                     y: parent.height - height - 4
                     color: Theme.secondary_container
                     border.width: 2
-                    border.color: Theme.surface
+                    border.color: Theme.panel
                     scale: coverArea.containsMouse && !Vars.reduceMotion ? 1.12 : 1
                     Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
                     SymbolIcon {

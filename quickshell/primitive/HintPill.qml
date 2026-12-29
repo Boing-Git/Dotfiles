@@ -33,7 +33,7 @@ Rectangle {
     height: words.implicitHeight + padding
     radius: height / 2
     antialiasing: true
-    opacity: text !== "" ? 1 : 0
+    opacity: text !== "" || words.opacity > 0.02 ? 1 : 0
     visible: opacity > 0
     scale: 0.9 + 0.1 * opacity
     Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
@@ -45,6 +45,8 @@ Rectangle {
     SmoothText {
         id: words
         anchors.centerIn: parent
+        opacity: root.text !== "" && root.opacity > 0.98 ? 1 : 0
+        ContentFade on opacity {}
         text: root.shownText
         font.pixelSize: root.fontSize
         font.weight: 600

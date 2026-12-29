@@ -152,7 +152,7 @@ Page {
             clickable: true
             onClicked: page.read(modelData.name)
             Chip { clickable: false; visible: row.modelData.scope === "home"; text: "Home Manager" }
-            Icon { anchors.verticalCenter: parent.verticalCenter; name: "chevron_right"; size: 24; color: Colors.on_surface_variant }
+            SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "chevron_right"; size: 24; color: Colors.on_surface_variant }
         }
     }
 

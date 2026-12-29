@@ -9,7 +9,7 @@
   "icon": "water_drop",
   "say": "Droplet as one body of clear glass: the drops, the necks between them, the sliders and the cards bend what's on your screen behind them, with a lit rim. Choose how clear, how blurred and how bent. Game mode turns it off.",
   "words": "transparent blur apple refraction design look clear",
-  "settings": "droplet/settings/Design",
+  "settings": "shells/settings/Shell style",
   "files": [
     "droplet/Glass.qml",
     "shared/shaders/dropglass.frag"

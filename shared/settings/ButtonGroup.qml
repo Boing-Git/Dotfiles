@@ -66,6 +66,7 @@ Item {
                     anchors.fill: parent
                     color: b.ink
                     opacity: hit.pressed ? Look.pressed : b.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
+                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                     topLeftRadius: shape.topLeftRadius
                     bottomLeftRadius: shape.bottomLeftRadius
                     topRightRadius: shape.topRightRadius
@@ -75,10 +76,10 @@ Item {
                     id: content
                     anchors.centerIn: parent
                     spacing: 8
-                    Icon {
+                    SymbolIcon {
                         visible: !!b.modelData.icon
                         anchors.verticalCenter: parent.verticalCenter
-                        name: b.modelData.icon || ""
+                        text: b.modelData.icon || ""
                         size: 20
                         filled: b.on
                         color: b.ink

@@ -119,7 +119,7 @@ Item {
     // the body's colour: the feeling's (a quick crossfade, never a bounce)
     readonly property color bodyNow: mood === "happy" || mood === "love" ? happyColor : mood === "sad" ? sadColor : mood === "angry" ? angryColor : body
     property color shownBody: bodyNow
-    Behavior on shownBody { ColorAnimation { duration: 260 } }
+    Behavior on shownBody { ColorAnimation { duration: 260; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
 
     // ── the morph ── every shape measured the same way (its distance from the centre at
     // `detail` angles, m3shapes.js), so any two blend angle by angle, on a spring that pops a
@@ -358,7 +358,7 @@ Item {
             y: modelData.y - height / 2
             color: root.accent
             opacity: root.mood === "sad" || root.asleep ? 0 : root.mood === "love" || root.mood === "happy" ? 0.55 : 0.35
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         }
     }
 
@@ -466,7 +466,7 @@ Item {
                 x: root.s * (index === 0 ? 0.3 : 0.54) + (root.running && !root.calm ? Math.cos(phase) * root.s * 0.05 * (root.run > 0 ? 1 : -1) : 0)
                 y: root.s * 0.86 - (root.running && !root.calm ? Math.max(0, Math.sin(phase)) * root.s * 0.07 : 0) + (root.held && !root.calm ? Math.sin(root.stride * 2 + index) * root.s * 0.02 : 0)
                 opacity: root.running || root.held ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 140 } }
+                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
             }
         }
         Shape {

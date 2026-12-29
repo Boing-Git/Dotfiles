@@ -70,7 +70,7 @@ Item {
             anchors.fill: parent
             color: piece.color
             topLeftRadius: piece.radii[0]; topRightRadius: piece.radii[1]; bottomRightRadius: piece.radii[2]; bottomLeftRadius: piece.radii[3]
-            Behavior on color { ColorAnimation { duration: scene.ms("fade", 160) } }
+            Behavior on color { ColorAnimation { duration: scene.ms("fade", 160); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         }
         Item { id: inside; anchors.fill: parent }
     }
@@ -115,7 +115,7 @@ Item {
             height: stage.high + (scene.height * 0.62 - stage.high) * grown.value
             color: scene.on ? Colors.primary_container : Colors.surface_container
             radii: [stage.big, 8, scene.list ? 20 : 8, stage.big]
-            Icon { x: 20; y: (stage.high - height) / 2; name: scene.list ? "wifi" : "search"; size: 20; color: scene.on ? Colors.on_primary_container : Colors.on_surface_variant }
+            SymbolIcon { x: 20; y: (stage.high - height) / 2; text: scene.list ? "wifi" : "search"; size: 20; color: scene.on ? Colors.on_primary_container : Colors.on_surface_variant }
             Txt { x: 50; y: (stage.high - height) / 2; role: "bodyLarge"; text: scene.list ? "Wi-Fi" : "Search"; color: scene.on ? Colors.on_primary_container : Colors.on_surface_variant }
             Rectangle {
                 id: track
@@ -126,7 +126,7 @@ Item {
                 color: scene.on ? Colors.primary : Colors.surface_container_highest
                 border.width: scene.on ? 0 : 2
                 border.color: Colors.outline
-                Behavior on color { ColorAnimation { duration: scene.ms("fade", 160) } }
+                Behavior on color { ColorAnimation { duration: scene.ms("fade", 160); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                 Rectangle { readonly property real d: 12 + 6 * knob.value; width: d; height: d; radius: d / 2; x: 13 - d / 2 + 18 * knob.value; anchors.verticalCenter: parent.verticalCenter; color: scene.on ? Colors.on_primary : Colors.outline }
                 MouseArea { anchors.fill: parent; z: 2; cursorShape: Qt.PointingHandCursor; onClicked: scene.on = !scene.on }
             }
@@ -152,12 +152,12 @@ Item {
             clip: true
             Repeater {
                 model: 4
-                Icon {
+                SymbolIcon {
                     required property int index
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: (stage.high - height) / 2 + (index - turned.value) * stage.high
                     visible: Math.abs(index - turned.value) < 0.98
-                    name: scene.types[index][1]; filled: true; size: 26
+                    text: scene.types[index][1]; filled: true; size: 26
                     color: Colors.on_primary_container
                 }
             }
@@ -173,7 +173,7 @@ Item {
             Wave { anchors.centerIn: parent; width: stage.high - 10; height: width; color: parent.parent.ink; opacity: 0.16 }
             Column {
                 anchors.centerIn: parent
-                Icon { anchors.horizontalCenter: parent.horizontalCenter; name: scene.types[scene.type][1]; filled: true; size: 20; color: parent.parent.parent.ink }
+                SymbolIcon { anchors.horizontalCenter: parent.horizontalCenter; text: scene.types[scene.type][1]; filled: true; size: 20; color: parent.parent.parent.ink }
                 Txt { role: "labelMedium"; text: scene.types[scene.type][0]; color: parent.parent.parent.ink }
             }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scene.type = (scene.type + 1) % 4 }

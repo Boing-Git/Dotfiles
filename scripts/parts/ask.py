@@ -9,7 +9,7 @@
     omniformis ask --chats                                   the chats kept, newest first: JSON
     omniformis ask --chats use ID | delete ID | delete all   go on with one, or delete them
     omniformis ask --models                                  the engine, the model and the models it has: JSON
-    omniformis ask --setup                                   Magnitude: pick the best model for this
+    omniformis ask --setup                                   Magnitude: pick the lightest model for this
                                                              computer and download it, if it has none
                                                              (or go on with a paused download)
     omniformis ask --pause                                   pause that download, until --setup or a restart
@@ -24,7 +24,7 @@ It prints one JSON line per event, for the overlay (assistant/shell.qml) or a te
 Two engines can run the model (Settings → All shells → AI engine, AI model):
     ollama      http://127.0.0.1:11434, qwen3:8b unless you pick another
     magnitude   http://127.0.0.1:10100, for models bigger than the graphics card: it spreads one over
-                the card, the memory and the SSD. The best it recommends for this computer, picked
+                the card, the memory and the SSD. The lightest it recommends for this computer, picked
                 and downloaded by itself (magnitude.py) when it has none, unless you pick one
 
 A chat is a file in ~/.local/state/dots-assistant/chats/, sent along with the next question; half an
@@ -209,13 +209,13 @@ def pause():
 def setup_words():
     s = setup_status()
     if s.get("step") == "measure":
-        return "Magnitude is finding the best model for this computer (magnitude models recommend). Wait a few minutes: it goes on by itself."
+        return "Magnitude is finding the lightest model for this computer (magnitude models recommend). Wait a few minutes: it goes on by itself."
     if s.get("step") == "download":
         done, size, speed = s.get("done") or 0, s.get("size") or 1, s.get("speed") or 0
         if download() == "paused":
             return f"The download of {s.get('name')} is paused at {min(99, int(done * 100 / size))}% of {size / 1e9:.0f} GB. Resume it in Settings → All shells; restarting the computer resumes it too."
         left = (size - done) / speed / 60 if speed else 0
-        return (f"The best model for this computer is {s.get('name')}. Downloading it: {min(99, int(done * 100 / size))}% of {size / 1e9:.0f} GB"
+        return (f"The lightest model for this computer is {s.get('name')}. Downloading it: {min(99, int(done * 100 / size))}% of {size / 1e9:.0f} GB"
                 + (f", about {left:.0f} min left." if left >= 1 else ".") + " Wait, or pick Ollama in Settings until then.")
     if s.get("step") == "error":
         return f"Magnitude couldn't get a model by itself: {s.get('text')}. Opening this again tries again."

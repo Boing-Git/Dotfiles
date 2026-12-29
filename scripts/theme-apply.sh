@@ -23,7 +23,7 @@
 # notification and the log in $XDG_STATE_HOME/theme-apply/log.
 #   theme-apply.sh --preview <image|#rrggbb> <source> <scheme>...
 #     nothing is applied: prints "<scheme> #primary #secondary #tertiary #surface" per scheme, in the
-#     desktop's current mode (Settings' dots)
+#     desktop's current mode, or $PREVIEW_MODE (Settings' dots, the presets' pictures)
 set -u
 
 # a file matugen reads: a HEIC / HEIF / WebP as scripts/wallpaper's PNG of it
@@ -88,7 +88,7 @@ case ${1:-} in
 esac
 
 if [ "${1:-}" = --preview ]; then
-    seed=$2 source=$3 mode=$(mode_now) image=
+    seed=$2 source=$3 mode=${PREVIEW_MODE:-$(mode_now)} image=
     shift 3
     # the image is read once for its colour (a second), each scheme is made from that (nothing)
     if [[ $seed != "#"* ]]; then

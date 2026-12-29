@@ -1,0 +1,11 @@
+BluetoothMenu 1.0 BluetoothMenu.qml
+BtDevices 1.0 BtDevices.qml
+DetailPage 1.0 DetailPage.qml
+DetailRow 1.0 DetailRow.qml
+ModuleGrid 1.0 ModuleGrid.qml
+ModuleStore 1.0 ModuleStore.qml
+Notifications 1.0 Notifications.qml
+Sliders 1.0 Sliders.qml
+SoundMenu 1.0 SoundMenu.qml
+WifiMenu 1.0 WifiMenu.qml
+WifiNets 1.0 WifiNets.qml

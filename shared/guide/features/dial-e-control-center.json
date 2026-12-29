@@ -7,7 +7,7 @@
   "kind": "feature",
   "job": "Control center",
   "icon": "tune",
-  "say": "Wi-Fi, Bluetooth, sound, brightness, notifications, media, the clipboard and the AI as tiles round one dial. Pick a tile and its choices come out on the inner ring.",
+  "say": "Wi-Fi, Bluetooth, sound, brightness, notifications, media, the tray's apps and the AI as tiles round one dial. Pick a tile and its choices come out on the inner ring.",
   "order": 2,
   "words": "quick settings wifi bluetooth volume",
   "keys": [

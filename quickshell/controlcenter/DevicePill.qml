@@ -265,6 +265,7 @@ Item {
                     preferredRendererType: Shape.CurveRenderer
 
                     // turned by pillIconShapeTurn (e.g. 45 lays the diagonal M3 "Pill" level)
+                    visible: !picture.visible
                     rotation: cfg.pillIconShapeTurn
                     ShapePath {
                         fillColor: selected ? Roles.on_primary : Roles.tertiary_container
@@ -281,8 +282,21 @@ Item {
                     }
                 }
 
+                // an entry's own picture (an app's icon), in place of the symbol and its shape
+                Image {
+                    id: picture
+                    anchors.centerIn: parent
+                    width: cfg.pillIconSize + 2
+                    height: width
+                    source: entry && entry.image ? entry.image : ""
+                    visible: status === Image.Ready
+                    sourceSize: Qt.size(64, 64)
+                    mipmap: true
+                }
+
                 SymbolIcon {
                     anchors.centerIn: parent
+                    visible: !picture.visible
                     text: entry ? entry.icon : ""
                     size: cfg.pillIconSize
                     filled: selected

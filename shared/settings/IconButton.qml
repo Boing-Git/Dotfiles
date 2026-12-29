@@ -14,7 +14,7 @@ Item {
     // a standard one on something other than a surface (a snackbar): its own content colour
     property color tint: "transparent"
     signal clicked()
-    onClicked: Sounds.play("tap")
+    onClicked: { Sounds.play("tap"); glyph.pop() }
 
     readonly property bool on: toggle && selected
     readonly property real side: size === "xs" ? 32 : 40
@@ -50,9 +50,10 @@ Item {
         opacity: !root.enabled ? 0 : mouse.pressed ? Look.pressed : root.activeFocus ? Look.focus : mouse.containsMouse ? Look.hover : 0
         Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
-    Icon {
+    SymbolIcon {
+        id: glyph
         anchors.centerIn: parent
-        name: root.icon
+        text: root.icon
         size: root.size === "xs" ? 20 : 24
         filled: root.on
         color: root.content
@@ -76,7 +77,9 @@ Item {
 
     // the plain tooltip, under it after a moment's hover (M3: inverse surface, body small)
     Rectangle {
-        visible: root.tip !== "" && mouse.containsMouse && tipDelay.done
+        opacity: root.tip !== "" && mouse.containsMouse && tipDelay.done ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         z: 10
         anchors.top: parent.bottom
         anchors.topMargin: 4

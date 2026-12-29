@@ -206,6 +206,7 @@ Page {
                     radius: parent.radius
                     color: Colors.on_surface
                     opacity: hit.pressed ? Look.pressed : card.activeFocus ? Look.focus : hit.containsMouse ? Look.hover : 0
+                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                 }
                 // its surface, with its three accents on it
                 Rectangle {
@@ -227,7 +228,7 @@ Page {
                     x: 16
                     y: 12 + 64 + 12
                     spacing: 8
-                    Icon { visible: card.on; anchors.verticalCenter: parent.verticalCenter; name: "check_circle"; filled: true; size: 20; color: Colors.primary }
+                    SymbolIcon { visible: card.on; anchors.verticalCenter: parent.verticalCenter; text: "check_circle"; filled: true; size: 20; color: Colors.primary }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { role: "titleSmall"; text: card.modelData === "material-you" ? "Material You" : Look.pretty(card.modelData.replace(/-/g, " ")) }
@@ -381,7 +382,7 @@ Page {
                             visible: tile.c.length > 0
                             Repeater { model: 3; Rectangle { required property int index; width: 20; height: 20; radius: 10; color: tile.c[index] || "transparent" } }
                         }
-                        Icon { anchors.centerIn: parent; visible: tile.modelData[0] === "scheme-auto"; name: "auto_awesome"; size: 20; color: Colors.on_surface_variant }
+                        SymbolIcon { anchors.centerIn: parent; visible: tile.modelData[0] === "scheme-auto"; text: "auto_awesome"; size: 20; color: Colors.on_surface_variant }
                     }
                     Txt { x: 8; y: 56; width: parent.width - 16; horizontalAlignment: Text.AlignHCenter; role: "labelLarge"; text: tile.modelData[1]; color: tile.on ? Colors.on_secondary_container : Colors.on_surface }
                     Rectangle {
@@ -389,6 +390,7 @@ Page {
                         radius: parent.radius
                         color: Colors.on_surface
                         opacity: over.pressed ? Look.pressed : over.containsMouse ? Look.hover : 0
+                        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                     }
                     MouseArea { id: over; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tile.pick() }
                 }
@@ -436,5 +438,22 @@ Page {
         wrapMode: Text.Wrap
         color: Colors.on_surface_variant
         text: "The wallpaper drawn in the effect, in its own colours or in black and white (each drawing is made once, in a second or so). In black and white the whole theme turns grey with it."
+    }
+    Heading { text: "Wallpaper transition" }
+    ButtonGroup {
+        model: [{ id: "none", label: "None", icon: "block" }, { id: "fade", label: "Fade", icon: "gradient" }, { id: "wipe", label: "Wipe", icon: "swipe_right" },
+            { id: "wave", label: "Wave", icon: "waves" }, { id: "grow", label: "Grow", icon: "open_in_full" }]
+        current: Shared.wallpaperTransition
+        onPicked: id => { if (page.dry) console.info("settings (dry): shared wallpaperTransition " + id); else Shared.set("wallpaperTransition", id) }
+    }
+    Txt {
+        Layout.fillWidth: true
+        Layout.leftMargin: 16
+        Layout.rightMargin: 16
+        Layout.topMargin: 8
+        role: "bodyMedium"
+        wrapMode: Text.Wrap
+        color: Colors.on_surface_variant
+        text: "How a new wallpaper comes in when you pick it in the desktop's menu or edit mode, or with a preset."
     }
 }

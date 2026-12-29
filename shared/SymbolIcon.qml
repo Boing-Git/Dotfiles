@@ -33,6 +33,13 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
+    // it springs back to its size from `from` of it: when it turns into another icon, and when the button it is on is used
+    function pop(from) { if (!visible || Shared.reduceMotion) return; popping.from = from || 0.75; popping.restart() }
+    property string _was: ""
+    onTextChanged: { if (_was !== "" && text !== "" && family === "Material Symbols Rounded") pop(0.6); _was = text }
+    // shortcut: M3E's expressive fast spatial, as `fill` above
+    NumberAnimation { id: popping; target: drawn; property: "scale"; to: 1; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.42, 1.67, 0.21, 0.90, 1, 1] }
+
     FontMetrics { id: fm; font: glyph.font }
 
     // the same outline, never drawn, only to measure its height (measuring the drawn one
@@ -49,6 +56,7 @@ Item {
     // edge of every part of the outline on its own, and where the parts of a filled glyph
     // overlap (the gear's hole, the bell's clapper) that left faint hairline rings
     Item {
+        id: drawn
         anchors.fill: parent
         layer.enabled: true
         layer.samples: 4

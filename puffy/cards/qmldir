@@ -1,0 +1,11 @@
+About 1.0 About.qml
+PolkitDialog 1.0 PolkitDialog.qml
+ContentFade 1.0 ../core/primitives/ContentFade.qml
+FocusRing 1.0 FocusRing.qml
+Mascot 1.0 ../mascot/Mascot.qml
+SpringValue 1.0 ../mascot/SpringValue.qml
+SmoothInput 1.0 ../theme/SmoothInput.qml
+SmoothText 1.0 ../theme/SmoothText.qml
+SymbolIcon 1.0 ../theme/SymbolIcon.qml
+singleton Shared 1.0 ../theme/Shared.qml
+singleton Sounds 1.0 ../theme/Sounds.qml

@@ -4,10 +4,11 @@
   "shells": [],
   "kind": "feature",
   "icon": "album",
-  "say": "Tap the cover in your shell's player and it fills the desktop, changing with each song. When the music stops your wallpaper comes back.",
+  "say": "Click the cover in your shell's player and it flies onto the desktop, changing with each song. Click it again, or anywhere on the wallpaper, and it flies back; when the music stops your wallpaper is there again.",
   "words": "music background cover song",
   "files": [
-    "scripts/wallpaper"
+    "shared/desktop/AlbumWall.qml",
+    "shared/desktop/AlbumWallpaper.qml"
   ],
   "see": [
     "dial-e-media",

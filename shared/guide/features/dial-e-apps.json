@@ -7,7 +7,7 @@
   "kind": "feature",
   "job": "Opening apps",
   "icon": "apps",
-  "say": "Your apps on a ring, each on a shape of its own. Type to find one, or drag it onto a workspace to open it there.",
+  "say": "Your apps on a ring, each on a shape of its own. Type to find one (or a sum, =25 * 4, the web, /web, or a file, ./name), or drag it onto a workspace to open it there.",
   "order": 3,
   "words": "start open program launcher",
   "keys": [
@@ -27,7 +27,6 @@
   ],
   "picture": "docs/media/guide/dial-e-apps.jpg",
   "see": [
-    "dial-e-search",
-    "steam"
+    "dial-e-search"
   ]
 }

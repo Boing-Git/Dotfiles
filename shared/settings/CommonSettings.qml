@@ -2,13 +2,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "dial-e/primitive" as P
+import "dial-e/primitive/m3shapes.js" as M3
+import "dial-e/screenshot" as Shot
+import "schema.js" as S
 
 // What every shell shares, on one page: which shell runs (scripts/shell switch; this window stays
 // open through it), Screen time (scripts/parts/screentime.py on | off) and the screen AI's model
 // (freehand backend local | magnitude | claude). Each shell reads those two from the same place; Dial-E's
 // copy in its Prefs is set too, so its Screen time tile follows at once. The rest every shell
 // reads from Shared.qml (Do not disturb, the AI, the text font…). And the equalizer
-// (scripts/equalizer: five bands in front of all the sound, whichever shell runs).
+// (scripts/equalizer: five bands in front of all the sound, whichever shell runs). And the screenshot
+// tool's (../screenshot), which every shell opens.
 Item {
     id: src
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
@@ -21,11 +25,19 @@ Item {
     signal failed(string text)
     signal go(string where)
 
+    // (its settings are taken from a live copy of their file: Advanced.qml)
+    Shot.ScreenshotSettings {}
+    readonly property var shotItems: { P.Advanced.revision; return S.advancedItems(P.Advanced, P.Advanced.files.find(f => f.type === "ScreenshotSettings"), "Screenshot", Object.keys(M3.paths)) }
+
     readonly property var items: [
         { id: "shell", group: "Shell", label: "Shell", help: switching ? "Switching…" : "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
           value: switching || Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet", "spotlight"],
           optionLabels: ["Dial-E", "Puffy", "Droplet", "Spotlight"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet", "spotlight"][i]) >= 0 ? l + " (rework)" : l) },
-        { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used, for every shell's Screen time. Off stops the counting.", type: "bool", value: screenTime },
+        { id: "shellStyle", group: "Style", label: "Shell style", help: "What every shell's panels, dials and drops are made of. Picking one sets the widgets to it too. Translucent turns on Hyprland's blur. Windows have their own style (Hyprland → Window design).", type: "choice",
+          value: Shared.shellStyle, default: "translucent", options: ["solid", "translucent", "liquid"], optionLabels: ["Solid", "Translucent", "Liquid glass"] },
+        { id: "widgetStyle", group: "Style", label: "Widget style", help: "What the desktop widgets are made of, if not the same as the shell.", type: "choice",
+          value: Shared.widgetStyle, default: "translucent", options: ["solid", "translucent", "liquid"], optionLabels: ["Solid", "Translucent", "Liquid glass"] },
+        { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used: for the Screen time tab, and the order of Droplet's apps. Off stops the counting.", type: "bool", value: screenTime },
         { id: "screenModel", group: "Every shell", label: "Screen AI model", help: "What Free Hand (Super + Shift + A) sees the screen with. Ollama and Magnitude keep everything on this computer; Magnitude is for a model bigger than the graphics card, and needs one that can see. Claude sends its screenshots to Anthropic.", type: "choice",
           value: screenModel, default: "local", options: ["local", "magnitude", "claude"], optionLabels: ["Ollama", "Magnitude", "Claude"] },
         { id: "dnd", group: "Every shell", label: "Do not disturb", help: "New notifications don't pop out: they wait in the control center.", type: "bool", value: Shared.dnd, default: false },
@@ -53,7 +65,7 @@ Item {
           options: ["Google Sans Flex", "Inter"], optionLabels: ["Google Sans Flex", "Inter"] },
         { id: "musicStretch", group: "Look", label: "Music stretch", help: "How far the loudest music stretches the album art in every shell (the highest pitch at 12 o'clock, the lowest at 6). 0: the music leaves it still.", type: "number",
           value: Shared.musicStretch, default: 0.3, min: 0, max: 0.6, step: 0.05, decimals: 2 },
-        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell that has liquid glass (Droplet's Design, Dial-E's Liquid glass, Puffy's Shell style). 0: clear.", type: "number",
+        { id: "glassTint", group: "Liquid glass", label: "Glass colour", help: "How much of a surface's own colour is in the glass, in every shell (Shell style or Widget style: Liquid glass). 0: clear.", type: "number",
           value: Shared.glassTint, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
         { id: "glassFrost", group: "Liquid glass", label: "Glass blur", help: "How blurred what you see through the glass is. 0: sharp.", type: "number",
           value: Shared.glassFrost, default: 0.35, min: 0, max: 1, step: 0.05, decimals: 2 },
@@ -97,7 +109,7 @@ Item {
           options: ["flat", "bass", "treble", "vocal", "loudness", "custom"], optionLabels: ["Flat", "Bass", "Treble", "Vocal", "Loudness", "Custom"] }
     ].concat(["Bass · 60 Hz", "Low mids · 230 Hz", "Mids · 910 Hz", "Upper mids · 3.6 kHz", "Treble · 14 kHz"].map((label, i) => (
         { id: "eq" + i, group: "Equalizer", needs: "eq", label: label, help: "How much louder (or quieter) this band is.", type: "number", unit: " dB",
-          value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 }))).filter(i => i.id !== "aiDownload" || !!ai.download)
+          value: eq.gains[i] || 0, default: 0, min: -12, max: 12, step: 1, decimals: 0 }))).filter(i => i.id !== "aiDownload" || !!ai.download).concat(shotItems)
 
     // the local AI's engine as it is now: the models it has, and why it can't answer, if so
     // (`omniformis ask --models`, again after each change)
@@ -128,8 +140,19 @@ Item {
 
     function set(id, value) {
         if (id === "aiChats") { go("shells/chats"); return }
+        if (id.indexOf("advanced/") === 0) {
+            const wrong = dry ? "" : S.setAdvanced(P.Advanced, id, value)
+            if (wrong) failed(wrong)
+            return
+        }
         if (id === "aiDownload") { run([dotfiles + "/scripts/dotfiles", "ask", ai.download === "paused" ? "--setup" : "--pause"], () => aiSoon.restart()); return }
         if (id === "reduceMotion") run([dotfiles + "/scripts/dotfiles", "qs", "set", id, String(value)])   // (Puffy's own copy of it)
+        if (id === "shellStyle" || id === "widgetStyle") {
+            if (dry) { console.info("settings (dry): shared " + id + " " + value); return }
+            if (id === "shellStyle") Shared.setStyle(value); else Shared.set(id, value)
+            if (value === "translucent") run([dotfiles + "/scripts/dotfiles", "hypr", "set", "blur_enabled", "true"])
+            return
+        }
         if (/^glass/.test(id) || ["dnd", "reduceMotion", "assistant", "aiEngine", "aiGlow", "automations", "mascot", "omniOpen", "omniShare", "textFont", "musicStretch", "lockTime", "lockDate"].indexOf(id) >= 0) {
             if (dry) console.info("settings (dry): shared " + id + " " + value); else Shared.set(id, value)
             if (id === "aiEngine" && value === "magnitude") aiSetup.restart()

@@ -15,6 +15,7 @@ import QtCore
 import "../theme"
 import "../core/primitives" as Primitives
 import "ControlCenter" as CC
+import "../desktop/Widgets" as Desktop   // the media player, the desktop widget's too
 import "../core/keynav.js" as KeyNav
 
 Item {
@@ -30,13 +31,15 @@ Item {
     property bool forceHidePill: false
     property bool gameMode: Vars.gameMode !== undefined ? Vars.gameMode : false
 
-    // Navigation state: "" (Main Dashboard), "wifi" (Wi-Fi Settings), "bluetooth" (Bluetooth Settings)
+    // Navigation state: "" (Main Dashboard), "wifi", "bluetooth", "audio" (their pages)
     property string currentSubMenu: ""
     property bool isEditorMode: false
     property string systemUptime: ""
 
     // Custom M3 System Tray Menu state & positioning
     property var activeTrayMenu: null
+    property var lastTrayMenu: null         // (its rows stay in the menu while it closes)
+    onActiveTrayMenuChanged: if (activeTrayMenu !== null) lastTrayMenu = activeTrayMenu
     // the tile a detail page was opened from (its middle, in expandedUI): the page grows out of
     // it and back into it. From a bottom pill the panel's top moves as it resizes, so the
     // distance from the bottom is what holds still.
@@ -65,13 +68,10 @@ Item {
     
     signal closeRequested()
     signal popupOpened()
-    signal openColorSchemeRequested()
     signal openSettingsRequested()
-    signal openWallpaperRequested()
     signal openPowerMenuRequested()
     signal openOverviewRequested()
-    signal openGameLibraryRequested()
-    signal openCheatSheetRequested()
+    signal openAboutRequested()
     
     // Expose the visual panel for mask tracking in TopPills
     property alias panel: panel
@@ -82,7 +82,6 @@ Item {
     focus: root.expanded
     onExpandedChanged: {
         if (expanded) {
-            MorphState.notifyOpened(600, panel.targetHeight, panel.targetRad, panel);
             expandedUI.visible = true;
             forceActiveFocus();
             expandedUI.visible = Qt.binding(() => root.expanded || expandedUI.opacity > 0);
@@ -92,7 +91,6 @@ Item {
             // above the fold with no visible indication there's more content to scroll to.
             mainDashboardFlickable.contentY = 0;
         } else {
-            MorphState.notifyClosed();
             isEditorMode = false;
             currentSubMenu = "";
             activeTrayMenu = null;
@@ -144,56 +142,18 @@ Item {
         height: root.expanded ? 640 : 0
     }
 
-    Primitives.SquircleMask {
+    MorphPanel {
         id: panel
-        docked: true
-        property bool isBackgroundActive: root.expanded || (MorphState.openCount === 0 && MorphState.activeItem === panel && MorphState.grown(panel))
-        layer.enabled: false
-        layer.samples: Vars.layerSamples
-        // x/y are computed as one atomic expression per axis instead of six independently
-        // toggled anchor lines, so a pillPosition change can't leave this item part-anchored to
-        // the old edge while the other axis has already moved to the new one (that mismatch is
-        // what made expanded popups fail to render their content after a live position change).
-        x: {
-            if (Vars.pillPosition === "Left") return 0;
-            if (Vars.pillPosition === "Right") return parent.width - width;
-            return (parent.width - width) / 2;
-        }
-        y: {
-            if (Vars.pillPosition === "Bottom") return parent.height - height;
-            if (Vars.pillPosition === "Left" || Vars.pillPosition === "Right") return (parent.height - height) / 2;
-            return 0;
-        }
-        
-        property real targetHeight: {
-            if (!root.expanded) return MorphState.anyExpanded ? MorphState.targetHeight : MorphState.pillHeight;
+        open: root.expanded
+        openWidth: 600
+        openHeight: {
             if (root.currentSubMenu === "wifi") return Math.min(800, wifiMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             if (root.currentSubMenu === "bluetooth") return Math.min(800, bluetoothMenuObj.implicitHeight + (Vars.spacingLarge * 2));
-            if (root.currentSubMenu === "display") return Math.min(800, displayMenuObj.implicitHeight + (Vars.spacingLarge * 2));
-            if (root.currentSubMenu === "disk") return Math.min(800, diskMenuObj.implicitHeight + (Vars.spacingLarge * 2));
+            if (root.currentSubMenu === "audio") return Math.min(800, soundMenuObj.implicitHeight + (Vars.spacingLarge * 2));
             // the dashboard fits what it holds, up to the sub-menus' 800 (then it scrolls)
             return Math.min(Math.max(560, root.screenHeight - 120), mainDashboardFlickable.contentHeight + ccHeader.height + Vars.spacingMedium + Vars.spacingLarge * 3);
         }
-        
-        width: root.expanded ? 600 : (MorphState.anyExpanded ? MorphState.targetWidth : MorphState.pillWidth)
-        height: targetHeight
-        
-        onTargetHeightChanged: {
-            if (root.expanded) MorphState.updateDimensions(600, targetHeight, targetRad);
-        }
-        
-        color: Vars.tColorActive(isBackgroundActive, Theme.surface, Vars.panelOpacity)
-        property real targetRad: root.expanded ? Vars.radiusExtraLarge : (MorphState.anyExpanded ? MorphState.targetRadius : Math.min(width, height) / 2)
-        topLeftRadius: Vars.getTopLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        topRightRadius: Vars.getTopRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomLeftRadius: Vars.getBottomLeftRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        bottomRightRadius: Vars.getBottomRightRadius(Vars.panelStyle, Vars.pillPosition, false, targetRad)
-        
-        opacity: isBackgroundActive || expandedUI.opacity > 0 ? 1.0 : 0.0
-        // visible: opacity > 0 // Removed to preserve Behavior when hidden
-
-        Behavior on width { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on height { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+        inside: expandedUI
 
         // EXPANDED PANEL CONTAINER
         Item {
@@ -203,7 +163,7 @@ Item {
             opacity: root.expanded ? 1.0 : 0.0
             visible: root.expanded || opacity > 0
             clip: true
-            Behavior on opacity { enabled: !root.gameMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: root.expanded ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate } }
+            Primitives.PanelFade on opacity {}
 
             // ------------------------------------------
             // VIEW 1: MAIN DASHBOARD MENU
@@ -259,12 +219,8 @@ Item {
                             root.homeX = p.x; root.homeY = p.y; root.homeUp = expandedUI.height - p.y
                             root.currentSubMenu = menuName;
                         }
-                        onOpenColorSchemeRequested: { root.openColorSchemeRequested() }
                         onOpenSettingsRequested: { root.openSettingsRequested() }
-                        onOpenWallpaperRequested: { root.openWallpaperRequested() }
                         onOpenOverviewRequested: { root.openOverviewRequested() }
-                        onOpenGameLibraryRequested: { root.openGameLibraryRequested() }
-                        onOpenCheatSheetRequested: { root.openCheatSheetRequested() }
                     }
 
                     CC.Sliders { }
@@ -278,7 +234,7 @@ Item {
                         Behavior on Layout.preferredHeight { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         Behavior on Layout.preferredWidth { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         
-                        CC.MediaPlayer {
+                        Desktop.MediaPlayer {
                             id: mediaPlayer
                             forceVerticalExpansion: true
                             // (the name and progress bar under the cover stay on the panel on a small screen too)
@@ -323,6 +279,7 @@ Item {
                         
                         Image {
                             source: typeof globalOsIconPath !== "undefined" && globalOsIconPath !== "" ? globalOsIconPath : ""
+                            sourceSize: Qt.size(28, 28)
                             fillMode: Image.PreserveAspectFit
                             Layout.preferredHeight: 28
                             Layout.preferredWidth: source.toString() !== "" ? 28 : 0
@@ -427,10 +384,11 @@ Item {
                                         height: 20
                                         anchors.centerIn: parent
                                         source: trayItem && trayItem.icon ? trayItem.icon : "" 
+                                        sourceSize: Qt.size(20, 20)
                                         fillMode: Image.PreserveAspectFit
                                         
                                         opacity: itemMouseArea.containsMouse ? 1.0 : 0.7
-                                        Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
+                                        Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                                     }
                                 }
                             }
@@ -465,6 +423,11 @@ Item {
                                 root.expanded = false;
                                 Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/puffy"]);
                             }
+                        }
+                        // the three shells and their mascots
+                        Primitives.IconButton {
+                            icon: "info"; size: 32; iconSize: 18
+                            onClicked: root.openAboutRequested()
                         }
                         Primitives.IconButton {
                             id: settingsBtn
@@ -503,20 +466,9 @@ Item {
                 home: root.subMenuHome
             }
             
-            CC.DisplayMenu {
-                id: displayMenuObj
-                isActive: root.currentSubMenu === "display"
-                onBackRequested: { root.currentSubMenu = "" }
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                home: root.subMenuHome
-            }
-
-            CC.DiskMenu {
-                id: diskMenuObj
-                isActive: root.currentSubMenu === "disk"
-                rows: moduleGridObj.diskRows
+            CC.SoundMenu {
+                id: soundMenuObj
+                isActive: root.currentSubMenu === "audio"
                 onBackRequested: { root.currentSubMenu = "" }
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -529,7 +481,7 @@ Item {
             // ------------------------------------------
             QsMenuOpener {
                 id: trayMenuOpener
-                menu: root.activeTrayMenu
+                menu: root.lastTrayMenu
             }
 
             // Backdrop area to cleanly dismiss menu when clicking anywhere outside
@@ -542,37 +494,35 @@ Item {
                 }
             }
 
-            Primitives.Squircle {
+            Primitives.Unfold {
                 id: trayMenuPopup
                 x: Math.max(10, Math.min(expandedUI.width - width - 10, root.trayMenuX))
                 // under the tray icon, or over it when the header sits at the bottom (28: the icon's pill)
                 y: ccHeader.fromBottom ? Math.max(10, root.trayMenuY - 6 - 28 - 6 - height) : Math.min(expandedUI.height - height - 10, root.trayMenuY)
                 width: Math.max(150, menuColumn.implicitWidth + 8)
                 height: menuColumn.implicitHeight + 8
-                
-                color: Vars.tColor(Theme.surface_container_highest, Vars.panelOpacity)
-                radius: Vars.radiusMedium
-                antialiasing: true
-                border.width: 1
-                border.color: Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.2)
-                clip: true
-                
+                open: root.activeTrayMenu !== null
+                from: Qt.point(root.trayMenuX - x, ccHeader.fromBottom ? height : 0)
 
-                transformOrigin: Item.Top
-                opacity: root.activeTrayMenu !== null ? 1.0 : 0.0
-                visible: opacity > 0
-                scale: root.activeTrayMenu !== null ? 1.0 : 0.88
+                Primitives.Squircle {
+                    anchors.fill: parent
+                    color: Vars.tColor(Theme.surface_container_highest, Vars.panelOpacity)
+                    radius: Vars.radiusMedium
+                    antialiasing: true
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.outline.r, Theme.outline.g, Theme.outline.b, 0.2)
+                }
 
-                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: root.activeTrayMenu !== null ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate } }
-                Behavior on scale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on x { enabled: root.activeTrayMenu !== null && trayMenuPopup.opacity > 0.5; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
-                Behavior on y { enabled: root.activeTrayMenu !== null && trayMenuPopup.opacity > 0.5; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+                Behavior on x { enabled: root.activeTrayMenu !== null && trayMenuPopup.opacity > 0.5; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+                Behavior on y { enabled: root.activeTrayMenu !== null && trayMenuPopup.opacity > 0.5; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
                 ColumnLayout {
                     id: menuColumn
                     anchors.centerIn: parent
                     spacing: 1
                     width: trayMenuPopup.width - 8
+                    opacity: root.activeTrayMenu !== null ? 1.0 : 0.0
+                    Primitives.PanelFade on opacity {}
 
                     Repeater {
                         model: trayMenuOpener.children
@@ -597,7 +547,7 @@ Item {
                                 color: entryMouseArea.pressed ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.18) : (entryMouseArea.containsMouse ? Qt.rgba(Theme.on_surface.r, Theme.on_surface.g, Theme.on_surface.b, 0.08) : "transparent")
                                 radius: Vars.radiusSmall || 4
                                 antialiasing: true
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -607,6 +557,7 @@ Item {
 
                                     Image {
                                         source: entry && entry.icon ? entry.icon : ""
+                                        sourceSize: Qt.size(16, 16)
                                         Layout.preferredWidth: source.toString() !== "" ? 16 : 0
                                         Layout.preferredHeight: 16
                                         fillMode: Image.PreserveAspectFit

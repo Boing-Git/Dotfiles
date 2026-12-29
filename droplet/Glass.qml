@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// Droplet's Liquid Glass (Settings → Design): everything of a window that is made of liquid, as one
+// Droplet's Liquid Glass (Settings app → All shells → Shell style): everything of a window that is made of liquid, as one
 // body of glass that bends what is on the screen behind it, with a lit rim and a soft shadow.
 //
 // What is glass is drawn into `shapes` (window-sized) instead of where it would be, in paint(kind)
@@ -17,7 +17,7 @@ import Quickshell.Wayland
 Item {
     id: root
 
-    // whether there is glass at all (Settings → Design; game mode has none)
+    // whether there is glass at all (Shell style; game mode has none)
     readonly property bool on: Settings.liquid
 
     // something is out: only then is the screen copied and the glass drawn
@@ -106,7 +106,7 @@ Item {
                 readonly property real t: Settings.glassTint
                 readonly property vector4d quiet: root.tint(root.quietFill, t)
                 readonly property vector4d quiet2: root.tint(Colors.tertiary_container, t)
-                readonly property vector4d neutral: root.tint(Colors.surface_container_high, Math.min(1, t + 0.15))
+                readonly property vector4d neutral: root.tint(Colors.surface_container, Math.min(1, t + 0.15))
                 // (what's connected stays plainly the accent, however clear the rest is)
                 readonly property vector4d joined: root.tint(Colors.primary, 0.6 + 0.4 * t)
                 readonly property vector4d joined2: root.tint(Colors.tertiary, 0.6 + 0.4 * t)

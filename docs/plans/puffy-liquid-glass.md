@@ -14,9 +14,9 @@ Merged with the local edits on `local-glass`; not in `dev` yet.
 - 1–3: `puffy/core/primitives/HeroCarousel.qml`, `puffy/windows/Launcher.qml`, `puffy/windows/Launcher/`. Tested.
 - 4: `Squircle.qml`, `SquircleMask.qml`, `SquircleCut.qml` over `shared/shaders/squircle.glsl`.
 - 5, glass: `GlassScene.qml` (what is behind a window), `GlassBody.qml` (a panel's glass), `shared/shaders/puffyglass.*`,
-  `puffy/daemons/Wallpapers.qml` (the picture on each screen, from awww's cache). On when `Vars.glass` is.
+  `shared/desktop/Wallpapers.qml` (the picture on each screen, from awww's cache). On when `Vars.glass` is.
 - 5, settings: 15 finer `glass*` settings in `shared/Shared.qml`, on the Settings app's All shells page; Dial-E's `Prefs.liquid*`
-  now read them. On / off is Settings → Puffy → Quick & presets → Shell style.
+  now read them. On / off is Settings → All shells → Shell style.
 - 5, black and white: `componentColors` ("scheme" | "mono"); `Theme.part()`, `picked()`, `onPicked()` in `puffy/theme/Theme.qml`.
 - Bugs fixed on the way: `_liquidGlass` was indented in `variables.js`, so the settings tool couldn't find it; hidden level
   OSDs took the wheel over the launcher; symbols were cut or off centre (`shared/SymbolIcon.qml`).

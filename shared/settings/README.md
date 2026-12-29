@@ -1,7 +1,7 @@
 # Settings
 
 OmniFormis's settings app: Hyprland, the shortcuts, the theme, the four shells, the system
-(Wi-Fi, Bluetooth, the task manager, About) and the apps, each with its settings and (for Hyprland
+(Wi-Fi, Bluetooth, the task manager, Computer) and the apps, each with its settings and (for Hyprland
 and the shells) its motion, in one Material 3 Expressive window. It is the only place settings
 live: no shell has its own any more. Every shell opens it at its own page: Super + , (in every
 shell), Dial-E's Settings tile, Puffy's Settings, Droplet's Settings circle, or
@@ -20,15 +20,15 @@ lists fold into a menu on the picked thing's name.
 | Place | Tabs | Where its settings live |
 |---|---|---|
 | Hyprland | Settings · Animations | `omniformis hypr list/set` (`hypr/modules/variables.lua`) · Motion's Hyprland page |
-| Theme | Scheme | `~/.config/color-schemes`, set with `omniformis theme set <name> <mode>` |
+| Theme | Scheme | `~/.config/color-schemes`, set with `omniformis theme set <name> <mode>`; the wallpaper's effect, colours and transition |
 | Shortcuts | Shortcuts | `omniformis hypr binds / set` (`hypr/modules/keybinds.lua`), recorded with `keycapture.js` |
-| All shells | Settings · Screen time · Chats | `CommonSettings.qml`: which shell runs (`scripts/shell switch`), Screen time (`omniformis screentime on / off`), the screen AI's model (`freehand backend`), the equalizer (`scripts/equalizer`) and what every shell shares (`../Shared.qml`: Do not disturb, the AI, automations, the mascot, the lock screen's time and date, OmniAction's menu, Reduce motion, the font, the music's stretch, the liquid glass, action sounds) · today's use per app (`ScreenTimePage.qml`) · the chats with the AI, to go on with or delete (`ChatsPage.qml`, `omniformis ask --chats`) |
-| Widgets | Settings | the desktop widgets every shell shows (Puffy's: `omniformis qs set`, `puffy/theme/variables.js`) |
-| Dial-E | Settings · Motion | Dial-E's own Prefs, Presets and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches (how its liquid glass looks is on All shells) · `quickshell/motion.js` |
-| Puffy | Settings · Quick & presets · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `PuffyQuickPage.qml`: its shell style (solid, translucent, liquid glass), the wallpaper's transition and its presets (Puffy's QSettings, shared: the app takes Puffy's identity) · `puffy/theme/motion.js` |
+| All shells | Settings · Presets · Screen time · Chats | `CommonSettings.qml`: the style of the shells and of the widgets, which shell runs (`scripts/shell switch`), Screen time (`omniformis screentime on / off`), the screen AI's model (`freehand backend`), the equalizer (`scripts/equalizer`) and what every shell shares (`../Shared.qml`: Do not disturb, the AI, automations, the mascot, the lock screen's time and date, OmniAction's menu, Reduce motion, the font, the music's stretch, the liquid glass, action sounds), the screenshot tool · the presets of the whole look (`PresetsPage.qml`, `omniformis preset`) · today's use per app (`ScreenTimePage.qml`) · the chats with the AI, to go on with or delete (`ChatsPage.qml`, `omniformis ask --chats`) |
+| Widgets | Settings | the desktop widgets every shell shows (`../desktop`; set with `omniformis qs set`, in `puffy/theme/variables.js`) |
+| Dial-E | Settings · Motion | Dial-E's own Prefs and Advanced singletons, loaded here through `dial-e` (a link to its folder: `DialSettings.qml`), so whichever shell runs; each writes its own file, which a running Dial-E watches (how its liquid glass looks is on All shells) · `quickshell/motion.js` |
+| Puffy | Settings · Motion | `omniformis qs list/set` (`puffy/theme/variables.js`) · `puffy/theme/motion.js` |
 | Droplet | Settings · Motion | `~/.local/state/droplet/settings.json` · `droplet/motion.js` |
 | Spotlight | Settings · Motion | `~/.local/state/spotlight/settings.json` · `spotlight/motion.js` |
-| Wi-Fi, Bluetooth, Task manager, About | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
+| Wi-Fi, Bluetooth, Task manager, Computer | one page each | `WifiPage` (Quickshell.Networking; a saved password after sudo), `BluetoothPage` (Quickshell.Bluetooth), `TasksPage` (top, nvidia-smi, free, ps, `hypr/modules/autostart.lua`), `AboutPage` (the screen's scale, the drives' free space, fastfetch); built from `Page` + `Heading` + `ListRow`, the app's own list items |
 | Guide | Settings | `GuideSettings.qml`: `~/.local/state/dotfiles-guide/settings.json`, which a running Guide watches |
 | Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | in `config/`: `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
 

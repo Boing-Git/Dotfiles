@@ -7,12 +7,12 @@ import "../variables.js" as Vars
 // What liquid glass (LiquidGlass.qml) sees through itself: the wallpaper on screen. A
 // layer-shell window can't see the windows under it, so the glass bends the wallpaper, the
 // way Frost over: Wallpaper frosts only the wallpaper. shell.qml tells it which wallpaper is
-// on screen (the wallpaper dial knows) and the screen's size.
+// on screen and the screen's size.
 //
 // The picture covers the screen as awww shows it (scaled to fill, centred, the rest cropped).
 // The Blur setting is a blurred copy made ahead of time with ImageMagick (one small file per
 // wallpaper and level in Vars.liquidCachePath), as the lock does: no live blur (Qt 6.12's
-// effects crash, see WallpaperRing.qml), and blurred glass costs nothing more to draw.
+// effects crash), and blurred glass costs nothing more to draw.
 QtObject {
     id: root
 
@@ -20,6 +20,12 @@ QtObject {
     // the wallpaper on screen ("" while not known), the screen's size (logical px) and its
     // device pixel ratio
     property string wallpaper: ""
+
+    // the song's cover over it, a picture of the whole screen ("" none)
+    readonly property string cover: albumWall ? albumWall.picture : ""
+    // (Puffy's AlbumWall, given by shell.qml: importing puffy/ here goes round in a circle)
+    property var albumWall: null
+    readonly property string seen: cover || wallpaper
     property size screenSize: Qt.size(0, 0)
     property real dpr: 1
 
@@ -36,7 +42,7 @@ QtObject {
     // screen (LiquidGlass crops it the way awww does). "" until the size is known, so a big
     // wallpaper is never decoded at full size
     readonly property size sharpSize: Qt.size(Math.round(screenSize.width * dpr), Math.round(screenSize.height * dpr))
-    readonly property string sharpUrl: windows && _snapUrl !== "" ? _snapUrl : wallpaper === "" || sharpSize.width < 1 || sharpSize.height < 1 ? "" : fileUrl(wallpaper)
+    readonly property string sharpUrl: windows && _snapUrl !== "" ? _snapUrl : seen === "" || sharpSize.width < 1 || sharpSize.height < 1 ? "" : fileUrl(seen)
 
     // ── the blurred picture ── at half the screen's size (it's blurred: the eye can't tell),
     // cropped to the screen's shape. The library blurs with 6 passes of a 9-tap Gaussian,
@@ -46,8 +52,8 @@ QtObject {
     readonly property real blurSigma: Prefs.liquidBlur * 10.35 * dpr / 2
 
     // one file per wallpaper (and size) and Blur level, made once and kept
-    readonly property string blurKey: wallpaper === "" || blurSize.width < 1 ? ""
-        : Qt.md5(wallpaper) + "-" + blurSize.width + "x" + blurSize.height
+    readonly property string blurKey: seen === "" || blurSize.width < 1 ? ""
+        : Qt.md5(seen) + "-" + blurSize.width + "x" + blurSize.height
     readonly property string blurTarget: windows || !Prefs.liquidOn || Prefs.liquidBlur <= 0 || blurKey === "" ? ""
         : Vars.liquidCachePath + "/" + blurKey + "-" + Math.round(Prefs.liquidBlur * 100) + ".jpg"
 
@@ -62,7 +68,7 @@ QtObject {
         _blurrer.target = blurTarget
         _blurrer.exec(["sh", "-c",
             'test -s "$2" || { mkdir -p "$(dirname "$2")" && magick "$1[0]" -resize "$3^" -gravity center -extent "$3" -blur "0x$4" -quality 92 "$2.part.jpg" && mv "$2.part.jpg" "$2"; }',
-            "sh", wallpaper, blurTarget, blurSize.width + "x" + blurSize.height, blurSigma.toFixed(2)])
+            "sh", seen, blurTarget, blurSize.width + "x" + blurSize.height, blurSigma.toFixed(2)])
     }
     property Process _blurrer: Process {
         property string target: ""

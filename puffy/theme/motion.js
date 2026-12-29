@@ -27,7 +27,7 @@ const curves = {
     // ── Expressive ──
     // Small moves with a lively overshoot.
     expressiveSpatialFast: { bezier: [0.42, 1.67, 0.21, 0.9] },
-    // On-screen moves inside an open panel, with a soft overshoot (panels open and close on the fast one).
+    // Panels opening and closing, and moves inside an open one, with a soft overshoot.
     expressiveSpatialSlow: { bezier: [0.39, 1.29, 0.35, 0.98] },
 };
 
@@ -36,3 +36,11 @@ const durations = {
     // How long Puffy's moves take: every animation that runs on the base length (a few keep lengths of their own).
     base:                  { duration: 240 },
 };
+
+// how far into its length (0..1) a curve first reaches the end: what a panel holds comes in then
+function lands(bezier) {
+    const at = (t, a, b) => 3 * t * (1 - t) * ((1 - t) * a + t * b) + t * t * t
+    for (let t = 0; t < 1; t += 0.01)
+        if (at(t, bezier[1], bezier[3]) >= 0.99) return at(t, bezier[0], bezier[2])
+    return 1
+}

@@ -58,14 +58,14 @@ Item {
 
     ParallelAnimation {
         id: start
-        NumberAnimation { target: glow; property: "shown"; to: 1; duration: 200 }
-        NumberAnimation { target: glow; property: "lit"; to: glow.still ? 0.8 : 0.12; duration: 300 }
+        NumberAnimation { target: glow; property: "shown"; to: 1; duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
+        NumberAnimation { target: glow; property: "lit"; to: glow.still ? 0.8 : 0.12; duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
         NumberAnimation { target: glow; property: "head"; from: glow.head % 1; to: glow.still ? glow.head % 1 : glow.head % 1 + 1; duration: 2100; easing.type: Easing.InOutQuad; loops: glow.still ? 1 : Animation.Infinite }
     }
     SequentialAnimation {
         id: finish
         ParallelAnimation {
-            NumberAnimation { target: glow; property: "shown"; to: 1; duration: 150 }
+            NumberAnimation { target: glow; property: "shown"; to: 1; duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
             NumberAnimation { target: glow; property: "head"; to: glow.still ? glow.head : Math.ceil(glow.head + 0.35); duration: glow.still ? 0 : 900; easing.type: Easing.OutCubic }
             NumberAnimation { target: glow; property: "lit"; to: 0.9; duration: 700; easing.type: Easing.InOutQuad }
         }

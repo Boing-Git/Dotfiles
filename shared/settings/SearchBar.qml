@@ -18,15 +18,16 @@ Rectangle {
         radius: parent.radius
         color: Colors.on_surface
         opacity: hover.containsMouse && !input.activeFocus ? Look.hover : 0
+        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
-    Icon {
+    SymbolIcon {
         x: 16
         anchors.verticalCenter: parent.verticalCenter
-        name: "search"
+        text: "search"
         size: 24
         color: Colors.on_surface
     }
-    TextInput {
+    SmoothInput {
         id: input
         activeFocusOnTab: true
         Accessible.role: Accessible.EditableText
@@ -54,7 +55,9 @@ Rectangle {
     }
     IconButton {
         id: clear
-        visible: input.text !== ""
+        scale: input.text !== "" ? 1 : 0
+        visible: scale > 0.01
+        Behavior on scale { NumberAnimation { duration: Look.pop.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.pop.bezier } }
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter

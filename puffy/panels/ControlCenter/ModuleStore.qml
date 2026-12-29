@@ -51,7 +51,7 @@ ColumnLayout {
         color: stashRoot.moduleGridRoot && stashRoot.moduleGridRoot.overStash ? Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, 0.12) : Vars.tColor(Theme.surface, Vars.componentOpacity)
         border.color: stashRoot.moduleGridRoot && stashRoot.moduleGridRoot.overStash ? Theme.error : Theme.outline_variant
         border.width: 1
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         QsText {
             anchors.centerIn: parent
@@ -100,7 +100,7 @@ ColumnLayout {
                             radius: parent.radius
                             color: Theme.on_surface
                             opacity: area.pressed ? 0.10 : area.containsMouse ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter

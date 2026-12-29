@@ -1,1 +1,1 @@
-../../puffy/core/keycapture.js
+../keycapture.js

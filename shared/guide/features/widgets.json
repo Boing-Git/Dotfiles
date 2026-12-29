@@ -4,15 +4,22 @@
   "shells": [],
   "kind": "feature",
   "icon": "widgets",
-  "say": "A clock, a calendar, a media player, a music visualizer and system vitals on the wallpaper, the same in every shell. Drag one anywhere and it stays there.",
+  "say": "Clock, calendar, music, weather, to-do list and more on the wallpaper, the same in every shell, next to your apps and folders. Right-click the wallpaper to change it, or pick Edit layout to move and resize the widgets. Right-click a widget for its settings; click the clock for a timer, or press Super + Ctrl + C and set it with the keys: digits type the minutes, Space starts it.",
   "order": 7,
-  "words": "clock calendar cpu desktop",
+  "words": "edit layout move wiggle icons folders apps shortcuts clock calendar cpu desktop timer stopwatch alarm breaks pomodoro weather todo to-do list water battery resize undo presets wallpaper menu disk",
   "settings": "widgets",
   "files": [
-    "puffy/desktop/DesktopWidgets.qml",
-    "puffy/desktop/Widgets"
+    "shared/desktop/DesktopWidgets.qml",
+    "shared/desktop/Widgets",
+    "shared/desktop/Timekeeper.qml",
+    "shared/desktop/DesktopEdit.qml",
+    "shared/desktop/DesktopStage.qml",
+    "shared/desktop/EditPanel.qml",
+    "shared/desktop/DesktopNotes.qml",
+    "shared/Looks.qml"
   ],
   "see": [
-    "music-stretch"
+    "music-stretch",
+    "presets"
   ]
 }

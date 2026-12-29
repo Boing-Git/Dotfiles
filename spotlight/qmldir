@@ -34,6 +34,7 @@ BtDevices 1.0 BtDevices.qml
 Cava 1.0 Cava.qml
 CanvasOverview 1.0 CanvasOverview.qml
 AiGlow 1.0 AiGlow.qml
+ContentFade 1.0 ContentFade.qml
 SpringValue 1.0 SpringValue.qml
 SmoothText 1.0 SmoothText.qml
 SymbolIcon 1.0 SymbolIcon.qml

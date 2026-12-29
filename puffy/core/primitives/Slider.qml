@@ -152,7 +152,7 @@ Slider {
                         antialiasing: true
                         anchors.fill: parent
                         anchors.margins: 4
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
                     onTriggered: root.valueCopied(Number(root.value).toFixed(3).toString())
                 }
@@ -193,7 +193,7 @@ Slider {
                         antialiasing: true
                         anchors.fill: parent
                         anchors.margins: 4
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
                     onTriggered: {
                         if (root.clipboardValue !== "") {
@@ -233,7 +233,7 @@ Slider {
                         antialiasing: true
                         anchors.fill: parent
                         anchors.margins: 4
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                     }
                     onTriggered: {
                         var safeDefault = Math.max(root.from, Math.min(0, root.to));
@@ -319,7 +319,7 @@ Slider {
                     anchors.verticalCenter: parent.verticalCenter
                     x: parent.width - root.leftRadiusLarge - root.dotSize / 2
                     opacity: !root.showTicks && rightTrackUni.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 }
             }
 
@@ -378,7 +378,7 @@ Slider {
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.leftRadiusLarge - root.dotSize / 2
                     opacity: !root.showTicks && leftTrackCentered.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 }
             }
 
@@ -421,7 +421,7 @@ Slider {
                     anchors.verticalCenter: parent.verticalCenter
                     x: parent.width - root.leftRadiusLarge - root.dotSize / 2
                     opacity: !root.showTicks && rightTrackCentered.width > root.leftRadiusLarge * 2.5 ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 }
             }
 

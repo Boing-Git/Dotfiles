@@ -13,7 +13,7 @@
   "settings": "puffy/settings/Panel",
   "files": [
     "puffy/panels/TopPills.qml",
-    "puffy/desktop/ScreenFrame.qml",
+    "puffy/panels/ScreenFrame.qml",
     "puffy/core/primitives/Squircle.qml"
   ],
   "picture": "docs/media/guide/puffy-panels.jpg",

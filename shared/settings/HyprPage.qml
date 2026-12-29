@@ -183,6 +183,7 @@ Item {
                             radius: parent.radius
                             color: row.picked ? Colors.on_secondary_container : Colors.on_surface
                             opacity: rowMouse.pressed ? Look.pressed : rowMouse.containsMouse ? Look.hover : 0
+                            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                         }
                         Item {
                             anchors.fill: parent
@@ -293,13 +294,14 @@ Item {
                                     radius: height / 2
                                     color: Colors.on_surface
                                     opacity: pickHit.pressed ? Look.pressed : leafPick.activeFocus ? Look.focus : pickHit.containsMouse ? Look.hover : 0
+                                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                 }
                                 Row {
                                     id: pickRow
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Txt { anchors.verticalCenter: parent.verticalCenter; role: "titleLarge"; text: page.info ? page.info.label : "" }
-                                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_drop_down"; size: 24; color: Colors.on_surface_variant }
+                                    SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 24; color: Colors.on_surface_variant }
                                 }
                                 MouseArea {
                                     id: pickHit

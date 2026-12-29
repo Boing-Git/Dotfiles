@@ -1,0 +1,31 @@
+{
+  "id": "wallpapers",
+  "name": "Wallpapers",
+  "shells": [],
+  "kind": "feature",
+  "icon": "wallpaper",
+  "say": "Every wallpaper beside your desktop, in edit mode: click one and it's on, with its colours. Type a name, or a colour: “blue” finds the blue ones. The desktop's right-click menu has them too.",
+  "words": "background picture change switcher search color find",
+  "keys": [
+    "DialWallpaperBind"
+  ],
+  "open": {
+    "ipc": [
+      "any",
+      "wallpaper",
+      "toggle"
+    ]
+  },
+  "settings": "theme",
+  "files": [
+    "shared/desktop/EditPanel.qml",
+    "shared/desktop/wallsearch.js",
+    "shared/Looks.qml",
+    "scripts/parts/wallpaper_colors.py"
+  ],
+  "see": [
+    "wallpaper-effects",
+    "theme",
+    "widgets"
+  ]
+}

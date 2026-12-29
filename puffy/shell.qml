@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Hyprland
 import "theme"
+import "cards"
 import "dial-e/screenshot" as DialE
 
 ShellRoot {
@@ -44,7 +45,6 @@ ShellRoot {
     property bool launcherVisible: false
     property bool powerMenuVisible: false
     property bool overviewVisible: false
-    property bool gameLibraryVisible: false
 
     function callOnAllPills(methodName) {
         for (let i = 0; i < topPillsInstantiator.count; i++) {
@@ -59,15 +59,6 @@ ShellRoot {
         Sounds.play(overviewVisible ? "open" : "close");
         if (overviewVisible) {
             callOnAllPills("closeAll");
-            gameLibraryVisible = false;
-        }
-    }
-
-    onGameLibraryVisibleChanged: {
-        Sounds.play(gameLibraryVisible ? "open" : "close");
-        if (gameLibraryVisible) {
-            callOnAllPills("closeAll");
-            overviewVisible = false;
         }
     }
 
@@ -79,14 +70,8 @@ ShellRoot {
         case "control_center": callOnAllPills("toggleControlCenter"); break;
         // the screenshot tool: Dial-E's, as every shell's (puffy/dial-e links to its folder)
         case "screenshot": if (shooter.phase === "idle") shooter.open(); else shooter.close(); break;  // panels stay open, so the shot can include them
-        case "game_library": root.gameLibraryVisible = !root.gameLibraryVisible; break;
         case "power_menu": callOnAllPills("togglePowerMenu"); break;
-        case "wallpaper": callOnAllPills("toggleWallpaper"); break;
-        case "color_scheme": callOnAllPills("toggleColorScheme"); break;
         case "overview": root.overviewVisible = !root.overviewVisible; break;
-        case "emoji_picker": callOnAllPills("toggleEmojiPicker"); break;
-        case "clipboard": callOnAllPills("toggleClipboard"); break;
-        case "cheat_sheet": callOnAllPills("toggleCheatSheet"); break;
         case "settings": callOnAllPills("toggleSettings"); break;
         case "assistant": callOnAllPills("toggleAssistant"); break;
         default: console.warn("act: no shortcut called " + name);
@@ -102,7 +87,8 @@ ShellRoot {
     IpcHandler { target: "apps"; function toggle(): void { root.act("launcher") } }
     IpcHandler { target: "center"; function toggle(): void { root.act("control_center") } }
     IpcHandler { target: "power"; function toggle(): void { root.act("power_menu") } }
-    IpcHandler { target: "wallpaper"; function toggle(): void { root.act("wallpaper") } }
+    IpcHandler { target: "overview"; function toggle(): void { root.act("overview") } }
+    // (the wallpapers' is edit mode's: shared/desktop/DesktopWidgets.qml)
 
     // a new theme (color-schemes/set-theme.sh): Puffy takes it where it stands
     IpcHandler { target: "theme"; function reload(): void { Theme.reload() } }
@@ -116,14 +102,8 @@ ShellRoot {
     GlobalShortcut { name: "launcher"; description: "Toggle Launcher"; onPressed: root.act(name) }
     GlobalShortcut { name: "control_center"; description: "Toggle Control Center"; onPressed: root.act(name) }
     GlobalShortcut { name: "screenshot"; description: "Toggle Screenshot"; onPressed: root.act(name) }
-    GlobalShortcut { name: "game_library"; description: "Toggle Game Library"; onPressed: root.act(name) }
     GlobalShortcut { name: "power_menu"; description: "Toggle Power Menu"; onPressed: root.act(name) }
-    GlobalShortcut { name: "wallpaper"; description: "Toggle Wallpaper Switcher"; onPressed: root.act(name) }
-    GlobalShortcut { name: "color_scheme"; description: "Toggle Color Scheme Switcher"; onPressed: root.act(name) }
     GlobalShortcut { name: "overview"; description: "Toggle Overview"; onPressed: root.act(name) }
-    GlobalShortcut { name: "emoji_picker"; description: "Toggle Emoji Picker"; onPressed: root.act(name) }
-    GlobalShortcut { name: "clipboard"; description: "Toggle Clipboard"; onPressed: root.act(name) }
-    GlobalShortcut { name: "cheat_sheet"; description: "Toggle Keybind Cheat Sheet"; onPressed: root.act(name) }
 
     DialE.ScreenshotTool { id: shooter }
 
@@ -174,14 +154,11 @@ ShellRoot {
             screen: modelData
             onPopupOpened: {
                 root.overviewVisible = false;
-                root.gameLibraryVisible = false;
             }
             onOpenOverviewRequested: {
                 root.overviewVisible = true;
             }
-            onOpenGameLibraryRequested: {
-                root.gameLibraryVisible = true;
-            }
+            onOpenAboutRequested: about.open()
         }
     }
 
@@ -192,12 +169,14 @@ ShellRoot {
         }
     }
 
-    GameLibrary {
-        visibleState: root.gameLibraryVisible
-        onCloseRequested: {
-            root.gameLibraryVisible = false;
-        }
+    // the administrator's password, when an app needs it (shared/PolkitDialog.qml)
+    PolkitDialog {
+        roles: Theme
+        onShownChanged: if (shown) { root.callOnAllPills("closeAll"); root.overviewVisible = false }
     }
+
+    // the three shells and their mascots (shared/About.qml)
+    About { id: about; here: "puffy"; roles: Theme }
 
     // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)
     CanvasOverview { roles: Theme }

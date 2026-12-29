@@ -20,11 +20,15 @@ Item {
 
     width: Math.min(600, Math.max(280, row.implicitWidth + 16 + 8))
     height: Math.max(48, row.implicitHeight + 28)
-    opacity: shown ? 1 : 0
+    // (its words come once it has risen, and are gone before it goes)
+    readonly property bool out: shown || row.opacity > 0.02
+    opacity: out ? 1 : 0
     visible: opacity > 0
-    y: shown ? 0 : 16
+    // (its own shift, not `y`: the apps pin it to the window's bottom)
+    property real rise: out ? 0 : 16
+    transform: Translate { y: bar.rise }
     Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
-    Behavior on y { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
+    Behavior on rise { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
     Timer { id: life; interval: 4000; onTriggered: bar.shown = false }
 
     Rectangle {
@@ -35,11 +39,13 @@ Item {
     Row {
         id: row
         x: 16
+        opacity: bar.shown && bar.rise < 0.5 ? 1 : 0
+        ContentFade on opacity {}
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
-        Icon {
+        SymbolIcon {
             anchors.verticalCenter: parent.verticalCenter
-            name: bar.kind === "error" ? "error" : bar.kind === "busy" ? "sync" : bar.kind === "note" ? "info" : "check_circle"
+            text: bar.kind === "error" ? "error" : bar.kind === "busy" ? "sync" : bar.kind === "note" ? "info" : "check_circle"
             size: 20
             color: bar.kind === "error" ? Colors.error_container : Colors.inverse_primary
         }

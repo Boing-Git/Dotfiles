@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import "primitive"
 
-// Enter during a spin acts on the item the ring is turning to (AppLauncher, WallpaperDial,
+// Enter during a spin acts on the item the ring is turning to (AppLauncher,
 // PowerMenu and the control center's inner ring read DialRotation.heading). 50 snaps to
 // random items, each read back at a random moment of the spin: heading must be the target,
 // though pos (the item under the mark) often isn't yet.

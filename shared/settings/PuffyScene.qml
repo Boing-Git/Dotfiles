@@ -98,10 +98,10 @@ Item {
                     width: list.width
                     height: list.rowH
                     y: index * list.rowH
-                    Icon {
+                    SymbolIcon {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        name: r.modelData[0]
+                        text: r.modelData[0]
                         size: 20
                         filled: r.picked
                         color: r.picked ? Colors.on_secondary_container : Colors.on_surface_variant

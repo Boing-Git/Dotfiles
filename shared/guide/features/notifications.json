@@ -4,7 +4,7 @@
   "shells": [],
   "kind": "feature",
   "icon": "notifications",
-  "say": "Each shell shows them its own way, from the control center. Do not disturb keeps them waiting, except the urgent ones.",
+  "say": "Each shell shows them its own way, from the control center, with the app's own buttons, such as Reply. Do not disturb keeps them waiting, except the urgent ones.",
   "words": "notify message silence quiet dnd",
   "settings": "shells/settings/Do not disturb",
   "files": [

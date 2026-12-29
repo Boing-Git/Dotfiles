@@ -36,7 +36,7 @@ Item {
     property var keepClear: null
 
     // close after a click picks something (activated). Off for dials you keep using
-    // after a click (the control center, the OSDs, the wallpaper dial)
+    // after a click (the control center, the OSDs)
     property bool autoClose: true
 
     // close when the mouse leaves
@@ -171,11 +171,10 @@ Item {
         }
     }
 
-    // Opening is closing backwards: the dial grows first, and the content fades in over
-    // the last of the growing, once the dial has reached `contentAt` of its size. (Waiting
-    // for the full size cost a moment on every open, more so on a spring with no bounce,
-    // which only creeps up to its full size.)
-    property real contentAt: 0.9
+    // Opening is closing backwards: the dial grows first, and the content fades in once it
+    // is there: `contentAt` of its size, which looks full. (The last hundredth cost a moment
+    // on every open on a spring with no bounce, which only creeps up to its full size.)
+    property real contentAt: 0.99
     onCurrentSizeChanged: {
         if (!open || !expanded) return
         if (currentSize >= expandedSize * contentAt - 0.5) showContent()

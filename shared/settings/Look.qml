@@ -8,7 +8,6 @@ import "curves.js" as C
 QtObject {
     readonly property string font: Shared.textFont   // every shell's (Shared.qml)
     readonly property string mono: "Google Sans Code"
-    readonly property string icons: "Material Symbols Rounded"
 
     // ── type: M3's scale, [size, line height, tracking, weight, emphasized weight] (px) ──
     // use through Txt { role: "titleLarge" }

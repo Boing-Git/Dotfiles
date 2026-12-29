@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "settings",
+  "art": "shared/settings/icon.svg",
   "say": "One window for Hyprland, the theme, the four shells, Wi-Fi, Bluetooth and your apps. Every change shows at once, and Search everything finds any of them.",
   "words": "preferences options configure",
   "app": "settings",

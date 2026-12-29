@@ -18,6 +18,7 @@ import "variables.js" as Vars
 //                   scroll        turns through everything that's waiting
 //                   right-click   dismisses the one at the mark
 //                   pull its pill off the ring and flick it away: dismissed
+//                   its own buttons (Reply, Snooze…) sit just outside the rim
 // The mouse on it keeps it out.
 //
 // It only exists on screen while it's out, so it never adds a hot corner. It lives on the
@@ -40,7 +41,15 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    mask: Region { item: dial }
+    mask: Region {
+        item: dial
+        Region {
+            x: chips.x
+            y: chips.y
+            width: chips.there ? chips.width : 0
+            height: chips.there ? chips.height : 0
+        }
+    }
 
     // shown only while the dial is out, still shrinking, or a pill is flying off
     visible: dial.open || dial.currentSize > dial.collapsedSize + 0.5 || ghost.active
@@ -140,7 +149,7 @@ PanelWindow {
     // closes once the time passes, unless the mouse is on it (then it starts over)
     Timer {
         id: hideTimer
-        onTriggered: if (dial.hovered || dial.pressed || ghost.active) win.hold(interval); else dial.open = false
+        onTriggered: if (dial.hovered || dial.pressed || chipsHover.hovered || ghost.active) win.hold(interval); else dial.open = false
     }
 
     // 1 → 0 over the time it stays (paused while the mouse is on it)
@@ -148,7 +157,7 @@ PanelWindow {
     NumberAnimation {
         id: timeLeft
         target: win; property: "left"; from: 1; to: 0
-        paused: running && (dial.hovered || dial.pressed)
+        paused: running && (dial.hovered || dial.pressed || chipsHover.hovered)
     }
 
     // opened on purpose (the Dials control, a keybind): stays a while longer
@@ -407,6 +416,62 @@ PanelWindow {
             } else ghost.back()
         }
         onClaimCanceled: ghost.back()
+    }
+
+    // ── its own buttons ── (Notifs.buttons) as chips outside the rim: beside each other on a dial
+    // on the top or bottom edge, else one under the other
+    RimCard {
+        id: chips
+        dial: win.dialItem
+        shown: chipList.count > 0 && !ghost.active
+        width: chipGrid.implicitWidth
+        height: chipGrid.implicitHeight
+        HoverHandler { id: chipsHover }
+        Grid {
+            id: chipGrid
+            columns: Math.abs(chips.dirX) < 0.3 ? 9 : 1
+            spacing: 8
+            horizontalItemAlignment: chips.dirX < 0 ? Grid.AlignRight : Grid.AlignLeft
+            Repeater {
+                id: chipList
+                model: Notifs.buttons(win.current)
+                Rectangle {
+                    id: chip
+                    required property var modelData
+                    width: chipText.width + 40
+                    height: 44
+                    radius: 22
+                    color: Roles.secondary_container
+                    scale: chipMouse.pressed ? 0.96 : 1
+                    Behavior on scale { NumberAnimation { duration: Prefs.fastSpatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Prefs.fastSpatial.bezier } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.text
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Roles.on_secondary_container
+                        opacity: chipMouse.pressed ? 0.1 : chipMouse.containsMouse ? 0.08 : 0
+                    }
+                    SmoothText {
+                        id: chipText
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, 240)
+                        elide: Text.ElideRight
+                        text: chip.modelData.text
+                        font.pixelSize: 14
+                        font.weight: 600
+                        color: Roles.on_secondary_container
+                    }
+                    MouseArea {
+                        id: chipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.play("tap"); chip.modelData.press() }
+                    }
+                }
+            }
+        }
     }
 
     // the notification that's lifted off the ring, and its place there

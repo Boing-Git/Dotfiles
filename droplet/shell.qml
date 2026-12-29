@@ -4,6 +4,8 @@ import Quickshell.Wayland
 import QtQuick
 import "dial-e/screenshot" as DialE
 import "puffy/desktop" as Puffy
+import "puffy/theme" as PuffyLook
+import "puffy/windows" as PuffyWindows
 
 // The circle shell: everything is a circle, and you get things done by dragging one onto
 // the next.
@@ -12,7 +14,7 @@ import "puffy/desktop" as Puffy
 // over the edge. Press on the edge (the right one, or the one Settings → Edge picks) and
 // pull: a drop is drawn out of the edge, still joined to it by a neck of liquid. Pull far
 // enough and it comes free: that is the seed, and the first circles bud out round where
-// it came free (Control center, Apps, Media, Windows, Workspaces, Wallpapers, Screenshot, …,
+// it came free (Control center, Apps, Media, Windows, Workspaces, Screenshot, …,
 // Power). The drop
 // is still in your hand: drag it onto one of them and the two join, the drop swings back
 // to its place, and now you hold that circle, with the circles inside it budding out in
@@ -57,11 +59,13 @@ Scope {
         WlrLayershell.namespace: "droplet"
         WlrLayershell.layer: WlrLayer.Overlay
 
-        // the keys only while it's open (Esc, Backspace, Enter, and typing to search). Hyprland
-        // lets go of the mouse's buttons as they come or go, and a drag (a slider, a circle) ends where
-        // it began: so the press that pulls the drop out gets them once it's let go, and a press while
-        // it's open leaves them be
-        WlrLayershell.keyboardFocus: web.phase === "open" && !area.pulling ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // the keys only while it's open (Esc, Backspace, Enter, and typing to search). They neither come nor
+        // go in the middle of a press: Hyprland moving the focus ends it there, and with it the drag
+        property bool keys: false
+        function settleKeys() { if (!area.pressed) keys = web.phase === "open" }
+        Connections { target: web; function onPhaseChanged() { win.settleKeys() } }
+        Connections { target: area; function onPressedChanged() { win.settleKeys() } }
+        WlrLayershell.keyboardFocus: keys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // at rest only a strip along the edge takes the mouse: not its ends (other shells live
         // in the corners), nor the AI's strip in the middle of the top edge (Assistant.qml);
@@ -109,8 +113,7 @@ Scope {
         }
 
         // ── settings ── sizes are px
-        // a circle's radius, the seed's, how much bigger a `big` circle is, and a picture to
-        // pick (a wallpaper)
+        // a circle's radius, the seed's, and how much bigger a `big` circle is
         readonly property real bubbleR: 42
         readonly property real seedR: 28
         readonly property real bigger: 1.2
@@ -121,7 +124,6 @@ Scope {
         readonly property real searchLength: 360
         readonly property real searchMost: 720
         readonly property real searchEdge: 8
-        readonly property real picture: 1.4
 
         // the strip along the edge that can be pulled, and how much of the edge is left alone
         // at each end
@@ -219,7 +221,7 @@ Scope {
         // opens Droplet straight at its circle, and lets it go when pressed again there
         IpcHandler { target: "center"; function toggle(): void { web.toggleAt(["Control center"]) } }
         IpcHandler { target: "apps"; function toggle(): void { web.toggleAt(["Apps"]) } }
-        IpcHandler { target: "wallpaper"; function toggle(): void { web.toggleAt(["Wallpapers"]) } }
+        // (the wallpapers' key is edit mode's: shared/desktop/DesktopWidgets.qml)
         IpcHandler { target: "power"; function toggle(): void { web.toggleAt(["Power"]) } }
         // (the screenshot key's `screenshot open` is the screenshot tool's own: see the bottom)
 
@@ -435,8 +437,8 @@ Scope {
                 return out
             }
 
-            // a circle's radius: a picture to pick (a wallpaper) is bigger, a `big` one a little
-            function radiusOf(k) { return win.bubbleR * (k.square ? win.picture : k.big ? win.bigger : 1) }
+            // a circle's radius
+            function radiusOf(k) { return win.bubbleR * (k.big ? win.bigger : 1) }
 
             // what the last circle offers right now: its own circles, or (once something is
             // typed) what it finds for that. More than a page of them: a page at a time, from
@@ -444,7 +446,7 @@ Scope {
             // the keys move it too); the circles flow along the fan as it moves (look → flow)
             // (`fit`: fewer than that, where the fan has no room for more without overlapping)
             property int fit: 0
-            readonly property int page: Math.min(head.node.page || win.most, fit || win.most)
+            readonly property int page: Math.min(win.most, fit || win.most)
             property int scrollAt: 0
             property int scrollTotal: 0
             property string want: ""    // the circle toggleAt looks for, while it blooms
@@ -736,6 +738,8 @@ Scope {
             Connections {
                 target: Tree
                 function onShoot() { shooter.start(NaN, NaN) }
+                function onAbout() { about.open() }
+                function onOverview() { overview.toggle() }
             }
             Connections {
                 target: shooter
@@ -774,7 +778,7 @@ Scope {
             // (its own circles bud out)
             function connect(b) {
                 if (b.node.leaf && !b.node.away) {
-                    b.node.run()
+                    b.node.run(b)
                     Sounds.play("tap")
                     b.flash()
                     b.hot = false
@@ -865,7 +869,7 @@ Scope {
             function finish() {
                 if (finished || chain.length < 2 || !head.node.leaf) return
                 finished = true
-                head.node.run()
+                head.node.run(head)
                 // (it let everything go itself: a screenshot)
                 if (phase !== "open") return
                 lighter.next = 1
@@ -1061,7 +1065,7 @@ Scope {
                 y: (!f ? 0 : knob ? f.knobY : f.cy) - d / 2
                 width: d
                 height: d
-                radius: !f || knob || !f.node.square ? d / 2 : f.corner * f.size + 6
+                radius: d / 2
                 color: "transparent"
                 border.width: 3
                 border.color: Colors.primary
@@ -1076,20 +1080,23 @@ Scope {
                 readonly property real restY: 36
                 readonly property real lowest: restY + height
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: shown ? restY : 8
+                readonly property bool out: shown || path.opacity > 0.02
+                y: out ? restY : 8
                 width: path.implicitWidth + 32
                 height: path.implicitHeight + 16
                 radius: height / 2
-                color: pane.on ? "transparent" : telling ? Colors.tertiary_container : Colors.surface_container_high
-                opacity: shown ? 1 : 0
+                color: pane.on ? "transparent" : telling ? Colors.tertiary_container : Colors.surface_container
+                opacity: out ? 1 : 0
                 visible: opacity > 0
-                Behavior on y { NumberAnimation { duration: 300; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
-                Behavior on width { NumberAnimation { duration: 260; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
-                Behavior on opacity { NumberAnimation { duration: 160 } }
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on y { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.1 } }
+                Behavior on width { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.1 } }
+                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
                 SmoothText {
                     id: path
                     anchors.centerIn: parent
+                    opacity: where.shown && where.opacity > 0.98 ? 1 : 0
+                    ContentFade on opacity {}
                     text: {
                         if (web.finished) return Tree.last
                         if (web.said !== "") return web.said
@@ -1108,14 +1115,13 @@ Scope {
                 anchors.fill: parent
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                // the press that began at rest, on the edge, for as long as it's held (see keyboardFocus)
-                property bool pulling: false
-                onPressedChanged: if (!pressed) pulling = false
+                cursorShape: web.sliding ? Qt.ClosedHandCursor
+                    : web.phase === "open" && web.slider && !isNaN(web.slider.valueAt(web.cursorX, web.cursorY)) ? Qt.PointingHandCursor : Qt.ArrowCursor
 
                 // the mouse left with the button down (see pressLeft); or the press was taken away
-                onExited: if (pressed) web.pressLeft = true
-                onCanceled: { if (web.holding) web.floating = true; console.info("droplet: press cancelled", web.phase) }
+                // (a slider's band isn't carried: it's let go with the button, wherever the mouse is)
+                onExited: if (pressed && !web.sliding) web.pressLeft = true
+                onCanceled: { if (web.sliding) letGo(0, 0, Qt.LeftButton); else if (web.holding) web.floating = true; console.info("droplet: press cancelled", web.phase) }
 
                 onPressed: mouse => {
                     // a circle carried without the button (picked up with a click, or a drag
@@ -1124,6 +1130,10 @@ Scope {
                     web.pressLeft = false
                     if (web.floating) {
                         web.floating = false
+                        // (on the slider's band it's put down and the slider taken hold of, in one)
+                        if (web.phase === "open" && !web.finished && mouse.button === Qt.LeftButton && web.slider && web.slider.press(mouse.x, mouse.y)) {
+                            web.drop(); web.pressUsed = true; web.sliding = true; return
+                        }
                         if (web.holding) { web.moved = true; web.pressUsed = true; letGo(mouse.x, mouse.y, Qt.LeftButton); return }
                     }
                     web.keyed = false
@@ -1138,7 +1148,6 @@ Scope {
                     // from behind the edge where it was pressed
                     if (web.phase === "rest") {
                         if (mouse.button !== Qt.LeftButton) return
-                        pulling = true
                         web.restAt = win.along(mouse.x, mouse.y)
                         const p = win.point(web.restAt, -(seed.r + 6))
                         seed.jumpTo(p.x, p.y)
@@ -1164,8 +1173,7 @@ Scope {
 
                     // a press on the slider's band: the level is set there, and follows the hand
                     // along the band until it is let go
-                    const v = web.slider ? web.slider.valueAt(mouse.x, mouse.y) : NaN
-                    if (!isNaN(v)) { web.pressUsed = true; web.sliding = true; web.slider.slide(v); web.slider.hot = true }
+                    if (web.slider && web.slider.press(mouse.x, mouse.y)) { web.pressUsed = true; web.sliding = true }
                 }
 
                 // the wheel moves the slider on offer, a notch a step: a level (up: more), or a
@@ -1201,15 +1209,15 @@ Scope {
 
                     // a press that began on the band: the level follows the hand along it
                     if (web.sliding) {
-                        const v = web.slider ? web.slider.valueAt(mouse.x, mouse.y, true) : NaN
-                        if (!isNaN(v)) web.slider.slide(v)
+                        if (web.slider) web.slider.drag(mouse.x, mouse.y)
                         return
                     }
                     web.follow()
 
-                    // the held circle on the slider's band: where it sits is the level
+                    // the held circle on the slider's band: where it sits is the level (carried without
+                    // the button it only passes over)
                     const s = web.slider
-                    const v = s && web.grabbed ? s.valueAt(mouse.x, mouse.y) : NaN
+                    const v = s && web.grabbed && pressed ? s.valueAt(mouse.x, mouse.y) : NaN
                     if (s) s.hot = !isNaN(v)
                     if (!isNaN(v)) { s.slide(v); for (const k of web.cands) k.hot = false; return }
 
@@ -1276,6 +1284,32 @@ Scope {
     // own drops (ShotDrops.qml)
     DialE.ScreenshotTool { id: shooter; dropBar: Component { ShotDrops {} } }
 
+    // the shells' mascots (shared/About.qml): the About circle, qs ipc call about open
+    About {
+        id: about
+        here: "droplet"
+        roles: Colors
+        glass: Component { Item {
+            readonly property bool on: pane.on
+            Glass { id: pane; anchors.fill: parent }
+            GlassBox { of: about.card; glass: pane }
+        } }
+    }
+
+    // the administrator's password, when an app needs it (shared/PolkitDialog.qml)
+    PolkitDialog {
+        id: password
+        roles: Colors
+        glass: Component { Item {
+            readonly property bool on: passwordPane.on
+            Glass { id: passwordPane; anchors.fill: parent }
+            GlassBox { of: password.card; glass: passwordPane }
+        } }
+    }
+
+    // every workspace at once (shared/overview, drawn with Puffy's parts): Super + Tab, Workspaces → See all
+    PuffyWindows.OverviewPopup { id: overview }
+
     // the lock screen (hypridle, the Lock circle): Droplet's own
     Lock { id: lock }
 
@@ -1284,8 +1318,9 @@ Scope {
     // a notification arriving: a drop with a card, out of the edge (Control center → Notifications lists them)
     NotifyDrop {}
 
-    // the desktop widgets every shell shows (Puffy's: puffy/desktop/DesktopWidgets.qml)
-    Puffy.DesktopWidgets {}
+    // the desktop widgets every shell shows (shared/desktop/DesktopWidgets.qml, through the link to Puffy's folder)
+    Puffy.DesktopWidgets { id: desktopWidgets }
+    Binding { target: Tree; property: "albumWall"; value: desktopWidgets.albumWall }
 
     // A monitor that is turned off disconnects (DisplayPort does as it sleeps): Qt moves the
     // windows onto a placeholder and they don't come back by themselves. So once the screens
@@ -1303,17 +1338,20 @@ Scope {
     }
     Connections {
         target: lock
-        function onLockedChanged() { if (!lock.locked) root.rebuildForScreens() }
+        // (later: the lock has to be let go first, or it's destroyed still holding)
+        function onLockedChanged() { if (!lock.locked) Qt.callLater(root.rebuildForScreens) }
     }
 
     // A new theme (color-schemes/set-theme.sh asks, after it has moved the link that Colors.qml is; Quickshell
     // sees a file change, not a link): rebuild with it, once that call is answered. Not under the
-    // lock, a screenshot being taken or the AI (it may be what changed the theme): as soon as they're done
+    // lock, a screenshot being taken or the AI (it may be what changed the theme): as soon as they're done.
+    // Nor under edit mode, which picks wallpapers: it and the widgets take the colours where they stand
     property bool restyled: false
     readonly property bool engaged: lock.locked || shooter.phase !== "idle" || (!!ai.item && ai.item.phase !== "rest")
+        || Puffy.DesktopEdit.wanted || Puffy.DesktopEdit.raised || overview.shown || password.shown
     onEngagedChanged: restyle.restart()
     Timer { id: restyle; interval: 50; onTriggered: if (root.restyled && !root.engaged) Quickshell.reload(false) }
-    IpcHandler { target: "theme"; function reload(): void { root.restyled = true; restyle.restart() } }
+    IpcHandler { target: "theme"; function reload(): void { PuffyLook.Theme.reload(); root.restyled = true; restyle.restart() } }
 
     // the AI, pulled down out of the top edge (Settings: Ask the AI)
     LazyLoader {

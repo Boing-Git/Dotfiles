@@ -67,7 +67,7 @@ Page {
                     border.width: on ? 0 : 1
                     border.color: Colors.outline_variant
                     Accessible.name: modelData.name + (on ? " has it" : " doesn't have it")
-                    Icon { visible: mark.on; x: 8; anchors.verticalCenter: parent.verticalCenter; name: "check"; size: 18; color: Colors.on_secondary_container }
+                    SymbolIcon { visible: mark.on; x: 8; anchors.verticalCenter: parent.verticalCenter; text: "check"; size: 18; color: Colors.on_secondary_container }
                     Txt { id: said; x: mark.on ? 28 : 12; anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; color: mark.on ? Colors.on_secondary_container : Look.alpha(Colors.on_surface, Look.disabled); text: mark.modelData.name }
                 }
             }

@@ -3,8 +3,8 @@ singleton Look 1.0 Look.qml
 singleton Hypr 1.0 Hypr.qml
 singleton Shells 1.0 Shells.qml
 singleton Shared 1.0 Shared.qml
+singleton Looks 1.0 Looks.qml
 singleton Sounds 1.0 Sounds.qml
-Icon 1.0 Icon.qml
 Toggle 1.0 Toggle.qml
 Slide 1.0 Slide.qml
 Graph 1.0 Graph.qml
@@ -56,11 +56,14 @@ WifiPage 1.0 WifiPage.qml
 BluetoothPage 1.0 BluetoothPage.qml
 TasksPage 1.0 TasksPage.qml
 AboutPage 1.0 AboutPage.qml
-PuffyQuickPage 1.0 PuffyQuickPage.qml
+PresetsPage 1.0 PresetsPage.qml
+LookPreview 1.0 LookPreview.qml
+ContentFade 1.0 ContentFade.qml
 ScreenTimePage 1.0 ScreenTimePage.qml
 ChatsPage 1.0 ChatsPage.qml
 WifiNets 1.0 WifiNets.qml
 BtDevices 1.0 BtDevices.qml
 SmoothText 1.0 SmoothText.qml
+SmoothInput 1.0 SmoothInput.qml
 SymbolIcon 1.0 SymbolIcon.qml
 FocusRing 1.0 FocusRing.qml

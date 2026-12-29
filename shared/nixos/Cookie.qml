@@ -32,5 +32,5 @@ Item {
             }
         }
     }
-    Icon { anchors.centerIn: parent; name: root.icon; size: root.size * 0.5; color: root.ink; filled: true }
+    SymbolIcon { anchors.centerIn: parent; text: root.icon; size: root.size * 0.5; color: root.ink; filled: true }
 }

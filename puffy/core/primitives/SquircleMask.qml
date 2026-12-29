@@ -13,13 +13,13 @@ Squircle {
     attachEdge: docked ? Vars.attachEdge : ""
     attachRadius: Math.min(Vars.radiusExtraLarge, width / 2, height / 2)
 
-    // it is liquid glass instead of a flat colour while that is Puffy's look (Vars.glass): the panels, and the
+    // it is liquid glass instead of a flat colour while its window's GlassScene is on: the panels, and the
     // desktop widgets' cards. Its window has a GlassScene for it to see through
     property bool glass: docked
     // (glass answers the pointer: the pill sets these)
     property bool hovered: false
     property bool pressed: false
-    readonly property Item glassScene: glass && Vars.glass ? QsWindow.window?.glassScene ?? null : null
+    readonly property Item glassScene: { const scene = glass ? QsWindow.window?.glassScene ?? null : null; return scene && scene.on ? scene : null }
     flat: !body.item?.ready
     Loader {
         id: body

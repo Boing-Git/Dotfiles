@@ -5,8 +5,8 @@ import "dial-e" as DialE
 
 // A notification arriving: a drop comes out of Droplet's edge, three quarters of the way along
 // it (the OSD has the middle; on the top edge the AI does), hanging from it on a strand of
-// liquid, the app's icon in it, and a card beside it: the app, the title and the text. A click
-// opens it (its own action), a right-click lets it go; left alone it goes back into the edge
+// liquid, the app's icon in it, and a card beside it: the app, the title, the text and its own
+// buttons (Reply, Snooze…). A click opens it (its own action), a right-click lets it go; left alone it goes back into the edge
 // after `hold` (not while the mouse is on it) and waits in Control center → Notifications.
 // Do not disturb (Settings) keeps them in, except an urgent one. The server is Dial-E's
 // (Notifs.qml, through the dial-e link: one server, whichever shell runs).
@@ -91,7 +91,7 @@ PanelWindow {
     Timer {
         id: holdTimer
         interval: pop.hold
-        onTriggered: if (cardArea.containsMouse || dropArea.containsMouse) restart(); else pop.goAway()
+        onTriggered: if (over.hovered || dropArea.containsMouse) restart(); else pop.goAway()
     }
     Timer {
         id: goneTimer
@@ -158,17 +158,23 @@ PanelWindow {
         readonly property point at: pop.point(pop.dropOut)
         readonly property real reach: pop.dropR + pop.cardGap + (pop.across ? height : width) / 2
         width: pop.cardWidth
-        height: words.implicitHeight + 28
+        height: words.implicitHeight + 28 + (buttons.count > 0 ? buttonRow.implicitHeight + 10 : 0)
         x: at.x + pop.inX * reach - width / 2
         y: at.y + pop.inY * reach - height / 2
         radius: 28                  // M3E extra large
-        color: pane.on ? "transparent" : Colors.surface_container_high
+        color: pane.on ? "transparent" : Colors.surface_container
         visible: scale > 0.02
-        scale: pop.shown ? 1 : 0
+        // what it says comes once the card has first reached its size, and is gone before the card is
+        property bool landed: false
+        onScaleChanged: if (scale > 0.99) landed = true; else if (scale < 0.1) landed = false
+        scale: pop.shown || words.opacity > 0.02 ? 1 : 0
         // (it fades with the spring it grows on, so the two never part)
         opacity: Math.max(0, Math.min(1, scale * 1.6))
         transformOrigin: pop.side === "right" ? Item.Right : pop.side === "left" ? Item.Left : pop.side === "top" ? Item.Top : Item.Bottom
         Behavior on scale { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.005 } }
+
+        // (the card's buttons take the hover from its click)
+        HoverHandler { id: over }
 
         // the state layer: the whole card is the button
         Rectangle {
@@ -176,13 +182,15 @@ PanelWindow {
             radius: parent.radius
             color: Colors.on_surface
             opacity: cardArea.pressed ? 0.1 : cardArea.containsMouse ? 0.08 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         }
 
         Column {
             id: words
             x: 18
             y: 14
+            opacity: pop.shown && card.landed ? 1 : 0
+            ContentFade on opacity {}
             width: parent.width - 36
             spacing: 3
             SmoothText {
@@ -220,6 +228,53 @@ PanelWindow {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: mouse => pop.use(mouse.button)
+        }
+
+        // its own buttons: M3's tonal ones, over the card's click
+        Flow {
+            id: buttonRow
+            x: 14
+            y: words.y + words.implicitHeight + 10
+            width: parent.width - 28
+            spacing: 8
+            opacity: words.opacity
+            Repeater {
+                id: buttons
+                model: DialE.Notifs.buttons(pop.shown)
+                Rectangle {
+                    id: button
+                    required property var modelData
+                    width: Math.min(buttonRow.width, says.implicitWidth + 32)
+                    height: 36
+                    radius: 18
+                    color: Colors.secondary_container
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.text
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Colors.on_secondary_container
+                        opacity: hit.pressed ? 0.1 : hit.containsMouse ? 0.08 : 0
+                    }
+                    SmoothText {
+                        id: says
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, button.width - 32)
+                        text: button.modelData.text
+                        elide: Text.ElideRight
+                        font.pixelSize: 14
+                        font.weight: 600
+                        color: Colors.on_secondary_container
+                    }
+                    MouseArea {
+                        id: hit
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Sounds.play("tap"); if (pop.drop) pop.drop.flash(); button.modelData.press(); pop.goAway() }
+                    }
+                }
+            }
         }
     }
 }

@@ -27,7 +27,7 @@ do another.
 - Or the keys. The arrows and Tab go from circle to circle (a ring shows where), Enter
   takes that circle (the first, if the ring is on none), Left and Right move a slider the
   ring is on, Page Up / Down scroll a long list. The shells' keys open Droplet straight at
-  their circle: Super + C Control center, Super + D Apps, Super + Ctrl + W the wallpapers,
+  their circle: Super + C Control center, Super + D Apps,
   Super + Shift + P Power, Super + Shift + S a screenshot of an area.
 - You don't have to hold the button the whole way. Let go after a drag and the circle you
   held swings back to its place. A click on a circle of the chain (the seed too) picks it up:
@@ -36,8 +36,8 @@ do another.
   to go back. Right-click, Backspace or a click on the empty screen goes back one. Esc, or
   pushing the seed back into the edge lets it all run back in.
 - Every circle can be searched: just type. A search bar bends round the outside of the
-  circles on offer and fills as you type (Apps, the wallpapers and a Wi-Fi password search
-  their own way; everywhere else the circles on offer by name). Enter takes the first circle
+  circles on offer and fills as you type (Apps and a Wi-Fi password search their own
+  way; everywhere else the circles on offer by name). Enter takes the first circle
   on offer.
 - More circles than fit: a page at a time, and a Scroll seekbar along the fan (a thin line,
   wavy while the list flows). Drag it, use the wheel, or arrow past the last circle; the circles
@@ -66,17 +66,14 @@ do another.
     asks for its password: type it while that network is the last circle.
   - **Bluetooth**: on/off, scan, and your devices. A device can be connected, disconnected
     or unpaired; a new one found by the scan can be paired.
-  - **Volume** (mute, and a level slider), **Sound out** (pick the output), **Microphone**
-    (mute, pick the input), **Brightness** (a level slider, via `brightnessctl` or `ddcutil`).
+  - **Volume** (mute, and a level slider), **App volumes** (one for each app that plays), **Sound out**
+    (pick the output), **Microphone** (mute, pick the input), **Battery** (a laptop's), **Brightness** (a level slider, via `brightnessctl` or `ddcutil`).
   - **Notifications**: each waiting one, newest first (open it, or dismiss it), Clear all, and
     Do not disturb. A new one comes out of the edge three quarters along it as a drop with the
     app's icon, hanging on its strand, with a card beside it (the app, the title, the text): a
-    click opens it, a right-click dismisses it, and it goes back in after 6 s
+    click opens it, its own buttons (Reply, Snooze) do theirs, a right-click dismisses it, and it goes back in after 6 s
     (`NotifyDrop.qml`). Do not disturb keeps them in, except an urgent one. The server is
     Dial-E's (`dial-e/Notifs.qml`): one server, whichever shell runs.
-  - **Clipboard**: what you copied (cliphist, as Dial-E's Clipboard), newest first, a picture
-    showing itself. Drop onto one and it's back on the clipboard and Droplet goes, so Ctrl + V
-    pastes it where you were; Clear all forgets them all.
 - **Sliders** (`Slider.qml`): M3E's large slider bent along the arc where the circles fan out
   (a 56 px track, the handle a bar with gaps either side, a stop dot, the symbol inset, and
   the level in a bubble over the handle while it's held). Press
@@ -86,26 +83,28 @@ do another.
 - **Apps**: your nine, each in its own place (`places.js`, kept in
   ~/.local/state/droplet/apps.json): an app keeps its place while you use it at least once a
   week (screen time), and a place left free goes to the one you used most. Then All apps in
-  alphabet groups. Type to find one by name, description or keyword (your nine first).
+  alphabet groups. Type to find one by name, description or keyword (your nine first), or a sum (`=12*4`), the web
+  (`/web words`) or a file (`./name`) (`shared/Finder.qml`).
 - **Media**: a bigger circle wearing the album art and showing what's playing. While it
   plays, the cover turns and the drop stretches with the music, each way round by its own
   pitch: the highest at 12 o'clock, the bass at 6 (cava, `Music.qml`, `music.js`; cava only
   runs while Droplet is out and something plays). Inside: previous, play/pause, next, the
   timeline (a seekbar that moves on by itself and stays wavy while it plays, flat while
   paused; drag it to seek), shuffle, repeat, and bringing the player to the front.
+- **Tray**: the apps with a tray icon, each with its menu.
 - **Windows**: every open window, to go to, make full screen or close.
-- **Workspaces** 1–8.
-- **Wallpapers**: big rounded squares, six at a time; type part of a name to find one.
+- **Workspaces**: 1–8, and See all: the overview (`shared/overview`, Super + Tab), every
+  workspace at once with its windows.
 - **Screenshot**: Dial-E's screenshot tool (`dial-e` links to Dial-E's folder): the screen
   holds still, you move and resize a box, or take the whole screen, then take it: it's
-  copied and saved at once. (With Dial-E's *Show peek* on, Settings app → Dial-E, its thumbnail
-  waits in the corner first: tap it to annotate in Satty, drag it into an app, or leave it 5 s
-  and it's saved.) Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
+  copied, and its thumbnail waits in the corner: tap it to annotate in Satty, drag it into an
+  app, or leave it 5 s and it's saved. (Settings → All shells → *Show peek* off: saved at once,
+  no thumbnail.) Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
   on the box's edge, each with its key under it; Droplet's circles vanish before the picture.
 - **Settings**: opens OmniFormis's Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
   shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
-- **Shells**: switches to another shell, or opens the Guide app (`shared/guide`) at what Droplet does.
+- **About**: the three shells' mascots on a card (`shared/About.qml`), as in Dial-E.
 - **Power**: lock, suspend, log out, restart, shut down. Each asks once more.
 
 Circles show a dot on their rim when they're on (connected, playing, in use), and a
@@ -137,7 +136,7 @@ second line under their name (the network, the level, the artist).
   mode turns the glass off.
 - **Reduce motion** (All shells too): nothing bounces, wobbles or drifts, in any shell; circles
   settle straight into place.
-- **Desktop widgets** (Puffy's, through the `puffy` link: `puffy/desktop/DesktopWidgets.qml`):
+- **Desktop widgets** (`shared/desktop/DesktopWidgets.qml`, through the `puffy` link):
   the clock, calendar, media player, system vitals and music visualizer, the same in every
   shell. Settings app → Widgets switches each on and styles it; drag one anywhere and it stays.
 
@@ -147,8 +146,7 @@ second line under their name (the network, the level, the artist).
     CIRCLES_DEMO=1 qs -p ~/Dotfiles/droplet           # tasks only say what they'd do
     qs -p ~/Dotfiles/droplet ipc call circles toggle  # open / close from a keybind
 
-It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` toggle and
-`screenshot open`, through `scripts/shell ipc`: hypr/modules/dialBinds.lua).
+It answers the shells' shared keys too (`center`, `apps`, `power` toggle and `screenshot open`, through `scripts/shell ipc`: hypr/modules/dialBinds.lua).
 
 ## Files
 
@@ -172,8 +170,9 @@ It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` t
   buttons; `places.js`: your apps' places. Tests: `scripts/tests/droplet-*.test.js`.
 - Links to `../shared` (its README says what each is): `Shared`, `Mascot`, `Sounds`, `SpringValue`,
   `SmoothText`, `SymbolIcon`, `FocusRing`, `GameMode`, `Cava` + `music.js`, `CanvasOverview`,
-  `m3shapes.js`.
-- `dial-e`: a link to Dial-E's folder, for its screenshot tool (quickshell/screenshot, with
-  `drops: true`). It loads Dial-E's Prefs with it, so its look follows Dial-E's settings.
-- `puffy`: a link to Puffy's folder, for its desktop widgets (Dial-E has the same link).
+  `m3shapes.js`, `Tray`, `Sound`, `Finder`, `PolkitDialog`, `About`.
+- `dial-e`: a link to Dial-E's folder, which the screenshot tool (`../shared/screenshot`, with
+  `drops: true`) is drawn with. It loads Dial-E's Prefs with it, so its look follows Dial-E's settings.
+- `puffy`: a link to Puffy's folder, whose theme and parts the desktop (`../shared/desktop`) is
+  drawn with (Dial-E has the same link).
 - `Colors.qml` is a link to the desktop's current colour scheme, so it follows the theme.

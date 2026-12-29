@@ -11,6 +11,7 @@ QtObject {
     // The clock pill's size (TopPills keeps it current): panels open from and close into it
     property real pillWidth: 100
     property real pillHeight: 40
+    readonly property real pillRadius: Math.min(pillWidth, pillHeight) / 2
 
     // Still bigger than the pill it closes into (a closing panel stays drawn until then)
     function grown(item) {

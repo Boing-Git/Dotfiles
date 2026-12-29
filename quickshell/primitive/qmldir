@@ -25,3 +25,12 @@ singleton GameMode 1.0 GameMode.qml
 singleton Shared 1.0 Shared.qml
 singleton Sounds 1.0 Sounds.qml
 AiGlow 1.0 AiGlow.qml
+ContentFade 1.0 ContentFade.qml
+About 1.0 About.qml
+PolkitDialog 1.0 PolkitDialog.qml
+singleton Tray 1.0 Tray.qml
+singleton Sound 1.0 Sound.qml
+singleton Finder 1.0 Finder.qml
+SmoothInput 1.0 SmoothInput.qml
+RimCard 1.0 RimCard.qml
+CardGlass 1.0 CardGlass.qml

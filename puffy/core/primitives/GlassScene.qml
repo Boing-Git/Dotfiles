@@ -23,6 +23,10 @@ Item {
     property rect area: Qt.rect(0, 0, 0, 0)
     // false: let it all go (a window that is hardly ever open)
     property bool awake: true
+    // a desktop widget's window: it follows the widgets' style and opacity, not the panels'
+    property bool widget: false
+    readonly property real opaque: widget ? Vars.widgetOpacity : Vars.panelOpacity
+    property bool on: widget ? Vars.widgetGlass : Vars.glass     // it is wanted at all
 
     // the picture, and the same blurred, as big as the window; null until there is one
     readonly property Item sharp: scene.item ? scene.item.sharp : null
@@ -30,12 +34,12 @@ Item {
     readonly property bool ready: scene.item ? scene.item.ready : false
 
     readonly property var screen: QsWindow.window ? QsWindow.window.screen : null
-    readonly property string picture: screen && Wallpapers.shown[screen.name] ? Shared.picture(Wallpapers.shown[screen.name]) : ""
+    readonly property string picture: AlbumWall.picture !== "" ? AlbumWall.picture : screen && Wallpapers.shown[screen.name] ? Shared.picture(Wallpapers.shown[screen.name]) : ""
 
     // ── the windows ── on the screen's workspace (and the special one over it), the lowest first
     readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
     readonly property var windows: {
-        if (Shared.glassSees === "wallpaper" || !monitor || area.width <= 0) return [];
+        if (Shared.glassSees === "wallpaper" || DesktopEdit.raised || !monitor || area.width <= 0) return [];
         const reach = 48;   // the bend and the blur see this far past the glass, px
         const special = monitor.lastIpcObject?.specialWorkspace?.id || 0;
         const out = [];
@@ -54,13 +58,13 @@ Item {
         return out.sort((a, b) => a.over - b.over || b.used - a.used);
     }
     // (what moved while no glass was out isn't told: ask again as some comes out)
-    readonly property bool looking: area.width > 0 && Shared.glassSees !== "wallpaper" && Vars.glass
+    readonly property bool looking: area.width > 0 && Shared.glassSees !== "wallpaper" && on
     onLookingChanged: if (looking) { Hyprland.refreshMonitors(); HyprlandData.updateWindowList(); }
 
     Loader {
         id: scene
         anchors.fill: parent
-        active: Vars.glass && root.awake && root.picture !== "" && root.width > 0
+        active: root.on && root.awake && root.picture !== "" && root.width > 0
         sourceComponent: Item {
             readonly property Item sharp: sharpTexture
             readonly property Item soft: Shared.glassFrost > 0 ? softer.texture : sharpTexture

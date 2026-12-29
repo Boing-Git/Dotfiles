@@ -6,7 +6,8 @@ import QtQuick.Shapes
 import "primitive"
 
 // The app launcher: a corner dial with every app on a ring. Type to search, Enter (or a
-// click) launches the one at the mark; pull a tile off the ring and drop it on a workspace
+// click) launches the one at the mark; =12*4, /web words and ./file put a sum, the web or your
+// files on the ring instead (shared/finder.js); pull a tile off the ring and drop it on a workspace
 // to open it there, or on another tile to move it (your own order, see `apps`).
 PanelWindow {
     id: launcher
@@ -48,17 +49,25 @@ PanelWindow {
         color: Roles.surface_container
         borderColor: Roles.outline_variant
 
-        onScrolled: dir => spin.scrollBy(dir)
+        onScrolled: dir => { if (found) nextMatch(dir); else spin.scrollBy(dir) }
         onDragged: deg => spin.dragBy(deg)
-        onFlung: speed => spin.fling(speed)
+        onFlung: speed => { if (found) nextMatch(0); else spin.fling(speed) }
 
         // launch the app at the 45° mark
         onActivated: applySelected()
+        // (true: done, false: nothing to do yet)
         function applySelected() {
+            if (found) {
+                if (!Finder.run(found[ring.wrap(spin.heading)])) return false
+                open = false
+                return true
+            }
+
             // the app the ring is turning to, not the one passing the mark mid-spin (a search
             // spins to its match, and Enter often comes before the ring gets there)
             if (apps.length > 0) apps[ring.wrap(spin.heading)].entry.execute()
             open = false             // close the dial (content fades out, then it shrinks)
+            return true
         }
 
         // ── search ── type part of an app's name and the dial spins to it
@@ -80,11 +89,15 @@ PanelWindow {
         onOpenChanged: if (!open) { searching = false; searchBar.clear() }
         property string searchText: ""
 
+        // a sum, the web or files, when that's what is typed (Finder.rows), on the ring in the apps' place
+        readonly property var found: Finder.rows(searchText)
+        onFoundChanged: if (found) { spin.dragBy(0); spin.scroll = 0; spin.snapTo(0) }
+
         // matching positions in `apps`, best first: names starting with the
         // text, then names / generic names (e.g. "Web Browser") / keywords containing it
         readonly property var searchMatches: {
             const q = searchText.trim().toLowerCase()
-            if (q === "") return []
+            if (q === "" || found) return []
             const starts = [], rest = []
             for (let i = 0; i < apps.length; i++) {
                 const e = apps[i].entry
@@ -98,7 +111,7 @@ PanelWindow {
         property int searchMatchIndex: -1
 
         // false while searchText is not empty and nothing matches it
-        readonly property bool searchMatched: searchText.trim() === "" || searchMatches.length > 0
+        readonly property bool searchMatched: searchText.trim() === "" || !!found || searchMatches.length > 0
         onSearchMatchesChanged: {
             const m = searchMatches
             searchMatchIndex = m.length > 0 ? 0 : -1
@@ -107,6 +120,8 @@ PanelWindow {
 
         // next / previous match (wraps around)
         function nextMatch(dir) {
+            // (they don't go round: the first is the best)
+            if (found) { spin.snapTo(Math.max(0, Math.min(found.length - 1, spin.heading + dir))); return }
             const m = searchMatches
             if (m.length === 0) return
             searchMatchIndex = ((searchMatchIndex + dir) % m.length + m.length) % m.length
@@ -240,7 +255,7 @@ PanelWindow {
         // the tile under (x, y) (the dial's px) as the ring's raw position (wrapApp turns
         // it into a place in `apps`), or null when there's no tile there
         function tileAt(x, y) {
-            if (apps.length === 0) return null
+            if (apps.length === 0 || found) return null
             const dx = x - pivotX, dy = y - pivotY
             if (Math.abs(Math.hypot(dx, dy) - ringRadius) > tileSize / 2 + 4) return null
             const deg = ((Math.atan2(dy, dx) * 180 / Math.PI - midDeg) % 360 + 540) % 360 - 180
@@ -296,7 +311,7 @@ PanelWindow {
             holeColor: Roles.outline_variant
             DialRing {
                 id: ring
-                count: dial.apps.length                // every app, looping
+                count: (dial.found || dial.apps).length  // every app, looping
                 pressed: dial.pressed                  // lets the selected tile know it's being clicked
                 anchors.fill: parent
                 cx: dial.centerX
@@ -312,7 +327,12 @@ PanelWindow {
                 delegate: Item {
                     // which entry this tile shows, 0..4, filled in by DialRing (from `count`)
                     property int itemIndex
-                    readonly property var entry: dial.apps[itemIndex] ?? ({ label: "", icon: "", shape: "Circle" })
+                    // (its place before wrapping: what Finder found isn't repeated round the ring)
+                    property int listIndex
+                    readonly property var row: dial.found ? dial.found[listIndex] || null : null
+                    readonly property var entry: dial.found ? { label: "", icon: "", shape: "Circle" }
+                        : dial.apps[itemIndex] ?? ({ label: "", icon: "", shape: "Circle" })
+                    visible: !dial.found || !!row
 
                     // this tile's angle on the ring, filled in by DialRing every frame
                     property real ringDeg
@@ -327,6 +347,16 @@ PanelWindow {
                     // pulled off the ring (AppDragLayer): only a faint copy stays behind
                     opacity: drag.active && drag.appIndex === itemIndex ? 0.3 : 1
                     Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+
+                    SymbolIcon {
+                        anchors.centerIn: parent
+                        z: 1
+                        visible: !!parent.row
+                        text: parent.row ? parent.row.icon : ""
+                        size: icon.width * 0.7
+                        filled: true
+                        color: parent.selected ? Roles.on_primary : Roles.on_surface_variant
+                    }
 
                     Image {
                         id: icon
@@ -390,13 +420,54 @@ PanelWindow {
             counterColor: Roles.on_surface_variant
             searching: dial.searching
             matched: dial.searchMatched
-            matchCount: dial.searchMatches.length
-            matchIndex: dial.searchMatchIndex
+            matchCount: dial.found ? (dial.found.length > 1 ? dial.found.length : -1) : dial.searchMatches.length
+            matchIndex: dial.found ? ring.selectedIndex : dial.searchMatchIndex
             onTextChanged: dial.searchText = text
             onClicked: dial.searching = true
-            onAccepted: { dial.applySelected(); clear(); dial.searching = false }
+            onAccepted: if (dial.applySelected()) { clear(); dial.searching = false }
             onCancelled: dial.searching = false
             onStep: dir => dial.nextMatch(dir)
+        }
+    }
+
+    // what Finder found at the mark, in words, outside the rim
+    RimCard {
+        id: answer
+        dial: launcher.dialItem
+        readonly property var row: dial.found ? dial.found[ring.selectedIndex] || null : null
+        property var last: null      // (stays on the card while it goes)
+        onRowChanged: if (row) last = row
+        shown: !!row
+        width: Math.min(360, Math.max(answerLabel.implicitWidth, answerNote.implicitWidth) + 48)
+        height: words.implicitHeight + 32
+        Rectangle {
+            anchors.fill: parent
+            radius: 28
+            color: Roles.surface_container_high
+            border.width: 1
+            border.color: Roles.outline_variant
+        }
+        Column {
+            id: words
+            anchors.centerIn: parent
+            width: parent.width - 48
+            spacing: 2
+            SmoothText {
+                id: answerLabel
+                width: parent.width
+                elide: Text.ElideRight
+                text: answer.last ? answer.last.label : ""
+                font.pixelSize: 24
+                color: Roles.on_surface
+            }
+            SmoothText {
+                id: answerNote
+                width: parent.width
+                elide: Text.ElideMiddle
+                text: answer.last ? answer.last.note : ""
+                font.pixelSize: 14
+                color: Roles.on_surface_variant
+            }
         }
     }
 

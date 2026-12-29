@@ -82,9 +82,9 @@ PanelWindow {
     function nodeFor(k) {
         if (k === "brightness") return Tree.slider("Brightness", "brightness_6", Tree.bright, Tree.setBrightness)
         if (k !== "workspace") return Tree.slider("Volume", osd.icon, Tree.muted ? 0 : Tree.level, Tree.setVolume)
-        // a step a workspace: dragging along it goes from one to the next
+        // a step a workspace. It goes there when let go: going moves the focus, which would end the drag
         const n = workspaces - 1, at = v => Math.round(v * n) + 1
-        return { label: "Workspace", icon: "", leaf: true, slider: true, value: (workspace - 1) / n, step: 1 / n, ticks: n,
+        return { label: "Workspace", icon: "", leaf: true, slider: true, late: true, value: (workspace - 1) / n, step: 1 / n, ticks: n,
             shown: v => String(at(v)), set: v => {
                 own.restart()
                 if (at(v) === osd.workspace) return
@@ -286,11 +286,11 @@ PanelWindow {
         // the mouse on the slim bar: the drop comes out again
         onContainsMouseChanged: if (containsMouse && osd.out && osd.slim) osd.setSlim(false)
         property bool sliding: false
+        cursorShape: sliding ? Qt.ClosedHandCursor : containsMouse && osd.band && !isNaN(osd.band.valueAt(mouseX, mouseY)) ? Qt.PointingHandCursor : Qt.ArrowCursor
 
         onPressed: mouse => {
             const b = osd.band
-            const v = b ? b.valueAt(mouse.x, mouse.y) : NaN
-            if (!isNaN(v)) { sliding = true; b.hot = true; own.restart(); b.slide(v); return }
+            if (b && b.press(mouse.x, mouse.y)) { sliding = true; own.restart(); return }
             // a click on the volume's drop: mute
             const d = osd.drop
             if (d && osd.kind === "volume" && Math.hypot(mouse.x - d.cx, mouse.y - d.cy) <= d.r + 6) { Sounds.play("tap"); d.flash(); osd.mute() }
@@ -298,9 +298,11 @@ PanelWindow {
         onPositionChanged: mouse => {
             if (!sliding || !osd.band) return
             own.restart()
-            osd.band.slide(osd.band.valueAt(mouse.x, mouse.y, true))
+            osd.band.drag(mouse.x, mouse.y)
         }
-        onReleased: {
+        onReleased: done()
+        onCanceled: done()
+        function done() {
             if (!sliding) return
             sliding = false
             own.restart()
@@ -311,7 +313,7 @@ PanelWindow {
             const b = osd.band
             if (!b) return
             own.restart()
-            b.value = Math.max(0, Math.min(1, b.value + (wheel.angleDelta.y > 0 ? 1 : -1) * osd.step))
+            b.value = Math.max(0, Math.min(1, b.value + (wheel.angleDelta.y > 0 ? 1 : -1) * (b.node.step || osd.step)))
             b.commit()
             hideTimer.restart()
         }

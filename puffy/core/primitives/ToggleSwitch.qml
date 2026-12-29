@@ -33,7 +33,7 @@ Squircle {
         anchors.verticalCenter: parent.verticalCenter
         color: root.checked ? Theme.primary : Theme.on_surface
         opacity: area.pressed ? 0.10 : area.containsMouse ? 0.08 : 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     }
 
     Rectangle {
@@ -48,11 +48,13 @@ Squircle {
         x: (root.checked ? root.width - 16 : 16) - width / 2
         Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
         Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
         SymbolIcon {
             anchors.centerIn: parent
-            visible: root.checked && !area.pressed
+            scale: root.checked && !area.pressed ? 1 : 0
+            visible: scale > 0.01
+            Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
             text: "check"
             size: 16
             color: Theme.on_primary_container

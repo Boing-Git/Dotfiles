@@ -43,6 +43,7 @@ Item {
             topRightRadius: Look.cornerExtraSmall
             color: Colors.on_surface
             opacity: hover.containsMouse && !input.activeFocus && !root.readOnly ? Look.hover : 0
+            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         }
         Item { id: back; anchors.fill: parent }
         // the active indicator
@@ -51,6 +52,7 @@ Item {
             width: parent.width
             height: input.activeFocus || root.error ? 2 : 1
             color: input.activeFocus || root.error ? root.accent : hover.containsMouse ? Colors.on_surface : Colors.on_surface_variant
+            Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
         }
         Txt {
             x: 16
@@ -60,7 +62,7 @@ Item {
             color: input.activeFocus || root.error ? root.accent : Colors.on_surface_variant
             Behavior on y { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
         }
-        TextInput {
+        SmoothInput {
             id: input
             x: 16
             y: root.label ? 24 : (56 - height) / 2

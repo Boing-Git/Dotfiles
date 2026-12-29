@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "mood",
+  "art": "shared/emoji/icon.svg",
   "say": "Type a word, pick an emoji and it's copied.",
   "words": "smiley picker symbol",
   "app": "emoji",

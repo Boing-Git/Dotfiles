@@ -10,8 +10,8 @@ it. Edit the files here; every shell picks the change up.
 | File | What it is | Linked in |
 |---|---|---|
 | `Shared.qml` | the settings every shell shares (Settings app → All shells): Do not disturb, the font, the music's stretch, the liquid glass (`glass*`), Reduce motion, the action sounds, the AI and its glow, automations, the mascot, OmniAction's menu, the lock screen's time and date. Kept in `~/.local/state/dotfiles-shared.json` | every shell, Settings |
-| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | their shells, Settings |
-| `SmoothText.qml`, `SymbolIcon.qml` | words and icons (Material Symbols Rounded), smooth at any size | every shell, Settings |
+| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | every shell, Settings |
+| `SmoothText.qml`, `SmoothInput.qml`, `SymbolIcon.qml` | words, fields to type in and icons (Material Symbols Rounded), smooth at any size: always these, never a plain `Text` or a second icon (`scripts/tests/smooth-text.test.js`) | every shell and app |
 | `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |
 | `SpringValue.qml` | a number that moves like a spring | Droplet, Spotlight, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
 | `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
@@ -23,12 +23,35 @@ it. Edit the files here; every shell picks the change up.
 | `GameMode.qml` | Hyprland's game mode, one switch for every shell | Dial-E, Droplet, Spotlight |
 | `WifiNets.qml`, `BtDevices.qml` | the Wi-Fi networks and Bluetooth devices, and what picking one does | Settings, Puffy's control centre |
 | `settings/FocusRing.qml` | the ring round what the keyboard is on | Dial-E, Droplet |
+| `keynav.js` | the arrow keys: from one control to the nearest, and scrolling | Puffy's panels, the clock's dialog, the apps |
+| `RollText.qml` | a number whose digits roll over to the next one | the desktop widgets |
+| `ContentFade.qml` | what a container holds: in once the container is there at its size, gone before it goes (`ContentFade on opacity {}`) | every shell and app (Puffy's panels through `PanelFade`) |
+| `About.qml` | the About card: the three shells' mascots, each with its line and its secret | every shell |
+| `PolkitDialog.qml` | the administrator's password, when an app asks for it: the shell that runs is the session's polkit agent | every shell |
+| `Tray.qml` | the tray icons of running apps, and their menus | Dial-E, Droplet (Puffy draws its own row) |
+| `Sound.qml` | the speakers and microphones, each app's own volume, a player's repeat | every shell |
+| `Finder.qml`, `finder.js` | sums (`=12*4`), the web (`/web`) and files (`./name`) from a launcher's search | every shell |
+| `Looks.qml` | the wallpapers there are, putting one on (with the transition of Settings → Theme) and the presets of the whole look, which `omniformis preset` (`scripts/parts/presets.py`) keeps and puts back | the desktop, Puffy, Settings |
+| `LookPreview.qml` | a preset as a small desktop: its wallpaper with its widgets where they stand, in its own colours, shapes and surface | Settings (All shells → Presets), the desktop's menu and edit mode |
+| `Notifs.qml` | the notifications, kept and grouped | Dial-E, Droplet |
+| `keycapture.js` | recording a shortcut | Puffy, Settings |
+| `<app>/icon.svg` | the app's icon: one of the M3E shapes in a colour of its own. Its `.desktop` file names it by its full path, and Guide shows it (`art` in `guide/features`) |
+| `desktop/` | what is on the wallpaper in every shell: the widgets, the icons and folders, the album art, the right-click menu, the edit mode (with the wallpapers and their search, `wallsearch.js`), and what they keep (places, notes, timers) | every shell |
+| `overview/` | every workspace at once with its windows: out of Puffy's pill, or in the middle of the screen (`OverviewPopup.qml`) | every shell |
+| `screenshot/` | the screenshot tool | Dial-E, Droplet |
 
 A QML file linked into a folder for the first time also goes in that folder's `qmldir`, or it
 isn't found.
 
-Puffy's desktop widgets are in every shell too: Dial-E, Droplet and Spotlight reach them through a `puffy`
-link (`puffy/desktop/DesktopWidgets.qml`), and the Settings app's Widgets page sets them.
+`desktop/`'s files are linked in `puffy/desktop`, `overview/`'s in `puffy/windows` and `screenshot/`'s in `quickshell/screenshot`, because the
+first two are drawn with Puffy's theme and parts and the last with Dial-E's: the other shells reach them through
+their `puffy` and `dial-e` links. (A link per file, not one to the folder: Quickshell would look for their
+`../theme` next to this folder, and not watch what it can't find.) The Settings app's Widgets page sets the
+widgets, its All shells page the screenshot tool.
+
+What goes where: anything every shell shows or obeys is here, and on a page of the Settings app that
+is every shell's (Theme, All shells, Widgets). A shell's folder and its page hold only what is its own. What an app here already does (the
+clipboard, emoji, screen time, the shortcuts, the theme, switching shell) has no second copy in a shell.
 
 ## Apps of their own
 

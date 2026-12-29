@@ -75,6 +75,7 @@ Item {
             radius: Look.panel
             color: Colors.surface_container_low
             ListView {
+                keyNavigationEnabled: false     // (the window's arrows go from row to row: keynav.js)
                 anchors.fill: parent
                 anchors.margins: 8
                 clip: true
@@ -121,6 +122,7 @@ Item {
                             radius: parent.radius
                             color: trow.isPicked ? Colors.on_secondary_container : Colors.on_surface
                             opacity: tm.pressed ? Look.pressed : trow.activeFocus ? Look.focus : tm.containsMouse ? Look.hover : 0
+                            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                         }
                     }
                     Column {
@@ -227,13 +229,14 @@ Item {
                                     radius: height / 2
                                     color: Colors.on_surface
                                     opacity: tokenHit.pressed ? Look.pressed : tokenPick.activeFocus ? Look.focus : tokenHit.containsMouse ? Look.hover : 0
+                                    Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                 }
                                 Row {
                                     id: tokenRow
                                     anchors.centerIn: parent
                                     spacing: 4
                                     Txt { anchors.verticalCenter: parent.verticalCenter; role: "headlineSmall"; text: page.token ? page.token.label : "" }
-                                    Icon { anchors.verticalCenter: parent.verticalCenter; name: "arrow_drop_down"; size: 24; color: Colors.on_surface_variant }
+                                    SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 24; color: Colors.on_surface_variant }
                                 }
                                 MouseArea {
                                     id: tokenHit

@@ -126,7 +126,7 @@ Rectangle {
                             text: numBox.modelData
                             color: Colors.on_surface_variant
                         }
-                        TextInput {
+                        SmoothInput {
                             id: num
                             anchors.left: parent.left
                             anchors.right: parent.right

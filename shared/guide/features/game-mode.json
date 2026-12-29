@@ -12,7 +12,6 @@
     "hypr/modules/hardware.lua"
   ],
   "see": [
-    "low-spec",
-    "steam"
+    "low-spec"
   ]
 }

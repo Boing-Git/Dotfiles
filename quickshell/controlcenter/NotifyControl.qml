@@ -12,6 +12,7 @@ import "../primitive"
 //   app pill     click: what the notification is for (most apps: come to the front)
 //                right-click / Delete: dismiss the one showing
 //                pull it off the ring and flick it away: dismiss all of that app's
+//   its buttons  the pills after it: the notification's own (Reply, Snooze…)
 Item {
     id: notify
 
@@ -22,7 +23,7 @@ Item {
 
     // the dial is open on this control: what's here has been looked at
     readonly property bool active: dial.open && dial.inNotify
-    onActiveChanged: if (active) Notifs.markSeen()
+    onActiveChanged: if (active) Notifs.markSeen(); else shownAt = {}
     Connections {
         target: Notifs
         function onArrived() { if (notify.active) Qt.callLater(Notifs.markSeen) }
@@ -30,14 +31,25 @@ Item {
 
     // ── what's selected ── the app at the mark, and which of its notifications
     readonly property var groups: Notifs.apps
-    readonly property var group: active || dial.inNotify ? (groups[dial.innerIndex] || null) : null
+    // the ring's pills: each app's, then the buttons of the one of its notifications that shows
+    readonly property var pills: {
+        const out = []
+        groups.forEach((g, at) => {
+            out.push({ at: at })
+            for (const b of Notifs.buttons(shownOf(g))) out.push({ at: at, button: b })
+        })
+        return out
+    }
+    function shownOf(g) { return g.items[Math.min(shownAt[g.key] || 0, g.items.length - 1)] }
+    readonly property var pill: pills[dial.innerIndex] || null
+    readonly property var group: (active || dial.inNotify) && pill ? (groups[pill.at] || null) : null
     readonly property string groupKey: group ? group.key : ""
 
-    // which of the app's notifications is showing (0 = its newest); back to the newest
-    // when another app comes to the mark
-    property int shownIndex: 0
-    onGroupKeyChanged: shownIndex = 0
-    readonly property var shown: group ? group.items[Math.min(shownIndex, group.items.length - 1)] : null
+    // which of each app's notifications is showing (0 = its newest), by the app's key; back to
+    // the newest when the dial closes
+    property var shownAt: ({})
+    readonly property int shownIndex: shownAt[groupKey] || 0
+    readonly property var shown: group ? shownOf(group) : null
     readonly property var info: Notifs.info(shown)
 
     // ── the value the tick ring turns ── which of the app's notifications (see KnobRing):
@@ -57,7 +69,7 @@ Item {
         // a few ticks spread wide, many packed closer; a long one every fifth
         readonly property real tickDeg: Math.max(3, Math.min(9, 40 / steps))
         readonly property int major: 5
-        function set(v) { notify.shownIndex = Math.round(v * steps) }
+        function set(v) { notify.shownAt = Object.assign({}, notify.shownAt, { [notify.groupKey]: Math.round(v * steps) }) }
     }
 
     // the tile's icon: off, something waiting, or nothing
@@ -102,7 +114,10 @@ Item {
 
         // a pill per app, most recent first, then Clear all
         devices: () => {
-            const apps = notify.groups.map(g => ({
+            const apps = notify.pills.map(p => p.button ? {
+                label: p.button.text, icon: "smart_button", shape: "Circle", on: false, status: "none", badgeIcon: "touch_app",
+                activate: () => p.button.press()
+            } : (g => ({
                 label: g.name,
                 icon: Notifs.symbolOf(g.items[0]),
                 iconShape: g.shape,
@@ -116,7 +131,7 @@ Item {
                 // flick it away: all of that app's go
                 drag: "device",
                 fling: () => Notifs.dismissApp(g.key)
-            }))
+            }))(notify.groups[p.at]))
             // nothing waiting: one pill that says so
             if (apps.length === 0) return [{
                 label: Prefs.dnd ? "All clear · Do not disturb" : "All clear",

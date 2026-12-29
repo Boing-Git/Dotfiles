@@ -27,7 +27,7 @@ Squircle {
     z: 1000
     opacity: shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 120 } }
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     // (in black and white a picked part is as white as the ring: a dark line keeps them apart)
     Squircle {

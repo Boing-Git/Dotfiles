@@ -4,6 +4,7 @@
   "shells": [],
   "kind": "app",
   "icon": "deployed_code",
+  "art": "shared/nixos/icon.svg",
   "say": "Build and update the system, search packages and options, add other sources (NUR, another nixpkgs), discover new ones, go back to an earlier generation, and clear out what you don't use.",
   "words": "packages update install rebuild flake generations nix sources repo repository nur input",
   "app": "nixos",

@@ -96,17 +96,13 @@ in
         animationDuration = 240;
         flickDeceleration = 1500;
         maximumFlickVelocity = 3000;
-        _translucent = true;
-        _liquidGlass = false;
         blurAmount = 17;
         panelOpacity = 0.6;
+        widgetOpacity = 0.6;
         componentOpacity = 0.5;
         overviewGridRows = 2;
         overviewGridColumns = 5;
         overviewScale = 0.7;
-        gameLibraryRows = 2;
-        gameLibraryColumns = 4;
-        gameLibraryScale = 1;
         wallpaperMaskEnabled = true;
         wallpaperMaskScale = 1;
         wallpaperMaskShape = "4SidedCookie";
@@ -136,6 +132,19 @@ in
         desktopClockAnchorEnabled = true;
         desktopClockAnchorPoint = "Center";
         desktopClockAnchorCurve = 3;
+        desktopIconsEnabled = true;
+        desktopIconsPlacement = "Grid";
+        desktopIconsSpacing = 0;
+        desktopFolderStyle = "Card";
+        desktopFolderOpening = "Grow";
+        desktopWeatherEnabled = false;
+        desktopWeatherPlace = "";
+        desktopWeatherUnit = "Celsius";
+        desktopTodoEnabled = false;
+        desktopWaterEnabled = false;
+        desktopWaterGoal = 8;
+        desktopBatteryEnabled = false;
+        desktopSystemVitalsShowDisk = true;
         desktopCalenderEnabled = false;
         desktopCalenderAnchorEnabled = false;
         desktopCalenderAnchorPoint = "Center";
@@ -304,9 +313,6 @@ in
       libreoffice
       telegram-desktop
     ]);
-    # OmniAction: Share → KDE Connect (the phone also needs ports 1714-1764 open: NixOS's
-    # programs.kdeconnect.enable = true, in configuration.nix)
-    services.kdeconnect.enable = true;
     xdg.configFile = mkMerge [
       (mkIf cfg.quickshell.enable (
         if cfg.dotfilesDir != null then
@@ -421,26 +427,6 @@ in
                   if (!found) return 0;
               }
               return totalScore - lowerStr.length;
-          }
-
-          function isTranslucent() {
-              return _translucent && !gameMode;
-          }
-
-          function tColor(baseColor, alpha) {
-              if (!isTranslucent()) return baseColor;
-              return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, alpha);
-          }
-
-          function tColorActive(isActive, baseColor, alpha) {
-              if (!isActive) return "transparent";
-              return tColor(baseColor, alpha);
-          }
-
-          function tColorSelected(baseColor, alpha) {
-              if (!isTranslucent()) return baseColor;
-              var targetAlpha = (alpha !== undefined && alpha !== null) ? alpha : 0.90;
-              return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, targetAlpha);
           }
 
           var notificationHistory = [];

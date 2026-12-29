@@ -54,7 +54,7 @@ Page {
         }
     }
 
-    component Tick: Icon { anchors.verticalCenter: parent ? parent.verticalCenter : undefined; name: "check_circle"; filled: true; size: 24; color: Colors.primary }
+    component Tick: SymbolIcon { anchors.verticalCenter: parent ? parent.verticalCenter : undefined; text: "check_circle"; filled: true; size: 24; color: Colors.primary }
 
     // ── the mascot, and how far it is ──
     Rectangle {

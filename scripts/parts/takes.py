@@ -67,26 +67,25 @@ def droplet_media(s):
     s.hands.to(*s.at(0.9, 0.55), 0.8)
 
 
+def wallpapers(s):
+    """the pointer over the pictures in the wallpaper panel (shared/desktop/EditPanel.qml), right of the desktop"""
+    s.hands.to(*s.at(0.864, 0.55), 0.4)
+
+
 def droplet_wallpaper(s):
     """a wallpaper by name, the desktop takes its colours, and the drop comes out in them"""
+    s.ipc("wallpaper", "toggle")
     s.look(0, 1.3, 1.0, 0.5)
-    pull(s, 0.5, 1)
     s.beat(2)
-    onto(s, "Wallpapers", 1)
-    s.beat(3.7)
-    # (let go, so the keys are Droplet's)
-    s.hands.release()
-    s.beat(4)
+    wallpapers(s)
+    s.hands.wheel(4, 0.8)
+    s.beat(4.5)
     s.hands.write(s.called(1), 0.7)
-    s.beat(6)
-    s.hands.press()
-    onto(s, s.looks[1].stem, 1.2) or onto(s, s.first(), 1.2)
-    s.look(6.5, 1.3, 1.0, 0.5)
-    s.beat(7.7)
-    s.hands.release()
+    s.beat(6.5)
+    s.hands.key("Return")
     s.look(9, 1.0, 0.5, 0.5)
     s.beat(8.7)
-    s.ipc("circles", "close")
+    s.ipc("wallpaper", "toggle")
     s.beat(11)
     pull(s, 0.5, 1)
     s.look(11.5, 1.0, 0.5, 0.5)
@@ -148,19 +147,19 @@ def dial_apps(s):
 
 
 def dial_wallpaper(s):
-    """round the wallpapers, then one by name: the desktop is another colour"""
-    s.ipc("wallpaper", "open")
-    s.look(0, 1.7, 1.0, 1.0)
-    s.beat(1)
-    s.hands.to(*s.on_dial("wallpaper", 0.8, 8), 0.4)
+    """through the wallpapers, then one by name: the desktop is another colour"""
+    s.ipc("wallpaper", "toggle")
+    s.look(0, 1.3, 1.0, 0.5)
     s.beat(2)
+    wallpapers(s)
     s.hands.wheel(8, 1.6)
     s.beat(6)
     s.hands.write(s.called(2), 0.8)
-    s.look(8.5, 1.7, 1.0, 1.0)
     s.beat(9)
     s.hands.key("Return")
     s.look(10.5, 1.0, 0.5, 0.5)
+    s.beat(10.5)
+    s.ipc("wallpaper", "toggle")
     # (another dial, in the new colours. Not the control center: it starts at your network after a new theme)
     s.beat(11.5)
     s.ipc("apps", "toggle")
@@ -284,14 +283,11 @@ def droplet_apps(s):
 
 def puffy_walls(s):
     s.ipc("wallpaper", "toggle")
-    s.look(0, 1.3, 0.5, 1.0)
-    s.hands.to(*s.mid(-300, 300), 0.4)
+    s.look(0, 1.3, 1.0, 0.5)
     s.beat(1.5)
-    s.hands.to(*s.mid(0, 330), 0.35)
-    s.beat(2.2)
+    wallpapers(s)
+    s.beat(2.5)
     s.hands.wheel(4, 0.5)
-    s.beat(3)
-    s.hands.to(*s.mid(270, 260), 0.35)
 
 
 # ── the end ──

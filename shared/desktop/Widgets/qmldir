@@ -1,0 +1,27 @@
+AnalogClock 1.0 ./AnalogClock.qml
+DesktopClock 1.0 ./DesktopClock.qml
+
+DesktopCalender 1.0 ./DesktopCalender.qml
+Calender 1.0 ./Calender.qml
+M3Shapes 1.0 ../../core/primitives/M3Shapes.qml
+DesktopMediaPlayer 1.0 ./DesktopMediaPlayer.qml
+MediaPlayer 1.0 ./MediaPlayer.qml
+MediaMode 1.0 ./MediaMode.qml
+DesktopSystemVitals 1.0 ./DesktopSystemVitals.qml
+DesktopAudioVisualizer 1.0 ./DesktopAudioVisualizer.qml
+ClockDialog 1.0 ./ClockDialog.qml
+DesktopIcons 1.0 ./DesktopIcons.qml
+DesktopMenu 1.0 ./DesktopMenu.qml
+DesktopFolder 1.0 ./DesktopFolder.qml
+DesktopFace 1.0 ./DesktopFace.qml
+DesktopPlate 1.0 ./DesktopPlate.qml
+WidgetFrame 1.0 ./WidgetFrame.qml
+BtDevices 1.0 ./BtDevices.qml
+EditShrink 1.0 ./EditShrink.qml
+DesktopCards 1.0 ./DesktopCards.qml
+DesktopCard 1.0 ./DesktopCard.qml
+WeatherCard 1.0 ./WeatherCard.qml
+TodoCard 1.0 ./TodoCard.qml
+WaterCard 1.0 ./WaterCard.qml
+BatteryCard 1.0 ./BatteryCard.qml
+DesktopList 1.0 ./DesktopList.qml

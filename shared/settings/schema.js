@@ -118,9 +118,37 @@ function advancedLabel(type, key) {
     return type === "MediaSettings" ? s.replace(/^Gem\b/, "Play button").replace(/\bgem\b/, "play button") : s
 }
 
+// one settings file of Dial-E's Advanced (primitive/Advanced.qml) as items, under `group`; and a change to one
+function advancedItems(advanced, file, group, shapes) {
+    return (advanced.schema[file.type] || []).map(e => {
+        const it = { id: "advanced/" + file.type + "/" + e.key, group: group + " · " + e.section, label: advancedLabel(file.type, e.key), help: e.help,
+                     type: e.kind, value: advanced.valueOf(file.type, e.key), default: advanced.defaultOf(file.type, e.key) }
+        // a shape: one of the M3 shapes, from a menu ("" where that is its default: Default)
+        if (e.kind === "text" && /Shape$/.test(e.key)) {
+            const blank = it.default === ""
+            it.type = "choice"
+            it.options = (blank ? [""] : []).concat(shapes)
+            it.optionLabels = (blank ? ["Default"] : []).concat(shapes.map(pretty))
+        }
+        return e.kind === "number" ? ranged(it, advanced.rangeOf(file.type, e.key)) : it
+    })
+}
+function setAdvanced(advanced, id, v) {
+    const p = id.split("/")
+    return v === advanced.defaultOf(p[1], p[2]) ? advanced.reset(p[1], p[2]) : advanced.set(p[1], p[2], v)
+}
+
 // ── Puffy (omniformis qs list --json: { key: value }) ── its titles and help are the ones
 // Puffy's old settings page used
 const PUFFY_TITLES = {
+    "desktopWeatherPlace": "Town",
+    "desktopWeatherUnit": "Degrees",
+    "desktopWaterGoal": "Glasses a day",
+    "desktopSystemVitalsShowDisk": "Show the disk",
+    "desktopIconsPlacement": "Placement",
+    "desktopIconsSpacing": "Grid spacing",
+    "desktopFolderStyle": "Open folder",
+    "desktopFolderOpening": "Folder animation",
     "clockShape": "Desktop clock outline shape",
     "clockDateShape": "Clock pill date badge shape",
     "clockDateBadgeColor": "Clock pill date badge color",
@@ -168,6 +196,7 @@ const PUFFY_TITLES = {
     "maximumFlickVelocity": "Max scroll velocity",
     "blurAmount": "Picture blur",
     "panelOpacity": "Main panel opacity",
+    "widgetOpacity": "Opacity",
     "componentOpacity": "Inner component opacity",
     "radiusAmount": "Corner roundness",
     "cornerPower": "Corner curve (squircle)",
@@ -225,31 +254,42 @@ const PUFFY_HELP = {
     "mediaPlayerOrientation": "Choose between a Horizontal or Vertical layout for the Media Player.",
     "mediaPlayerLyricsExpansion": "Direction in which the media player expands to show lyrics.",
     "mediaPlayerLyricsAutoScroll": "Enable automatic scrolling and active line highlighting for synchronized lyrics.",
+    "desktopIconsPlacement": "Grid: icons snap into rows and columns. Free: they stay exactly where you drop them. Each remembers its own places.",
+    "desktopIconsSpacing": "How much further apart the grid's rows and columns are.",
+    "desktopFolderStyle": "What a folder looks like open: a card, a circle or a cookie with its apps in a ring, one long row, or the whole screen. Its icon on the desktop takes the same shape.",
+    "desktopFolderOpening": "Grow: the folder grows out of its icon. Bloom: its apps fly out one after another. Spin: it turns as it grows. Fade: it only appears.",
+    "desktopIconsEnabled": "What is in your Desktop folder, on the wallpaper: folders, apps and files. A click opens one, a folder right there. Drag it anywhere, into a folder, or an app onto an app to make a folder of both; right-click for the rest.",
     "desktopMediaPlayerAnchorExpandFix": "When the player is pinned to the wallpaper's shape, it keeps its place as it grows to show lyrics.",
     "mediaPlayerExpandOverlaps": "When the player grows to show lyrics, it covers the tiles below instead of pushing them down.",
-    "desktopAudioVisualizerShape": "The shape of each individual bar itself (what each little glyph looks like) — not where the bars are positioned. Only used when Bar Shape Mode is Single. Has no effect in Lines mode, which has no per-bar shapes.",
-    "desktopAudioVisualizerShapeMode": "Single uses the one Bar Shape for every bar; All Shapes cycles every bar through the full set of M3 shapes instead. Has no effect in Lines mode.",
+    "desktopAudioVisualizerShape": "The shape of each individual bar itself (what each little glyph looks like) — not where the bars are positioned. Only used when Bar Shape Mode is Single. In Grid mode it is what the dots look like: Circle for a fine, plain grid. Has no effect in Lines or Sand mode.",
+    "desktopAudioVisualizerShapeMode": "Single uses the one Bar Shape for every bar; All Shapes cycles every bar through the full set of M3 shapes instead. In Grid mode, the dots. Has no effect in Lines or Sand mode.",
     "desktopAudioVisualizerColorMode": "Theme uses the shell's own accent gradient, warming toward louder bars. Custom paints every bar a single flat color. Gradient fills each shape with a two-color blend.",
     "desktopAudioVisualizerColor": "The color used for every bar when Color Mode is set to Custom. Has no effect otherwise.",
     "desktopAudioVisualizerGradientStart": "The first color of the two-color gradient painted across each shape when Color Mode is set to Gradient.",
     "desktopAudioVisualizerGradientEnd": "The second color of the two-color gradient painted across each shape when Color Mode is set to Gradient.",
-    "desktopAudioVisualizerLayout": "Arrange the visualizer's bars in a horizontal Linear row, spread around an outline in Circular mode, fill a square matrix cropped to a shape's silhouette in Grid mode, or connect every bar's peak into one continuous stroked line in Lines mode — a classic spectrum-line look with no individual shapes.",
+    "desktopAudioVisualizerLayout": "Arrange the visualizer's bars in a horizontal Linear row, spread around an outline in Circular mode, wrap a fine grid of dots into a ball that bulges with the music in Grid mode (as in NCS's videos), scatter sand on a metal plate that gathers into figures as the notes make it sing in Sand mode, or connect every bar's peak into one continuous stroked line in Lines mode — a classic spectrum-line look with no individual shapes.",
     "desktopAudioVisualizerLineArrangement": "Only used in Lines mode. Row draws the connected line flat, like Linear's bars would sit. Shape traces it around Position Shape's outline instead — the same outline Circular's shapes sit on — as a closed loop that pulses outward with the beat.",
-    "desktopAudioVisualizerPositionShape": "In Circular mode, the outline the bars are spread around and pulse outward from. In Grid mode, the silhouette the whole matrix is cropped to instead — a Circle for a round viewport, or an organic M3 shape (like one of the Cookies) for a wobbly, not-quite-round edge. Has no effect in Linear or Lines mode.",
-    "desktopAudioVisualizerShapeSize": "Size in pixels of each individual shape in the audio visualizer.",
+    "desktopAudioVisualizerPositionShape": "In Circular mode, the outline the bars are spread around and pulse outward from. Also what the Lines mode's Shape arrangement follows, what Grid's ball is moulded to (Circle for a round one) and what Sand's plate is cut to. Has no effect in Linear mode.",
+    "desktopAudioVisualizerShapeSize": "Size in pixels of each individual shape in the audio visualizer. In Grid mode, how big the dots are (a shape is drawn bigger than a plain Circle, so it can be seen); in Sand mode, the grains.",
     "desktopAudioVisualizerLineThickness": "Stroke width in pixels of the connected line in Lines mode. Has no effect in Linear, Circular or Grid mode.",
     "desktopAudioVisualizerLineMirror": "Folds the data in half and plays it back out, so bass sits at both ends of the row and treble meets in the middle — a symmetric, two-channel look. Only used in Lines mode's Row arrangement; has no effect on the Shape arrangement's closed loop.",
     "desktopAudioVisualizerLineDirection": "Which way the row reads, including rotating it onto a vertical column (Top to Bottom / Bottom to Top). Only used in Lines mode's Row arrangement; has no effect on the Shape arrangement's closed loop.",
     "desktopAudioVisualizerSpacing": "Gap in pixels between neighboring shapes in the audio visualizer.",
-    "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, how far a shape gets pushed out of its cell on a loud beat — turn it up for a more energetic matrix, down to keep it settled. Has no effect in Linear or Lines mode.",
+    "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, the size of the ball; in Sand mode, of the plate. Has no effect in Linear mode.",
     "desktopAudioVisualizerPresets": "Save the current shape, layout, size, spacing and radius as a named preset, and reapply or delete saved ones.",
     "gameMode": "The Quickshell half of Game Mode — hides every desktop widget (clock, calendar, media player, system vitals, audio visualizer) and fully stops their polling and subprocesses instead of just pausing their animations, drops panel and card corners to lighter 4x anti-aliasing, and turns off translucency. Toggling the main Game Mode switch (under System & Apps) sets this automatically and restarts the shell to apply it; this one only exists to flip it on its own, without touching Hyprland's side.",
     "animationDuration": "How long the shell's small animations take, in milliseconds.",
     "flickDeceleration": "How quickly a list slows down after you flick it.",
     "maximumFlickVelocity": "The fastest a list scrolls after a flick.",
     "blurAmount": "How blurred Puffy's own pictures are: the cover behind the player, the wallpaper round its shape. What Hyprland blurs is on its page, under Blur.",
-    "panelOpacity": "How solid the panels and floating windows are.",
+    "panelOpacity": "How solid Puffy's panels are, unless the shell style is solid (All shells → Style).",
+    "widgetOpacity": "How solid the widgets are, unless the widget style is solid (All shells → Style). Below 0.6 Hyprland stops blurring what is behind them.",
     "componentOpacity": "How solid the buttons and lists inside panels are.",
+    "desktopWeatherEnabled": "Now and the next days, from open-meteo.com.",
+    "desktopWeatherPlace": "The town the weather is for. It is sent to open-meteo.com, which needs no account; empty asks for nothing.",
+    "desktopTodoEnabled": "A list to tick off.",
+    "desktopWaterEnabled": "Counts the glasses of water you drink.",
+    "desktopBatteryEnabled": "How full your headphones, mouse and other Bluetooth devices are.",
     "radiusAmount": "Scales every rounded corner of the shell: higher is rounder. Windows have their own, on the Hyprland page.",
     "cornerPower": "The shape of every corner, the panels' and what's in them: 2 is a quarter circle, 4 a smooth squircle, higher is squarer.",
     "componentColors": "The tiles, sliders, buttons and lists inside panels. Black and white: white on a dark theme, black on a light one, whatever the scheme's colours. The panels keep their colour, and errors stay red.",
@@ -293,11 +333,12 @@ const PUFFY_CHOICES = {
     clockShape: CLOCK_SHAPES, clockDateShape: CLOCK_SHAPES, 
     wallpaperMaskColor: ["transparent"].concat(ROLES), clockDateBadgeColor: ["transparent"].concat(ROLES),
     desktopAudioVisualizerColor: ROLES, desktopAudioVisualizerGradientStart: ROLES, desktopAudioVisualizerGradientEnd: ROLES,
+    desktopWeatherUnit: ["Celsius", "Fahrenheit"], desktopIconsPlacement: ["Grid", "Free"], desktopFolderStyle: ["Card", "Circle", "Cookie", "Row", "Full Screen"], desktopFolderOpening: ["Grow", "Bloom", "Spin", "Fade"],
     clockSecondHandStyle: ["Orbiting Dot", "Traditional Line", "Hidden"],
     mediaPlayerOrientation: ["Horizontal", "Vertical"], mediaPlayerLyricsExpansion: ["Horizontal", "Vertical"],
     panelStyle: ["Floating", "Attached", "Framed"], clockPillMode: ["Always Visible", "Dodge Windows", "Auto Hide"],
     pillPosition: ["Top", "Bottom", "Left", "Right"], controlCenterGrid: ["3x3", "3x4", "4x3", "4x4", "4x5", "5x3", "5x4", "6x3"], componentColors: ["scheme", "mono"],
-    desktopAudioVisualizerLayout: ["Linear", "Circular", "Grid", "Lines"], desktopAudioVisualizerLineArrangement: ["Row", "Shape"],
+    desktopAudioVisualizerLayout: ["Linear", "Circular", "Grid", "Sand", "Lines"], desktopAudioVisualizerLineArrangement: ["Row", "Shape"],
     desktopAudioVisualizerShapeMode: ["Single", "All Shapes"], desktopAudioVisualizerColorMode: ["Theme", "Custom", "Gradient"],
     desktopAudioVisualizerLineDirection: ["Left to Right", "Right to Left", "Top to Bottom", "Bottom to Top"]
 }
@@ -312,8 +353,8 @@ const ANCHOR_TEXT = {
 const ANCHORS = ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "MiddleRight", "BottomLeft", "BottomCenter", "BottomRight"]
 function puffyRange(key) {
     const r = {
-        clockHandThickness: [2, 24, 1, "px"], fontWeight: [100, 1000, 100], fontRounding: [0, 100, 1], fontGrading: [-200, 150, 1],
-        cornerPower: [2, 10, 0.1], blurAmount: [0, 100, 1], panelOpacity: [0, 1, 0.05], componentOpacity: [0, 1, 0.05],
+        clockHandThickness: [2, 24, 1, "px"], desktopIconsSpacing: [0, 80, 4, "px"], desktopWaterGoal: [1, 16, 1], fontWeight: [100, 1000, 100], fontRounding: [0, 100, 1], fontGrading: [-200, 150, 1],
+        cornerPower: [2, 10, 0.1], blurAmount: [0, 100, 1], panelOpacity: [0, 1, 0.05], widgetOpacity: [0, 1, 0.05], componentOpacity: [0, 1, 0.05],
         mediaPlayerWaveThickness: [1, 10, 0.5, "px"], desktopAudioVisualizerBars: [4, 64, 1], desktopAudioVisualizerShapeSize: [8, 60, 1, "px"],
         desktopAudioVisualizerLineThickness: [1, 16, 0.5, "px"], desktopAudioVisualizerSpacing: [0, 40, 1, "px"], desktopAudioVisualizerRadius: [20, 150, 1, "px"],
         flickDeceleration: [100, 10000, 100], maximumFlickVelocity: [500, 20000, 100], radiusAmount: [0, 1, 0.05], currentBrightness: [0, 1, 0.05]
@@ -329,27 +370,35 @@ function puffyRange(key) {
 }
 function puffyGroup(key) {
     if (key === "clockPillMode" || key === "controlCenterGrid" || key === "panelStyle" || key === "pillPosition" || /^(spacing|padding)/.test(key)) return "Layout"
-    if (/^(desktop|clock|media|overview)/.test(key) || /wallpaper|mask/i.test(key)) return "Desktop"
+    if (/^wallpaperMask/.test(key)) return "Wallpaper mask"
+    if (/^clock/.test(key)) return "Clock pill"
+    if (/^media/.test(key)) return "Control centre"
+    if (/^overview/.test(key)) return "Overview"
     if (/^radius/.test(key) || /^font/.test(key) || ["cornerPower", "blurAmount", "panelOpacity", "componentOpacity", "componentColors"].indexOf(key) >= 0) return "Theme"
     if (key === "flickDeceleration" || key === "maximumFlickVelocity") return "Scrolling"
-    if (/^gameLibrary/.test(key)) return "Game library"
     return "General"
 }
 // the desktop widgets every shell shows: Settings app → Widgets, a group each ("" for the rest).
 // The media player widget is Puffy's control-center player, so its look styles both; the
 // control center's own layout (mediaPlayerExpandOverlaps) stays Puffy's.
 function widgetGroup(key) {
+    if (key === "widgetOpacity") return "Every widget"
+    if (/^desktop(Icons|Folder)/.test(key)) return "Desktop icons"
     if (/^desktopClock|^clock(Shape|HandThickness|SecondHandStyle|Show)/.test(key)) return "Clock"
     if (/^desktopCalender/.test(key)) return "Calendar"
     if (/^desktopMediaPlayer/.test(key) || (/^mediaPlayer/.test(key) && key !== "mediaPlayerExpandOverlaps")) return "Media player"
     if (/^desktopSystemVitals/.test(key)) return "System vitals"
     if (/^desktopAudioVisualizer/.test(key)) return "Music visualizer"
+    if (/^desktopWeather/.test(key)) return "Weather"
+    if (/^desktopTodo/.test(key)) return "To-do list"
+    if (/^desktopWater/.test(key)) return "Water"
+    if (/^desktopBattery/.test(key)) return "Batteries"
     return ""
 }
-const WIDGETS = ["Clock", "Calendar", "Media player", "Music visualizer", "System vitals"]
+const WIDGETS = ["Every widget", "Desktop icons", "Clock", "Calendar", "Media player", "Music visualizer", "System vitals", "Weather", "To-do list", "Water", "Batteries"]
 // a widget's anchor switch, then what it moves (sort is stable: the rest keep their order)
 const ANCHOR_ORDER = id => ["AnchorEnabled", "AnchorCurve", "AnchorPoint"].findIndex(k => id.endsWith(k)) + 1
-const WIDGET_SWITCH = /^desktop(Clock|Calender|MediaPlayer|SystemVitals|AudioVisualizer)Enabled$/
+const WIDGET_SWITCH = /^desktop(Icons|Clock|Calender|MediaPlayer|SystemVitals|AudioVisualizer|Weather|Todo|Water|Battery)Enabled$/
 const WIDGET_NAME = /^(desktop )?(clock|calender|media player|system vitals|audio visualizer)( widget)? /i
 // not settings: history, internals, M3's reference curves (Motion has Puffy's curves), the preset
 // store, the brightness Puffy keeps (state, not a choice), and its copies of Game mode (Hyprland's
@@ -364,7 +413,7 @@ function puffyItems(vars) {
         if (PUFFY_SKIP.test(key) || typeof value === "object") continue
         const widget = widgetGroup(key)
         const a = ANCHOR_TEXT[(/Anchor(Enabled|Curve|Point)$/.exec(key) || [""])[0]] || []
-        const it = { id: key, label: PUFFY_TITLES[key] || a[0] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", value: value, help: PUFFY_HELP[key] || a[1] || "" }
+        const it = { id: key, label: PUFFY_TITLES[key] || a[0] || pretty(key), group: widget || puffyGroup(key), widget: widget !== "", common: /^overview/.test(key), value: value, help: PUFFY_HELP[key] || a[1] || "" }
         const choices = PUFFY_CHOICES[key] || (/AnchorPoint$/.test(key) ? ANCHORS : null)
         if (typeof value === "boolean") it.type = "bool"
         else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => PUFFY_WORDS[o] || pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }

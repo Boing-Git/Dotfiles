@@ -8,7 +8,7 @@ import "settings"
 
 // Emoji: pick one and it's copied (paste it with Ctrl+V), in a window of its own, whichever shell
 // runs, or none. Type to search by name, alias or tag; Enter picks the one that's marked, the
-// arrows move the mark (Tab into the grid moves it every way); Esc closes.
+// arrows move the mark (left and right from the end of what you typed), Page Up and Page Down a screen; Esc closes.
 //
 //   scripts/emoji          Super + . ; again while it's open, it closes
 //
@@ -65,6 +65,9 @@ ShellRoot {
                 onAccepted: app.pick(app.marked)
                 Keys.onDownPressed: grid.moveCurrentIndexDown()
                 Keys.onUpPressed: grid.moveCurrentIndexUp()
+                Keys.onLeftPressed: grid.moveCurrentIndexLeft()
+                Keys.onRightPressed: grid.moveCurrentIndexRight()
+                Keys.onPressed: e => grid.page(e)
             }
             GridView {
                 id: grid
@@ -76,6 +79,21 @@ ShellRoot {
                 cellHeight: 56
                 model: app.shown
                 activeFocusOnTab: true
+                // the mark slides to the next one
+                highlight: Item { Rectangle { anchors.fill: parent; anchors.margins: 2; radius: Look.cornerMedium; color: Colors.secondary_container } }
+                highlightMoveDuration: Shared.reduceMotion ? 0 : 120
+                function page(e) {
+                    const by = Math.max(1, Math.floor(height / cellHeight) - 1) * Math.round(width / cellWidth)
+                    if (e.key === Qt.Key_PageDown) currentIndex = Math.min(count - 1, currentIndex + by)
+                    else if (e.key === Qt.Key_PageUp) currentIndex = Math.max(0, currentIndex - by)
+                    else return
+                    e.accepted = true
+                }
+                Keys.onPressed: e => {
+                    page(e)
+                    // typing goes on in the search
+                    if (!e.accepted && !(e.modifiers & ~Qt.ShiftModifier) && /^[^\s\x00-\x1f\x7f]$/.test(e.text)) { bar.text += e.text; bar.focusInput(); e.accepted = true }
+                }
                 Keys.onReturnPressed: app.pick(app.marked)
                 Keys.onEnterPressed: app.pick(app.marked)
                 Keys.onSpacePressed: app.pick(app.marked)
@@ -94,20 +112,24 @@ ShellRoot {
                         anchors.fill: parent
                         anchors.margins: 2
                         radius: Look.cornerMedium
-                        color: cell.current ? Colors.secondary_container : "transparent"
+                        color: "transparent"
                         // the state layer: hover, press
                         Rectangle {
                             anchors.fill: parent
                             radius: parent.radius
                             color: cell.current ? Colors.on_secondary_container : Colors.on_surface
                             opacity: hit.pressed ? Look.pressed : hit.containsMouse ? Look.hover : 0
+                            Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                         }
                         FocusRing { corner: Look.cornerMedium; shown: grid.activeFocus && cell.current }
                     }
+                    // (plain Text: a colour emoji is a picture in its font, not letters)
                     Text {
                         anchors.centerIn: parent
                         text: cell.modelData.emoji
                         font.pixelSize: 32
+                        scale: hit.pressed ? 0.9 : hit.containsMouse && !Shared.reduceMotion ? 1.15 : 1
+                        Behavior on scale { NumberAnimation { duration: Look.pop.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.pop.bezier } }
                     }
                     MouseArea {
                         id: hit

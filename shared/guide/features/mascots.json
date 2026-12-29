@@ -4,7 +4,7 @@
   "shells": [],
   "kind": "feature",
   "icon": "sentiment_very_satisfied",
-  "say": "Three of the shells have one: Dial-E's googly eyes, Puffy the pufferfish and a drop of water. They hide in plain sight, and they notice you.",
+  "say": "Three of the shells have one: Dial-E's googly eyes, Puffy the pufferfish and a drop of water. They hide in plain sight, and they notice you. About, in each of the three, tells their stories.",
   "words": "character cute",
   "settings": "shells/settings/Mascot",
   "files": [

@@ -1,0 +1,1 @@
+../../../shared/desktop/Widgets/DesktopPlate.qml

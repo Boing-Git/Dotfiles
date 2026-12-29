@@ -41,15 +41,17 @@ ids_of() {
         while read -r id path; do [ "$(dirname "$(readlink -f "$path")")" = "$want" ] && echo "$id"; done
 }
 
-# the shells running now, by name
-running() { for n in "${names[@]}"; do [ -n "$(ids_of "$n")" ] && echo "$n"; done; }
+# the shells running now, by name: the chosen one first, so with two up the shortcuts reach that one
+running() { for n in $(chosen) $(printf '%s\n' "${names[@]}" | grep -vx "$(chosen)"); do [ -n "$(ids_of "$n")" ] && echo "$n"; done; }
 
 # true once a shell's instance answers on IPC (it has finished starting)
 answers() { local id; id=$(ids_of "$1" | head -n1); [ -n "$id" ] && qs ipc -i "$id" show >/dev/null 2>&1; }
 
 # QML_IMPORT_PATH from the session can point at another Qt's modules (it did: 6.11 under a
 # 6.12 Quickshell, and Puffy's QtQuick.Controls failed to load); the shells bring their own
-launch() { env -u QML_IMPORT_PATH qs -d -p "${dir[$1]}" >/dev/null 2>&1; }
+# MALLOC_CONF: jemalloc gives back what a closed panel used after a second, from one pool (after some use
+# Droplet stays at 150 MB, not 210)
+launch() { env -u QML_IMPORT_PATH MALLOC_CONF=narenas:1,dirty_decay_ms:1000,muzzy_decay_ms:0 qs -d -p "${dir[$1]}" >/dev/null 2>&1; }
 
 # stops every instance of a shell
 stop() { for id in $(ids_of "$1"); do qs kill -i "$id" >/dev/null 2>&1; done; }

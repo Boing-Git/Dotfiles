@@ -89,15 +89,37 @@ test("Puffy's settings: its own titles, choices and ranges; state and internals 
     assert.strictEqual(shape.label, "Outline shape")   // under the Clock heading
     assert.strictEqual(items.find(i => i.id === "panelOpacity").max, 1)
     assert.strictEqual(items.find(i => i.id === "fontFamily").type, "text")
+    // its page has only what is Puffy's, by name; the widgets' opacity is theirs
+    const own = S.puffyItems({ wallpaperMaskShape: "Bun", clockDateShape: "Puffy", mediaPlayerExpandOverlaps: true, overviewScale: 1, widgetOpacity: 0.6 })
+    assert.strictEqual(own.map(i => i.group + (i.widget ? " (widgets)" : "")).join(), "Wallpaper mask,Clock pill,Control centre,Overview,Every widget (widgets)")
+    assert.strictEqual(own.filter(i => i.common).map(i => i.id).join(), "overviewScale", "the overview is every shell's: on the All shells page")
+})
+
+test("a settings file of Dial-E's Advanced: its section, a shape from a menu, back to its default", () => {
+    const did = []
+    const A = { schema: { Shot: [{ key: "edgeWidth", kind: "number", int: true, section: "Box", help: "h" }, { key: "gemShape", kind: "text", section: "Tools", help: "" }] },
+                valueOf: (t, k) => ({ edgeWidth: 4, gemShape: "" })[k], defaultOf: (t, k) => ({ edgeWidth: 3, gemShape: "" })[k], rangeOf: () => [0, 10, 1],
+                set: (t, k, v) => { did.push([t, k, v].join()); return "" }, reset: (t, k) => { did.push("reset " + t + "," + k); return "" } }
+    const items = S.advancedItems(A, { type: "Shot" }, "Screenshot", ["Bun"])
+    assert.strictEqual(items.map(i => i.id + " " + i.group + " " + i.type).join("; "), "advanced/Shot/edgeWidth Screenshot · Box number; advanced/Shot/gemShape Screenshot · Tools choice")
+    assert.strictEqual(items[0].max, 10)
+    assert.strictEqual(items[1].optionLabels.join(), "Default,Bun")
+    S.setAdvanced(A, "advanced/Shot/edgeWidth", 5); S.setAdvanced(A, "advanced/Shot/edgeWidth", 3)
+    assert.strictEqual(did.join("; "), "Shot,edgeWidth,5; reset Shot,edgeWidth")
 })
 
 test("the desktop widgets: a group each, its switch first, its name not repeated; nothing lost", () => {
-    const vars = { mediaPlayerShape: "Puffy", desktopClockAnchorPoint: "Center", desktopClockEnabled: true, mediaPlayerExpandOverlaps: false,
+    const vars = { mediaPlayerShape: "Puffy", desktopClockAnchorPoint: "Center", desktopIconsEnabled: true, desktopClockEnabled: true, mediaPlayerExpandOverlaps: false,
                    gameMode: false, panelOpacity: 0.6, desktopCalenderEnabled: false }
     const items = S.puffyItems(vars)
     assert.strictEqual(JSON.stringify(items.map(i => i.id).sort()), JSON.stringify(Object.keys(vars).filter(k => k !== "gameMode").sort()))   // Hyprland's Game mode sets it
     assert.strictEqual(JSON.stringify(items.filter(i => i.widget).map(i => i.group + ": " + i.label)),
-        JSON.stringify(["Clock: Show the clock", "Clock: Part that sits on it", "Calendar: Show the calendar", "Media player: Shape"]))
+        JSON.stringify(["Desktop icons: Show the desktop icons", "Clock: Show the clock", "Clock: Part that sits on it", "Calendar: Show the calendar", "Media player: Shape"]))
+    const folder = S.puffyItems({ desktopIconsEnabled: true, desktopFolderStyle: "Full Screen" })[1]
+    assert.strictEqual([folder.group, folder.label, folder.needs, folder.optionLabels.join()].join("|"), "Desktop icons|Open folder|desktopIconsEnabled|Card,Circle,Cookie,Row,Full screen")
+    const water = S.puffyItems({ desktopWaterGoal: 8, desktopWaterEnabled: true })
+    assert.strictEqual(water.map(i => i.group + ": " + i.label).join(), "Water: Show the water,Water: Glasses a day")
+    assert.strictEqual(water[1].max, 16)
     assert.strictEqual(items.find(i => i.id === "mediaPlayerExpandOverlaps").widget, false)   // the control center's own
 })
 

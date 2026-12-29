@@ -6,7 +6,7 @@ import QtQuick.Shapes
 // the screen's edge. Drag the held circle onto the band, or press on the band and drag along
 // it: where it is, is the level (live as you move, kept when you let go). The keys and the
 // wheel move it a step. Its node (Tree.qml: slider(), or shell.qml's scroll slider for a long
-// list) gives `label`, `icon`, `value` (0..1) and `set(v)`, and may give `step` (one key or
+// list) gives `label`, `icon`, `value` (0..1) and `set(v)`, and may give `late` (set only when let go), `step` (one key or
 // wheel notch), `shown(v)` (the level in words), `scroll`, and `ticks` (a ticked slider: that
 // many steps, a tick at each, and it snaps to them, as M3E's discrete slider).
 //
@@ -78,7 +78,17 @@ Item {
     // 0 → 1 as it comes out (the band draws itself from its start), back to 0 as it goes
     property real reveal: 0
     Component.onCompleted: reveal = 1
-    Behavior on reveal { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+    Behavior on reveal {
+        id: revealing
+        SequentialAnimation {
+            PauseAnimation { duration: revealing.targetValue === 1 ? 0 : 60 }
+            NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] }
+        }
+    }
+    // what is on it (its icon, its ticks, its name) once it is all there, and gone before it goes
+    property bool leaving: false
+    property real held: reveal > 0.98 && !leaving ? 1 : 0
+    ContentFade on held {}
 
     anchors.fill: parent
 
@@ -114,19 +124,22 @@ Item {
     function dirAt(u) { return Math.atan2(ty * Math.cos(bend * u) + ny * Math.sin(bend * u), tx * Math.cos(bend * u) + nx * Math.sin(bend * u)) }
 
     // the level at (x, y), or NaN when that's not on the band. `loose` (a drag that began on
-    // the band): any distance from it counts, and past its ends is its ends
+    // the band): any distance from it counts, and past its ends is past 0 and 1
     function valueAt(x, y, loose) {
         const lx = (x - mx) * tx + (y - my) * ty, ly = (x - mx) * nx + (y - my) * ny, k = bend
         let u, off
         if (k > 1e-5) {
-            u = Math.atan2(lx * k, 1 - ly * k) / k
+            // (a drag can go past the curve's middle: held off it there, so the level doesn't flip to the other end)
+            const deep = 1 - ly * k
+            u = Math.atan2(lx * k, loose ? Math.max(Math.min(0.35, Math.cos(k * length / 2)), deep) : deep) / k
             off = 1 / k - Math.hypot(lx, 1 / k - ly)
         } else {
             u = lx
             off = ly
         }
         const t = u / length + 0.5
-        if (!loose && (Math.abs(off) > Math.max(track, handleLength) / 2 + reach || t < -past || t > 1 + past)) return NaN
+        if (loose) return t
+        if (Math.abs(off) > Math.max(track, handleLength) / 2 + reach || t < -past || t > 1 + past) return NaN
         return Math.max(0, Math.min(1, t))
     }
 
@@ -140,9 +153,23 @@ Item {
         value = v
         touched = Date.now()
         tick()
+        if (node.late) return
         if (!throttle.running) { node.set(v); throttle.start() }
         else throttle.pending = true
     }
+    // the mouse on it, as on any slider: a press on the track jumps there, one on the handle takes hold of
+    // it where it is, and the drag keeps that hold (`grip`) until it's let go. False: not on the band
+    property real grip: 0
+    function press(x, y) {
+        const v = valueAt(x, y)
+        if (isNaN(v)) return false
+        grip = Math.abs(v - value) * length <= 24 ? value - v : 0
+        hot = true
+        slide(v + grip)
+        return true
+    }
+    function drag(x, y) { slide(Math.max(0, Math.min(1, valueAt(x, y, true) + grip))) }
+
     // let go on it: set where it is now
     function commit() {
         touched = Date.now()
@@ -169,12 +196,13 @@ Item {
     // told to go: it draws itself back in, then is destroyed
     function leave() {
         hot = false
+        leaving = true
         reveal = 0
         goner.start()
     }
     Timer {
         id: goner
-        interval: 340
+        interval: 400
         onTriggered: root.destroy()
     }
 
@@ -307,7 +335,7 @@ Item {
             x: p.x - width / 2
             y: p.y - height / 2
             color: u < root.uAt ? Colors.on_primary : Colors.primary
-            opacity: root.reveal
+            opacity: root.held
             visible: u <= root.uEnd && Math.abs(u - root.uAt) > root.cut + root.stopSize
         }
     }
@@ -322,7 +350,7 @@ Item {
         x: p.x - width / 2
         y: p.y - height / 2
         color: Colors.primary
-        opacity: root.reveal
+        opacity: root.held
         visible: root.ticks === 0 && u - root.stopSize > root.uAt + root.cut
     }
 
@@ -341,7 +369,7 @@ Item {
         text: root.node.icon || ""
         size: root.iconSize
         color: onActive ? Colors.on_primary : Colors.on_secondary_container
-        opacity: root.reveal * Math.max(0, Math.min(1, (root.track - 30) / 20))
+        opacity: root.held * Math.max(0, Math.min(1, (root.track - 30) / 20))
     }
 
     // the handle: a bar across the track at the level (thinner while held), with a little pop
@@ -383,8 +411,8 @@ Item {
         color: Colors.inverse_surface
         scale: up ? 1 : 0.4
         opacity: up ? 1 : 0
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Shared.reduceMotion ? Easing.OutCubic : Easing.OutBack } }
-        Behavior on opacity { NumberAnimation { duration: 140 } }
+        Behavior on scale { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.005 } }
+        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         SmoothText {
             id: number
             anchors.centerIn: parent
@@ -392,6 +420,8 @@ Item {
             font.pixelSize: 12
             font.weight: 700
             color: Colors.inverse_on_surface
+            opacity: parent.up && parent.opacity > 0.98 ? 1 : 0
+            ContentFade on opacity {}
         }
     }
 
@@ -407,7 +437,7 @@ Item {
         height: words.implicitHeight + 7
         radius: height / 2
         color: root.hot ? Colors.tertiary_container : Colors.surface_container
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         opacity: root.reveal * (1 - root.flatKept)
         visible: opacity > 0.01
         SmoothText {
@@ -417,6 +447,7 @@ Item {
             font.pixelSize: 12
             font.weight: 600
             color: root.hot ? Colors.on_tertiary_container : Colors.on_surface
+            opacity: root.held
         }
     }
 }

@@ -15,6 +15,7 @@ Item {
     onClicked: Sounds.play("tap")
 
     readonly property color content: selected ? Colors.on_secondary_container : Colors.on_surface_variant
+    onSelectedChanged: glyph.pop(0.4)
     readonly property bool lead: icon !== "" || selected
     implicitHeight: 32
     implicitWidth: row.implicitWidth + (lead ? 8 : 16) + 16
@@ -41,10 +42,11 @@ Item {
         x: root.lead ? 8 : 16
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
-        Icon {
+        SymbolIcon {
+            id: glyph
             visible: root.lead
             anchors.verticalCenter: parent.verticalCenter
-            name: root.selected ? "check" : root.icon
+            text: root.selected ? "check" : root.icon
             size: 18
             color: root.content
         }

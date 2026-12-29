@@ -87,7 +87,7 @@ Item {
             x: circles.ax - circles.ar
             y: circles.ay - circles.ar
             color: Colors.primary
-            Icon { anchors.centerIn: parent; name: "water_drop"; filled: true; size: circles.ar * 0.8; color: Colors.on_primary }
+            SymbolIcon { anchors.centerIn: parent; text: "water_drop"; filled: true; size: circles.ar * 0.8; color: Colors.on_primary }
         }
         // the drop: long and thin along the way it moves, times the wobble (what it gains one
         // way it gives up the other, as a drop does)
@@ -115,7 +115,7 @@ Item {
                 height: width
                 radius: width / 2
                 color: circles.fill
-                Icon { anchors.centerIn: parent; name: "bolt"; filled: true; size: Math.max(1, drop.r * 0.9); color: circles.ink }
+                SymbolIcon { anchors.centerIn: parent; text: "bolt"; filled: true; size: Math.max(1, drop.r * 0.9); color: circles.ink }
             }
         }
         MouseArea {

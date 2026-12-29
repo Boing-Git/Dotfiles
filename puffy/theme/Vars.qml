@@ -40,12 +40,15 @@ QtObject {
     // the length Puffy's moves take (motion.js, which the Motion editor writes)
     // reduced motion: every Behavior on this duration jumps straight to its end
     property real animationDuration: reduceMotion ? 0 : Motion.durations.base.duration
+    // a panel has first reached its size this long after it opened, and what it holds is out this long after it closes
+    readonly property real panelLands: animationDuration * Motion.lands(Motion.curves.expressiveSpatialSlow.bezier)
+    readonly property int panelEmpties: 80
     property real flickDeceleration: RawVars.flickDeceleration !== undefined ? RawVars.flickDeceleration : 0
     property real maximumFlickVelocity: RawVars.maximumFlickVelocity !== undefined ? RawVars.maximumFlickVelocity : 0
-    property bool _translucent: RawVars._translucent !== undefined ? RawVars._translucent : false
-    property bool _liquidGlass: RawVars._liquidGlass !== undefined ? RawVars._liquidGlass : false
     property real blurAmount: RawVars.blurAmount !== undefined ? RawVars.blurAmount : 0
     property real panelOpacity: RawVars.panelOpacity !== undefined ? RawVars.panelOpacity : 0
+    // the desktop widgets' own (every shell shows them; the panels are Puffy's)
+    property real widgetOpacity: RawVars.widgetOpacity !== undefined ? RawVars.widgetOpacity : 0.65
     property real componentOpacity: RawVars.componentOpacity !== undefined ? RawVars.componentOpacity : 0
     property string componentColors: RawVars.componentColors !== undefined ? RawVars.componentColors : "scheme"   // or "mono" (Theme.qml)
     // how opaque the back of the media island's cover is once turned over: the cover shows through
@@ -66,9 +69,6 @@ QtObject {
     property real overviewGridRows: RawVars.overviewGridRows !== undefined ? RawVars.overviewGridRows : 0
     property real overviewGridColumns: RawVars.overviewGridColumns !== undefined ? RawVars.overviewGridColumns : 0
     property real overviewScale: RawVars.overviewScale !== undefined ? RawVars.overviewScale : 0
-    property real gameLibraryRows: RawVars.gameLibraryRows !== undefined ? RawVars.gameLibraryRows : 0
-    property real gameLibraryColumns: RawVars.gameLibraryColumns !== undefined ? RawVars.gameLibraryColumns : 0
-    property real gameLibraryScale: RawVars.gameLibraryScale !== undefined ? RawVars.gameLibraryScale : 0
     property bool wallpaperMaskEnabled: RawVars.wallpaperMaskEnabled !== undefined ? RawVars.wallpaperMaskEnabled : false
     property real wallpaperMaskScale: RawVars.wallpaperMaskScale !== undefined ? RawVars.wallpaperMaskScale : 0
     property string wallpaperMaskShape: RawVars.wallpaperMaskShape !== undefined ? RawVars.wallpaperMaskShape : ""
@@ -105,6 +105,11 @@ QtObject {
     property bool desktopClockAnchorEnabled: RawVars.desktopClockAnchorEnabled !== undefined ? RawVars.desktopClockAnchorEnabled : false
     property string desktopClockAnchorPoint: RawVars.desktopClockAnchorPoint !== undefined ? RawVars.desktopClockAnchorPoint : ""
     property real desktopClockAnchorCurve: RawVars.desktopClockAnchorCurve !== undefined ? RawVars.desktopClockAnchorCurve : 0
+    property bool desktopIconsEnabled: RawVars.desktopIconsEnabled !== undefined ? RawVars.desktopIconsEnabled : false
+    property string desktopIconsPlacement: RawVars.desktopIconsPlacement !== undefined ? RawVars.desktopIconsPlacement : "Grid"
+    property real desktopIconsSpacing: RawVars.desktopIconsSpacing !== undefined ? RawVars.desktopIconsSpacing : 0
+    property string desktopFolderStyle: RawVars.desktopFolderStyle !== undefined ? RawVars.desktopFolderStyle : "Card"
+    property string desktopFolderOpening: RawVars.desktopFolderOpening !== undefined ? RawVars.desktopFolderOpening : "Grow"
     property bool desktopCalenderEnabled: RawVars.desktopCalenderEnabled !== undefined ? RawVars.desktopCalenderEnabled : false
     property bool desktopCalenderAnchorEnabled: RawVars.desktopCalenderAnchorEnabled !== undefined ? RawVars.desktopCalenderAnchorEnabled : false
     property string desktopCalenderAnchorPoint: RawVars.desktopCalenderAnchorPoint !== undefined ? RawVars.desktopCalenderAnchorPoint : ""
@@ -119,6 +124,14 @@ QtObject {
     property string desktopSystemVitalsAnchorPoint: RawVars.desktopSystemVitalsAnchorPoint !== undefined ? RawVars.desktopSystemVitalsAnchorPoint : ""
     property real desktopSystemVitalsAnchorCurve: RawVars.desktopSystemVitalsAnchorCurve !== undefined ? RawVars.desktopSystemVitalsAnchorCurve : 0
     property bool desktopSystemVitalsBackgroundEnabled: RawVars.desktopSystemVitalsBackgroundEnabled !== undefined ? RawVars.desktopSystemVitalsBackgroundEnabled : true
+    property bool desktopWeatherEnabled: RawVars.desktopWeatherEnabled !== undefined ? RawVars.desktopWeatherEnabled : false
+    property string desktopWeatherPlace: RawVars.desktopWeatherPlace !== undefined ? RawVars.desktopWeatherPlace : ""
+    property string desktopWeatherUnit: RawVars.desktopWeatherUnit !== undefined ? RawVars.desktopWeatherUnit : "Celsius"
+    property bool desktopTodoEnabled: RawVars.desktopTodoEnabled !== undefined ? RawVars.desktopTodoEnabled : false
+    property bool desktopWaterEnabled: RawVars.desktopWaterEnabled !== undefined ? RawVars.desktopWaterEnabled : false
+    property int desktopWaterGoal: RawVars.desktopWaterGoal !== undefined ? RawVars.desktopWaterGoal : 8
+    property bool desktopBatteryEnabled: RawVars.desktopBatteryEnabled !== undefined ? RawVars.desktopBatteryEnabled : false
+    property bool desktopSystemVitalsShowDisk: RawVars.desktopSystemVitalsShowDisk !== undefined ? RawVars.desktopSystemVitalsShowDisk : true
     property bool desktopAudioVisualizerEnabled: RawVars.desktopAudioVisualizerEnabled !== undefined ? RawVars.desktopAudioVisualizerEnabled : false
     property bool desktopAudioVisualizerAnchorEnabled: RawVars.desktopAudioVisualizerAnchorEnabled !== undefined ? RawVars.desktopAudioVisualizerAnchorEnabled : false
     property string desktopAudioVisualizerAnchorPoint: RawVars.desktopAudioVisualizerAnchorPoint !== undefined ? RawVars.desktopAudioVisualizerAnchorPoint : ""
@@ -193,19 +206,15 @@ QtObject {
         if (root.fontBaselineEnabled !== RawVars.fontBaselineEnabled) root.fontBaselineEnabled = RawVars.fontBaselineEnabled;
         if (root.flickDeceleration !== RawVars.flickDeceleration) root.flickDeceleration = RawVars.flickDeceleration;
         if (root.maximumFlickVelocity !== RawVars.maximumFlickVelocity) root.maximumFlickVelocity = RawVars.maximumFlickVelocity;
-        if (root._translucent !== RawVars._translucent) root._translucent = RawVars._translucent;
-        if (root._liquidGlass !== RawVars._liquidGlass) root._liquidGlass = RawVars._liquidGlass;
         if (root.blurAmount !== RawVars.blurAmount) root.blurAmount = RawVars.blurAmount;
         if (root.panelOpacity !== RawVars.panelOpacity) root.panelOpacity = RawVars.panelOpacity;
+        if (root.widgetOpacity !== RawVars.widgetOpacity) root.widgetOpacity = RawVars.widgetOpacity;
         if (root.componentOpacity !== RawVars.componentOpacity) root.componentOpacity = RawVars.componentOpacity;
         if (root.componentColors !== RawVars.componentColors) root.componentColors = RawVars.componentColors;
         if (root.controlCenterGrid !== RawVars.controlCenterGrid) root.controlCenterGrid = RawVars.controlCenterGrid;
         if (root.overviewGridRows !== RawVars.overviewGridRows) root.overviewGridRows = RawVars.overviewGridRows;
         if (root.overviewGridColumns !== RawVars.overviewGridColumns) root.overviewGridColumns = RawVars.overviewGridColumns;
         if (root.overviewScale !== RawVars.overviewScale) root.overviewScale = RawVars.overviewScale;
-        if (root.gameLibraryRows !== RawVars.gameLibraryRows) root.gameLibraryRows = RawVars.gameLibraryRows;
-        if (root.gameLibraryColumns !== RawVars.gameLibraryColumns) root.gameLibraryColumns = RawVars.gameLibraryColumns;
-        if (root.gameLibraryScale !== RawVars.gameLibraryScale) root.gameLibraryScale = RawVars.gameLibraryScale;
         if (root.wallpaperMaskEnabled !== RawVars.wallpaperMaskEnabled) root.wallpaperMaskEnabled = RawVars.wallpaperMaskEnabled;
         if (root.wallpaperMaskScale !== RawVars.wallpaperMaskScale) root.wallpaperMaskScale = RawVars.wallpaperMaskScale;
         if (root.wallpaperMaskShape !== RawVars.wallpaperMaskShape) root.wallpaperMaskShape = RawVars.wallpaperMaskShape;
@@ -238,6 +247,11 @@ QtObject {
         if (root.desktopClockAnchorEnabled !== RawVars.desktopClockAnchorEnabled) root.desktopClockAnchorEnabled = RawVars.desktopClockAnchorEnabled;
         if (root.desktopClockAnchorPoint !== RawVars.desktopClockAnchorPoint) root.desktopClockAnchorPoint = RawVars.desktopClockAnchorPoint;
         if (root.desktopClockAnchorCurve !== RawVars.desktopClockAnchorCurve) root.desktopClockAnchorCurve = RawVars.desktopClockAnchorCurve;
+        if (root.desktopIconsEnabled !== RawVars.desktopIconsEnabled) root.desktopIconsEnabled = RawVars.desktopIconsEnabled;
+        if (root.desktopIconsPlacement !== RawVars.desktopIconsPlacement) root.desktopIconsPlacement = RawVars.desktopIconsPlacement;
+        if (root.desktopIconsSpacing !== RawVars.desktopIconsSpacing) root.desktopIconsSpacing = RawVars.desktopIconsSpacing;
+        if (root.desktopFolderStyle !== RawVars.desktopFolderStyle) root.desktopFolderStyle = RawVars.desktopFolderStyle;
+        if (root.desktopFolderOpening !== RawVars.desktopFolderOpening) root.desktopFolderOpening = RawVars.desktopFolderOpening;
         if (root.desktopCalenderEnabled !== RawVars.desktopCalenderEnabled) root.desktopCalenderEnabled = RawVars.desktopCalenderEnabled;
         if (root.desktopCalenderAnchorEnabled !== RawVars.desktopCalenderAnchorEnabled) root.desktopCalenderAnchorEnabled = RawVars.desktopCalenderAnchorEnabled;
         if (root.desktopCalenderAnchorPoint !== RawVars.desktopCalenderAnchorPoint) root.desktopCalenderAnchorPoint = RawVars.desktopCalenderAnchorPoint;
@@ -252,6 +266,14 @@ QtObject {
         if (root.desktopSystemVitalsAnchorPoint !== RawVars.desktopSystemVitalsAnchorPoint) root.desktopSystemVitalsAnchorPoint = RawVars.desktopSystemVitalsAnchorPoint;
         if (root.desktopSystemVitalsAnchorCurve !== RawVars.desktopSystemVitalsAnchorCurve) root.desktopSystemVitalsAnchorCurve = RawVars.desktopSystemVitalsAnchorCurve;
         if (root.desktopSystemVitalsBackgroundEnabled !== RawVars.desktopSystemVitalsBackgroundEnabled) root.desktopSystemVitalsBackgroundEnabled = RawVars.desktopSystemVitalsBackgroundEnabled;
+        if (root.desktopWeatherEnabled !== RawVars.desktopWeatherEnabled) root.desktopWeatherEnabled = RawVars.desktopWeatherEnabled;
+        if (root.desktopWeatherPlace !== RawVars.desktopWeatherPlace) root.desktopWeatherPlace = RawVars.desktopWeatherPlace;
+        if (root.desktopWeatherUnit !== RawVars.desktopWeatherUnit) root.desktopWeatherUnit = RawVars.desktopWeatherUnit;
+        if (root.desktopTodoEnabled !== RawVars.desktopTodoEnabled) root.desktopTodoEnabled = RawVars.desktopTodoEnabled;
+        if (root.desktopWaterEnabled !== RawVars.desktopWaterEnabled) root.desktopWaterEnabled = RawVars.desktopWaterEnabled;
+        if (root.desktopWaterGoal !== RawVars.desktopWaterGoal) root.desktopWaterGoal = RawVars.desktopWaterGoal;
+        if (root.desktopBatteryEnabled !== RawVars.desktopBatteryEnabled) root.desktopBatteryEnabled = RawVars.desktopBatteryEnabled;
+        if (root.desktopSystemVitalsShowDisk !== RawVars.desktopSystemVitalsShowDisk) root.desktopSystemVitalsShowDisk = RawVars.desktopSystemVitalsShowDisk;
         if (root.desktopAudioVisualizerEnabled !== RawVars.desktopAudioVisualizerEnabled) root.desktopAudioVisualizerEnabled = RawVars.desktopAudioVisualizerEnabled;
         if (root.desktopAudioVisualizerAnchorEnabled !== RawVars.desktopAudioVisualizerAnchorEnabled) root.desktopAudioVisualizerAnchorEnabled = RawVars.desktopAudioVisualizerAnchorEnabled;
         if (root.desktopAudioVisualizerAnchorPoint !== RawVars.desktopAudioVisualizerAnchorPoint) root.desktopAudioVisualizerAnchorPoint = RawVars.desktopAudioVisualizerAnchorPoint;
@@ -295,11 +317,13 @@ QtObject {
     function fuzzyMatchScore(pattern, str) { return RawVars.fuzzyMatchScore(pattern, str); }
     // These read Vars' own properties instead of RawVars, so bindings that call them update when
     // translucency, game mode or low-spec mode changes
-    function isTranslucent() { return (root._translucent || root._liquidGlass) && !root.gameMode && !root.lowSpec; }
-    // the panels are liquid glass (GlassBody; Settings app → Puffy → Quick & presets → Shell style)
-    readonly property bool glass: _liquidGlass && isTranslucent()
-    function tColor(baseColor, alpha) {
-        if (!root.isTranslucent()) return baseColor;
+    // (`widget`: as the desktop widgets are, not the panels. Settings app → All shells → Style)
+    function isTranslucent(widget) { return (widget ? Shared.widgetStyle : Shared.shellStyle) !== "solid" && !root.gameMode && !root.lowSpec; }
+    // the panels, and the desktop widgets, are liquid glass (GlassBody)
+    readonly property bool glass: Shared.shellStyle === "liquid" && isTranslucent()
+    readonly property bool widgetGlass: Shared.widgetStyle === "liquid" && isTranslucent(true)
+    function tColor(baseColor, alpha, widget) {
+        if (!root.isTranslucent(widget)) return baseColor;
         return Qt.rgba(baseColor.r, baseColor.g, baseColor.b, alpha);
     }
     function tColorActive(isActive, baseColor, alpha) {

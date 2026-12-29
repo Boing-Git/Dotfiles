@@ -128,13 +128,15 @@ Rectangle {
     }
 
     // ── Shake animation for errors ─────────────────────────
+    // (as core/primitives/Shake.qml; the greeter stands alone)
     SequentialAnimation {
         id: shakeAnim
-        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: -12; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 12; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: -8; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 8; duration: Vars.animationDuration }
-        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 0; duration: Vars.animationDuration }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: -12; duration: 50; easing.type: Easing.OutSine }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 12; duration: 100; easing.type: Easing.InOutSine }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: -7; duration: 100; easing.type: Easing.InOutSine }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 7; duration: 100; easing.type: Easing.InOutSine }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: -3; duration: 100; easing.type: Easing.InOutSine }
+        NumberAnimation { target: passwordBox; property: "anchors.horizontalCenterOffset"; to: 0; duration: 50; easing.type: Easing.OutSine }
     }
 
     // ── Main card content ──────────────────────────────────
@@ -198,6 +200,7 @@ Rectangle {
                     source: "file:///home/" + activeUser + "/.face"
                     fillMode: Image.PreserveAspectCrop
                     smooth: true
+                    mipmap: true
 
                     onStatusChanged: {
                         if (status === Image.Error || status === Image.Null) {
@@ -208,11 +211,10 @@ Rectangle {
                     }
                 }
 
-                QsText {
+                SymbolIcon {
                     id: fallbackIcon
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 56
+                    size: 56
                     color: root.textDim
                     text: "\ue853"
                     visible: avatarImage.status !== Image.Ready
@@ -262,7 +264,7 @@ Rectangle {
             border.color: passwordInput.activeFocus ? root.accentPrimary : "transparent"
             border.width: 2
             Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
-            Behavior on border.color { ColorAnimation { duration: Vars.animationDuration } }
+            Behavior on border.color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
 
             RowLayout {
                 anchors.fill: parent
@@ -270,14 +272,13 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 12
 
-                QsText {
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 20
+                SymbolIcon {
+                    size: 20
                     color: root.textDim
                     text: "\ue897"
                 }
 
-                TextInput {
+                SmoothInput {
                     id: passwordInput
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -314,12 +315,11 @@ Rectangle {
                     antialiasing: true
                     width: 36; height: 36; radius: 18
                     color: passwordInput.text.length > 0 ? root.accentPrimary : Theme.surface_container_high
-                    Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                    Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
 
-                    QsText {
+                    SymbolIcon {
                         anchors.centerIn: parent
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 18
+                        size: 18
                         color: passwordInput.text.length > 0 ? root.accentDark : root.textDim
                         text: "\ue5c8"
                     }
@@ -345,7 +345,7 @@ Rectangle {
             color: authError ? Theme.error : root.textDim
             visible: statusMessage !== ""
             opacity: visible ? 1.0 : 0.0
-            Behavior on opacity { NumberAnimation { duration: Vars.animationDuration } }
+            Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
         }
 
         Item { Layout.preferredHeight: 4 }
@@ -360,12 +360,11 @@ Rectangle {
                 antialiasing: true
                 width: 48; height: 48; radius: 24
                 color: suspendMouse.containsMouse ? root.surfaceDim : "transparent"
-                Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
                 
-                QsText {
+                SymbolIcon {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 24
+                    size: 24
                     color: root.textPrimary
                     text: "\ue798"
                 }
@@ -383,12 +382,11 @@ Rectangle {
                 antialiasing: true
                 width: 48; height: 48; radius: 24
                 color: rebootMouse.containsMouse ? root.surfaceDim : "transparent"
-                Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
                 
-                QsText {
+                SymbolIcon {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 24
+                    size: 24
                     color: root.textPrimary
                     text: "\ue8b8"
                 }
@@ -406,12 +404,11 @@ Rectangle {
                 antialiasing: true
                 width: 48; height: 48; radius: 24
                 color: powerMouse.containsMouse ? root.surfaceDim : "transparent"
-                Behavior on color { ColorAnimation { duration: Vars.animationDuration } }
+                Behavior on color { ColorAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.m3Standard } }
                 
-                QsText {
+                SymbolIcon {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 24
+                    size: 24
                     color: root.textPrimary
                     text: "\ue8ac"
                 }
@@ -438,9 +435,8 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 6
 
-                QsText {
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 14
+                SymbolIcon {
+                    size: 14
                     color: root.textDim
                     text: "\ue5d2"
                 }
@@ -475,10 +471,9 @@ Rectangle {
                 width: 36; height: 36; radius: 18
                 color: root.surfaceDim
 
-                QsText {
+                SymbolIcon {
                     anchors.centerIn: parent
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 20
+                    size: 20
                     color: root.textPrimary
                     text: "\ue5c4"
                 }
@@ -534,9 +529,8 @@ Rectangle {
                         anchors.rightMargin: 16
                         spacing: 12
 
-                        QsText {
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 20
+                        SymbolIcon {
+                            size: 20
                             color: currentUserIndex === index ? root.accentDark : root.textDim
                             text: "\ue7fd"
                         }
@@ -548,9 +542,8 @@ Rectangle {
                             color: currentUserIndex === index ? root.accentDark : root.textPrimary
                             Layout.fillWidth: true
                         }
-                        QsText {
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 18
+                        SymbolIcon {
+                            size: 18
                             color: currentUserIndex === index ? root.accentDark : "transparent"
                             text: "\ue876"
                         }
@@ -609,9 +602,8 @@ Rectangle {
                             anchors.rightMargin: 16
                             spacing: 12
 
-                            QsText {
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 20
+                            SymbolIcon {
+                                size: 20
                                 color: currentSessionIndex === index ? root.accentDark : root.textDim
                                 text: "\ue30b"
                             }
@@ -623,9 +615,8 @@ Rectangle {
                                 color: currentSessionIndex === index ? root.accentDark : root.textPrimary
                                 Layout.fillWidth: true
                             }
-                            QsText {
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 18
+                            SymbolIcon {
+                                size: 18
                                 color: currentSessionIndex === index ? root.accentDark : "transparent"
                                 text: "\ue876"
                             }

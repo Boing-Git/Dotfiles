@@ -26,9 +26,9 @@ ColumnLayout {
         Accessible.description: branch.count ? branch.count + (branch.count === 1 ? " setting, " : " settings, ") + (branch.open ? "open" : "closed") : "Opens in Settings"
         onClicked: if (branch.count) branch.open = !branch.open; else branch.follow()
         Txt { visible: branch.count > 0; anchors.verticalCenter: parent.verticalCenter; role: "labelMedium"; text: branch.count; color: Colors.on_surface_variant }
-        Icon {
+        SymbolIcon {
             anchors.verticalCenter: parent.verticalCenter
-            name: branch.count ? "expand_more" : "open_in_new"
+            text: branch.count ? "expand_more" : "open_in_new"
             size: branch.count ? 24 : 20
             color: Colors.on_surface_variant
             rotation: branch.open ? 180 : 0

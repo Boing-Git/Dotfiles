@@ -9,7 +9,7 @@
   "icon": "blur_on",
   "say": "The dials as real glass that bends what's behind them: the wallpaper, your windows, or everything live. Game mode turns it off.",
   "words": "transparent blur apple refraction",
-  "settings": "dial-e/settings/Liquid glass",
+  "settings": "shells/settings/Shell style",
   "files": [
     "quickshell/primitive/LiquidGlass.qml",
     "quickshell/primitive/LiquidBackdrop.qml"

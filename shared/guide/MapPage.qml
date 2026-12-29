@@ -49,7 +49,7 @@ Page {
                                             help: modelData.help
                                             clickable: true
                                             onClicked: app.settingsAt(modelData.link)
-                                            Icon { anchors.verticalCenter: parent.verticalCenter; name: "open_in_new"; size: 20; color: Colors.on_surface_variant }
+                                            SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "open_in_new"; size: 20; color: Colors.on_surface_variant }
                                         }
                                     }
                                 }

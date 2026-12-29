@@ -51,9 +51,8 @@ Item {
     readonly property var batteryDevice: UPower.displayDevice
     readonly property bool hasBattery: batteryDevice && batteryDevice.isPresent && batteryDevice.isLaptopBattery
 
-    // UPowerDevice.percentage is 0-100, unlike Pipewire's 0-1 volume, so it's normalized to
-    // match before driving the ring's fill fraction.
-    property real ringLevel: hasBattery ? (batteryDevice.percentage / 100) : volumeLevel
+    // (0-1, as Pipewire's volume)
+    property real ringLevel: hasBattery ? batteryDevice.percentage : volumeLevel
     Behavior on ringLevel { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
 
     // ---- Wi-Fi ----
@@ -133,8 +132,7 @@ Item {
     // to look similar.
     property real iconGap: 2
     property real ringPeakY: ring.cy - ring.r
-    property real activeSweepAngle: Math.max(ring.minVisibleSweep, ring.sweepAngle * root.ringLevel)
-    Behavior on activeSweepAngle { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
+    readonly property real activeSweepAngle: Math.max(ring.minVisibleSweep, ring.sweepAngle * root.ringLevel)
 
     // Badges sit a fixed gap below the ring's feet instead of riding them exactly, so the ring
     // reads as clearly above the date/month row rather than running right into it.

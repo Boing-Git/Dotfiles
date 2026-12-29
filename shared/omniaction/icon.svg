@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100">
+  <path d="M89.10 50.00C95.90 62.67 90.76 74.15 77.65 77.65C74.15 90.76 62.67 95.90 50.00 89.10C37.32 95.90 25.85 90.76 22.35 77.65C9.24 74.15 4.10 62.67 10.90 50.00C4.10 37.32 9.24 25.85 22.35 22.35C25.85 9.24 37.32 4.10 50.00 10.90C62.67 4.10 74.15 9.24 77.65 22.35C90.76 25.85 95.90 37.32 89.10 50.00Z" fill="#ffc27a"/>
+  <g transform="rotate(0 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(45 50 50)"><circle cx="50" cy="20.5" r="7" fill="#d9480f"/></g>
+  <g transform="rotate(90 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(135 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(180 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(225 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(270 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <g transform="rotate(315 50 50)"><circle cx="50" cy="20.5" r="4.6" fill="#8a4b00"/></g>
+  <path d="M44 34H53L62 43V60A6 6 0 0 1 56 66H44A6 6 0 0 1 38 60V40A6 6 0 0 1 44 34Z" fill="#ffffff"/>
+  <path d="M53 34L62 43H56A3 3 0 0 1 53 40Z" fill="#d9480f"/>
+  <path d="M44.500 50.500H55.500M44.500 58H52" fill="none" stroke="#4a2800" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

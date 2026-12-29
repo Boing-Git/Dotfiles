@@ -25,6 +25,9 @@ Item {
     property Component back
     // the item's colour; the hero's (an apps carousel's) is the accent
     property bool heroFill: true
+    // the front is a picture that fills the item: nothing of the carousel's behind or over it (it answers
+    // `parent.hovered` itself), and the ring only while the keys are here
+    property bool bare: false
 
     // the item with the ring, which Enter takes, and the one the row is scrolled to: the same one,
     // but for an item only hovered (scrolling to it would put the next under the pointer, then the
@@ -48,6 +51,8 @@ Item {
     property real heroSize: 88
     // the neighbours' height while the hero is turned over
     property real squeezed: 40
+    // how thick every item is across the row (0: the hero as thick as it is long, the rest less)
+    property real thick: 0
     property real gap: 8
     property int dwell: 600
 
@@ -289,7 +294,7 @@ Item {
             }
 
             // across the carousel, and along it (where it is along it: its middle)
-            readonly property real across: root.itemSize + (root.heroSize - root.itemSize) * t
+            readonly property real across: root.thick > 0 ? root.thick : root.itemSize + (root.heroSize - root.itemSize) * t
             readonly property real along: near ? root.sizeAt(d) : 0
             readonly property real at: near ? 2 + root.span / 2 + root.centreAt(d) + root.shift + nudge.value + slide : 0
             width: root.horizontal ? along : across
@@ -342,7 +347,7 @@ Item {
                             radius: Vars.corner(Math.min(width, height) * 0.3)
                             antialiasing: true
                             opacity: card.showBack ? 0 : 1
-                            color: root.heroFill && slot.hero ? Theme.picked(Theme.primary_container) : Theme.part(Theme.surface_container_high)
+                            color: root.bare ? "transparent" : root.heroFill && slot.hero ? Theme.picked(Theme.primary_container) : Theme.part(Theme.surface_container_high)
                             Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                             Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
@@ -350,6 +355,7 @@ Item {
                                 anchors.fill: parent
                                 sourceComponent: root.front
                                 property var itemData: slot.itemData
+                                property bool hovered: hit.containsMouse
                                 property real textAngle: root.textAngle
                                 property bool hero: slot.hero
                             }
@@ -384,16 +390,17 @@ Item {
                         // hover and press, over either side
                         Squircle {
                             anchors.fill: parent
+                            visible: !root.bare
                             radius: body.radius
                             color: Theme.on_surface
                             opacity: hit.pressed ? 0.10 : hit.containsMouse ? 0.08 : 0
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                         }
 
                         // the current one's ring: Enter and the keys act on it
                         FocusRing {
                             target: body
-                            shown: slot.hero
+                            shown: slot.hero && (!root.bare || root.activeFocus)
                         }
                     }
 

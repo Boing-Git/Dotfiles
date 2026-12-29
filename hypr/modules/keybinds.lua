@@ -112,9 +112,7 @@ return {
      QsScreenshotBind = "",
      -- Open circle to search (its own app: any shell, or none)
      QsLensBind = "$MM + $TM + X",
-     -- Open the wallpaper switcher (off: the shared DialWallpaperBind reaches every shell)
-     QsWallpaperBind = "",
-     -- Open the color scheme switcher
+     -- Pick the theme and its colors (Settings: any shell, or none)
      QsColorSchemeBind = "$MM + $QM + T",
      -- Open the control center
      QsControlCenterBind = "$SM + W",
@@ -122,13 +120,11 @@ return {
      QsPowerMenuBind = "$SM + F",
      -- Open the overview
      QsOverviewBind = "$MM + TAB",
-     -- Open the game library
-     QsGameLibraryBind = "$MM + $QM + G",
      -- Open the emoji picker (its own app: any shell, or none)
      QsEmojiPickerBind = "$MM + period",
      -- Open the clipboard history (its own app: any shell, or none)
      QsClipboardBind = "$MM + V",
-     -- Open the keybind cheat sheet
+     -- See every shortcut (Guide: any shell, or none)
      QsCheatSheetBind = "$MM + $QM + K",
      -- Kill the shell
      ShellKillBind = "$QM + $MM + $TM + R",
@@ -138,8 +134,10 @@ return {
      ShellReloadBind = "$MM + $SM + R",
 
     -- Dial-Quickshell (empty = disabled until you pick a key)
-    -- Toggle the wallpaper dial
+    -- Pick a wallpaper (edit mode, in every shell)
     DialWallpaperBind = "$MM + $QM + W",
+    -- The desktop clock's timer, stopwatch and alarm, over the windows and with the keys
+    DialClockBind = "$MM + $QM + C",
     -- Toggle the app launcher dial
     DialAppsBind = "$MM + D",
     -- Toggle the control center dial

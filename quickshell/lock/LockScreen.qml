@@ -82,17 +82,12 @@ Scope {
     // how far the ring has turned (degrees): one notch per bead, plus the rattle
     readonly property real turn: spin.scroll + rattle.value
 
-    // the wallpaper on the sheet (the wallpaper dial knows which is on screen); "" before
-    // it's known: the sheet is plain surface then
-    readonly property string wallpaper: {
-        Dials.revision
-        const w = Dials.dials.wallpaper
-        return w && w.currentPath ? w.currentPath : ""
-    }
+    // the wallpaper on the sheet; "" before it's known: the sheet is plain surface then
+    readonly property string wallpaper: Backdrop.wallpaper
 
     // The same wallpaper blurred, made ahead of time with ImageMagick (one small file per
     // wallpaper in Vars.lockCachePath), so locking never waits for a blur and the lock draws
-    // none of its own (Qt 6.12's effect masks crash: see WallpaperRing.qml). "" until it
+    // none of its own (Qt 6.12's effect masks crash). "" until it
     // exists: the sheet shows the wallpaper as it is meanwhile
     readonly property string blurTarget: wallpaper === "" ? "" : Vars.lockCachePath + "/" + Qt.md5(wallpaper) + "-" + Prefs.lockBlur + ".jpg"
     property string blurred: ""

@@ -43,7 +43,7 @@ Item {
     readonly property bool pressed: mouse.pressed
 
     signal clicked()
-    onClicked: Sounds.play("tap")
+    onClicked: { Sounds.play("tap"); glyph.pop() }
 
     implicitWidth: size
     implicitHeight: size
@@ -87,6 +87,7 @@ Item {
     }
 
     SymbolIcon {
+        id: glyph
         anchors.centerIn: parent
         text: root.icon
         size: root.iconSize

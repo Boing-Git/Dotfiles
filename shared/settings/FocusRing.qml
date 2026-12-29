@@ -12,5 +12,7 @@ Rectangle {
     color: "transparent"
     border.width: 3
     border.color: Colors.secondary
-    visible: shown
+    opacity: shown ? 1 : 0
+    visible: opacity > 0
+    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.InOutSine } }
 }

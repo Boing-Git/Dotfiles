@@ -31,10 +31,10 @@ QtObject {
         return all.find(s => !s.name.startsWith("HEADLESS")) ?? all[0] ?? null
     }
 
-    // the first-run tour (Onboarding.qml), once it exists: begin()
-    property var onboarding: null
+    // the overview (shared/overview/OverviewPopup.qml), once it exists: toggle()
+    property var overview: null
 
-    // the About card (About.qml), once it exists: open()
+    // the About card (shared/About.qml), once it exists: open()
     property var about: null
 
     function register(name, dial) {
@@ -86,7 +86,6 @@ QtObject {
     // where each dial lives until it's moved (variables.js)
     readonly property var defaults: ({
         center: Vars.controlCenterPosition,
-        wallpaper: Vars.wallpaperDialPosition,
         apps: Vars.appLauncherPosition,
         power: Vars.powerMenuPosition,
         volume: Vars.audioOsdPosition,
@@ -97,7 +96,8 @@ QtObject {
     // the control center's controls moved out to dials of their own (Edit: a tile dropped on a
     // free spot): "cc-<key>", each living on its spot like any dial with a hot corner, kept with
     // the other spots (positions.json). Dropping one's pill on the control center's spot puts it back
-    readonly property var detached: Object.keys(moved).filter(n => n.indexOf("cc-") === 0 && spots.indexOf(moved[n]) >= 0)
+    // (not the clipboard's or screen time's, from when those were controls: they are apps of their own)
+    readonly property var detached: Object.keys(moved).filter(n => n.indexOf("cc-") === 0 && spots.indexOf(moved[n]) >= 0 && n !== "cc-clipboard" && n !== "cc-screenTime")
     function isDetached(key) { return detached.indexOf("cc-" + key) >= 0 }
     function detach(key, spot) {
         if (spots.indexOf(spot) < 0 || dialAt(spot) !== "") return false
@@ -116,7 +116,7 @@ QtObject {
     }
 
     // the dials with a hot corner: one per spot, so moving one onto another swaps them
-    readonly property var homes: ["center", "wallpaper", "apps", "power"].concat(detached)
+    readonly property var homes: ["center", "apps", "power"].concat(detached)
 
     // the OSDs: they only pop up for a moment, so they share a spot with anything. Only
     // the ones the shell loads (osdEnabled in variables.js, or the pop-up settings)
