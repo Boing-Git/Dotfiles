@@ -36,7 +36,7 @@ up one after another, turning as they come; close it and they leave the other wa
 
 - **App**: your apps, the ones you use most this week first.
 - **Setting**: Volume, Brightness, Wi-Fi (a password is typed in the network's own row), Bluetooth, Sound
-  output, Microphone, Dark mode, All settings.
+  output, Microphone, Dark mode, Wallpaper fit (whole, or cropped to fill), All settings.
 - **Control**: Now playing (the whole cover on a cookie that stretches with the song; a click on
   it makes it the wallpaper), Notifications, Do not disturb, Ask the AI, Windows, Workspaces,
   Clipboard, Screenshot, Game mode, Airplane mode, Battery saver, Automations, Screen time, Shells and Power.

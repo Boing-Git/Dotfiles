@@ -22,8 +22,21 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { const l = text.split("\n").filter(p => p !== ""); if (l.join() !== root.wallpapers.join()) root.wallpapers = l; root.listed = true } }
     }
     // the picture a file scripts/wallpaper drew was made from (as `wallpaper query` says it)
-    function original(path) { return String(path || "").replace(/^.*\/wallpaper\/[a-z]+-[a-z]+\//, "/").replace(/^.*\/wallpaper-heic\//, "/").replace(/\.(heic|heif|webp)\.png$/i, ".$1") }
+    function original(path) { return String(path || "").replace(/^.*\/wallpaper\/[a-z]+-[a-z]+[a-z0-9-]*\//, "/").replace(/^.*\/wallpaper-heic\//, "/").replace(/\.(heic|heif|webp)\.png$/i, ".$1") }
     function source(path) { return path ? "file://" + Shared.picture(path).split("/").map(encodeURIComponent).join("/") : "" }
+
+    // ── how it lies on a screen of another shape ── "whole" (all of it, on itself blurred) or "crop" (it fills the
+    // screen), kept by scripts/wallpaper, which shows the one that's up that way at once
+    property string fit: "whole"
+    function setFit(to) { if (to === fit) return; fit = to; Quickshell.execDetached([scripts + "wallpaper", "fit", to]) }
+    FileView {
+        id: fitFile
+        path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/wallpaper/fit"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.fit = text().trim() === "crop" ? "crop" : "whole"
+    }
 
     // puts one on, with the transition chosen in Settings → Theme, and makes its colours. A newer one
     // takes over from colours still being made (`making`)

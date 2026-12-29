@@ -143,9 +143,16 @@ Primitives.Squircle {
                 // Enter puts the best one on (with nothing typed it ends edit mode, as anywhere in it)
                 onReturnPressed: if (text.trim() === "") DesktopEdit.done(); else if (pictures.hits.length) Looks.wear(pictures.hits[0])
             }
+            Few {
+                id: fit
+                y: bar.height + 8
+                options: [["whole", "Whole", "fit_screen"], ["crop", "Crop to fill", "crop"]]
+                value: Looks.fit
+                onPicked: to => Looks.setFit(to)
+            }
             GridView {
                 id: grid
-                anchors { fill: parent; topMargin: bar.height + 8 }
+                anchors { fill: parent; topMargin: fit.y + fit.height + 8 }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 cellWidth: width / 2
@@ -178,12 +185,12 @@ Primitives.Squircle {
     component Few: Column {
         id: few
         property string title
-        property var options            // [[value, words], …]
+        property var options            // [[value, words, a symbol if any], …]
         property string value
         signal picked(string to)
         width: parent.width
         spacing: 8
-        Primitives.QsText { leftPadding: 12; text: few.title; font.pixelSize: 14; setWeight: 700; color: Theme.on_surface }
+        Primitives.QsText { visible: text !== ""; leftPadding: 12; text: few.title; font.pixelSize: 14; setWeight: 700; color: Theme.on_surface }
         Row {
             width: parent.width
             spacing: 2
@@ -206,7 +213,12 @@ Primitives.Squircle {
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData[1]
                     Accessible.checked: on
-                    Primitives.QsText { anchors.centerIn: parent; text: one.modelData[1]; font.pixelSize: 13; setWeight: 600; color: one.on ? Theme.on_primary : Theme.on_surface_variant }
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 8
+                        SymbolIcon { visible: text !== ""; anchors.verticalCenter: parent.verticalCenter; text: one.modelData[2] || ""; size: 18; filled: one.on; color: words.color }
+                        Primitives.QsText { id: words; anchors.verticalCenter: parent.verticalCenter; text: one.modelData[1]; font.pixelSize: 13; setWeight: 600; color: one.on ? Theme.on_primary : Theme.on_surface_variant }
+                    }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tap"); few.picked(one.modelData[0]) } }
                 }
             }

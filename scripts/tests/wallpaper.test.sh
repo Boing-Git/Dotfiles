@@ -84,6 +84,18 @@ p=$t/state/wallpaper/none-picture-384x216$t/square.png
 [ "$(magick identify -format %wx%h "$p")" = 384x216 ]
 # (red from its top to its bottom in the middle, darker at the sides)
 [ "$(magick "$p" -format '%[fx:p{192,1}.r > 0.95 && p{192,214}.r > 0.95 && p{85,108}.r > 0.95 && p{10,108}.r < 0.8 && p{10,108}.r > 0.4]' info:)" = 1 ] || { echo "square: not whole"; exit 1; }
+# cropped to fill the screens instead: awww does it, an effect does it itself; and whole again
+: >"$t/calls"; w fit crop; w effect lines
+[ "$(w fit)" = crop ] && ! w fit bogus 2>/dev/null
+want="$t/square.png -o DP-1,HDMI-A-1
+$t/square.png -o DP-2
+$t/state/wallpaper/lines-picture-384x216-crop$t/square.png -o DP-1,HDMI-A-1
+$t/state/wallpaper/lines-picture-120x160-crop$t/square.png -o DP-2"
+[ "$(cat "$t/calls")" = "$want" ] || { echo "cropped: $(cat "$t/calls")"; exit 1; }
+[ "$(w query | grep -c "image: $t/square.png$")" = 3 ] || { echo "cropped: query names the drawing"; exit 1; }
+w effect none; w fit whole
+[ "$(cat "$t/shown")" = "$t/state/wallpaper/none-picture-120x160$t/square.png" ] || { echo "whole again: $(cat "$t/shown")"; exit 1; }
+
 # a photo on its side in the file stands up (the 36x64 it looks like, on a wide screen)
 magick -size 64x36 gradient:red-blue "$t/side.jpg"
 python3 - "$t/side.jpg" <<'EOF'

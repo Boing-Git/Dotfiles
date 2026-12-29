@@ -10,6 +10,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.Mpris
 import Quickshell.Services.UPower
 import "dial-e" as DialE
+import "puffy/theme" as PuffyLook
 
 // Everything the bar can show, as one list in the order it scrolls by: your apps, then settings, controls and
 // wallpapers. Add one to a list below and it can be scrolled to, searched and used.
@@ -143,6 +144,11 @@ Singleton {
           look: () => ({ icon: Colors.mode === "dark" ? "dark_mode" : "light_mode" }),
           sides: [["light_mode", "Light"], ["dark_mode", "Dark"]],
           on: () => Colors.mode === "dark", flip: () => Colors.setMode(Colors.mode === "dark" ? "light" : "dark") },
+        { key: "fit", name: "Wallpaper fit", icon: "fit_screen", type: "Setting", mode: "toggle", words: "crop whole fill ratio background picture stretch",
+          look: () => ({ icon: PuffyLook.Looks.fit === "crop" ? "crop" : "fit_screen" }),
+          sides: [["fit_screen", "Whole"], ["crop", "Crop"]],
+          state: () => PuffyLook.Looks.fit === "crop" ? "Cropped" : "Whole", mark: () => "check",
+          on: () => PuffyLook.Looks.fit === "crop", flip: () => PuffyLook.Looks.setFit(PuffyLook.Looks.fit === "crop" ? "whole" : "crop") },
         { key: "settings", name: "All settings", icon: "settings", type: "Setting", mode: "text", words: "preferences options hyprland shortcuts keyboard configure",
           state: () => "Open", doing: "Opening…", run: () => run([script("settings"), "spotlight"]) }
     ]

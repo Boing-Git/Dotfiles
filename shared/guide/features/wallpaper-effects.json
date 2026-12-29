@@ -4,8 +4,8 @@
   "shells": [],
   "kind": "feature",
   "icon": "brush",
-  "say": "Redraws your wallpaper as a sketch, lines, cross-hatching or dots, in its own colours or black and white. The picture itself isn't touched, and it's always whole on the screen, whatever its shape.",
-  "words": "background drawing sketch filter",
+  "say": "Redraws your wallpaper as a sketch, lines, cross-hatching or dots, in its own colours or black and white. The picture itself isn't touched. One of another shape than your screen is shown whole, or cropped to fill it.",
+  "words": "background drawing sketch filter crop fit fill whole ratio stretch",
   "settings": "theme",
   "files": [
     "scripts/wallpaper"

@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
 # The wallpaper, drawn in the effect and colours chosen in Settings → Theme: the one way every
-# shell shows one. The whole picture is always on screen, in its own shape: where that isn't the
-# screen's, the rest of the screen is the picture again, blurred and darker.
+# shell shows one. The whole picture is on screen, in its own shape: where that isn't the screen's,
+# the rest of the screen is the picture again, blurred and darker. Or, chosen there too, it's
+# cropped to fill the screen.
 #
 #   wallpaper IMAGE [awww img options]   show IMAGE in them (each drawing made once, then kept)
 #   wallpaper effect [NAME]              the effect in use, or use NAME: none sketch lines hatch dots
 #   wallpaper colours [NAME]             the colours in use, or use NAME: picture (its own) bw
+#   wallpaper fit [NAME]                 the fit in use, or use NAME: whole crop
 #   wallpaper query                      awww query, with each drawing named by its own picture
 #   wallpaper readable IMAGE...          each IMAGE as a file every tool reads: a HEIC / HEIF
 #                                        (which awww, matugen and Qt can't) or a WebP (Qt can't
 #                                        without a plugin) as a PNG made once
 #
-# A new effect or colours shows on the wallpaper on screen at once. A drawing (and a picture made to
+# A new effect, colours or fit shows on the wallpaper on screen at once. A drawing (and a picture made to
 # fill a screen of another shape) is kept at $XDG_STATE_HOME/wallpaper/<effect>-<colours>-<W>x<H>/<the
-# picture's path> (not the cache: `awww restore` shows it again at login), the newest 30. The theme's
+# picture's path> (cropped: …x<H>-crop/) (not the cache: `awww restore` shows it again at login), the newest 30. The theme's
 # colours come from the picture itself (the callers run theme-apply.sh with IMAGE, and read it back
 # through `query`), in greys while the colours are bw: changing them runs the last theme again.
 set -u
 dir=${XDG_STATE_HOME:-$HOME/.local/state}/wallpaper
 effects="none sketch lines hatch dots"
 colours="picture bw"
+fits="whole crop"
 paper="#ece8e1" ink="#26252a"
 heic=${XDG_CACHE_HOME:-$HOME/.cache}/wallpaper-heic
 
@@ -36,10 +39,12 @@ readable() {
     esac
 }
 
-# chosen effect|colours: the one in use (the first of its list when none is)
+known() { case $1 in effect) echo "$effects" ;; colours) echo "$colours" ;; fit) echo "$fits" ;; esac; }
+
+# chosen effect|colours|fit: the one in use (the first of its list when none is)
 chosen() {
     local list v
-    if [ "$1" = effect ]; then list=$effects; else list=$colours; fi
+    list=$(known "$1")
     v=$(cat "$dir/$1" 2>/dev/null)
     case " $list " in *" $v "*) echo "$v" ;; *) echo "${list%% *}" ;; esac
 }
@@ -65,9 +70,12 @@ shape() {
 fits() {
     local pw ph
     read -r pw ph < <(shape "$1") || return 0
-    [ "$(magick identify -ping -format '%[EXIF:Orientation]' "$1[0]" 2>/dev/null | tr -d 1)" = "" ] &&
+    upright "$1" &&
         awk -v p="$pw" -v q="$ph" -v w="${2%x*}" -v h="${2#*x}" 'BEGIN { r = (p / q) / (w / h); exit !(r < 1.01 && r > 0.99) }'
 }
+
+# upright IMAGE: it's the right way up in the file
+upright() { [ "$(magick identify -ping -format '%[EXIF:Orientation]' "$1[0]" 2>/dev/null | tr -d 1)" = "" ]; }
 
 # whole IMAGE WxH OUT: the whole picture in the middle of a screen that size, on itself blurred and darker,
 # with a soft shadow round it (both made small and stretched: the same to look at, and quick)
@@ -126,7 +134,7 @@ show() {
     case ${o,,} in *.heic.png | *.heif.png | *.webp.png) o=${o%.png} ;; esac
     [ -n "$o" ] && [ -f "$o" ] && img=$o
     shift
-    e=$(chosen effect) c=$(chosen colours)
+    e=$(chosen effect) c=$(chosen colours) fit=$(chosen fit)
     src=$(readable "$img") || { echo "wallpaper: can't read $img" >&2; exit 1; }
     mkdir -p "$dir"
     printf '%s\n' "$img" >"$dir/request"
@@ -137,22 +145,27 @@ show() {
     while read -r size names; do
         # (one screen shape: every output, a monitor plugged in later too)
         if [ "$(wc -l <<<"$list")" = 1 ]; then names=(); else names=(-o "$names"); fi
-        if [ "$e-$c" = none-picture ] && moves "$img"; then
+        if [ "$e-$c-$fit" = none-picture-crop ] && { upright "$src" || moves "$img"; }; then
+            # (awww crops it to fill the screen itself; it reads a WebP, but no HEIC)
+            pic=$src
+            case ${img,,} in *.webp) pic=$img ;; esac
+        elif [ "$e-$c" = none-picture ] && moves "$img"; then
             # (a moving one keeps moving: whole, on its own colour)
             awww img "$img" "${names[@]}" --resize fit --fill-color "$(magick "$img[0]" -resize 1x1! -modulate 60 -depth 8 -format '%[hex:u.p{0,0}]' info: | cut -c1-6)" "$@" </dev/null
             continue
-        fi
-        pic=$src
-        if [ "$e-$c" != none-picture ] || ! fits "$src" "$size"; then
-            pic=$dir/$e-$c-$size$img
+        elif [ "$e-$c" != none-picture ] || ! fits "$src" "$size"; then
+            pic=$dir/$e-$c-$size
+            [ "$fit" = whole ] || pic=$pic-$fit
+            pic=$pic$img
             [ "$src" = "$img" ] || pic=$pic.png
             made "$pic" || pic=$src
         else
+            pic=$src
             # (awww reads a WebP itself)
             case ${img,,} in *.webp) pic=$img ;; esac
         fi
-        # a newer request came while this one drew: it shows its own
-        [ "$(cat "$dir/request")" = "$img" ] || exit 0
+        # a newer request came while this one drew: it shows its own (so does one in a newer fit)
+        [ "$(cat "$dir/request")" = "$img" ] && [ "$(chosen fit)" = "$fit" ] || exit 0
         awww img "$pic" "${names[@]}" "$@" </dev/null
     done <<<"$list"
     find "$dir" -mindepth 2 -type f -printf '%T@ %p\n' | sort -rn | tail -n +31 | cut -d' ' -f2- | xargs -r -d '\n' rm -f --
@@ -169,7 +182,8 @@ made() {
         read -r pw ph < <(shape "$src")
         at=$(awk -v p="$pw" -v q="$ph" -v w="${size%x*}" -v h="${size#*x}" 'BEGIN {
             f = w / p < h / q ? w / p : h / q; print int(p * f + 0.5) "x" int(q * f + 0.5) }')
-        if fits "$src" "$size"; then draw "$src" "$e" "$c" "$size" "$tmp" "${size#*x}"
+        if [ "$fit-$e-$c" = crop-none-picture ]; then magick "$src" -auto-orient -resize "$size^" -gravity center -extent "$size" -quality 94 "$tmp"
+        elif [ "$fit" = crop ] || fits "$src" "$size"; then draw "$src" "$e" "$c" "$size" "$tmp" "${size#*x}"
         elif [ "$e-$c" = none-picture ]; then whole "$src" "$size" "$tmp"
         else draw "$src" "$e" "$c" "$at" "$pic" "${size#*x}" && whole "$pic" "$size" "$tmp"; fi || { rm -f "$tmp" "$pic"; return 1; }
         rm -f "$pic"
@@ -182,9 +196,9 @@ made() {
 moves() { case ${1,,} in *.webp | *.gif) [ "$(magick identify -ping -format '%n\n' "$1" 2>/dev/null | head -n1)" -gt 1 ] 2>/dev/null ;; *) false ;; esac; }
 
 case ${1:-} in
-    effect | colours)
+    effect | colours | fit)
         [ $# -lt 2 ] && { chosen "$1"; exit 0; }
-        if [ "$1" = effect ]; then list=$effects; else list=$colours; fi
+        list=$(known "$1")
         case " $list " in *" $2 "*) ;; *) echo "wallpaper: no $1 called $2 ($list)" >&2; exit 1 ;; esac
         mkdir -p "$dir" && printf '%s\n' "$2" >"$dir/$1"
         # the colours make the theme too (black and white: a grey one): the last theme again
@@ -198,6 +212,6 @@ case ${1:-} in
         exit 0 ;;
     query) query ;;
     readable) shift; for f in "$@"; do readable "$f" || exit 1; done ;;
-    "" | -h | --help) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
+    "" | -h | --help) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
     *) show "$@" ;;
 esac

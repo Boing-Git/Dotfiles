@@ -415,6 +415,22 @@ Page {
         }
     }
 
+    Heading { text: "Wallpaper fit" }
+    ButtonGroup {
+        model: [{ id: "whole", label: "Whole", icon: "fit_screen" }, { id: "crop", label: "Crop to fill", icon: "crop" }]
+        current: Looks.fit
+        onPicked: id => { if (page.dry) console.info("settings (dry): wallpaper fit " + id); else Looks.setFit(id) }
+    }
+    Txt {
+        Layout.fillWidth: true
+        Layout.leftMargin: 16
+        Layout.rightMargin: 16
+        Layout.topMargin: 8
+        role: "bodyMedium"
+        wrapMode: Text.Wrap
+        color: Colors.on_surface_variant
+        text: "For a picture of another shape than your screen: all of it, with a blurred copy around it, or its middle, as big as the screen."
+    }
     Heading { text: "Wallpaper effect" }
     ButtonGroup {
         model: [{ id: "none", label: "None", icon: "image" }, { id: "sketch", label: "Sketch", icon: "draw" },
