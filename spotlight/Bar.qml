@@ -7,9 +7,11 @@ import Quickshell.Widgets
 import "motion.js" as Motion
 import "search.js" as Search
 
-// The bar: three connected pieces, 2 px apart. The left one is the search field, and turns into the control of
-// what's picked: a slider, a switch, a list. The middle one rolls through the items, the right one through the
-// types. Type and the items roll to the best match; scroll, drag or use the arrows to go one at a time.
+// The bar: three connected pieces, 2 px apart. Nothing in it is cut to fit: each piece takes its size and shape from
+// what it holds (a wallpaper its own ratio, a list its rows, a name its letters), and the others make room. The left
+// one is the search field, and turns into the control of what's picked: a slider, a switch, a list. The middle one
+// rolls through the items, the right one through the types. Type and the items roll to the best match; scroll, drag or
+// use the arrows to go one at a time.
 //
 //   type         find it                      Enter, or a click on the item   use it
 //   ↑ ↓          the item before, after       Tab, Page Up / Down             the type before, after
@@ -36,12 +38,12 @@ PanelWindow {
     readonly property real widest: 640
     readonly property real side: 104
     readonly property real sideSmall: 92        // beside a list
-    // (a list is as high as its rows, between these; one that goes on shows a bit of the row that comes next)
-    readonly property real panelLow: 216
-    readonly property real panelHigh: 360      // five rows
-    readonly property real panelFits: item.view ? 340 : Math.max(panelLow, rows.rows.length > 5 ? panelHigh + 26 : 72 + rows.rows.length * 58 - 2)
-    readonly property real pictureWide: 132     // a wallpaper's picture
-    readonly property real pictureHigh: 240
+    readonly property real namesTo: 210         // a name's piece, at most, and how a thing stands (a network's name):
+    readonly property real statesTo: 290        // longer, and they go on on the next line
+    readonly property real listWide: 428        // a list's piece, at least (the music's and long words make it wider)
+    readonly property real listTo: 640          // and no higher than this: past it, it scrolls
+    readonly property real pictureShare: 0.13   // a wallpaper takes this much of the screen, whatever its shape
+    readonly property real pictureSearch: 196   // the search field beside it, at least
     readonly property real round: 48            // the bar's outer corners, the inner ones, and one pressed
     readonly property real tight: 12
     readonly property real pressed: 30
@@ -65,11 +67,22 @@ PanelWindow {
     property string doing: ""                   // "Opening…", for a moment
     readonly property bool panel: mode === "panel"
     readonly property bool picture: !!item.file
+    // as high as what's in it, and no higher than the screen has room for
+    readonly property real panelFits: {
+        const view = item.view, room = Math.min(listTo, height - stage.y - 24) - 72
+        return 72 + Math.max(96, view === "media" ? media.high : view === "ask" ? Math.min(ask.high, room) : lister.cut(room))
+    }
 
-    function faceOf(i) { return i ? Object.assign({ name: i.name, short: i.short || i.name, icon: i.icon, image: i.image || "" }, i.look ? i.look() : {}) : { name: "", short: "", icon: "", image: "" } }
+    // the types' own symbols, in their order (Items.types)
+    readonly property var typeIcons: ["apps", "tune", "widgets", "wallpaper"]
+    function faceOf(i) { return i ? Object.assign({ name: i.name, icon: i.icon, image: i.image || "" }, i.look ? i.look() : {}) : { name: "", icon: "", image: "" } }
     function stateOf(i) { return i.state ? i.state() : i.on ? (i.on() ? "On" : "Off") : "" }
     // the third piece's second line
     readonly property string status: doing !== "" ? doing : missed ? (item.key === "ask" ? "Enter asks" : "No match") : stateOf(item)
+
+    // and the small symbol beside it
+    readonly property string mark: doing !== "" ? "hourglass_top" : missed ? (item.key === "ask" ? "auto_awesome" : "search_off")
+        : item.mark ? item.mark() : item.on ? (item.on() ? "check" : "close") : item.file ? (status === "Applied" ? "check" : "format_paint") : item.run ? "arrow_outward" : ""
 
     // the list changed under it (apps read, wallpapers found): it stays on the same thing
     onItemsChanged: {
@@ -105,7 +118,7 @@ PanelWindow {
     }
     property bool among: false
     function land(byTyping) {
-        rows.leave()
+        leaveList()
         doing = ""
         settle.interval = byTyping ? typing : landing
         settle.restart()
@@ -148,7 +161,7 @@ PanelWindow {
         typedAt = Date.now()
         doing = ""
         mode = "text"
-        rows.leave()
+        leaveList()
         const i = Search.best(items, field.text)
         if (i >= 0) { missed = false; go(i, true); return }
         if (Search.plain(field.text) === "") { missed = false; settle.stop(); return }
@@ -187,7 +200,7 @@ PanelWindow {
             mode = "panel"
             if (it.view === "ask") { Asker.wake(); ask.take() }
             else if (it.view === "media") { if (ready) media.toggle() }
-            else if (!rows.enter() && ready && it.on && !it.on()) flip()
+            else if (!lister.enter() && ready && it.on && !it.on()) flip()
             return
         }
         Sounds.play("tap")
@@ -248,7 +261,7 @@ PanelWindow {
         Items.seen = ""
         Items.settle()
         settle.stop()
-        rows.leave()
+        leaveList()
         Asker.stop()
         if (Asker.answer !== "") Asker.clear()
     }
@@ -264,7 +277,7 @@ PanelWindow {
         // straight to one of them, by its key (Items.qml): wifi, volume, power…
         function go(key: string): string { const i = Items.indexOf(key); if (i < 0) return "nothing called " + key; win.show(i); return "" }
         // what's showing, for tests and scripts: { open, key, name, type, mode, status, typed }
-        function where(): string { return JSON.stringify({ open: win.open, key: win.item.key, name: win.faceOf(win.item).name, type: win.item.type, mode: win.mode, status: win.status, typed: field.text, row: rows.at, count: win.items.length }) }
+        function where(): string { return JSON.stringify({ open: win.open, key: win.item.key, name: win.faceOf(win.item).name, type: win.item.type, mode: win.mode, status: win.status, typed: field.text, row: win.lister.at, count: win.items.length, size: [Math.round(stage.width), Math.round(stage.middle), Math.round(stage.middleHigh), Math.round(stage.leftHigh)] }) }
     }
     IpcHandler { target: "center"; function toggle(): void { win.toggleAt(Items.indexOf("volume"), win.item.type === "Setting") } }
     IpcHandler { target: "apps"; function toggle(): void { win.toggleAt(0, win.item.type === "App") } }
@@ -280,7 +293,7 @@ PanelWindow {
     }
     function askNow(text) { settle.stop(); mode = "panel"; Items.seen = "ask"; ask.take(text) }
     // (Power opened by its key: the arrows are for its rows at once)
-    Timer { id: stepIn; interval: 200; onTriggered: if (win.open && win.panel) rows.enter() }
+    Timer { id: stepIn; interval: 200; onTriggered: if (win.open && win.panel) win.lister.enter() }
 
     // how often it was opened, for the line that says how it works
     property bool hinting: false
@@ -292,26 +305,29 @@ PanelWindow {
         JsonAdapter { id: seen; property int opened: 0 }
     }
 
+    // the list that's showing: rows, or tiles
+    readonly property var lister: board.it && board.it.tiles ? tiles : rows
+    function leaveList() { rows.leave(); tiles.leave() }
+
     // ── the keys ──
     function handles(event) {
-        const k = event.key, inList = rows.at >= 0, it = item
+        const k = event.key, inList = lister.at >= 0, it = item
         if (k === Qt.Key_Escape) {
-            if (inList) rows.leave()
+            if (inList) leaveList()
             else if (field.text !== "" && mode === "text") { field.text = ""; missed = false }
             else close()
         } else if (k === Qt.Key_Up || k === Qt.Key_Down) {
             const d = k === Qt.Key_Down ? 1 : -1
-            if (inList) rows.step(d); else step(d)
+            if (inList) lister.step(d); else step(d)
         } else if (k === Qt.Key_Tab || k === Qt.Key_PageDown) stepType(1)
         else if (k === Qt.Key_Backtab || k === Qt.Key_PageUp) stepType(-1)
-        else if (k === Qt.Key_Return || k === Qt.Key_Enter) { if (inList) rows.press(rows.rows[rows.at]); else use(false) }
-        else if (inList && k === Qt.Key_Left) rows.leave()
-        else if (inList && k === Qt.Key_Delete) rows.more(rows.rows[rows.at])
-        else if (inList && k === Qt.Key_Right) return true
+        else if (k === Qt.Key_Return || k === Qt.Key_Enter) { if (inList) lister.press(lister.rows[lister.at]); else use(false) }
+        else if (inList && (k === Qt.Key_Left || k === Qt.Key_Right)) lister.side(k === Qt.Key_Right ? 1 : -1)
+        else if (inList && k === Qt.Key_Delete) lister.more(lister.rows[lister.at])
         else if (mode === "slider" && (k === Qt.Key_Left || k === Qt.Key_Right)) nudge(k === Qt.Key_Right ? 1 : -1)
         else if (panel && it.view === "media" && (k === Qt.Key_Left || k === Qt.Key_Right)) media.skip(k === Qt.Key_Right ? 1 : -1)
-        else if (panel && !it.view && k === Qt.Key_Right) rows.enter()
-        else if (k === Qt.Key_Space && inList) rows.press(rows.rows[rows.at])
+        else if (panel && !it.view && k === Qt.Key_Right) lister.enter()
+        else if (k === Qt.Key_Space && inList) lister.press(lister.rows[lister.at])
         else if (k === Qt.Key_Space && (mode === "toggle" || panel && it.on) && !fresh(800)) flip()
         else if (k === Qt.Key_Space && panel && it.view === "media" && !fresh()) media.toggle()
         else if (k === Qt.Key_Backspace && mode !== "text") { if (field.text === "") return true; search_ = true; return false }
@@ -344,18 +360,58 @@ PanelWindow {
 
     SpringValue { id: shaker; stiffness: Motion.springs.shake.stiffness; dampingRatio: Motion.springs.shake.dampingRatio; epsilon: 0.05 }
 
+    // ── what the pieces need ── measured on the words themselves, unseen
+    SmoothText { id: nameSize; visible: false; color: "black"; text: win.faceOf(win.item).name; font.pixelSize: 12; font.weight: 800 }
+    SmoothText { id: stateSize; visible: false; color: "black"; text: win.status; font.pixelSize: 12; font.weight: 700; font.features: ({ tnum: 1 }) }
+    Caption { id: strip; visible: false; width: stage.sheet.width; text: nameSize.text }
+    // the wallpapers close by, read before you get to them: each comes in its own shape at once
+    readonly property size read: { const n = Math.round(1024 * (screen ? screen.devicePixelRatio : 1)); return Qt.size(n, n) }
+    Repeater {
+        model: win.open ? [-2, -1, 1, 2, 0] : []
+        Image {
+            required property int modelData
+            // (from another kind of thing: the one the wallpapers begin with)
+            readonly property var it: win.picture ? win.items[win.cur + modelData] || null : modelData === 0 ? win.items[win.startOf("Wallpaper")] || null : null
+            visible: false
+            source: it && it.file ? it.image : ""
+            sourceSize: win.read
+            mipmap: true
+            asynchronous: true
+            onStatusChanged: if (status === Image.Ready && it) Items.learn(it.file, implicitWidth / implicitHeight)
+        }
+    }
+
     Item {
         id: stage
-        width: Math.min(win.widest, win.width - 24)
+        readonly property real most: win.width - 24
         height: 1
         x: (win.width - width) / 2 + shaker.value
         y: Math.round(win.height * Settings.place)
 
-        // ── how big each piece is ──
-        property real middle: win.picture ? win.pictureWide : win.panel ? win.sideSmall : win.side
-        property real rightWide: win.panel ? win.sideSmall : win.side
-        property real leftHigh: win.panel ? Math.min(win.panelFits, win.height - y - 24) : win.high
-        property real middleHigh: win.picture ? Math.min(win.pictureHigh, win.height - y - 24) : win.high
+        // ── how big each piece is ── from what it holds
+        // a wallpaper's: its own ratio, and as much of the screen as any other, unless there's no room for it
+        readonly property size sheet: {
+            const r = Items.ratios[win.item.file || ""] || win.width / Math.max(1, win.height)
+            const area = Math.max(130000, Math.min(460000, win.width * win.height * win.pictureShare))
+            const wide = Math.min(Math.sqrt(area * r), most - win.pictureSearch - rightWants - 2 * win.gap)
+            const w = Math.min(wide, Math.min(win.height * 0.64, win.height - y - 84) * r)
+            return Qt.size(Math.round(w), Math.round(w / r))
+        }
+        readonly property real fieldWants: win.mode === "text" ? Math.max(win.picture ? win.pictureSearch : 0, 62 + field.contentWidth + (rest.visible ? rest.implicitWidth : 0) + 28)
+            : win.panel ? Math.max(win.listWide, win.item.view === "media" ? media.wide + 24 : 0) : win.listWide
+        readonly property real middleWants: win.picture ? sheet.width : Math.max(win.panel ? win.sideSmall : win.side, Math.min(win.namesTo, Math.ceil(nameSize.implicitWidth) + 28))
+        readonly property real rightWants: Math.max(win.panel ? win.sideSmall : win.side, Math.min(win.statesTo, stateWide + 28))
+        readonly property real stateWide: Math.ceil(stateSize.implicitWidth) + (win.mark ? 19 : 0)
+        readonly property real stateMore: Math.min(2, Math.max(0, Math.ceil(stateWide / (win.statesTo - 28)) - 1)) * 15
+        // the row's own height: a name or a state on two lines makes it higher
+        readonly property real high: win.picture ? win.high : Math.max(win.high, Math.ceil(Math.min(nameSize.implicitWidth / (win.namesTo - 28), 3)) * 16 + 78, win.high + stateMore)
+
+        width: Math.min(most, Math.max(win.widest, fieldWants + middleWants + rightWants + 2 * win.gap))
+        property real middle: middleWants
+        property real rightWide: rightWants
+        property real leftHigh: win.panel ? Math.min(win.panelFits, win.height - y - 24) : high
+        property real middleHigh: win.picture ? sheet.height + strip.implicitHeight : high
+        Behavior on width { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on middle { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on rightWide { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on leftHigh { enabled: win.open; Move { ease: Ease.resize } }
@@ -368,13 +424,11 @@ PanelWindow {
             slot: 0
             here: win.open
             away: stage.away
-            width: stage.width - stage.middle - stage.rightWide - 2 * win.gap
+            width: Math.max(96, stage.width - stage.middle - stage.rightWide - 2 * win.gap)
             height: stage.leftHigh
-            // (a slider is two parts with a gap round its handle: nothing behind them)
-            color: win.mode === "slider" ? "transparent" : win.mode === "toggle" && win.item.on && win.item.on() ? Colors.primary_container : Colors.surface_container_high
-            radii: win.panel ? [win.big, win.tight, win.big, win.big]
-                 : win.mode === "toggle" && win.item.on && win.item.on() ? [win.round, win.round, win.round, win.round]
-                 : [win.round, win.tight, win.tight, win.round]
+            // (a slider and a switch are two parts with a gap between: nothing behind them)
+            color: win.mode === "slider" || win.mode === "toggle" ? "transparent" : Colors.surface_container_high
+            radii: win.panel ? [win.big, win.tight, win.big, win.big] : [win.round, win.tight, win.tight, win.round]
 
             // the light that means the AI, round the piece while it thinks
             AiGlow { id: glow; anchors.fill: parent; z: -1; radius: win.big; thinking: Asker.busy && win.open && win.panel && win.item.key === "ask"; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
@@ -410,6 +464,7 @@ PanelWindow {
                     SmoothText { visible: field.text === ""; anchors.verticalCenter: parent.verticalCenter; text: "Search"; font: field.font; color: Colors.on_surface_variant }
                     // the rest of its name, after what you typed
                     SmoothText {
+                        id: rest
                         visible: field.text !== "" && !win.missed && field.cursorPosition === field.text.length
                         x: field.contentWidth
                         anchors.verticalCenter: parent.verticalCenter
@@ -457,10 +512,9 @@ PanelWindow {
                 property var it: null
                 readonly property var now: win.item.mode === "toggle" ? win.item : null
                 onNowChanged: if (now) it = now
-                readonly property bool on: !!it && it.on()
-                SmoothText { x: 32; anchors.verticalCenter: parent.verticalCenter; text: switcher.on ? "On" : "Off"; font.pixelSize: 24; font.weight: 800; color: switcher.on ? Colors.on_primary_container : Colors.on_surface; Behavior on color { ColorAnimation { duration: Ease.fade } } }
-                Knob { anchors.right: parent.right; anchors.rightMargin: 28; anchors.verticalCenter: parent.verticalCenter; on: switcher.on; held: tap.pressed }
-                MouseArea { id: tap; anchors.fill: parent; enabled: switcher.shown; cursorShape: Qt.PointingHandCursor; onClicked: win.flip(); onWheel: wheel => reelArea.turn(wheel) }
+                Choice { anchors.fill: parent; outer: win.round; inner: win.tight; on: !!switcher.it && switcher.it.on(); sides: switcher.it && switcher.it.sides || [["close", "Off"], ["check", "On"]]; onFlipped: win.flip() }
+                // (the wheel goes on to the next item)
+                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; onWheel: wheel => reelArea.turn(wheel) }
             }
             // ── a list ──
             Mode {
@@ -472,7 +526,8 @@ PanelWindow {
                 // (its rows are only worked out while it shows)
                 readonly property bool live: shown || opacity > 0
                 MouseArea { anchors.fill: parent; onClicked: field.forceActiveFocus(); onWheel: wheel => reelArea.turn(wheel) }
-                SmoothText { x: 20; y: 12; height: 48; width: parent.width - 100; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; text: board.it ? board.it.name : ""; font.pixelSize: 22; font.weight: 800; color: Colors.on_surface }
+                SymbolIcon { x: 22; y: 23; text: board.it ? win.faceOf(board.it).icon : ""; size: 26; filled: true; color: Colors.primary }
+                SmoothText { x: 58; y: 12; height: 48; width: parent.width - 140; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; text: board.it ? board.it.name : ""; font.pixelSize: 22; font.weight: 800; color: Colors.on_surface }
                 Knob {
                     anchors.right: parent.right; anchors.rightMargin: 16
                     y: 20
@@ -488,11 +543,20 @@ PanelWindow {
                     Rows {
                         id: rows
                         anchors.fill: parent
-                        visible: !!board.it && !board.it.view
-                        rows: board.live && board.it && board.it.rows && !board.it.view ? board.it.rows() : []
+                        visible: !!board.it && !board.it.view && !board.it.tiles
+                        rows: board.live && board.it && board.it.rows && !board.it.view && !board.it.tiles ? board.it.rows() : []
                         none: board.live && board.it && board.it.none ? board.it.none() : ({ icon: "", text: "" })
                         onDone: goes => { if (goes) win.close() }
                         onKeysBack: if (win.open) field.forceActiveFocus()
+                    }
+                    Tiles {
+                        id: tiles
+                        anchors.fill: parent
+                        visible: !!board.it && !!board.it.tiles
+                        columns: board.it && board.it.tiles || 1
+                        rows: board.live && board.it && board.it.tiles ? board.it.rows() : []
+                        none: board.live && board.it && board.it.none ? board.it.none() : ({ icon: "", text: "" })
+                        onDone: goes => { if (goes) win.close() }
                     }
                     MediaPanel { id: media; anchors.fill: parent; visible: !!board.it && board.it.view === "media" }
                     AskPanel { id: ask; bar: win; anchors.fill: parent; visible: !!board.it && board.it.view === "ask" }
@@ -519,9 +583,11 @@ PanelWindow {
                     id: reel
                     anchors.fill: parent
                     count: win.items.length
-                    cell: Component { ItemCell { item: win.items[parent ? parent.at : 0] || null; face: win.faceOf(item); turning: win.open; tall: itemPiece.height / win.pictureHigh } }
+                    cell: Component { ItemCell { item: win.items[parent ? parent.at : 0] || null; face: win.faceOf(item); turning: win.open; read: win.read } }
                 }
             }
+            // (a hair of light round a picture: it may be the very one it lies on)
+            Rectangle { anchors.fill: parent; visible: win.picture; radius: itemPiece.tile.topLeftRadius; color: "transparent"; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.28) }
             RollArea {
                 id: reelArea
                 reel: reel
@@ -539,12 +605,12 @@ PanelWindow {
             away: stage.away
             x: itemPiece.x + itemPiece.width + win.gap
             width: stage.rightWide
-            height: win.high
+            height: stage.high
             readonly property string type: win.item.type
             readonly property color ink: Colors.ink(type === "Setting" ? Colors.on_secondary_container : type === "Control" ? Colors.on_tertiary : type === "Wallpaper" ? Colors.on_primary : Colors.on_tertiary_container, color)
             color: type === "Setting" ? Colors.secondary_container : type === "Control" ? Colors.tertiary : type === "Wallpaper" ? Colors.primary : Colors.tertiary_container
             radii: typeArea.pressed && !typeArea.dragging ? [win.pressed, win.pressed, win.pressed, win.pressed] : [win.tight, win.round, win.round, win.tight]
-            Cookie { anchors.fill: parent; anchors.margins: 8; kind: typePiece.type; color: typePiece.ink; opacity: 0.14; turning: win.open; lap: 22000 }
+            Cookie { anchors.centerIn: parent; width: Math.min(parent.width, parent.height) - 14; height: width; kind: typePiece.type; color: typePiece.ink; opacity: 0.14; turning: win.open; lap: 22000 }
             Reel {
                 id: types
                 anchors.fill: parent
@@ -553,7 +619,13 @@ PanelWindow {
                     Item {
                         id: cell
                         readonly property int at: parent ? parent.at : 0
-                        SmoothText { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -9; text: Items.types[cell.at] || ""; font.pixelSize: 16; font.weight: 800; font.letterSpacing: -0.2; color: typePiece.ink }
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: (parent.height - 72 - stage.stateMore) / 2
+                            spacing: 1
+                            SymbolIcon { anchors.horizontalCenter: parent.horizontalCenter; text: win.typeIcons[cell.at] || ""; size: 30; filled: true; color: typePiece.ink }
+                            SmoothText { anchors.horizontalCenter: parent.horizontalCenter; text: Items.types[cell.at] || ""; font.pixelSize: 14; font.weight: 800; color: typePiece.ink }
+                        }
                     }
                 }
                 // it follows the items, unless it's the one being turned
@@ -562,16 +634,24 @@ PanelWindow {
                     function onItemChanged() { if (!types.held) { const k = Items.types.indexOf(win.item.type); if (k !== types.index) types.rollTo(k) } }
                 }
             }
-            SmoothText {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 16 }
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: win.status
-                font.pixelSize: 12
-                font.weight: 600
-                font.features: ({ tnum: 1 })
-                opacity: 0.9
-                color: typePiece.ink
+            // how it stands: a small symbol and a word
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (parent.height - 72 - stage.stateMore) / 2 + 52
+                spacing: 4
+                SymbolIcon { visible: win.mark !== ""; y: (Math.min(stand.height, 18) - height) / 2; text: win.mark; size: 15; weight: 700; filled: true; color: typePiece.ink }
+                SmoothText {
+                    id: stand
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(1, typePiece.width - 24 - (win.mark ? 19 : 0)))
+                    elide: Text.ElideRight
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    text: win.status
+                    font.pixelSize: 12
+                    font.weight: 700
+                    font.features: ({ tnum: 1 })
+                    color: typePiece.ink
+                }
             }
             RollArea {
                 id: typeArea
@@ -584,18 +664,12 @@ PanelWindow {
         }
 
         // how it works, the first few times
-        SmoothText {
+        Hints {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(stage.leftHigh, stage.middleHigh) + 20
+            y: Math.max(stage.leftHigh, stage.middleHigh) + 16
             opacity: win.open && win.hinting ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 260 } }
-            text: "Type to find anything.  ↑ ↓ or scroll for items, Tab for types, Enter to use one."
-            font.pixelSize: 13
-            font.weight: 600
-            color: "white"
-            style: Text.Raised
-            styleColor: Qt.rgba(0, 0, 0, 0.55)
         }
     }
 }

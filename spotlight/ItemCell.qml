@@ -1,14 +1,15 @@
 import QtQuick
 
 // One item in the middle piece: its symbol (or the app's own icon) on a cookie, its name under it; a wallpaper is
-// its picture.
+// its picture, whole and in its own shape, with its name on a strip below. The piece takes its size from it (Bar.qml),
+// and while it's still growing or shrinking the picture is as big as fits.
 Item {
     id: cell
     property var item: null
     property var face: ({ name: "", icon: "", image: "" })
     property bool turning: false
-    // how far the piece has grown to a picture's height, 0.4 .. 1
-    property real tall: 1
+    // how big a wallpaper is read: big enough for the biggest it's shown
+    property size read: Qt.size(1024, 1024)
     readonly property bool wall: !!item && !!item.file
     anchors.fill: parent
 
@@ -16,35 +17,30 @@ Item {
         anchors.fill: parent
         active: cell.wall
         sourceComponent: Item {
-            Rectangle { anchors.fill: parent; color: Colors.surface_container_highest }
+            id: sheet
+            readonly property real room: Math.max(1, height - strip.height)
+            readonly property real ratio: Items.ratios[cell.item.file] || width / room
+            readonly property real wide: Math.min(width, room * ratio)
+            // (a hair short of an edge is the edge: sizes are whole px)
+            readonly property bool fits: Math.abs(width - wide) < 3 && Math.abs(room - wide / ratio) < 3
+            // (while the piece is still another shape: its own colours, faint, where the picture doesn't reach yet)
+            Image { visible: !sheet.fits && picture.status === Image.Ready; width: parent.width; height: sheet.room; source: picture.source; sourceSize: cell.read; mipmap: true; asynchronous: true; opacity: 0.5 }
             Image {
                 id: picture
-                anchors.fill: parent
+                width: sheet.fits ? sheet.width : sheet.wide
+                height: sheet.fits ? sheet.room : sheet.wide / sheet.ratio
+                x: (sheet.width - width) / 2
+                y: (sheet.room - height) / 2
                 source: cell.face.image
                 asynchronous: true
-                fillMode: Image.PreserveAspectCrop
-                sourceSize.height: 360
+                sourceSize: cell.read
+                mipmap: true
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: Ease.fade } }
+                onStatusChanged: if (status === Image.Ready && cell.item) Items.learn(cell.item.file, implicitWidth / implicitHeight)
             }
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0.35; color: "transparent" }
-                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.62) }
-                }
-            }
-            SmoothText {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 8 + 10 * cell.tall }
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
-                text: cell.face.name
-                font.pixelSize: 12 + 4 * cell.tall
-                font.weight: 800
-                color: "white"
-            }
+            SymbolIcon { anchors.centerIn: picture; visible: picture.status !== Image.Ready; text: picture.status === Image.Error ? "broken_image" : "image"; size: 40; filled: true; color: Colors.on_primary_container; opacity: 0.4 }
+            Caption { id: strip; anchors.bottom: parent.bottom; width: parent.width; height: implicitHeight; text: cell.face.name }
         }
     }
 
@@ -61,10 +57,11 @@ Item {
         }
         SmoothText {
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(implicitWidth, cell.width - 12)
-            elide: Text.ElideRight
+            width: Math.max(1, cell.width - 16)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
             textFormat: Text.PlainText
-            text: cell.face.short || cell.face.name
+            text: cell.face.name
             font.pixelSize: 12
             font.weight: 800
             color: Colors.ink(Colors.on_primary_container, Colors.primary_container)

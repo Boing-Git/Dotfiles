@@ -6,6 +6,8 @@ Item {
     id: panel
     property alias text: input.text
     readonly property bool typing: input.activeFocus
+    // how high all of it is
+    readonly property real high: fresh ? field.height + 12 + starts.implicitHeight : field.height + 14 + said.implicitHeight + 6
     // keys that aren't for the field (up, down, Tab, Esc) go to the bar
     property var bar: null
     function take(text) { if (text !== undefined) { input.text = text; input.cursorPosition = text.length } input.forceActiveFocus() }
@@ -40,6 +42,7 @@ Item {
 
     // ── what you could ask ──
     Column {
+        id: starts
         anchors { top: field.bottom; topMargin: 12; left: parent.left; right: parent.right }
         spacing: 2
         visible: panel.fresh
@@ -74,14 +77,14 @@ Item {
             id: said
             width: parent.width
             spacing: 8
-            SmoothText { width: parent.width; visible: text !== ""; elide: Text.ElideRight; textFormat: Text.PlainText; text: Asker.question; font.pixelSize: 12; font.weight: 700; color: Colors.on_surface_variant }
+            SmoothText { width: parent.width; visible: text !== ""; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: Asker.question; font.pixelSize: 12; font.weight: 700; color: Colors.on_surface_variant }
             Repeater {
                 model: Asker.steps
                 Row {
                     required property var modelData
                     spacing: 8
                     SymbolIcon { text: modelData.ok ? "check" : "error"; size: 18; color: modelData.ok ? Colors.primary : Colors.error }
-                    SmoothText { width: said.width - 26; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.text; font.pixelSize: 14; color: Colors.on_surface_variant }
+                    SmoothText { width: said.width - 26; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: modelData.text; font.pixelSize: 14; color: Colors.on_surface_variant }
                 }
             }
             SmoothText { visible: Asker.busy && Asker.answer === ""; text: Asker.steps.length ? "Still at it…" : "Thinking…"; font.pixelSize: 16; font.weight: 500; color: Colors.on_surface }

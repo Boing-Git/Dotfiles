@@ -7,7 +7,7 @@
   "kind": "feature",
   "job": "Control center",
   "icon": "tune",
-  "say": "The search field turns into what you picked: a slider for the volume, a switch for dark mode, a list for Wi-Fi, Bluetooth, notifications, windows, the clipboard and power. ← → change it, Enter steps into a list.",
+  "say": "The search field turns into what you picked: a slider for the volume, a sun and a moon for dark mode, a list for Wi-Fi and notifications, your windows themselves, tiles for workspaces and power. ← → change it, Enter steps into a list.",
   "order": 4,
   "words": "control center quick settings slider switch list",
   "open": {

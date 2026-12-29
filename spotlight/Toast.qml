@@ -1,17 +1,18 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "dial-e" as DialE
 
 // A notification arriving: the bar's three pieces again, down from the top edge. What it says, the app's picture on
-// its cookie, and a piece that sends it away. A click on it opens it, a right-click or the last piece lets it go;
+// its cookie (or the whole picture it brought), and a piece that sends it away. A click on it opens it, a right-click or the last piece lets it go;
 // left alone it goes back up after a while and waits in Notifications. Do not disturb keeps them in, except an
 // urgent one, which stays until you've seen to it. The server is Dial-E's (one server, whichever shell runs).
 PanelWindow {
     id: pop
 
     anchors { top: true; left: true; right: true }
-    implicitHeight: 260
+    implicitHeight: Math.max(260, row.height + 100)
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "spotlight-notify"
@@ -36,7 +37,7 @@ PanelWindow {
         // (one is showing already: the pieces take the new one with a nudge)
         if (out) nudge.restart()
         shown = n
-        info = i
+        info = Object.assign({}, i, { image: Items.photoOf(n) || i.image })
         out = true
         DialE.Notifs.chime(n)
         hide.restart()
@@ -48,8 +49,12 @@ PanelWindow {
 
     Item {
         id: row
-        width: 464
-        height: Math.max(80, words.implicitHeight + 28)
+        // as wide as its words, up to a line that's easy to read, then as high; a picture it brought is whole
+        readonly property real says: Math.round(Math.max(240, Math.min(400, pop.width - 260, Math.max(title.implicitWidth, more.implicitWidth, from.implicitWidth) + 44)))
+        readonly property real ratio: icon.status === Image.Ready && icon.implicitHeight > 0 ? icon.implicitWidth / icon.implicitHeight : 1
+        readonly property bool photo: Math.abs(ratio - 1) > 0.12
+        width: a.width + b.width + c.width + 4
+        height: Math.max(80, words.implicitHeight + 28, photo ? 112 : 0)
         x: (pop.width - width) / 2
         y: 24
         transform: Translate { id: shift }
@@ -59,7 +64,7 @@ PanelWindow {
         Piece {
             id: a
             slot: 0; here: pop.out; away: -(row.height + 80)
-            width: 312; height: row.height
+            width: row.says; height: row.height
             radii: [32, 10, 10, 32]
             color: said.pressed ? Colors.surface_container_highest : Colors.surface_container_high
             Column {
@@ -68,27 +73,33 @@ PanelWindow {
                 width: parent.width - 40
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                SmoothText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: pop.info.app || ""; font.pixelSize: 12; font.weight: 600; color: pop.info.urgent ? Colors.error : Colors.on_surface_variant }
-                SmoothText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; visible: text !== ""; text: pop.info.summary || ""; font.pixelSize: 15; font.weight: 800; color: Colors.on_surface }
-                SmoothText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; visible: text !== ""; text: pop.info.body || ""; font.pixelSize: 13; font.weight: 500; color: Colors.on_surface_variant }
+                SmoothText { id: from; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: pop.info.app || ""; font.pixelSize: 12; font.weight: 600; color: pop.info.urgent ? Colors.error : Colors.on_surface_variant }
+                SmoothText { id: title; width: parent.width; elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 3; textFormat: Text.PlainText; visible: text !== ""; text: pop.info.summary || ""; font.pixelSize: 15; font.weight: 800; color: Colors.on_surface }
+                SmoothText { id: more; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 8; visible: text !== ""; text: pop.info.body || ""; font.pixelSize: 13; font.weight: 500; color: Colors.on_surface_variant }
             }
             MouseArea { id: said; anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: m => m.button === Qt.RightButton ? pop.dismiss() : pop.open() }
         }
         Piece {
             id: b
             slot: 1; here: pop.out; away: -(row.height + 80)
-            x: 314; width: 80; height: row.height
+            x: a.width + 2; width: row.photo ? Math.round(Math.min(220, row.height * row.ratio)) : 80; height: row.height
             radii: face.pressed ? [26, 26, 26, 26] : [10, 10, 10, 10]
             color: Colors.primary_container
-            Cookie { anchors.centerIn: parent; width: 56; height: 56; kind: "App"; color: pop.info.urgent ? Colors.error : Colors.primary; turning: pop.out }
-            Image { id: icon; anchors.centerIn: parent; width: 34; height: 34; source: pop.info.image || ""; sourceSize: Qt.size(68, 68); fillMode: Image.PreserveAspectFit; asynchronous: true; visible: status === Image.Ready }
+            Cookie { visible: !row.photo; anchors.centerIn: parent; width: 56; height: 56; kind: "App"; color: pop.info.urgent ? Colors.error : Colors.primary; turning: pop.out }
+            ClippingRectangle {
+                anchors.centerIn: parent
+                width: row.photo ? parent.width : 34; height: row.photo ? parent.height : 34
+                radius: row.photo ? b.tile.topLeftRadius : 0
+                color: "transparent"
+                Image { id: icon; anchors.fill: parent; source: pop.info.image || ""; sourceSize: Qt.size(440, 440); mipmap: true; fillMode: Image.PreserveAspectFit; asynchronous: true; visible: status === Image.Ready }
+            }
             SymbolIcon { anchors.centerIn: parent; visible: !icon.visible; text: pop.info.symbol || "notifications"; size: 28; filled: true; color: pop.info.urgent ? Colors.on_error : Colors.on_primary }
             MouseArea { id: face; anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; cursorShape: Qt.PointingHandCursor; onClicked: m => m.button === Qt.RightButton ? pop.dismiss() : pop.open() }
         }
         Piece {
             id: c
             slot: 2; here: pop.out; away: -(row.height + 80)
-            x: 396; width: 68; height: row.height
+            x: a.width + b.width + 4; width: 68; height: row.height
             radii: bye.pressed ? [26, 26, 26, 26] : [10, 32, 32, 10]
             color: Colors.tertiary_container
             SymbolIcon { anchors.centerIn: parent; anchors.horizontalCenterOffset: -2; text: "close"; size: 24; weight: 600; color: Colors.ink(Colors.on_tertiary_container, Colors.tertiary_container) }

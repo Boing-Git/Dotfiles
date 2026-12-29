@@ -2,77 +2,33 @@ import QtQuick
 import Quickshell
 
 // A panel's list, in M3E's segmented way: big corners round the whole, small ones between the rows, and
-// the picked row a pill. The mouse picks a row; the keys step in (`enter`), walk it and press.
-Item {
+// the picked row a pill. A row is as high as what it says, and a picture in it (a copied one) keeps its own shape.
+Picker {
     id: list
-
-    property var rows: []
-    property var none: ({ icon: "", text: "" })
-    // the row the keys are on (-1: they're on the bar)
-    property int at: -1
-    // a row that asks before it does it: pressed once
-    property string sure: ""
-    signal done(bool goes)
-    // the keys are wanted back (a password was given, or left)
-    signal keysBack()
-
-    readonly property var byKey: { const o = {}; for (const r of rows) o[r.key] = r; return o }
-    // the rows change under the keys (one more notification, a network getting stronger): they stay on the
-    // row they were on, and when that one's gone, where it was
-    property string atKey: ""
-    onAtChanged: atKey = at >= 0 && at < rows.length ? rows[at].key : ""
-    onRowsChanged: {
-        if (at < 0) return
-        const i = rows.findIndex(r => r.key === atKey)
-        at = i >= 0 ? i : Math.min(at, rows.length - 1)
-        atKey = at >= 0 ? rows[at].key : ""
+    high: rows.length === 0 ? emptyHigh : view.contentHeight
+    // the most that shows in `room`: when the list goes on, half of the next row, so you can see that it does
+    function cut(room) {
+        if (high <= room) return high
+        let best = room
+        for (let i = 0; i < view.count; i++) {
+            const r = view.itemAtIndex(i)
+            if (!r) break
+            const mid = r.y + r.height / 2
+            if (mid > room) break
+            best = mid
+        }
+        return best
     }
-
-    function enter() { if (rows.length === 0) return false; at = Math.max(0, rows.findIndex(r => r.on)); view.positionViewAtIndex(at, ListView.Contain); return true }
-    function leave() { at = -1; sure = "" }
-    function step(d) {
-        const n = Math.max(0, Math.min(rows.length - 1, at + d))
-        if (n === at) { view.nudge(d); return }
-        at = n
-        sure = ""
-        Sounds.tick()
-        view.positionViewAtIndex(at, ListView.Contain)
-    }
-    function press(r) {
-        if (!r || r.ask) return
-        if (r.sure && sure !== r.key) { sure = r.key; unsure.restart(); Sounds.play("tap"); return }
-        sure = ""
-        Sounds.play(r.sound || "tap")
-        r.act()
-        done(!!r.go)
-    }
-    function more(r) {
-        if (!r || !r.more) return
-        const k = r.key + "/more"
-        if (r.more.sure && sure !== k) { sure = k; unsure.restart(); Sounds.play("tap"); return }
-        sure = ""
-        Sounds.play("away")
-        r.more.act()
-    }
-    Timer { id: unsure; interval: 4000; onTriggered: list.sure = "" }
-
-    // ── nothing in it ──
-    Column {
-        anchors.centerIn: parent
-        width: parent.width - 40
-        spacing: 10
-        visible: opacity > 0
-        opacity: list.rows.length === 0 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Ease.fade } }
-        SymbolIcon { anchors.horizontalCenter: parent.horizontalCenter; text: list.none.icon; size: 44; filled: true; color: Colors.on_surface_variant }
-        SmoothText { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: list.none.text; font.pixelSize: 14; font.weight: 600; color: Colors.on_surface_variant }
-    }
+    onReveal: i => view.positionViewAtIndex(i, ListView.Contain)
+    onBumped: d => view.nudge(d)
 
     ListView {
         id: view
         anchors.fill: parent
         clip: true
         spacing: 2
+        // (every row is made at once: the list knows how high it is)
+        cacheBuffer: 6000
         boundsBehavior: Flickable.DragAndOvershootBounds
         // (the rows by their keys: a network that gets stronger stays the same row, and isn't made again)
         model: ScriptModel { values: list.rows.map(r => r.key) }
@@ -96,7 +52,10 @@ Item {
             // concentric with the panel: its 36 px corner less the 12 px round the list
             readonly property real far: 24
             width: ListView.view.width
-            height: 56
+            height: Math.max(56, Math.ceil(says.implicitHeight) + 20, badge.height + (shot ? 16 : 20))
+            // a picture (a copied one, a screenshot a notification brought): whole, in its own shape
+            readonly property real own: r.photo && face.status === Image.Ready && face.implicitHeight > 0 ? face.implicitWidth / face.implicitHeight : 1
+            readonly property real shot: r.ratio ? r.ratio : Math.abs(own - 1) > 0.12 ? own : 0
             readonly property bool pill: on || hit.pressed || asks || asksMore
             topLeftRadius: pill ? 28 : index === 0 ? far : 4
             topRightRadius: topLeftRadius
@@ -136,8 +95,10 @@ Item {
             Item {
                 id: badge
                 x: 12
-                width: 36; height: 36
-                anchors.verticalCenter: parent.verticalCenter
+                width: row.shot ? Math.min(176, 104 * row.shot) : 36
+                height: row.shot ? width / row.shot : 36
+                // (beside a long text it stays at its top)
+                y: row.height > 84 && !row.shot ? 12 : (row.height - height) / 2
                 Rectangle { anchors.fill: parent; radius: 18; visible: !face.visible; color: row.asks || row.asksMore ? Colors.error : row.on ? Colors.primary : Colors.secondary_container; Behavior on color { ColorAnimation { duration: Ease.fade } } }
                 SymbolIcon {
                     anchors.centerIn: parent
@@ -147,17 +108,18 @@ Item {
                     filled: true
                     color: row.asks || row.asksMore ? Colors.on_error : row.on ? Colors.on_primary : Colors.on_secondary_container
                 }
-                Image { id: face; anchors.fill: parent; anchors.margins: row.r.picture ? 0 : 2; visible: status === Image.Ready && !row.asks; source: row.r.image || ""; asynchronous: true; sourceSize: Qt.size(72, 72); fillMode: row.r.picture ? Image.PreserveAspectFit : Image.PreserveAspectFit }
+                Image { id: face; anchors.fill: parent; anchors.margins: row.shot ? 0 : 2; visible: status === Image.Ready && !row.asks; source: row.r.image || ""; asynchronous: true; sourceSize: row.r.ratio || row.r.photo ? Qt.size(352, 352) : Qt.size(72, 72); fillMode: Image.PreserveAspectFit }
             }
             Column {
+                id: says
                 visible: !row.r.ask
                 anchors.left: badge.right
                 anchors.leftMargin: 12
                 anchors.right: end.left
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                SmoothText { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText; text: row.r.title || ""; font.pixelSize: 14; font.weight: 700; color: row.ink }
-                SmoothText { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText; visible: text !== ""; text: row.asks ? row.r.sure || "" : row.asksMore ? row.r.more.sure || "" : row.r.note || ""; font.pixelSize: 12; font.weight: 500; opacity: 0.8; color: row.ink }
+                SmoothText { width: parent.width; elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 3; textFormat: Text.PlainText; text: row.r.title || ""; font.pixelSize: 14; font.weight: 700; color: row.ink }
+                SmoothText { width: parent.width; elide: Text.ElideRight; wrapMode: Text.Wrap; maximumLineCount: 6; textFormat: Text.PlainText; visible: text !== ""; text: row.asks ? row.r.sure || "" : row.asksMore ? row.r.more.sure || "" : row.r.note || ""; font.pixelSize: 12; font.weight: 500; opacity: 0.8; color: row.ink }
             }
             // a password for it: in the row itself, where its name was
             Loader {
@@ -197,8 +159,11 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
-                width: visible ? size : 4
-                visible: !!row.r.more && !row.asks && (hit.containsMouse || hovered || row.focused || row.asksMore) || !!row.r.ask
+                // (its place is kept while it's out of sight: the words don't move as the mouse comes)
+                width: row.r.more || row.r.ask ? size : 4
+                opacity: shows ? 1 : 0
+                enabled: shows
+                readonly property bool shows: !!row.r.more && !row.asks && (hit.containsMouse || hovered || row.focused || row.asksMore) || !!row.r.ask
                 icon: row.r.ask ? "close" : row.asksMore ? "check" : row.r.more ? row.r.more.icon : ""
                 label: row.r.ask ? "Not now" : row.r.more ? row.r.more.label : ""
                 ink: row.ink

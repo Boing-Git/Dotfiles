@@ -6,7 +6,7 @@ import Quickshell.Services.Pam
 import "motion.js" as Motion
 
 // The lock screen: the time, and under it the bar's three pieces. The left one takes the password, a small cookie
-// for each letter; the middle one holds the lock on its cookie, which spins while the password is checked; the
+// for each letter, and grows with it; the middle one holds the lock on its cookie, which spins while the password is checked; the
 // right one says how it stands (and is Enter for the mouse). Wrong: it shakes and the cookies drop out. Right: the
 // lock opens and the pieces leave one after another, and there's your desktop.
 //
@@ -108,7 +108,7 @@ Scope {
                 spacing: 4
                 opacity: surface.up ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
-                SmoothText { anchors.horizontalCenter: parent.horizontalCenter; text: Shared.lockTimeText(clock.date); visible: text !== ""; font.pixelSize: 148; font.weight: 800; font.features: ({ tnum: 1 }); color: Colors.primary }
+                SmoothText { anchors.horizontalCenter: parent.horizontalCenter; text: Shared.lockTimeText(clock.date); visible: text !== ""; font.pixelSize: Math.min(148, Math.round(surface.width * 0.17)); font.weight: 800; font.features: ({ tnum: 1 }); color: Colors.primary }
                 SmoothText { anchors.horizontalCenter: parent.horizontalCenter; text: Shared.lockDateText(clock.date); visible: text !== ""; font.pixelSize: 22; font.weight: 600; color: Colors.on_surface_variant }
             }
 
@@ -117,7 +117,10 @@ Scope {
 
             Item {
                 id: row
-                width: Math.min(560, parent.width - 24)
+                // (as wide as the password is long)
+                readonly property real tell: Math.max(104, Math.ceil(word.implicitWidth) + 40)
+                width: Math.min(parent.width - 24, Math.max(560, 28 + 26 * root.count + 24 + 106 + 2 + tell))
+                Behavior on width { Move { ease: Ease.resize } }
                 height: 96
                 x: (parent.width - width) / 2 + shaker.value
                 y: parent.height * 0.6
@@ -126,11 +129,12 @@ Scope {
                 Piece {
                     id: left
                     slot: 0; here: surface.up; away: row.away
-                    width: row.width - 2 * 106; height: row.height
+                    width: row.width - 108 - row.tell; height: row.height
                     radii: [48, 12, 12, 48]
                     color: root.wrong ? Colors.error_container : Colors.surface_container_high
+                    SymbolIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; text: "key"; size: 26; filled: true; color: Colors.on_surface_variant; opacity: root.count === 0 ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Ease.fade } } }
                     SmoothText {
-                        x: 32; width: parent.width - 48; elide: Text.ElideRight
+                        x: 64; width: parent.width - 80; elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Password"
                         font.pixelSize: 19; font.weight: 500
@@ -178,16 +182,23 @@ Scope {
                 }
                 Piece {
                     slot: 2; here: surface.up; away: row.away
-                    x: left.width + 108; width: 104; height: row.height
+                    x: left.width + 108; width: row.tell; height: row.height
                     radii: enter.pressed ? [30, 30, 30, 30] : [12, 48, 48, 12]
                     color: root.count > 0 && !root.wrong ? Colors.primary : Colors.tertiary_container
                     readonly property color ink: root.count > 0 && !root.wrong ? Colors.on_primary : Colors.ink(Colors.on_tertiary_container, Colors.tertiary_container)
-                    SmoothText {
+                    id: enterPiece
+                    Column {
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: -4
-                        text: root.opening ? "Hello" : root.checking ? "Checking" : root.note !== "" ? root.note : root.count > 0 ? "Unlock" : "Locked"
-                        font.pixelSize: 16; font.weight: 800
-                        color: parent.parent.ink
+                        anchors.horizontalCenterOffset: -3
+                        spacing: 2
+                        SymbolIcon { anchors.horizontalCenter: parent.horizontalCenter; text: root.opening ? "waving_hand" : root.checking ? "hourglass_top" : root.note !== "" ? "error" : root.count > 0 ? "arrow_forward" : "bedtime"; size: 30; filled: true; color: enterPiece.ink }
+                        SmoothText {
+                            id: word
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.opening ? "Hello" : root.checking ? "Checking" : root.note !== "" ? root.note : root.count > 0 ? "Unlock" : "Locked"
+                            font.pixelSize: 14; font.weight: 800
+                            color: enterPiece.ink
+                        }
                     }
                     MouseArea { id: enter; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.submit() }
                 }

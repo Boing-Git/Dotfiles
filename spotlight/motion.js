@@ -11,7 +11,7 @@ const springs = {
     // ── Pieces ──
     // A piece arriving: it turns as it comes up, and settles a little past its place.
     arrive:          { stiffness: 200, dampingRatio: 0.8 },
-    // A piece changing size: the search field growing into a list, the picture of a wallpaper.
+    // A piece changing size: the search field growing into a list, the middle piece into a wallpaper's own shape.
     resize:          { stiffness: 380, dampingRatio: 0.8 },
     // A piece's corners: rounder while you press it, or when a switch is on.
     corners:         { stiffness: 800, dampingRatio: 0.6 },

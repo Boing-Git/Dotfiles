@@ -7,7 +7,7 @@
   "kind": "feature",
   "job": "Music",
   "icon": "music_note",
-  "say": "The cover, cut to the bar's own cookie, stretches with the song, beside the buttons and the timeline. A click on the cover makes it your wallpaper.",
+  "say": "The whole cover in its own shape, on a cookie that stretches with the song, beside the buttons and the timeline. A click on the cover makes it your wallpaper.",
   "order": 6,
   "words": "music player song cover",
   "open": {

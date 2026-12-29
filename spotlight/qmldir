@@ -17,7 +17,12 @@ Move 1.0 Move.qml
 Level 1.0 Level.qml
 Knob 1.0 Knob.qml
 SmallButton 1.0 SmallButton.qml
+Picker 1.0 Picker.qml
 Rows 1.0 Rows.qml
+Tiles 1.0 Tiles.qml
+Choice 1.0 Choice.qml
+Caption 1.0 Caption.qml
+Hints 1.0 Hints.qml
 MediaPanel 1.0 MediaPanel.qml
 AskPanel 1.0 AskPanel.qml
 Handle 1.0 Handle.qml

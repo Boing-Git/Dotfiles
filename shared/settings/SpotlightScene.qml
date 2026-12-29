@@ -171,7 +171,11 @@ Item {
             radii: [8, stage.big, stage.big, 8]
             readonly property color ink: [Colors.on_tertiary_container, Colors.on_secondary_container, Colors.on_tertiary, Colors.on_primary][scene.type]
             Wave { anchors.centerIn: parent; width: stage.high - 10; height: width; color: parent.parent.ink; opacity: 0.16 }
-            Txt { anchors.centerIn: parent; role: "labelMedium"; text: scene.types[scene.type][0]; color: parent.parent.ink }
+            Column {
+                anchors.centerIn: parent
+                Icon { anchors.horizontalCenter: parent.horizontalCenter; name: scene.types[scene.type][1]; filled: true; size: 20; color: parent.parent.parent.ink }
+                Txt { role: "labelMedium"; text: scene.types[scene.type][0]; color: parent.parent.parent.ink }
+            }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: scene.type = (scene.type + 1) % 4 }
         }
     }
