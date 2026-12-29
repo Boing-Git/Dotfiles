@@ -14,8 +14,8 @@ Singleton {
     property real turn: 30
     // the handle at the bottom of the screen that opens it with the mouse
     property bool handle: true
-    // a wallpaper you scroll to is put up at once (false: Enter or a click does)
-    property bool liveWallpaper: true
+    // a wallpaper you scroll to is put up at once (false: only Enter or a click does)
+    property bool liveWallpaper: false
 
     readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/spotlight"
 
@@ -31,7 +31,7 @@ Singleton {
             root.place = typeof o.place === "number" ? Math.max(0.04, Math.min(0.5, o.place)) : 0.16
             root.turn = typeof o.turn === "number" ? Math.max(0, Math.min(60, o.turn)) : 30
             root.handle = o.handle !== false
-            root.liveWallpaper = o.liveWallpaper !== false
+            root.liveWallpaper = o.liveWallpaper === true
         }
     }
 }

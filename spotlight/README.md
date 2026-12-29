@@ -27,9 +27,9 @@ up one after another, turning as they come; close it and they leave the other wa
   click on the other), a list (→ or Enter steps in, ↑ ↓ and Enter pick, Space is the switch at its top, Delete is the row's second button, ← or Esc steps
   out; tiles go every way), the music (Space, ← →), the AI. Type on and it's the field again.
 - **A click** on the middle piece uses the thing; on the volume it mutes.
-- **Wallpapers** open the middle piece into the picture, whole, with its name on a strip below, and going from one to the next puts it up at once; the
-  colours follow when you stop. The bar stays, so you can look. Coming in from the controls changes nothing yet,
-  and typing only finds one: Enter puts it up.
+- **Wallpapers** open the middle piece into the picture, whole, with its name on a strip below. Scrolling and typing
+  only show one: Enter puts it up, with its colours (a click does too, and the bar stays, so you can look). Settings →
+  Wallpapers as you scroll puts each up as you get to it.
 - Esc, or a click beside it, closes it.
 
 ## What's in it

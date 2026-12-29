@@ -21,8 +21,8 @@ Item {
           value: typeof saved.turn === "number" ? saved.turn : 30, default: 30, min: 0, max: 60, step: 5, decimals: 0 },
         { id: "handle", group: "Spotlight", label: "Handle", help: "A small handle in the middle of the bottom edge: point at it and click to open the bar with the mouse. The shortcuts work without it.", type: "bool",
           value: saved.handle !== false, default: true },
-        { id: "liveWallpaper", group: "Spotlight", label: "Wallpapers as you scroll", help: "Going from one wallpaper to the next puts it up at once, and the colours follow when you stop. Off: Enter or a click puts it up.", type: "bool",
-          value: saved.liveWallpaper !== false, default: true },
+        { id: "liveWallpaper", group: "Spotlight", label: "Wallpapers as you scroll", help: "Going from one wallpaper to the next puts it up at once, and the colours follow when you stop. Off: scrolling only shows it, and Enter or a click puts it up.", type: "bool",
+          value: saved.liveWallpaper === true, default: false },
     ]
 
     function set(id, value) {
