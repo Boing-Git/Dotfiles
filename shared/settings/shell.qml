@@ -354,7 +354,7 @@ ShellRoot {
                         anchors.fill: parent
                         visible: app.page === "guide/settings"
                         items: guideSrc.items; query: app.query
-                        note: "The app that explains these dotfiles: what's in them, every shortcut and setting, and how each part works."
+                        note: "The app that explains OmniFormis: what's in it, every shortcut and setting, and how each part works."
                         onChanged: (id, v) => guideSrc.set(id, v)
                     }
                     // the apps: each one's settings in its own config file

@@ -51,5 +51,5 @@ Settings → All shells → **Screen AI model**, or `freehand backend local|magn
 ## Changing it
 
 Its code is in the other repo, under `linux/`. After a push there, `nix flake update free-hand` in
-these dotfiles takes it in. Its overlay holds copies of `shared/AiGlow.qml`, `shared/Shared.qml` and
+OmniFormis takes it in. Its overlay holds copies of `shared/AiGlow.qml`, `shared/Shared.qml` and
 `shared/shaders/aiglow.frag.qsb`: a change to one of those is copied there too.

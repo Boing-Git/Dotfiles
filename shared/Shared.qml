@@ -9,6 +9,7 @@ import Quickshell.Io
 //   Shared.dnd   Shared.set("dnd", true)
 Singleton {
     readonly property bool dnd: store.dnd                     // Do not disturb: notifications wait, unless urgent
+    readonly property bool filming: store.filming             // Guide's video is being filmed: your networks' and devices' names aren't shown
     readonly property string textFont: store.textFont         // every shell's words
     readonly property real musicStretch: store.musicStretch   // how far the music stretches album art
     // liquid glass, in every shell that has it (Droplet's Glass.qml, Dial-E's LiquidGlass, Puffy's GlassBody), each 0..1:
@@ -73,6 +74,7 @@ Singleton {
         JsonAdapter {
             id: store
             property bool dnd: false
+            property bool filming: false
             property string textFont: "Google Sans Flex"
             property real musicStretch: 0.3
             property real glassTint: 0.35

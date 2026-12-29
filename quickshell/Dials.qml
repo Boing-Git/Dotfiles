@@ -259,5 +259,15 @@ QtObject {
         target: "dials"
         function move(name: string, spot: string): void { root.moveTo(name, spot) }
         function reset(): void { root.resetSpots() }
+        // every dial by name, for Guide's video, which turns them (scripts/parts/film.py): the point
+        // it grows out of, the way in from there, and how far it reaches
+        function where(): string {
+            const s = root.screen, out = {}
+            for (const name in root.dials) {
+                const spot = root.spotOf(name), p = root.spotPoint(spot, s.width, s.height), d = root.dials[name]
+                out[name] = { x: p.x, y: p.y, deg: root.spotStartDeg(spot) + root.spotSweepDeg(spot) / 2, size: d.expandedSize, open: d.open }
+            }
+            return JSON.stringify(out)
+        }
     }
 }

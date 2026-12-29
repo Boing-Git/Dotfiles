@@ -165,6 +165,17 @@ PanelWindow{
         function onLockedChanged() { if (!Dials.lock.locked) root.rebuildForScreens() }
     }
 
+    // A new theme (color-schemes/set-theme.sh asks, after it has moved the link that Colors.qml is; Quickshell
+    // sees a file change, not a link): rebuild with it, once that call is answered. Not under the
+    // lock, a screenshot being taken or an open dial (its Ask may be what changed the theme): as
+    // soon as they're done
+    property bool restyled: false
+    readonly property bool engaged: Backdrop.dialOpen || (!!Dials.lock && Dials.lock.locked)
+        || (!!Dials.screenshot && Dials.screenshot.phase !== "idle")
+    onEngagedChanged: restyle.restart()
+    Timer { id: restyle; interval: 50; onTriggered: if (root.restyled && !root.engaged) Quickshell.reload(false) }
+    IpcHandler { target: "theme"; function reload(): void { root.restyled = true; restyle.restart() } }
+
     // Quickshell only watches .qml files, so saving variables.js wouldn't
     // reload anything. Watch it ourselves and reload when it changes (not while the
     // session is locked: the lock holds on through a reload, but nothing should

@@ -3,16 +3,16 @@ import QtQuick.Layouts
 import Quickshell
 import "settings"
 
-// Make the overview video (Film.qml): of every shell or one, from the guide's pictures or live
+// Make the video of the shells being used (Film.qml), of every shell or one
 Page {
     id: page
     readonly property var film: app.film
-    note: "What the shells do differently, side by side, then every feature, one after the other, in your theme's colours. It has words, but no sound."
+    note: "The shells being used, cut to music: a mouse and a keyboard open them, pick wallpapers, play the song and move windows, on your screen. No words and no cards."
 
     ListRow {
         icon: "movie"
         label: "What's in it"
-        help: film.only ? "One shell and its own features." : "Every shell, what works in all of them, and the apps."
+        help: film.only ? "One shell's part." : "Every shell, one after the other."
         enabled: !film.busy
         opacity: enabled ? 1 : Look.disabled
         ButtonGroup {
@@ -23,12 +23,12 @@ Page {
         }
     }
     ListRow {
-        icon: "screen_record"
-        label: "Record my screen"
-        help: "Shows the real thing opening, where it can open by itself. Off: the guide's pictures."
+        icon: "music_note"
+        label: "Music"
+        help: "Surface Tension, made for this video and free to share, like everything here."
         enabled: !film.busy
         opacity: enabled ? 1 : Look.disabled
-        Toggle { anchors.verticalCenter: parent.verticalCenter; checked: film.live; Accessible.name: "Record my screen"; onToggled: v => film.live = v }
+        Toggle { anchors.verticalCenter: parent.verticalCenter; checked: film.music; Accessible.name: "Music"; onToggled: v => film.music = v }
     }
     Row {
         Layout.margins: 16
@@ -37,15 +37,12 @@ Page {
             visible: !film.busy
             icon: "movie"
             text: "Make the video"
-            onClicked: {
-                if (!film.live) { film.start(); return }
-                app.ask = { title: "Record your screen?", icon: "screen_record", verb: "Record",
-                    body: "The shells start one after the other and open everything by themselves, for about ten minutes. Leave the mouse and the keyboard alone until Guide says it's ready.\n\n"
-                        + "What they show is in the video: your wallpaper, network names, what's playing, waiting notifications and how long you used each app. New notifications wait. Your shell and workspace come back at the end.",
-                    run: () => film.start() }
-            }
+            onClicked: app.ask = { title: "Record your screen?", icon: "screen_record", verb: "Record",
+                body: "The mouse and the keyboard work by themselves for a few minutes, on an empty workspace, and the music plays out loud. Leave them alone until Guide says it's ready.\n\n"
+                    + "The video shows your wallpapers, your clock and the names of some of your apps. Watch it before you share it. Your shell, wallpaper, theme, volume and workspace come back at the end.",
+                run: () => film.start() }
         }
-        Button { visible: film.busy; variant: "tonal"; icon: "stop"; text: "Stop"; onClicked: film.stop() }
+        Button { visible: film.busy; enabled: !film.stopping; variant: "tonal"; icon: "stop"; text: "Stop"; onClicked: film.stop() }
     }
 
     // ── how far it is, how it went ──
@@ -53,7 +50,7 @@ Page {
         visible: film.busy
         icon: "hourglass_top"
         label: film.doing
-        help: film.step === "cards" ? "Keep this window in sight for a moment." : "You can go to another page. Closing Guide stops it."
+        help: "It goes on if you close Guide."
         under: [
             Rectangle {
                 Layout.fillWidth: true
@@ -76,7 +73,7 @@ Page {
         visible: film.made !== ""
         icon: "check_circle"
         label: film.made.split("/").pop()
-        help: film.made.replace(/\/[^/]*$/, "") + (film.missed ? "  ·  " + film.missed + (film.missed === 1 ? " feature" : " features") + " couldn't be recorded: pictures instead" : "")
+        help: film.made.replace(/\/[^/]*$/, "")
         Button { anchors.verticalCenter: parent.verticalCenter; variant: "tonal"; icon: "play_arrow"; text: "Play"; onClicked: Quickshell.execDetached(["xdg-open", film.made]) }
         Button { anchors.verticalCenter: parent.verticalCenter; variant: "text"; text: "Folder"; onClicked: Quickshell.execDetached(["xdg-open", film.made.replace(/\/[^/]*$/, "")]) }
     }

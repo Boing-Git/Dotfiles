@@ -7,6 +7,13 @@ local hw = require("modules.hardware")
 
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Environment-variables/
 
+-- the programs `omniformis install` puts in ~/.local/bin, for the shortcuts and the shells: only fish
+-- finds them by itself
+local bin, path = os.getenv("HOME") .. "/.local/bin", os.getenv("PATH") or "/usr/local/bin:/usr/bin:/bin"
+if not (":" .. path .. ":"):find(":" .. bin .. ":", 1, true) then
+    hl.env("PATH", path .. ":" .. bin)
+end
+
 hl.env("XCURSOR_SIZE", vars.env_xcursor_size)
 hl.env("HYPRCURSOR_SIZE", vars.env_hyprcursor_size)
 hl.env("XCURSOR_THEME", vars.cursor_theme)

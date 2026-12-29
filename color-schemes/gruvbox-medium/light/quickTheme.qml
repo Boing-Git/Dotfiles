@@ -62,7 +62,7 @@ QtObject {
 	
 		readonly property color primary_container: "#fabd2f"
 	
-		readonly property color primary_fixed: "#fabd2f"
+		readonly property color primary_fixed: "#fbf1c7"
 	
 		readonly property color primary_fixed_dim: "#d79921"
 	

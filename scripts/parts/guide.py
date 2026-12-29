@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """guide: the facts behind the Guide app (shared/guide), read out of the files that own them.
 
-    dotfiles guide [open [PAGE]]        the app itself (scripts/guide), at PAGE
-    dotfiles guide index [--force]      every fact as one JSON file, made again when a file it was
-                                        read from has changed; prints the file's path
-    dotfiles guide now                  what changes by the minute: the running shell, what's new,
-                                        your automations
-    dotfiles guide ask QUESTION FACTS   the local AI's answer, from FACTS only (JSON: [{title, text}],
-                                        what the app's search found)
-    dotfiles guide video                the app, at its overview video
-    dotfiles guide film plan|make ...   what makes that video (scripts/parts/film.py)
-    dotfiles guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
+    omniformis guide [open [PAGE]]        the app itself (scripts/guide), at PAGE
+    omniformis guide index [--force]      every fact as one JSON file, made again when a file it was
+                                          read from has changed; prints the file's path
+    omniformis guide now                  what changes by the minute: the running shell, what's new,
+                                          your automations
+    omniformis guide ask QUESTION FACTS   the local AI's answer, from FACTS only (JSON: [{title, text}],
+                                          what the app's search found)
+    omniformis guide video                the app, at its video of the shells
+    omniformis guide film plan|make ...   what makes that video (scripts/parts/film.py)
+    omniformis guide basics [do|use ...]  the first start: network, Bluetooth and a browser (scripts/parts/basics.py)
+    omniformis guide edit FILE            opens a file of the dotfiles in your editor (Editor, variables.lua)
 
 Nothing here is written by hand: shortcuts come from keybinds.lua, settings from the Settings
 app's own lists, commands from the list in scripts/dotfiles. The one hand-written part is the feature
@@ -249,11 +250,11 @@ def folders():
 
 
 def commands():
-    """`dotfiles`' own list, a line each"""
+    """`omniformis`' own list, a line each"""
     out = []
     doc = re.search(r'"""(.*?)"""', read("scripts/dotfiles"), re.S)
     for line in (doc.group(1) if doc else "").splitlines():
-        m = re.match(r"^    (dotfiles .+?)(?:\s{2,}(.+))?$", line)
+        m = re.match(r"^    (omniformis .+?)(?:\s{2,}(.+))?$", line)
         if m:
             out.append({"usage": m.group(1), "say": m.group(2) or ""})
         elif out and re.match(r"^\s{30,}\S", line):
@@ -388,7 +389,7 @@ def now():
 
 
 # ── the local AI ── (the shells' own: scripts/parts/ask.py)
-SAY = """You answer questions about one person's Linux desktop (Hyprland, with the shells Dial-E, Puffy and \
+SAY = """You answer questions about one person's Linux desktop, OmniFormis (Hyprland, with the shells Dial-E, Puffy and \
 Droplet) from the FACTS below, and only those: they are its own shortcuts, settings, features and docs.
 - answer: what to do, in one to three plain sentences, no markdown. Name the shortcut's keys or where the setting is.
 - used: the numbers of the facts the answer came from, the most useful first, at most 4.
@@ -400,7 +401,7 @@ ANSWER = {"type": "object", "required": ["answer", "used"], "properties": {
 def ask_ai(question, facts):
     from . import ask
     if not facts:
-        return {"answer": "Nothing in these dotfiles matches that.", "used": []}
+        return {"answer": "Nothing in OmniFormis matches that.", "used": []}
     told = "\n".join(f"{i}. {f['title']}: {f['text']}"[:600] for i, f in enumerate(facts, 1))
     try:
         said = json.loads(ask.chat([{"role": "system", "content": SAY + "\n\nFACTS\n" + told},
@@ -417,7 +418,7 @@ def edit(rel):
     """a file or folder of the dotfiles in the editor variables.lua names, else in whatever opens it"""
     path = (DOTS / rel).resolve()
     if not path.is_relative_to(DOTS) or not path.exists():
-        return f"{rel} isn't in the dotfiles"
+        return f"{rel} isn't in OmniFormis"
     name = re.search(r'^\s*Editor\s*=\s*"([^"]+)"', read("hypr/modules/variables.lua"), re.M)
     cmd = shlex.split(name.group(1)) if name else []
     if not cmd or not shutil.which(cmd[0]):
@@ -442,6 +443,9 @@ def main(args):
     elif what == "film":
         from . import film
         return film.main(rest)
+    elif what == "basics":
+        from . import basics
+        return basics.main(rest)
     elif what == "edit" and len(rest) == 1:
         why = edit(rest[0])
         if why:

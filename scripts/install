@@ -1,0 +1,354 @@
+#!/usr/bin/env bash
+# install: OmniFormis on this computer, NixOS or Arch Linux (and what is based on it:
+# EndeavourOS, CachyOS ...). Running it again is safe: it only adds what is missing, and whatever
+# was in the way of a link is kept as <name>.bak-<time>.
+#
+#   omniformis install             everything: the newest OmniFormis, the programs it needs, the links
+#                                  into ~/.config, and the omniformis CLI
+#   omniformis install --apps      the same, with Boing's own apps and tweaks too (Arch): Spotify, Prism
+#                                  Launcher, VSCodium, virtual machines ...
+#   omniformis install links       only the links, the fonts and the launcher entries: after a pull
+#                                  that added or moved something. No password, no packages
+#
+# On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
+# programs are the lists in aur/PKGBUILD, and the system is brought up to date first. It asks for your
+# password once, at the start, and never keeps it: sudo's own approval is renewed until this ends.
+# On a computer without OmniFormis: scripts/install.sh, which gets it and starts this.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+stamp=$(date +%Y%m%d-%H%M%S)
+missed=()                               # what couldn't be installed; the rest goes on without it
+
+say() { printf '\n\e[1m%s\e[0m\n' "$*"; }
+die() { echo "$*" >&2; exit 1; }
+has() { command -v "$1" >/dev/null; }
+
+link() { # link SRC DST
+    [ "$(readlink -f "$2")" = "$(readlink -f "$1")" ] && return
+    if [ -L "$2" ] && [ ! -e "$2" ]; then rm "$2"        # a dead link: nothing to keep
+    elif [ -e "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
+    ln -s "$1" "$2"
+}
+
+# ---- the password, once ----
+
+# Sudo remembers that you gave your password, for some minutes, and never the password. The builds take
+# longer than that, so the approval is renewed until this ends, however it ends, and dropped then.
+renewing= quiet= drop=-k
+ask_once() {
+    trap forget EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    trap 'drop=-K; exit 129' HUP            # (the terminal is gone, and with it which approval was its own)
+    if ! sudo -n true 2>/dev/null; then
+        say "Your password, once for all of this"
+        sudo -v || die "Without it nothing can be installed."
+        # (asked from another process, as the renewing is)
+        if ! bash -c 'sudo -n true; exit $?' 2>/dev/null; then
+            echo "Sudo is set up here to ask every time (timestamp_timeout or timestamp_type in sudoers), so it will."
+            return
+        fi
+    fi
+    # makepkg and hyprpm throw the approval away each time they use it (sudo -k): not in here
+    quiet=$(mktemp -d)
+    printf '#!/bin/sh\n[ "$1" != -k ] || shift\n[ $# -gt 0 ] || exit 0\nexec %q "$@"\n' "$(command -v sudo)" > "$quiet/sudo"
+    chmod 755 "$quiet" "$quiet/sudo"
+    renew &
+    renewing=$!
+}
+
+# (-n: it never asks, and fails instead)
+renew() {
+    trap - EXIT INT HUP
+    trap exit TERM
+    exec >/dev/null 2>&1 8<> <(:)           # a pipe nothing is written to: reading it is a sleep of its own
+    while read -rt "${DOTFILES_SUDO_EVERY:-20}" -u 8; [ $? -gt 128 ] && kill -0 $$; do sudo -n -v || true; done
+    rm -rf "$quiet"                         # this was killed outright, so nobody else cleans up
+    sudo -K
+}
+
+forget() {
+    trap '' INT TERM HUP
+    [ -z "$renewing" ] || { kill "$renewing"; wait "$renewing"; } 2>/dev/null || true
+    [ -z "$quiet" ] || rm -rf "$quiet"
+    sudo $drop 2>/dev/null || true
+}
+
+# runs a program that would throw the approval away
+approved() { PATH=${quiet:+$quiet:}$PATH "$@"; }
+
+# ---- the links ----
+
+# on both systems: what programs write into, which Home Manager can't link
+links_everywhere() {
+    mkdir -p "$cfg" ~/.local/bin
+    # matugen writes the generated themes in here, so it is a copy of its own, never a link. It
+    # starts with Gruvbox: Material You's colours are made from the first wallpaper you choose
+    if [ ! -e "$cfg/color-schemes" ]; then
+        cp -r "$repo/color-schemes" "$cfg/color-schemes"
+        ln -sf "$cfg"/color-schemes/gruvbox-medium/dark/* "$cfg/color-schemes/current/"
+        # so it's a new home: the Guide opens at the first login, once, and asks for what a fresh
+        # system lacks (the network, Bluetooth, a browser)
+        local guide=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide
+        if [ ! -e "$guide/settings.json" ]; then
+            mkdir -p "$guide"
+            printf '{\n  "login": true,\n  "start": true\n}\n' > "$guide/settings.json"
+        fi
+    fi
+    # (Home Manager can have linked this one)
+    [ -e "$cfg/spicetify" ] && [ "$system" = nixos ] || link "$repo/spicetify" "$cfg/spicetify"
+    link "$repo/scripts/dotfiles" ~/.local/bin/dotfiles       # the old name of `omniformis`, which works the same
+}
+
+# the rest of nix/module.nix's work
+links_arch() {
+    # the desktop's own folders, then the other programs' (config/)
+    local dir f app name file have fonts ttf
+    for dir in "$repo"/{hypr,quickshell,matugen} "$repo"/config/*/; do
+        dir=${dir%/}
+        link "$dir" "$cfg/${dir##*/}"
+    done
+    link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
+    # fastfetch's logo: the repo comes with NixOS's
+    if [ "$(readlink "$repo/config/fastfetch/config.jsonc")" = Nixos.jsonc ]; then
+        ln -sfn Arch.jsonc "$repo/config/fastfetch/config.jsonc"
+    fi
+    # cava's theme: the repo's link names the author's home folder, and cava won't start without it
+    [ -e "$repo/config/cava/themes/custom.ini" ] ||
+        ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"
+    # and Spotify's colours, the same
+    [ -e "$repo/spicetify/Themes/M3E/color.ini" ] ||
+        ln -sfn "$cfg/color-schemes/current/spicetify.ini" "$repo/spicetify/Themes/M3E/color.ini"
+
+    # the fonts of the shells, the Settings app and Hyprland's group bar, from Google's own font repo
+    # (only the ones you don't have)
+    have=$(fc-list : family) fonts=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omniformis
+    for f in "Google Sans Flex=googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf" \
+             "Google Sans Code=googlesanscode/GoogleSansCode%5Bwght%5D.ttf" \
+             "Rubik=rubik/Rubik%5Bwght%5D.ttf"; do
+        name=${f%%=*} file=${f#*=}
+        [[ $have == *"$name"* ]] && continue
+        mkdir -p "$fonts"
+        ttf=$fonts/${file%%/*}.ttf
+        if curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/$file" -o "$ttf.part"; then mv "$ttf.part" "$ttf"
+        else rm -f "$ttf.part"; echo "couldn't download the font $name: get it from https://fonts.google.com"; fi
+    done
+    [ ! -d "$fonts" ] || fc-cache "$fonts"
+
+    # the apps (Settings, Screen Time, Emoji, ...) in the launcher
+    mkdir -p ~/.local/share/applications
+    for f in "$repo"/shared/*/dotfiles-*.desktop; do
+        app=~/.local/share/applications/${f##*/}
+        rm -f "$app"                                    # it can be a link into the repo
+        sed "s|/home/boing/Dotfiles|$repo|" "$f" > "$app"
+    done
+}
+
+# ---- NixOS ----
+
+nixos() {
+    local flake=${NIXOS_FLAKE:-$HOME/Nixos} host=
+    links_everywhere
+    if [ -e "$flake" ]; then
+        say "$flake is there already: your config stays as it is"
+    elif [ "$(id -un)" = boing ]; then
+        say "Getting the system flake into $flake"
+        git clone https://github.com/Boing-Git/My-NixOs-Dotfiles "$flake"
+        # this computer's disks and drivers, not the ones of the computer the flake was last pushed from
+        if [ -e /etc/nixos/hardware-configuration.nix ]; then cat /etc/nixos/hardware-configuration.nix
+        else nixos-generate-config --show-hardware-config; fi > "$flake/hosts/nixos/hardware-configuration.nix"
+        host='#nixos'
+    else
+        say "Almost there: your NixOS config has to load OmniFormis"
+        echo "Boing's own system flake only builds for a user called boing, so it wasn't fetched. Add the"
+        echo "Home Manager module to yours (README: Nix Flake / Home Manager), then rebuild."
+        return
+    fi
+    say "Rebuilding NixOS"
+    # (its flake.lock remembers OmniFormis as it was at its last update, and refuses any other)
+    if grep -qs '^ *omniformis' "$flake/flake.nix"; then
+        nix --extra-experimental-features 'nix-command flakes' flake update omniformis --flake "$flake"
+    fi
+    sudo nixos-rebuild switch --flake "$flake$host"
+}
+
+# ---- Arch ----
+
+# names of a list in the package, which says what the desktop needs (depends) and what single parts use
+# (optdepends): one list for the package and for this
+listed() { ( . "$repo/aur/PKGBUILD"; declare -n list=$1; printf '%s\n' "${list[@]%%:*}" ); }
+
+# installs what isn't there yet (another package that provides it counts); what fails is told at the end
+get() {
+    local lacking p
+    mapfile -t lacking < <(pacman -T "$@")
+    [ ${#lacking[@]} -gt 0 ] || return 0
+    "$aur" -S --needed --noconfirm "${lacking[@]}" && return
+    # one name that is gone stops them all: one by one, then
+    for p in "${lacking[@]}"; do "$aur" -S --needed --noconfirm "$p" || missed+=("$p"); done
+}
+
+aur=
+aur_helper() {
+    for aur in yay paru; do has $aur && return; done
+    local dir
+    aur=yay dir=$(mktemp -d)
+    git clone https://aur.archlinux.org/yay.git "$dir/yay" && (cd "$dir/yay" && approved makepkg -si --noconfirm) || true
+    rm -rf "$dir"
+    has yay
+}
+
+# the glass for windows: hyprpm builds it for the Hyprland that is running, so only from inside it
+glass_later=
+glass() {
+    has hyprpm || return 0
+    if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        glass_later=yes
+        return 0
+    fi
+    say "Adding the glass for windows (hyprglass)"
+    approved hyprpm update || true
+    # (it asks whether you trust the plugin: this one is the installer's own choice)
+    hyprpm list | grep -qi hyprglass || approved hyprpm add https://github.com/hyprnux/hyprglass <<<y || true
+    approved hyprpm enable hyprglass || echo "Hyprglass wasn't added, see above"
+}
+
+# Bluetooth and the network, from the next start on: what the shells' Bluetooth and Wi-Fi pages speak to.
+# Never now (it could cut the connection this needs), and not beside another network service: the two would
+# fight over the same adapters. The Guide's first start offers to switch then
+services() {
+    local other
+    sudo systemctl enable bluetooth || true
+    systemctl is-enabled -q NetworkManager 2>/dev/null && return
+    other=$(systemctl list-unit-files --state=enabled --no-legend 'systemd-networkd.service' 'iwd.service' 'dhcpcd*' 'connman.service' 'netctl*' 'wpa_supplicant@*' 2>/dev/null) || true
+    if [ -z "$other" ]; then sudo systemctl enable NetworkManager || true
+    else echo "Your network runs on ${other%%.*}, so NetworkManager stays off: the Guide can switch you over"; fi
+}
+
+arch() {
+    local lacking tool
+    ask_once
+    say "Installing what the desktop needs"
+    sudo pacman -Syu --needed --noconfirm base-devel git
+    mapfile -t lacking < <(pacman -T $(listed depends))
+    [ ${#lacking[@]} -eq 0 ] || sudo pacman -S --needed --noconfirm "${lacking[@]}"
+
+    say "Linking OmniFormis"
+    links_everywhere
+    links_arch
+    services
+
+    say "Building the omniformis CLI and the lyrics fetcher"
+    # from this checkout: the Settings app needs the commands of the same version
+    has cargo || sudo pacman -S --needed --noconfirm rust
+    for tool in omniformis lyrics_tool; do
+        RUSTUP_TOOLCHAIN=stable cargo install --locked --path "$repo/scripts/$tool" --root ~/.local
+    done
+
+    say "Installing what single parts use"
+    aur_helper || die "Couldn't build yay, which installs from the AUR. The desktop itself is installed: run this again for the rest."
+    get $(listed optdepends)
+
+    glass
+    # the QML language server: Quickshell fills this file in while the shell runs
+    touch "$repo"/{quickshell,puffy,droplet}/.qmlls.ini
+
+    [ -z "$apps" ] || boings_apps
+
+    say "Done. Restart, then log in to Hyprland"
+    echo "Switch shells with: ~/.local/bin/omniformis shell switch <dial-e|puffy|droplet>"
+    [ -z "$glass_later" ] || echo "For the glass on windows, run this again once from inside Hyprland"
+    ! grep -qs '"start": true' "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide/settings.json" ||
+        echo "The Guide opens by itself then: it gets you online and lets you pick a web browser"
+    [ ${#missed[@]} -eq 0 ] || echo "Not installed (gone, renamed, or it didn't build): ${missed[*]}"
+}
+
+# not needed by the desktop: the apps and tweaks of the computer OmniFormis is from
+boings_apps() {
+    local f ext
+    say "Installing Boing's own apps (--apps)"
+    get unzip file-roller xdg-utils gtk3 desktop-file-utils cairo pango tree gobject-introspection cbonsai \
+        fuzzel loupe blanket github-cli cmake ninja pkgconf swappy aubio fftw xkeyboard-config \
+        ttf-cascadia-code-nerd ttf-space-mono ttf-dejavu tk python-gobject python-flask python-pywebview python-emoji \
+        vlc qemu-desktop libvirt swtpm dconf gamemode pavucontrol prismlauncher inotify-tools ncdu zed \
+        vscodium-bin papirus-folders spotify nitch upscayl-bin github-desktop-bin nixfmt nixd antigravity \
+        app2unit hexecute-git zen-browser mpvpaper pipes.sh
+
+    if has virsh; then
+        sudo usermod -aG libvirt,kvm "$(id -un)" && sudo systemctl enable libvirtd || echo "Virtual machines aren't set up (see above)"
+    fi
+
+    if [ -f /usr/share/applications/antigravity.desktop ]; then
+        sed -e 's/^Name=Antigravity/Name=Antigravity (Scaled)/' \
+            -e 's|^Exec=antigravity|Exec=antigravity --force-device-scale-factor=2|' \
+            /usr/share/applications/antigravity.desktop > ~/.local/share/applications/antigravity-scaled.desktop
+    fi
+
+    sudo rm -rf /usr/share/icons/Papirus-Light
+
+    if has codium; then
+        for ext in jnoortheen.nix-ide mvllow.rose-pine haikalllp.matugen-theme; do
+            codium --install-extension $ext || true
+        done
+        # (not in config.fish: that is the repo's, and a change there would stop the next pull)
+        mkdir -p ~/.local/share/fish/vendor_conf.d
+        echo 'set -gx EDITOR codium' > ~/.local/share/fish/vendor_conf.d/dotfiles-editor.fish
+    fi
+
+    # Spotify runs from a copy of its own, which Spicetify can theme (made at its first start)
+    if [ -f /usr/share/applications/spotify.desktop ]; then
+        link "$repo/scripts/parts/spotify" ~/.local/bin/spotify
+        sed "s|^Exec=spotify|Exec=$HOME/.local/bin/spotify|" /usr/share/applications/spotify.desktop > ~/.local/share/applications/spotify.desktop
+        ! has spicetify || spicetify config extensions adblockify.js beautifulLyrics.js popupLyrics.js spicyLyrics.js fullAppDisplay.js || true
+    fi
+
+    if [ ! -e ~/.icons/default/index.theme ]; then
+        mkdir -p ~/.icons/default
+        printf '[Icon Theme]\nInherits=GoogleDot-Black\n' > ~/.icons/default/index.theme
+    fi
+
+    if has fish && [[ $(getent passwd "$(id -un)" | cut -d: -f7) != */fish ]]; then
+        sudo chsh -s "$(command -v fish)" "$(id -un)"
+    fi
+}
+
+# ---- what was asked ----
+
+# the newest OmniFormis first; when that brought anything, this starts again as the new one
+newest() {
+    [ -z "${DOTFILES_PULLED:-}" ] || return 0
+    local head
+    head=$(git -C "$repo" rev-parse HEAD)
+    git -C "$repo" pull -q --ff-only || { echo "Couldn't get the newest OmniFormis (see above): going on with the one here"; return 0; }
+    [ "$(git -C "$repo" rev-parse HEAD)" = "$head" ] || DOTFILES_PULLED=1 exec bash "$repo/scripts/install" "$@"
+}
+
+main() {
+    local ID= ID_LIKE= PRETTY_NAME= system what=${1:-all}
+    apps=
+    case "$*" in
+        "" | links) ;;
+        --apps) apps=yes what=all ;;
+        --no-apps) what=all ;;                  # (how it was asked for before it was the default)
+        *) sed -n '2,/^set /p' "$repo/scripts/install" | sed '$d; s/^# \{0,1\}//'; [[ $1 == -h || $1 == --help ]]; exit ;;
+    esac
+    . "${OS_RELEASE:-/etc/os-release}"
+    case " $ID $ID_LIKE " in
+        *" nixos "*) system=nixos ;;
+        *" arch "*) system=arch ;;
+        *) die "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
+    esac
+    [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password itself."
+    [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
+    if [ "$what" = links ]; then
+        links_everywhere
+        [ $system = nixos ] || links_arch
+        echo "Linked."
+    else
+        newest "$@"
+        $system
+    fi
+}
+main "$@"

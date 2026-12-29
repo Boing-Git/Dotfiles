@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """Asks the local AI to do something on the desktop, with tools.py as its hands.
 
-    dotfiles ask "make the gaps bigger"
-    dotfiles ask --yes power '{"action": "reboot"}'     run a step the user confirmed
-    dotfiles ask --warm                                    wake the model (each shell runs this
-                                                           as its AI opens): {"type": "ready"}
-    dotfiles ask new chat                                  forget what was said: the next question begins a chat
-    dotfiles ask --chats                                   the chats kept, newest first: JSON
-    dotfiles ask --chats use ID | delete ID | delete all   go on with one, or delete them
-    dotfiles ask --models                                  the engine, the model and the models it has: JSON
-    dotfiles ask --setup                                   Magnitude: pick the best model for this
-                                                           computer and download it, if it has none
-                                                           (or go on with a paused download)
-    dotfiles ask --pause                                   pause that download, until --setup or a restart
+    omniformis ask "make the gaps bigger"
+    omniformis ask --yes power '{"action": "reboot"}'     run a step the user confirmed
+    omniformis ask --warm                                    wake the model (each shell runs this
+                                                             as its AI opens): {"type": "ready"}
+    omniformis ask new chat                                  forget what was said: the next question begins a chat
+    omniformis ask --chats                                   the chats kept, newest first: JSON
+    omniformis ask --chats use ID | delete ID | delete all   go on with one, or delete them
+    omniformis ask --models                                  the engine, the model and the models it has: JSON
+    omniformis ask --setup                                   Magnitude: pick the best model for this
+                                                             computer and download it, if it has none
+                                                             (or go on with a paused download)
+    omniformis ask --pause                                   pause that download, until --setup or a restart
 
 It prints one JSON line per event, for the overlay (assistant/shell.qml) or a terminal:
     {"type": "thinking"}
@@ -202,7 +202,7 @@ def pause():
     r = systemctl("stop", "--no-block", "--no-ask-password", CONTAINER)
     if r and r.returncode == 0:
         return 0
-    print("Couldn't pause it. Pausing needs the newest Dotfiles: rebuild NixOS once.", file=sys.stderr)
+    print("Couldn't pause it. Pausing needs the newest OmniFormis: rebuild NixOS once.", file=sys.stderr)
     return 1
 
 

@@ -1,0 +1,5 @@
+post_install() {
+    echo "Now run omniformis-dotfiles-setup as yourself (not root): it gets OmniFormis into ~/Dotfiles"
+    echo "and links it into ~/.config. What was there is kept as <name>.bak-<time>."
+    echo "Its Wi-Fi and Bluetooth pages need NetworkManager and bluetooth: the Guide turns them on at your first login"
+}

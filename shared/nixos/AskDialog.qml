@@ -23,11 +23,17 @@ Item {
     onJobChanged: if (job) {
         pwd.clear()
         sayIt.clear()
+        if (visible) Qt.callLater(focusFirst)
+    }
+    // (what isn't shown yet can't take the focus)
+    onVisibleChanged: if (visible) Qt.callLater(focusFirst)
+    function focusFirst() {
+        if (!job) return
         // a wrong password brings the dialog back: the phrase was said already
-        if (app.wrongPassword) Qt.callLater(pwd.focusInput)
-        else if (job.phrase) Qt.callLater(sayIt.focusInput)
-        else if (needPassword) Qt.callLater(pwd.focusInput)
-        else Qt.callLater(() => card.forceActiveFocus())    // Enter says yes, Escape no
+        if (app.wrongPassword) pwd.focusInput()
+        else if (job.phrase) sayIt.focusInput()
+        else if (needPassword) pwd.focusInput()
+        else card.forceActiveFocus()    // Enter says yes, Escape no
     }
 
     function cancel() { app.ask = null; app.wrongPassword = false }

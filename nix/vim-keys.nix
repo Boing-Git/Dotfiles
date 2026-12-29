@@ -1,5 +1,5 @@
 # Vim keys that stay in place, for a VSCodium whose settings Home Manager writes (they are
-# read-only then, so `dotfiles vim-keys` can't put the map in). See docs/keyboard.md.
+# read-only then, so `omniformis vim-keys` can't put the map in). See docs/keyboard.md.
 #
 #   imports = [ inputs.omniformis.homeManagerModules.vim-keys ];
 #

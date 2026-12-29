@@ -1,6 +1,6 @@
-# This desktop
+# This desktop: OmniFormis
 
-NixOS with Hyprland (Lua config). Everything is in one folder, the dotfiles (~/Dotfiles);
+NixOS with Hyprland (Lua config). All of OmniFormis is in one folder, the dotfiles (~/Dotfiles);
 the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
 
 ## Which tool, in this order

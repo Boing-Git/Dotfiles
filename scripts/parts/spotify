@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Spotify, from a copy of its own in ~/.local/share, which Spicetify can theme (the installed one
+# belongs to the system). Makes the copy at the first start, and again when Spotify was updated.
+#
+# `omniformis install` puts it in the launcher as ~/.local/bin/spotify.
+set -u
+copy=$HOME/.local/share/spotify-spicetify
+
+# the folder the system's Spotify is in
+system=
+for bin in /opt/spotify/spotify /run/current-system/sw/bin/spotify ~/.nix-profile/bin/spotify /usr/bin/spotify; do
+    [ -x "$bin" ] || continue
+    system=$(dirname "$(readlink -f "$bin")")
+    [[ $system != */bin ]] || system=${system%/bin}/share/spotify
+    break
+done
+
+# (on NixOS the program is .spotify-wrapped, and spotify a script that starts it)
+program=spotify
+[ ! -f "$system/.spotify-wrapped" ] || program=.spotify-wrapped
+
+if [ -f "$system/$program" ] && ! cmp -s "$system/$program" "$copy/$program"; then
+    echo "Copying Spotify for Spicetify..."
+    rm -rf "$copy"
+    mkdir -p "$copy"
+    cp -rT "$system" "$copy"
+    chmod -R u+w "$copy"
+    # the script would start the system's
+    [ $program = spotify ] || sed -i -E "s|/nix/store/[^/]+/share/spotify/\.spotify-wrapped|$copy/.spotify-wrapped|g" "$copy/spotify"
+fi
+# (it needs a file Spotify writes when it first runs, so on a new computer this waits for the second start)
+if [ ! -e "$copy/.themed" ] && [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/spotify/prefs" ] && command -v spicetify >/dev/null; then
+    spicetify backup apply && touch "$copy/.themed"
+fi
+
+exec "$copy/spotify" "$@"

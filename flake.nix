@@ -1,5 +1,5 @@
 {
-  description = "OmniFormis-Shell Nix Flake";
+  description = "OmniFormis Nix Flake";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";

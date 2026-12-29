@@ -1,9 +1,9 @@
 # Guide
 
-An app that says what's in these dotfiles, how to use it and how it works. It runs beside any
+An app that says what's in OmniFormis, how to use it and how it works. It runs beside any
 shell, or none.
 
-    scripts/guide [home | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
+    scripts/guide [home | start | shells | apps | keys | map | hood | ask | video | feature/ID | ask/WORDS]
 
 ## Where its facts come from
 
@@ -16,9 +16,9 @@ file (`~/.cache/dotfiles-guide/index.json`), and again when one of the files cha
 | Shortcuts | `omniformis hypr binds --json` (`hypr/modules/keybinds.lua`), and which shells answer each one (their IPC targets and `binds.lua`) |
 | Settings | the Settings app's own lists and `schema.js`, `omniformis hypr / qs list --json`, Dial-E's `Prefs` and Advanced |
 | Apps | `shared/*/dotfiles-*.desktop` |
-| Commands, AI tools, folders | `dotfiles --help`, `dotfiles tools list`, the README's structure |
+| Commands, AI tools, folders | `omniformis --help`, `omniformis tools list`, the README's structure |
 | Docs | each heading of the README and the other notes |
-| The running shell, what's new, automations | `scripts/shell list`, `git log`, `dotfiles automate list` (read when the window opens or comes forward) |
+| The running shell, what's new, automations | `scripts/shell list`, `git log`, `omniformis automate list` (read when the window opens or comes forward) |
 
 ## Adding a feature
 
@@ -50,7 +50,7 @@ One file in `features/`, named by its `id`:
 - `words`: what people might call it that `say` doesn't.
 - `keys`: names in `keybinds.lua`.
 - `open`, what *Try it* does: `ipc` (the shell, or `any`; the target; the function; its arguments),
-  `command` (after `dotfiles`), or `key` (does what that shortcut does).
+  `command` (after `omniformis`), or `key` (does what that shortcut does).
 - `settings`: `place`, `place/tab` or `place/tab/words`, as `scripts/settings` takes it.
 - `order`: a shell's main features first (1, 2, 3…); the rest go by name.
 
@@ -61,24 +61,40 @@ Pictures are 16:9, 1120 px wide at most.
 
 Shells → Not in every shell, from `differences.json`: `in` has the shells that can, `how` to get to it there and the
 `file` it's in. Bring something to another shell and add that shell here; once every shell can, take the row
-out. The overview video shows the list too.
+out.
 
-## The overview video
+## The video of the shells
 
-Home → Overview video, `dotfiles guide video`, or `qs ipc -p shared/guide call guide video "" false` (a
-shell's id for only that one; `true` records your screen): what the shells do differently, side by side,
-then every feature, out of the same catalog, so a new feature is in the next one. It's saved in your Videos.
+Home → Video of the shells, `omniformis guide video`, or `omniformis guide film make` (`film plan` lists what's in
+it; `scripts/parts/film.py` has the options): every shell being used, cut to music, no words and no cards. A
+minute and a quarter, saved in your Videos.
 
-`film.py plan` lists the scenes. Guide draws a card of words for each (`Film.qml`, `FilmCard.qml`), so
-it has your theme, font and mascots. `film.py make` puts them together with ffmpeg. With *Record my
-screen* it also starts each shell on an empty workspace, opens what has an `open` that can close by itself
-and records it with wf-recorder; the rest, and what fails, shows its picture or its icon. Your shell, workspace
-and Do not disturb are put back, also when it's stopped.
+- `scripts/parts/takes.py` has the takes: what the hands do and where the camera looks, on the beats of the
+  music. Add one, and mind that the whole stays as long as the song (`guide-film.test.py` does).
+- `scripts/parts/hands.py` is the mouse and the keyboard.
+- `film/surface-tension.ogg` is the music. `film/song.py` makes it from nothing but arithmetic (no samples, so
+  there's nobody else to credit and it's under this repo's licence), `film/cover.py` draws its cover.
+
+Each take is filmed by itself with wf-recorder, on an empty workspace with a wallpaper and its colours put on
+first, then cut and moved over with ffmpeg. The song plays in mpv meanwhile, so the shells' covers and
+visualizers are on it. Your shell, wallpaper, theme, volume, workspace, player and
+Do not disturb are put back, also when it's stopped. It runs on its own and says how far it is in
+`~/.local/state/guide-film.json`: its colours reload Guide, and would end what Guide itself runs. With Wallpaper
+Maker, Emoji or Settings open it asks you to close them first, since it films with them.
+
+## The first start
+
+`StartPage.qml`: what a fresh install lacks, in the order it's needed: the keyboard layout, the network, Bluetooth, a web browser.
+`scripts/install` writes `"login"` and `"start"` into Guide's settings when a home gets the dotfiles for the first
+time, so it opens at the first login, once; `scripts/guide start` opens it again. `Basics.qml` keeps the state and
+the jobs, which `scripts/parts/basics.py` does: as root with your password on stdin, on after the window is closed,
+and with the network put back if NetworkManager can't take over. On NixOS only the layout and which
+browser is yours can be set here; for the rest it says what is on and where that's set.
 
 ## Files
 
 `shell.qml` is the window, where you are, and doing things; a page is `*Page.qml`; `facts.js` turns
 the index into what the pages and the search show; `search.js` is the search. The components are the
 Settings app's (`settings` links there), and so are its settings (`settings/GuideSettings.qml`).
-Tests: `guide.test.py` (the facts, the AI against a stand-in), `guide-search.test.js`,
+Tests: `basics.test.py` (the first start, on a made-up computer), `guide.test.py` (the facts, the AI against a stand-in), `guide-search.test.js`,
 `guide-catalog.test.py`, `guide-film.test.py`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Settings: the dotfiles' settings app (shared/settings): Hyprland, the theme, the shells and
+# Settings: OmniFormis's settings app (shared/settings): Hyprland, the theme, the shells and
 # the apps, each with its Motion (Hyprland's animations, every shell's springs and curves).
 # Opens it, or brings the open one to the page asked for and focuses it.
 #

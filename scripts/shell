@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The desktop shells of these dotfiles, and which one runs. The one chosen is remembered, and
+# The desktop shells of OmniFormis, and which one runs. The one chosen is remembered, and
 # everything that starts or restarts a shell goes through here (autostart, a theme switch,
 # reload.sh, omniformis qs), so it is always that one.
 #

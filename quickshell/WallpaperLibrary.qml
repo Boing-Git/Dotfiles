@@ -61,7 +61,7 @@ Item {
     }
 
     // ── colours ── each wallpaper's main colour, found by
-    // `dotfiles wallpaper-colors` and remembered in Vars.colorCachePath.
+    // `omniformis wallpaper-colors` and remembered in Vars.colorCachePath.
     // { "/full/path.png": "#rrggbb" }; fills in a few seconds after startup
     // the first time, instantly after that.
     property var colors: ({})

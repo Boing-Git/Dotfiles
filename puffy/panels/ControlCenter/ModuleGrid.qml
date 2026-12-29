@@ -389,13 +389,13 @@ ColumnLayout {
 
                     function getExpandedSubtitle() {
                         switch (moduleId) {
-                            case "wifi": return !moduleGridRoot.wifiDevice ? "No adapter" : !moduleGridRoot.wifiOn ? "Off" : moduleGridRoot.activeNet ? moduleGridRoot.activeNet.name : "Not connected";
+                            case "wifi": return !moduleGridRoot.wifiDevice ? "No adapter" : !moduleGridRoot.wifiOn ? "Off" : moduleGridRoot.activeNet ? (Shared.filming ? "Connected" : moduleGridRoot.activeNet.name) : "Not connected";
                             case "bluetooth":
                                 if (!moduleGridRoot.adapter) return "No adapter";
                                 if (!moduleGridRoot.adapterState) return "Off";
                                 let count = moduleGridRoot.connectedBluetoothCount;
                                 if (count === 0) return "Not connected";
-                                if (count === 1) return moduleGridRoot.connectDevice ? moduleGridRoot.connectDevice.name : "";
+                                if (count === 1) return !moduleGridRoot.connectDevice ? "" : Shared.filming ? "Connected" : moduleGridRoot.connectDevice.name;
                                 return count + " devices";
                             case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : "Active";
                             case "display": return "Default";

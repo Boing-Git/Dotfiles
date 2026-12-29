@@ -34,7 +34,7 @@ What it uses when it's there: `gtk-launch` (apps by their desktop entry), `xdg-o
 `notify-send` (else D-Bus through `busctl`), and `hyprctl`, `swaymsg` or `niri` to see windows
 (without them a window wait looks for a process).
 
-## In these dotfiles
+## In OmniFormis
 
 Dial-E's Automations control, Puffy's launcher (`/run`), Droplet's Automations circle, and the
 AI in all three ("run game night", "make an automation that…"), behind one switch (Settings →

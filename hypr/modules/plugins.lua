@@ -13,7 +13,12 @@ end
 
 -- The liquid glass shader is too heavy for low-spec GPUs, so it isn't loaded there at all
 if not hw.low_spec then
-    os.execute("hyprctl plugin load " .. plugin_path .. " &")
+    -- (on Arch it is hyprpm's, which `omniformis install` sets up)
+    if file_exists(plugin_path) then
+        os.execute("hyprctl plugin load " .. plugin_path .. " &")
+    else
+        os.execute("command -v hyprpm >/dev/null && hyprpm reload &")
+    end
 end
 local vars = require("modules.variables")
 local Utils = require("utils")

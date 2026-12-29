@@ -1,6 +1,6 @@
 <div align="center">
 
-# OmniFormis Shell
+# OmniFormis
 
 A deeply modular, dynamic, and hardware-accelerated desktop environment built for **NixOS** and **Arch Linux**, leveraging **Hyprland** with **Quickshell**.
 
@@ -15,7 +15,7 @@ A deeply modular, dynamic, and hardware-accelerated desktop environment built fo
 
 ## ✨ Overview
 
-Welcome to OmniFormis Shell! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
+Welcome to OmniFormis! This repository is my whole desktop: Hyprland, three shells to pick from, a settings app for all of it, and the programs around them, on both **NixOS** and **Arch Linux**.
 
 One theming engine based on **Material 3 Expressive** colours everything (the shells, the terminal, GTK and Qt, Spotify and more) from the wallpaper, or from a fixed scheme.
 
@@ -26,7 +26,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | Shell | The idea |
 |---|---|
 | **Dial-E** ([quickshell/](quickshell/)) | Dials in the corners and on the edges of the screen: turn a ring, click what comes to the mark, type to search. Control center, apps, wallpapers, power, a lock screen, a screenshot tool, and looks from solid M3 Expressive to liquid glass |
-| **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: the original OmniFormis shell, with a launcher, a notification centre, an overview and desktop widgets |
+| **Puffy** ([puffy/](puffy/)) | Panels and pills that grow out of the screen's edge: where OmniFormis began, with a launcher, a notification centre, an overview and desktop widgets |
 | **Droplet** ([droplet/](droplet/README.md)) | Everything is a drop. Pull one out of the edge and drag it onto the next: Control center → Wi-Fi → your network |
 
 ## 🚀 Key Technologies & Stack
@@ -248,18 +248,21 @@ On every machine:
 
 ## 🛠️ Installation
 
-The checkout lives in `~/Dotfiles`: the shells run from it. One installer sets up both systems (on NixOS it also fetches my system flake into `~/Nixos` and rebuilds with it; to use your own, see the next section).
+OmniFormis lives in `~/Dotfiles`: the shells run from it. One command sets up both systems:
 
 ```bash
-git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
-cd ~/Dotfiles
-chmod +x scripts/install.sh
-./scripts/install.sh
+curl -fsSL https://raw.githubusercontent.com/Boing-Git/Dotfiles/main/scripts/install.sh | bash
 ```
+
+It gets OmniFormis and runs `omniformis install`, which you can run again whenever something is missing: it adds only that, and keeps whatever was in the way of a link as `<name>.bak-<time>`.
+
+* **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything the desktop needs. For my own apps too (Spotify, VSCodium, virtual machines, …), put ` -s -- --apps` after `bash`. At the first login the Guide opens by itself, asks for your keyboard layout, gets you online, turns Bluetooth on and installs the web browser you pick.
+* **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there keeps its config: only its `flake.lock` moves to this OmniFormis, before the rebuild.
+* **Any other distribution**: it says so, and changes nothing.
 
 ### ❄️ Nix Flake / Home Manager
 
-If you are using NixOS or Home Manager, OmniFormis Shell provides a convenient Nix module that you can import into your system flake to declaratively configure Quickshell and Hyprland!
+If you are using NixOS or Home Manager, OmniFormis provides a convenient Nix module that you can import into your system flake to declaratively configure Quickshell and Hyprland!
 
 **1. Add OmniFormis to your flake inputs:**
 ```nix
@@ -308,44 +311,43 @@ To work on the `omniformis` CLI, `nix develop` (or `nix-shell`) gives you Cargo 
 
 ### 🧰 Arch Linux, Step by Step
 
+The same with a package, which pacman can update and remove. It isn't in the AUR yet, so build it from here:
+
 1. **Clone the repository**:
    ```bash
+   sudo pacman -S --needed git base-devel
    git clone https://github.com/Boing-Git/Dotfiles ~/Dotfiles
    ```
 
-2. **Install what it needs**, and the `omniformis` CLI with it. The package in [`aur/`](aur/PKGBUILD) does both:
+2. **Build and install the package** in [`aur/`](aur/PKGBUILD): the `omniformis` CLI, the lyrics fetcher and everything the desktop needs, all of it from Arch's own repos:
    ```bash
-   cd ~/Dotfiles/aur && makepkg -si     # its AUR dependencies first, with yay or paru
+   cd ~/Dotfiles/aur && makepkg -si
    ```
-   Or install the packages listed below yourself, and build the CLI (it needs `rust`):
-   ```bash
-   cargo install --locked --path ~/Dotfiles/scripts/omniformis --root ~/.local
-   ```
-   *Make sure `~/.local/bin` is in your shell's PATH.*
+   What single parts use is optional, and pacman lists it.
 
 3. **Link it into place**:
    ```bash
-   ~/Dotfiles/aur/omniformis-dotfiles-setup
+   omniformis-dotfiles-setup
    ```
    It links every config into `~/.config`, keeps what was there as `<name>.bak-<time>`, fetches the fonts you don't have, adds the apps to your launcher and starts on Gruvbox until the first wallpaper colours the desktop.
 
 ### 🔄 Updating
 
 ```bash
-dotfiles update
+omniformis update
 ```
 
-It takes the newest version (your own uncommitted changes stay), reloads Hyprland, and on NixOS asks before it rebuilds if your system is behind. On Arch, run `~/Dotfiles/aur/omniformis-dotfiles-setup` after it: it links anything new or moved.
+It takes the newest version (your own uncommitted changes stay), reloads Hyprland, and on NixOS asks before it rebuilds if your system is behind. On Arch, run `omniformis install links` after it: it links anything new or moved.
 
 ### 📦 Dependencies
 
 [`aur/PKGBUILD`](aur/PKGBUILD) is the list: `depends` is what the desktop needs, `optdepends` what a single part uses. On NixOS the module and your flake bring them.
 
-* **Desktop**: `hyprland`, `hypridle`, `quickshell` (0.3 or newer), `qt6-base`, `qt6-declarative`, `matugen` (4), `awww`, `cava`, `jq`, `python`
-* **Sound, screen, network**: `pipewire`, `wireplumber`, `playerctl`, `brightnessctl`, `ddcutil`, `networkmanager`, `bluez-utils`, `lm_sensors`
+* **Desktop**: `hyprland`, `hypridle`, `quickshell` (0.3 or newer), `qt6-declarative`, `matugen` (4), `awww`, `cava`, `jq`, `lua`, `python`
+* **Sound, screen, network**: `pipewire`, `wireplumber`, `playerctl`, `brightnessctl`, `ddcutil`, `networkmanager`, `bluez`
 * **Clipboard and screenshots**: `wl-clipboard`, `cliphist`, `grim`, `slurp`, `satty`, `imagemagick`, `hyprpicker`
-* **Terminal**: `wezterm`, `fish`, `starship`, `btop`, `fastfetch`, `libqalculate`
-* **Fonts & icons**: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), Google Sans Code and Rubik (the Arch setup fetches these three), `ttf-material-symbols-variable`, `ttf-space-mono-nerd`, `papirus-icon-theme`, `googledot-cursor-theme`
+* **Terminal**: `wezterm`, `fish`, `starship`, `eza`, `btop`, `fastfetch`
+* **Fonts & icons**: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), Google Sans Code and Rubik (`omniformis install links` fetches these three), `ttf-material-symbols-variable`, `ttf-space-mono-nerd`, `papirus-icon-theme`, `googledot-cursor-theme`
 
 ## 🎨 Architecture & Modules
 
@@ -355,21 +357,21 @@ This repository avoids monolithic configuration files. Every component is meticu
 Each is a Quickshell (QML) project of its own: [quickshell/](quickshell/) (Dial-E), [puffy/](puffy/), [droplet/](droplet/README.md). `scripts/shell` starts, restarts and switches them, and carries the keybinds' calls to whichever runs.
 
 ### [What they share](shared/README.md)
-The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in these dotfiles, every shortcut and setting, and how each part works, and makes an overview video of all of it (`dotfiles guide video`).
+The shared settings, mascots, icons, sounds and springs in [shared/](shared/README.md), one copy linked into each shell, next to the apps that run beside any of them: Settings, NixOS Manager, Screen Time, Emoji, Clipboard, OmniAction (Super + X on a copied file), Circle to search (Super + Shift + X), Wallpaper Maker (layered hills in your colours) and Guide (Super + F1), which shows what's in OmniFormis, every shortcut and setting, and how each part works, and makes an overview video of all of it (`omniformis guide video`).
 
 ### One command
-[`dotfiles`](scripts/dotfiles) is every part of this as one command. On its own it lists everything, in groups; `dotfiles help NAME` tells how one is used, and in fish Tab completes them.
+`omniformis` is every part of OmniFormis as one command. (`dotfiles`, its old name, still works.) On its own it lists everything, in groups; `omniformis help NAME` tells how one is used, and in fish Tab completes them.
 
 | Type | What happens |
 |---|---|
-| `dotfiles settings`, `dotfiles guide` | the Settings app, or the Guide to all of this |
-| `dotfiles shell switch droplet` | another desktop shell |
-| `dotfiles update` | the newest version, and the NixOS rebuild if it's needed |
-| `dotfiles ask "make the gaps bigger"` | the local AI does it |
-| `dotfiles automate run game-night` | one of your automations |
-| `dotfiles screentime today` | how long each app had you |
-| `dotfiles check` | every test there is, before a push |
-| `dotfiles publish` | each app's own repo on GitHub, brought up to date from here |
+| `omniformis settings`, `omniformis guide` | the Settings app, or the Guide to all of this (`omniformis guide open start`: the first start again) |
+| `omniformis shell switch droplet` | another desktop shell |
+| `omniformis update` | the newest version, and the NixOS rebuild if it's needed |
+| `omniformis ask "make the gaps bigger"` | the local AI does it |
+| `omniformis automate run game-night` | one of your automations |
+| `omniformis screentime today` | how long each app had you |
+| `omniformis check` | every test there is, before a push |
+| `omniformis publish` | each app's own repo on GitHub, brought up to date from here |
 
 The apps with a repo of their own: [NixOS Manager](https://github.com/Boing-Git/nixos-manager), [Screen Time](https://github.com/Boing-Git/screen-time), [Emoji](https://github.com/Boing-Git/emoji-picker), [Clipboard](https://github.com/Boing-Git/clipboard-history), [Wallpaper Maker](https://github.com/Boing-Git/wallpaper-maker) and [OmniAction](https://github.com/Boing-Git/omniaction). They are copies: change them here.
 
@@ -402,10 +404,10 @@ omniformis theme generate color-schemes/template_light.qml color-schemes/templat
 ├── config/          the other apps' configs: btop, cava, fastfetch, fish, nvim, nvtop, nwg-look, qt5ct, qt6ct, qtengine, wezterm, starship.toml
 ├── spicetify/       Spotify's theme
 ├── plymouth/        the boot animation (docs/plymouth.md)
-├── scripts/         `dotfiles` and every command behind it, the omniformis CLI, the tests
+├── scripts/         every command behind `omniformis`, its Rust CLI, the tests
 ├── automate/        desktop automations kept as JSON files
 ├── nix/             the Home Manager module, the CLI's package, the keyboard module
-├── aur/             the Arch package and its setup
+├── aur/             the Arch package, and how to upload it to the AUR
 └── docs/            guides, design-language/ (the M3 Expressive library, for reference), media/
 ```
 

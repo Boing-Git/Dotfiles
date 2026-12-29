@@ -102,7 +102,7 @@ do another.
   waits in the corner first: tap it to annotate in Satty, drag it into an app, or leave it 5 s
   and it's saved.) Its buttons are Droplet's own drops (`ShotDrops.qml`), budding out of a seed
   on the box's edge, each with its key under it; Droplet's circles vanish before the picture.
-- **Settings**: opens the dotfiles' Settings app at Droplet's page (Super + , too, in every
+- **Settings**: opens OmniFormis's Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
   shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
 - **Shells**: switches to another shell, or opens the Guide app (`shared/guide`) at what Droplet does.

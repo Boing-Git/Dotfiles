@@ -6,7 +6,7 @@ first unticked step in todo.txt (task 59).
 
 ## What it is
 
-An M3 Expressive app, `shared/guide`, opened with `dotfiles guide`, "Guide" in the launcher, or a
+An M3 Expressive app, `shared/guide`, opened with `omniformis guide`, "Guide" in the launcher, or a
 keybind. It answers four questions about this desktop:
 
 1. **What's here?** The three shells, every app, every feature, each in plain words with a picture.
@@ -20,7 +20,7 @@ Guide has a page of its own in the Settings app (Settings → Guide), as every a
 
 **The rule that matters most:** Guide never holds a fact that the repo already states somewhere
 else. Keys come from `keybinds.lua`, settings from the Settings app's own lists, and commands from
-`dotfiles --help`. The only hand-written part is a small feature catalog, and a test fails when
+`omniformis --help`. The only hand-written part is a small feature catalog, and a test fails when
 that catalog points at something that no longer exists. Without this rule the guide goes stale
 within a week, as the README did.
 
@@ -30,12 +30,12 @@ within a week, as the README did.
 |---|---|---|
 | Every shortcut, resolved, with clashes | `hypr/modules/keybinds.lua` | `omniformis hypr binds --json` |
 | Hyprland's variables and their help | `hypr/modules/variables.lua` | `omniformis hypr list --json` |
-| Every setting of every shell, with help | `shared/settings/schema.js`, `CommonSettings.qml`, `DialSettings.qml`, `DropletSettings.qml`, Puffy's via `omniformis qs list --json` | a new `dotfiles guide index` that dumps them (see step 2) |
+| Every setting of every shell, with help | `shared/settings/schema.js`, `CommonSettings.qml`, `DialSettings.qml`, `DropletSettings.qml`, Puffy's via `omniformis qs list --json` | a new `omniformis guide index` that dumps them (see step 2) |
 | Settings places, for deep links | `shared/settings/shell.qml` → `places` | `scripts/settings <place[/tab]>` |
 | The apps | `shared/*/dotfiles-*.desktop` | read the files |
 | CLI commands | `scripts/dotfiles --help` | parse the help, or add `--json` |
-| What the AI can do | `scripts/parts/tools.py` | `dotfiles tools list` |
-| Automations | `~/.config/automations` | `dotfiles automate list` |
+| What the AI can do | `scripts/parts/tools.py` | `omniformis tools list` |
+| Automations | `~/.config/automations` | `omniformis automate list` |
 | Shells' IPC (what can be opened from outside) | `IpcHandler` blocks in each shell | the index step greps `target:` / `function` |
 | Docs | `README.md`, `shared/README.md`, `droplet/README.md`, `docs/*.md` | Markdown, split by heading |
 | What's new | `git log` | last 30 commits' subject lines |
@@ -64,7 +64,7 @@ within a week, as the README did.
 - `keys` names entries of `keybinds.lua` (such as `QsPowerMenuBind`), never raw combinations, so a
   rebinding shows up in Guide on its own.
 - `settings` is a Settings place, checked against `places`.
-- `open` is an IPC call or a `dotfiles` command. A **Try it** button runs it.
+- `open` is an IPC call or an `omniformis` command. A **Try it** button runs it.
 - `scripts/tests/guide-catalog.test.py` fails if any key name, place, file, picture, IPC target
   or `see` id doesn't exist. Run it in CI with the other tests.
 
@@ -101,7 +101,7 @@ writes a component of its own when Settings has one.
    (`dotfiles` commands), the AI's tools and the automations.
 7. **Ask**: search first: one index over features, keys, settings, docs and commands, fuzzy and
    instant. Below the results, "Ask the AI" sends the question with the matching index entries as
-   context (`dotfiles ask`, local Ollama, nothing leaves the computer). Answers cite the feature
+   context (`omniformis ask`, local Ollama, nothing leaves the computer). Answers cite the feature
    cards they came from.
 
 **Feature card (detail page):** name and shell chips, the picture (or a short looped video), the
@@ -122,7 +122,7 @@ sentence, then rows for Keys (live), Settings (deep link), Try it, Files, and Se
 
 - [x] **1. Skeleton.** `shared/guide/shell.qml` plus links to the Settings components,
   `scripts/guide` (open or focus, as `scripts/screentime` does), `dotfiles-guide.desktop`,
-  `dotfiles guide` in `scripts/dotfiles`, `GuideBind` in `keybinds.lua` (suggestion: `$MM + F1`),
+  `omniformis guide` in `scripts/dotfiles`, `GuideBind` in `keybinds.lua` (suggestion: `$MM + F1`),
   and the rail with empty pages. It loads in every shell and with none.
 - [x] **2. The index.** `scripts/parts/guide.py index` writes one JSON
   (`~/.cache/dotfiles-guide/index.json`) from every source in the table, and rebuilds when a
@@ -141,7 +141,7 @@ sentence, then rows for Keys (live), Settings (deep link), Try it, Files, and Se
   open Guide. Puffy is parked, so that part waits.
 - [x] **12. Checks**: M3E pass (`/m3e-ui`), app audit (`/charles-app-audit`), keyboard path on every
   control, Reduce motion respected, light and dark, empty states (no Ollama, no git, no pictures).
-  Then add `dotfiles publish guide` if wanted.
+  Then add `omniformis publish guide` if wanted.
 
 ## Done when
 

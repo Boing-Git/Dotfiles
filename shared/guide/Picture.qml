@@ -10,9 +10,7 @@ ClippingRectangle {
     property var f
     property real topRadius: 0
     property real bottomRadius: 0
-    // there from the first frame, whatever Pictures is set to (the overview video's cards)
-    property bool now: false
-    readonly property bool shown: app.pictures || now
+    readonly property bool shown: app.pictures
     readonly property bool has: shown && !!f.picture && shot.status !== Image.Error
     topLeftRadius: topRadius
     topRightRadius: topRadius
@@ -24,13 +22,13 @@ ClippingRectangle {
         id: shot
         visible: pic.has
         anchors.fill: parent
-        asynchronous: !pic.now
+        asynchronous: true
         source: pic.shown && pic.f.picture ? "file://" + app.dotfiles + "/" + pic.f.picture : ""
         // drawn no bigger than it's shown, on a scaled screen too
         sourceSize.width: Math.ceil(Math.max(320, pic.width) * Screen.devicePixelRatio)
         fillMode: Image.PreserveAspectCrop
         opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { enabled: !pic.now; NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+        Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
     }
     Cookie {
         visible: !pic.has

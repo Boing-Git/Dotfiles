@@ -5,7 +5,7 @@
 One setting for the whole desktop: Settings → Hyprland → **Keyboard layout**, or
 
 ```sh
-dotfiles hypr set KeyboardLayout 'us(colemak_dh)'
+omniformis hypr set KeyboardLayout 'us(colemak_dh)'
 ```
 
 It is an XKB layout with its variant in brackets; two with a comma between them (`us(colemak_dh),us`)
@@ -19,7 +19,7 @@ place** on (`VimKeysInPlace`, the default), a command is where QWERTY has it, wh
 types there. On Colemak-DH, m n e i move. Text you type, what f, t and r take, and searches are in your
 own layout.
 
-`dotfiles vim-keys` sets it up. It runs at login, after every change of Hyprland's settings, and when
+`omniformis vim-keys` sets it up. It runs at login, after every change of Hyprland's settings, and when
 you switch between two layouts. It reads the layout by key code from XKB, so any layout works.
 
 | Where | How |
@@ -28,7 +28,7 @@ you switch between two layouts. It reads the layout by key code from XKB, so any
 | VSCodium, Code, Antigravity, with the [vim extension](https://github.com/VSCodeVim/Vim) 1.29 or newer | `vim.langmap` in settings.json, and h j k l o gg G in lists such as the file tree in keybindings.json; an open window follows |
 | Moving windows | the four Vim keys (Settings → Hyprland), when a new layout puts them elsewhere. They stay if you chose your own, or if another shortcut has the new ones (on QWERTY, Super + L locks): it says which |
 
-`dotfiles vim-keys show` tells what is set, `dotfiles vim-keys langmap 'us(dvorak)'` prints another
+`omniformis vim-keys show` tells what is set, `omniformis vim-keys langmap 'us(dvorak)'` prints another
 layout's map, for any other editor that has vim's langmap.
 
 **Ctrl combinations go by the letter** (Ctrl + D is the key that types d): neither vim nor the
@@ -39,7 +39,7 @@ the like in VSCodium that turn n into j, and `noremap n j` in Neovim.
 
 ### VSCodium set up by Nix
 
-If Home Manager writes VSCodium's settings, they are read-only and `dotfiles vim-keys` says so. Then:
+If Home Manager writes VSCodium's settings, they are read-only and `omniformis vim-keys` says so. Then:
 
 ```nix
 imports = [ inputs.omniformis.homeManagerModules.vim-keys ];

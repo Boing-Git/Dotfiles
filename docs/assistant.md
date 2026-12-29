@@ -35,7 +35,7 @@ desktop (where everything is, which tool to use first, how to write an automatio
 - **Settings**: every Dial-E setting, and all ~300 of its Advanced ones (every size, timing
   and shape of the control center, media player, screenshot tool and lock: read from the
   settings files themselves), live or saved for when Dial-E next starts; every
-  Hyprland variable of the dotfiles (gaps, animations, layout, modifiers, default apps, game
+  Hyprland variable of OmniFormis (gaps, animations, layout, modifiers, default apps, game
   mode), every Puffy setting. It searches before it sets, and values are checked (ranges,
   choices) before anything is written.
 - **Shortcuts**: finds them by what they do or by key.
@@ -44,10 +44,10 @@ desktop (where everything is, which tool to use first, how to write an automatio
   are found for it), lists and removes the rules it added. They live one per line in
   `hypr/modules/userRules.lua` (loaded by `winrules.lua`), apply at once to windows that open
   from then on, and stay after a reload.
-- **Anything in the dotfiles**: Hyprland's whole config, matugen's templates, the shells, every
+- **Anything in OmniFormis**: Hyprland's whole config, matugen's templates, the shells, every
   app's config. It finds (by words, in names and lines), reads, changes one exact piece at
   a time, makes new files, and removes one after a Yes / No; up to 24 steps for one request. Only
-  files inside the dotfiles, and never `.git`, the way back from anything. What the AIs themselves
+  files inside its folder, and never `.git`, the way back from anything. What the AIs themselves
   run on (`scripts/parts/`, `scripts/dotfiles`) it can change too, but each time it
   asks you first, showing the change. A change that would break a Python, JSON, TOML, shell or Nix
   file (or Lua, with `luac` there) is refused before it's written. QML and the rest aren't checked.
@@ -72,8 +72,8 @@ desktop (where everything is, which tool to use first, how to write an automatio
 - **Power**: lock and suspend at once; log out, restart and shut down ask you first (Yes / No
   on the card).
 
-From a terminal: `dotfiles ask "make the gaps bigger"`, `dotfiles tools list`,
-`dotfiles tools call volume '{"action":"get"}'`.
+From a terminal: `omniformis ask "make the gaps bigger"`, `omniformis tools list`,
+`omniformis tools call volume '{"action":"get"}'`.
 
 ## Turn on the AI
 
@@ -113,7 +113,7 @@ Rebuild, then pick Settings → All shells → AI engine → Magnitude. It measu
 best model it recommends that can use tools and fits the disk, and downloads it, all in the background
 (`scripts/parts/magnitude.py`, as `dotfiles-magnitude-setup.service`). Open the AI meanwhile and it
 says how far that is. Settings → All shells pauses and resumes it
-(`dotfiles ask --pause`, `--setup`); shutting down is fine too, it goes on from where it was. Keep the drive it's on
+(`omniformis ask --pause`, `--setup`); shutting down is fine too, it goes on from where it was. Keep the drive it's on
 plugged in, and don't cancel it in Magnitude: that deletes the part you have. A model you already have is never replaced. To choose another yourself:
 
 ```sh
@@ -121,7 +121,7 @@ magnitude models recommend      # what suits this computer, with its size and sp
 magnitude models pull <id>
 ```
 
-then pick it under AI engine. `dotfiles ask --setup` starts the automatic choice again.
+then pick it under AI engine. `omniformis ask --setup` starts the automatic choice again.
 
 NixOS Manager, Guide and Wallpaper Maker ask the same model. The screen AI keeps its own (Ollama,
 `qwen3-vl:8b`): it needs one that sees.
@@ -141,7 +141,7 @@ not while you're away (2 minutes without input) or asleep; `screen_time` is one 
 commands. It has an app of its own (`scripts/screentime`), a page in the Settings app (All
 shells → Screen time), and a place in the shells: Dial-E's Screen time control, Droplet's Screen
 time circle (and its Apps' places fill from it). One switch for every shell (Settings → All
-shells → Screen time, or `dotfiles screentime on | off`). Kept in
+shells → Screen time, or `omniformis screentime on | off`). Kept in
 `~/.local/state/screentime/<date>.json`; nothing leaves the machine.
 
 ## Not yet

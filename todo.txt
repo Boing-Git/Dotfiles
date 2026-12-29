@@ -10,7 +10,7 @@ OPEN
 waits for you (2026-12-24)
   After pulling: `nix flake update omniformis` in ~/Nixos and rebuild (or NixOS Manager → Build &
   update). The other programs' configs moved into config/; until the rebuild fastfetch shows its
-  default look. On Arch run ~/Dotfiles/aur/omniformis-dotfiles-setup again.
+  default look. On Arch run `dotfiles install links`.
   - vim keys that stay in place (docs/keyboard.md): `dotfiles vim-keys show` after the rebuild. If Nix writes
     VSCodium's settings, import homeManagerModules.vim-keys; take out your own n → j remaps there
   - listen to the action sounds (task 10)
@@ -20,7 +20,22 @@ waits for you (2026-12-24)
   - try the mouse from the keyboard on the real desktop (docs/keyboard.md)
   - a new release once this is on main: the installer people download is still v3's, from August,
     and it doesn't know the new folders
-  - upload the AUR package (task 1), or upload it again if it already is
+  - upload the AUR package once Arch opens sign-ups again (closed since the summer of 2026, and you have no
+    account): dev into main first, then aur/README.md. Until then it is built from aur/, as the README says
+
+the Guide's first start        [BUILT 2026-12-28, on dev with your OK]
+  You asked: the Guide on at the first install, asking for the basics (network, Bluetooth, web browser), with icons
+  [x] it opens at the first login after an install, once (scripts/install, scripts/guide --login)
+  [x] network, Bluetooth and a browser from there (StartPage.qml, Basics.qml, scripts/parts/basics.py)
+  [x] the installer turns Bluetooth and NetworkManager on, beside no other network service
+  [x] Super + W / T / P work without app2unit (only your own apps brought it), and Super + W with no browser asks for one
+  [x] a fresh review found 5 faults, all fixed: Super + W counted as set when it was not, a new theme brought the page
+      back after a skip, a job was forgotten when the window closed, flatpak browsers, a blocked Bluetooth radio
+  [x] the password dialog takes your typing at once (NixOS Manager's too); the mascots have eyes in Gruvbox
+  [x] the keyboard layout first, before any password (2026-12-28): what the system was installed with on top, every
+      other one in a search, a field to try it; one of another script comes with English (US) beside it
+  [ ] try it on a whole Arch, with a real Wi-Fi and Bluetooth adapter: tested on made-up ones, and the
+      switch from systemd-networkd on a real Arch system with a cable
 
 Puffy: the video watched, everything in it fixed (2026-12-25), the record is docs/plans/puffy.md
   Tested in the hidden rig, so on the real desktop please look at:
@@ -44,6 +59,28 @@ task 49: release catalog renamed to v0.x, with a version rule (CONTRIBUTING.md �
 
 DONE
 ----
+
+task 73: Guide's video shows the shells being used, with music (2026-12-28)
+  You asked: the video maker shows the shells in action, no cards, with music, for r/unixporn.
+  `omniformis guide video` or `omniformis guide film make`: 14 takes (scripts/parts/takes.py), a mouse and a
+  keyboard of its own, cut on the beat of a song written for it (shared/guide/film). A minute and a quarter.
+  Needs mpv with its MPRIS script: rebuild first. Tried on real Hyprland without a graphics card, one
+  screen; on your PC look whether the recording keeps up at your screen's size, and listen to the song.
+  The subreddit's rules couldn't be read: check its sidebar
+
+task 72: one name, OmniFormis (2026-12-28)
+  Asked: call the dotfiles OmniFormis again, everywhere, never "OmniFormis Shell". The apps, their help, the README and
+  docs, the Nix module, the Arch package's texts, the installer and the six app READMEs (at the next publish) say it.
+  The command is `omniformis` too: the Rust program hands what it doesn't do itself to scripts/dotfiles, and `dotfiles`
+  still works. Still named as before, because something runs on it: ~/Dotfiles, the GitHub addresses, omniformis-dotfiles-git, the
+  settings and state files, and the apps' window classes (dotfiles.settings ...).
+
+task 71: the installer is `dotfiles install`, and the Arch package brought up to date (2026-12-28)
+  `dotfiles install` (scripts/install) does what install.sh and aur/omniformis-dotfiles-setup did, from one list of
+  packages (aur/PKGBUILD); `install links` only links; your own apps come only with `--apps` (2026-12-28). install.sh only gets the
+  dotfiles and starts it. On a new NixOS PC it had put the disks' config where the flake doesn't look (it would have
+  built with the old PC's), and it built for other users as boing. Built with Arch's own makepkg in a container; never
+  run on a whole Arch, because its package servers can't be reached from the cloud: try it in a virtual PC.
 
 task 70: `dotfiles` easier to use, and one branch less (2026-12-28)
   The list is in groups, `dotfiles help NAME` shows how one is used, a typo gets a suggestion, Tab completes in fish,
@@ -314,10 +351,7 @@ task 48: Puffy lock screen and lock clock settings (2026-12-16)
 
 task 1: AUR package and a settings app for everything (M3E)
   Settings app: shared/settings, scripts/settings, Super + , (the only place settings live).
-  AUR: aur/PKGBUILD (omniformis-dotfiles-git) + aur/omniformis-dotfiles-setup (clones
-  ~/Dotfiles, links each config into ~/.config, keeps what was there as .bak-<time>, fetches the
-  fonts you don't have).
-  Not uploaded: run `makepkg --printsrcinfo > .SRCINFO`, then push to the AUR with your account.
+  AUR: aur/PKGBUILD (omniformis-dotfiles-git), not uploaded yet: see "waits for you" and task 71.
 
 task 2: a bind for fullscreen without the dock in the infinite layout
 

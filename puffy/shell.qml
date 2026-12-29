@@ -104,6 +104,9 @@ ShellRoot {
     IpcHandler { target: "power"; function toggle(): void { root.act("power_menu") } }
     IpcHandler { target: "wallpaper"; function toggle(): void { root.act("wallpaper") } }
 
+    // a new theme (color-schemes/set-theme.sh): Puffy takes it where it stands
+    IpcHandler { target: "theme"; function reload(): void { Theme.reload() } }
+
     // Super + A (scripts/shell ipc call assistant toggle): the launcher's /ask mode
     IpcHandler {
         target: "assistant"

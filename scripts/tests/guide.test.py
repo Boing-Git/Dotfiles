@@ -54,7 +54,7 @@ assert set(live) == {"shell", "news", "automations"}
 
 # nothing outside the dotfiles is opened
 out = guide("edit", "../../etc/passwd")
-assert out.returncode and "isn't in the dotfiles" in out.stderr, out
+assert out.returncode and "isn't in OmniFormis" in out.stderr, out
 
 
 # ── the AI ──
