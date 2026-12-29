@@ -27,7 +27,8 @@ Scope {
     Connections { target: shooter; function onPhaseChanged() { if (shooter.phase === "freezing") bar.close() } }
 
     // the desktop widgets every shell shows, and the Infinite layout's zoom out
-    Puffy.DesktopWidgets {}
+    Puffy.DesktopWidgets { id: desktopWidgets }
+    Binding { target: Items; property: "albumWall"; value: desktopWidgets.albumWall }
     CanvasOverview { roles: Colors; calm: Shared.reduceMotion; sounds: Sounds }
 
     // a new theme (color-schemes/set-theme.sh): Spotlight takes it where it stands, so the bar stays open while you try

@@ -69,7 +69,7 @@ Item {
                 Image { id: picture; anchors.fill: parent; source: media.p ? media.p.trackArtUrl : ""; asynchronous: true; sourceSize: Qt.size(560, 560); mipmap: true }
             }
             SymbolIcon { anchors.centerIn: parent; visible: picture.status !== Image.Ready; text: "music_note"; size: 64; filled: true; color: Colors.on_primary }
-            MouseArea { id: art; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !!media.p && !!media.p.trackArtUrl; onClicked: { Sounds.play("drop"); Items.run([Items.script("wallpaper"), "art", media.p.trackArtUrl]); Items.wallpaper = ""; media.wore() } }
+            MouseArea { id: art; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !!media.p && !!media.p.trackArtUrl; onClicked: { Sounds.play("drop"); Items.albumWall?.toggle(media.p.trackArtUrl, cover, ""); media.wore() } }
         }
 
         Column {

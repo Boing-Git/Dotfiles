@@ -5,8 +5,8 @@ import Quickshell.Io
 import "../theme"
 
 // The picture that is really on each screen, for what draws it again (GlassScene). awww notes it in its
-// cache as it shows one, an effect's drawing of it too (scripts/wallpaper), so a new one is known
-// however it was set.
+// cache as it shows one, scripts/wallpaper's drawing of it too (an effect, or the whole picture on a screen
+// of another shape), so a new one is known however it was set.
 //   Wallpapers.shown["DP-1"]   its path (undefined: not known)
 Singleton {
     id: root

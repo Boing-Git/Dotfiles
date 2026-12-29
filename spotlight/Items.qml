@@ -374,6 +374,7 @@ Singleton {
     // the one on screen, and putting one up: the picture at once, its colours once you've stayed on it (a new
     // theme goes through every app: not for each picture you pass)
     property string wallpaper: ""
+    property var albumWall: null     // the song's cover as the wallpaper (shared/desktop/AlbumWall.qml), from shell.qml
     // each picture's own shape, wide for its height, once it has been read (Bar.qml reads the ones close by)
     property var ratios: ({})
     function learn(f, ratio) { if (!(ratio > 0) || Math.abs((ratios[f] || 0) - ratio) < 0.002) return; const o = Object.assign({}, ratios); o[f] = ratio; ratios = o }
