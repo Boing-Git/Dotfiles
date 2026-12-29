@@ -28,7 +28,7 @@ or all. In a long chat the oldest questions are let go, to fit what the model ca
 
 ## What it can do, and only that
 
-`scripts/parts/tools.py` is the whole list (37 commands). The model can call nothing else,
+`scripts/parts/tools.py` is the whole list (42 commands). The model can call nothing else,
 and every command runs as a plain argument list, never through a shell. What it knows of this
 desktop (where everything is, which tool to use first, how to write an automation) is
 `scripts/parts/context.md`, read into every question: edit it to teach it more.
@@ -37,8 +37,14 @@ desktop (where everything is, which tool to use first, how to write an automatio
   and shape of the control center, media player, screenshot tool and lock: read from the
   settings files themselves), live or saved for when Dial-E next starts; every
   Hyprland variable of OmniFormis (gaps, animations, layout, modifiers, default apps, game
-  mode), every Puffy setting. It searches before it sets, and values are checked (ranges,
+  mode), every Puffy setting, how each desktop widget looks, and what every shell shares (the
+  styles, liquid glass, font, lock screen, sounds; not the AI's own engine and model, which can
+  start a big download). It searches before it sets, and values are checked (ranges,
   choices) before anything is written.
+- **Desktop widgets**: shows, hides, moves and resizes each one ("put the clock top right, a bit
+  bigger"), and says when it lands on another; adds to the to-do list, ticks things off, and counts
+  your glasses of water.
+- **Presets**: saves the whole look under a name, applies one, goes back; removing or replacing one asks first.
 - **Shortcuts**: finds them by what they do or by key.
 - **Windows and window rules**: lists the open windows; adds a rule for an app's windows
   ("every VSCodium window goes to the special workspace scratchpad": the app's window classes

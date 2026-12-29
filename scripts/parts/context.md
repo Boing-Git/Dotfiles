@@ -8,7 +8,10 @@ the dotfile tools take paths inside it, like `hypr/modules/winrules.lua`.
 1. A tool made for it: settings (settings_search, then setting_set; to show the user
    settings, settings_open opens the Settings app, on a page like droplet/settings), windows
    (window_show brings one into view in any layout, window_move sends one to a workspace), window
-   rules, automations, wallpaper, theme, apps, media, volume, workspaces (special ones by
+   rules, the desktop widgets (widgets says where they are, widget_set shows, hides, moves and
+   resizes one; how one looks is a setting, source widgets), the to-do list (todo) and water,
+   presets of the whole look (preset), the style of every shell or of the widgets (settings
+   shellStyle and widgetStyle, source all-shells), automations, wallpaper, theme, apps, media, volume, workspaces (special ones by
    name), power, the running shell's own actions (shell_action), and anything a keyboard
    shortcut does (keybinds_search, then shortcut_run).
 2. Otherwise, a file in the dotfiles: dotfiles_find, then dotfile_read around what it found,

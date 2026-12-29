@@ -3,6 +3,7 @@
 Run: python3 scripts/tests/assistant.test.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -304,6 +305,50 @@ tools.current_shell = lambda: "droplet"
 found = lambda q: [r["key"] for r in tools.settings_search(q)]
 assert found("gaps") == ["gaps_in"] and "rimGapGap" in found("dial-e gaps") and found("bar height") == ["barHeight"], found("gaps")
 tools.all_settings, tools.current_shell = was
+
+# the desktop's widgets: shown, moved within the screen, and told what they cover; the to-do list, water, shared settings and presets
+with tempfile.TemporaryDirectory() as d:
+    was = tools.STATE, tools.DRY, tools.run, tools.presets.variables, tools.presets.FILE
+    tools.STATE, tools.DRY, tools.presets.FILE, ran = Path(d), False, Path(d) / "presets.json", []
+    shown = {"desktopClockEnabled": True, "desktopWaterEnabled": True, "desktopCalenderEnabled": True, "desktopCalenderAnchorEnabled": True}
+    spots = {"Clock@DP-1": {"x": 0, "y": 0, "size": 1, "w": 200, "h": 200}, "Water@DP-1": {"x": 1500, "y": 100, "size": 1, "w": 300, "h": 200}, "Weather@DP-1": {"x": 1700, "y": 0, "size": 1, "w": 99, "h": 99}}
+
+    def fake(cmd, **kw):
+        ran.append(cmd)
+        return json.dumps(spots) if cmd[-1] == "spots" else json.dumps([{"name": "DP-1", "width": 1080, "height": 1920, "scale": 1, "transform": 1}]) if cmd[0] == "hyprctl" else ""
+    tools.run, tools.presets.variables = fake, lambda: shown
+    laid = lambda: json.loads(next(c for c in reversed(ran) if "lay" in c)[-1])
+    kind, said = tools.call("widget_set", {"name": "Clock", "place": "top right", "size": "1.5"})
+    assert kind == "ok" and laid() == {"Clock@DP-1": {"x": 1596, "y": 24, "size": 1.5}} and said.endswith("It overlaps Water"), said   # (Weather is off)
+    assert tools.call("widget_set", {"name": "Clock", "x": 5000, "y": -9})[0] == "ok" and laid()["Clock@DP-1"] == {"x": 1720, "y": 0, "size": 1}
+    assert tools.call("widget_set", {"name": "Clock", "on": "false"})[0] == "ok" and ran[-1][-2:] == ["desktopClockEnabled", "false"]
+    for bad in ({"name": "Clock"}, {"name": "Calendar", "place": "left"}, {"name": "Desktop icons", "x": 1}, {"name": "Clock", "on": False, "x": 1}, {"name": "Fridge", "on": True}):
+        assert tools.call("widget_set", bad)[0] == "error", bad
+    assert [w["name"] for w in tools.widgets()["widgets"] if w["at"]] == ["Clock", "Water"]
+
+    notes = lambda: json.loads((Path(d) / "dotfiles-notes.json").read_text())
+    for a in ({"action": "add", "text": "Buy milk"}, {"action": "add", "text": "Call mum"}, {"action": "done", "text": "milk"}):
+        assert tools.call("todo", a)[0] == "ok", a
+    assert notes()["todo"] == [{"text": "Buy milk", "done": True}, {"text": "Call mum", "done": False}]
+    assert tools.call("todo", {"action": "remove", "text": "bread"})[0] == tools.call("todo", {"action": "remove"})[0] == "error"
+    assert tools.call("water", {"glasses": 2}) == ("ok", "2 glasses today") and tools.call("water", {}) == ("ok", "2 glasses today")
+    assert tools.call("todo", {"action": "clear_done"})[0] == "ok" and len(notes()["todo"]) == 1 and len(notes()["water"]) == 1
+
+    shared = lambda: json.loads((Path(d) / "dotfiles-shared.json").read_text())
+    put = lambda k, v, s="all-shells": tools.call("setting_set", {"source": s, "key": k, "value": v})[0]
+    assert put("dnd", "on") == put("shellStyle", "liquid") == put("sounds", "20") == "ok" and shared() == {"dnd": True, "shellStyle": "liquid", "widgetStyle": "liquid", "sounds": 0.2}
+    assert put("shellStyle", "wood") == put("glassTint", "7") == put("aiEngine", "magnitude") == put("clockShape", "Banana", "widgets") == "error" and put("clockShape", "Sunny", "widgets") == "ok"
+    rows = {r["key"]: r for r in tools.shared_settings()}
+    assert len(rows) > 25 and rows["sounds"]["value"] == 20 and rows["lockTime"]["value"] == "12" and all(r["type"] and r["help"] for r in rows.values())
+    assert {"clockShape", "desktopWeatherUnit", "desktopAudioVisualizerColor"} <= set(tools.choices())
+
+    tools.presets.FILE.write_text('{"presets": [{"name": "Night"}]}')
+    assert tools.call("preset", {"action": "remove", "name": "night"}) == ("confirm", "Remove the preset “Night”?") and tools.call("preset", {"action": "save", "name": "Night"})[0] == "confirm"
+    assert tools.call("preset", {"action": "save", "name": "Day"})[0] == "ok" and tools.call("preset", {"action": "apply"})[0] == "error"
+    tools.STATE, tools.DRY, tools.run, tools.presets.variables, tools.presets.FILE = was
+# every widget the shells have is one the AI knows, by the same name and switch
+edit = (HERE.parent / "shared/desktop/DesktopEdit.qml").read_text()
+assert dict(re.findall(r'name: "([^"]+)", icon: "\w+", key: "(\w+)"', edit)) == tools.WIDGETS
 
 # "dark mode" in dark mode stays dark
 with tempfile.TemporaryDirectory() as d:

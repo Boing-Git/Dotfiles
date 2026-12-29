@@ -20,9 +20,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from datetime import datetime
 from pathlib import Path
+
+from parts import presets
 
 HOME = Path.home()
 DOTS = Path(__file__).resolve().parents[2]
@@ -236,10 +239,72 @@ def all_settings():
         pass
     try:
         for k, v in json.loads(run(["omniformis", "qs", "list", "--json"])).items():
-            out.append({"source": "puffy", "key": k, "value": v, "type": type(v).__name__, "help": "Puffy shell"})
+            widget = next((n for n, own in WIDGET_KEYS if re.match(own, k)), None)
+            out.append({"source": "widgets" if widget else "puffy", "key": k, "value": v, "type": type(v).__name__, "options": choices().get(k),
+                        "help": f"{widget} on the desktop, in every shell" if widget else "Puffy shell"})
     except (ToolError, ValueError):
         pass
+    return out + shared_settings()
+
+
+# whose setting each of the desktop widgets' is (as widgetGroup in shared/settings/schema.js)
+WIDGET_KEYS = [("Every widget", "widgetOpacity"), ("Desktop icons", "desktop(Icons|Folder)"), ("Clock widget", "desktopClock|clock(Shape|HandThickness|SecondHandStyle|Show|Date)"),
+               ("Calendar widget", "desktopCalender"), ("Media player widget", "desktopMediaPlayer|mediaPlayer(?!ExpandOverlaps)"), ("System vitals widget", "desktopSystemVitals"),
+               ("Music visualizer widget", "desktopAudioVisualizer(?!Presets)"), ("Weather widget", "desktopWeather"), ("To-do list widget", "desktopTodo"),
+               ("Water widget", "desktopWater"), ("Batteries widget", "desktopBattery")]
+
+
+# what the widgets' and Puffy's settings of a few words can be: {key: [...]}, from the Settings app's schema.js
+def choices():
+    text = (DOTS / "shared/settings/schema.js").read_text()
+    lists = {n: json.loads(v) for n, v in re.findall(r"(?m)^const (\w+) = (\[\"[^\]]*\])$", text)}
+    out = {}
+    for key, value in re.findall(r"(\w+): (\[[^\]]*\](?:\.concat\(\w+\))?|[A-Z_]+)(?=[,\n])", text[text.index("const PUFFY_CHOICES"):text.index("const PUFFY_WORDS")]):
+        first, _, more = value.partition(".concat(")
+        out[key] = (lists[first] if first in lists else json.loads(first)) + lists.get(more.rstrip(")"), [])
     return out
+
+
+# what every shell shares (the Settings app's All shells page, CommonSettings.qml): the ones kept in dotfiles-shared.json.
+# Not the AI's own engine and model: changing them can start a download of many GB
+def shared_settings():
+    saved, out = presets.read(STATE / "dotfiles-shared.json"), []
+    for row in (DOTS / "shared/settings/CommonSettings.qml").read_text().split("\n        { id: ")[1:]:
+        key = re.match(r'"(\w+)"', row)
+        get = lambda name, pattern: (m := re.search(rf"\b{name}: ({pattern})", row)) and json.loads(m[1])
+        if not key or key[1].startswith("ai") and key[1] != "aiGlow" or f"Shared.{key[1]}" not in row:
+            continue
+        value = saved.get(key[1])
+        if value is None:
+            value = get("default", r'"[^"]*"|[-\w.]+')
+        elif key[1] == "sounds":
+            value = round(value * 100)      # (kept as 0 to 1, shown in %)
+        out.append({"source": "all-shells", "key": key[1], "value": value, "type": get("type", r'"\w+"'), "options": get("options", r"\[[^\]]*\]"),
+                    "min": get("min", r"-?[\d.]+"), "max": get("max", r"-?[\d.]+"),
+                    "help": f"{get('group', STRING)} > {get('label', STRING)}: {get('help', STRING) or ''}"})
+    return out
+
+
+STRING = r'"(?:[^"\\]|\\.)*"'
+
+
+def shared_set(key, value):
+    row = next((r for r in shared_settings() if r["key"] == key), None)
+    if not row:
+        raise ToolError(f"unknown setting '{key}': settings_search finds them")
+    v = coerce(row, value)
+    new = {key: v / 100 if key == "sounds" else v}
+    if key == "shellStyle":
+        new["widgetStyle"] = v      # (as picking it in the Settings app does)
+    if DRY:
+        print(f"DRY shared {new}", file=sys.stderr)
+    else:
+        presets.merge(STATE / "dotfiles-shared.json", new)
+    if key == "reduceMotion":
+        run(["omniformis", "qs", "set", key, json.dumps(v)])
+    if v == "translucent":
+        run(["omniformis", "hypr", "set", "blur_enabled", "true"])
+    return f"{key} = {v}"
 
 
 # a key and its help as lowercase words, for matching
@@ -288,10 +353,14 @@ def setting_set(source, key, value):
         return advanced_set(key, value)
     if source == "hyprland":
         return run(["omniformis", "hypr", "set", key, str(value)]).strip() or f"{key} = {value}"
-    if source == "puffy":
+    if source == "all-shells":
+        return shared_set(key, value)
+    if source in ("puffy", "widgets"):
+        if value not in (fits := choices().get(key, [value])):
+            raise ToolError(f"{key} is one of {', '.join(fits)}")
         return run(["omniformis", "qs", "set", key, str(value)]).strip() or f"{key} = {value}"
     if source != "dial-e":
-        raise ToolError("source is one of dial-e, dial-e-advanced, hyprland, puffy")
+        raise ToolError("source is one of " + ", ".join(SOURCES))
     rows, live = dial_settings()
     if live:
         r = run([SHELL, "ipc", "call", "prefs", "set", key, str(value)]).strip()
@@ -407,6 +476,138 @@ def shell_action(target, function, args=None):
     if re.match(r"(Target not found|Function not found|Too (few|many) arguments)", out):  # qs exits 0 on these
         raise ToolError(f"{out} shell_actions lists what the running shell offers.")
     return out or "done"
+
+
+# ── the desktop's widgets ── the same in every shell (shared/desktop)
+# their names, and the setting that shows each (as DesktopEdit.qml's list)
+WIDGETS = {"Desktop icons": "desktopIconsEnabled", "Clock": "desktopClockEnabled", "Calendar": "desktopCalenderEnabled", "Media player": "desktopMediaPlayerEnabled",
+           "Music visualizer": "desktopAudioVisualizerEnabled", "System vitals": "desktopSystemVitalsEnabled", "Weather": "desktopWeatherEnabled",
+           "To-do list": "desktopTodoEnabled", "Water": "desktopWaterEnabled", "Batteries": "desktopBatteryEnabled"}
+PLACES = ["top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"]
+MARGIN = 24     # px from the screen's edge
+
+
+# where the shown widgets are: {"Clock@DP-1": {x, y, size, w, h}}, w and h before `size`
+def widget_spots():
+    try:
+        spots = json.loads(run([SHELL, "ipc", "call", "widgets", "spots"], check=False))
+    except ValueError:
+        return {}
+    shown = presets.variables()
+    return {k: s for k, s in spots.items() if shown.get(WIDGETS.get(k.split("@")[0]))}
+
+
+# each screen's size as its windows see it: {"DP-1": (1920, 1080)}
+def screens():
+    try:
+        found = json.loads(run(["hyprctl", "monitors", "-j"]))
+    except ValueError:
+        return {}
+    size = lambda m: (m["width"] / m["scale"], m["height"] / m["scale"])
+    return {m["name"]: tuple(map(round, size(m)[::-1] if m.get("transform", 0) % 2 else size(m))) for m in found}
+
+
+def box(spot):
+    return [spot["x"], spot["y"], round(spot["w"] * spot["size"]), round(spot["h"] * spot["size"])]
+
+
+def widgets():
+    shown, spots = presets.variables(), widget_spots()
+    return {"screens": {n: f"{w} x {h}" for n, (w, h) in screens().items()},
+            "widgets": [{"name": n, "on": bool(shown.get(key)), "at": [dict(zip(("screen", "x", "y", "width", "height"), [k.split("@")[1], *box(s)]), size=s["size"])
+                                                                       for k, s in spots.items() if k.split("@")[0] == n]} for n, key in WIDGETS.items()]}
+
+
+def widget_set(name, on=None, place="", x=None, y=None, size=None, screen=""):
+    key, move = WIDGETS[name], bool(place) or any(v is not None for v in (x, y, size))
+    now = presets.variables()
+    on = None if on is None else coerce({"key": "on", "type": "bool"}, on)
+    if move and on is False:
+        raise ToolError("it can't be moved and switched off at once")
+    if not move and on is None:
+        raise ToolError("say what to change: on, place, x, y or size")
+    if move and name == "Desktop icons":
+        raise ToolError("the icons have no one place: settings_search 'desktop icons' has how they are laid out")
+    pin = key.replace("Enabled", "AnchorEnabled")
+    if move and now.get(pin):
+        raise ToolError(f"it is pinned to the wallpaper's shape: setting_set source widgets, {pin} to false first")
+    try:
+        x, y, size = (None if v is None else float(v) for v in (x, y, size))
+    except ValueError:
+        raise ToolError("x, y and size are numbers")
+    if move and not now.get(key):
+        on = True
+    if on is not None and on != bool(now.get(key)):
+        run(["omniformis", "qs", "set", key, json.dumps(on)])
+    if not move:
+        return f"{name} is {'on' if on else 'off'}"
+    # (one only just switched on is there in a moment)
+    mine = lambda: {k: s for k, s in widget_spots().items() if k.split("@")[0] == name and s["w"] > 0 and screen in ("", k.split("@")[1])}
+    until = time.monotonic() + (0 if DRY else 4)
+    while not (spots := mine()) and time.monotonic() < until:
+        time.sleep(0.2)
+    if not spots:
+        raise ToolError(f"{name} isn't on the desktop" + (f" on {screen}" if screen else "") + ": is a shell running, and game mode off?")
+    sizes, lay = screens(), {}
+    for k, s in spots.items():
+        new = max(0.5, min(1.6, size)) if size is not None else s["size"]
+        w, h = s["w"] * new, s["h"] * new
+        wide, high = sizes.get(k.split("@")[1], (1920, 1080))
+        at = [s["x"] if x is None else x, s["y"] if y is None else y]
+        if place:
+            at = [MARGIN if "left" in place else wide - w - MARGIN if "right" in place else (wide - w) / 2,
+                  MARGIN if "top" in place else high - h - MARGIN if "bottom" in place else (high - h) / 2]
+        lay[k] = {"x": round(max(0, min(at[0], wide - w))), "y": round(max(0, min(at[1], high - h))), "size": new}
+    run([SHELL, "ipc", "call", "widgets", "lay", json.dumps(lay)])
+    # what it now lies on, so it can be put elsewhere
+    over = set()
+    for k, s in widget_spots().items():
+        for mk, m in lay.items():
+            (ax, ay, aw, ah), (bx, by, bw, bh) = box(s), box({**spots[mk], **m})
+            if k.split("@")[0] != name and k.split("@")[1] == mk.split("@")[1] and ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah:
+                over.add(k.split("@")[0])
+    return f"{name}: " + "; ".join(f"x {m['x']}, y {m['y']}, size {m['size']:g} on {k.split('@')[1]}" for k, m in lay.items()) + (f". It overlaps {', '.join(sorted(over))}" if over else "")
+
+
+# the to-do list and the glasses of water, in the file every shell follows (shared/desktop/DesktopNotes.qml)
+def notes_write(**new):
+    if DRY:
+        print(f"DRY notes {new}", file=sys.stderr)
+    else:
+        presets.merge(STATE / "dotfiles-notes.json", new)
+
+
+def todo(action, text=""):
+    items = presets.read(STATE / "dotfiles-notes.json").get("todo") or []
+    if action == "add":
+        if not text.strip():
+            raise ToolError("say what to add")
+        items = items + [{"text": text.strip(), "done": False}]
+    elif action == "clear_done":
+        items = [i for i in items if not i["done"]]
+    elif action != "list":
+        hits = [i for i in items if i["text"].lower() == text.strip().lower()] or (closest(text, items, lambda i: i["text"], every=True) if text.strip() else [])
+        if len(hits) != 1:
+            raise ToolError(("more than one fits: " if hits else "not on the list, which has: ") + ", ".join(i["text"] for i in hits or items))
+        items = [i for i in items if i is not hits[0]] if action == "remove" else [{**i, "done": action == "done"} if i is hits[0] else i for i in items]
+    if action != "list":
+        notes_write(todo=items)
+    return items or "the list is empty"
+
+
+def water(glasses=0):
+    counts, day = presets.read(STATE / "dotfiles-notes.json").get("water") or {}, datetime.now().strftime("%Y-%m-%d")
+    had = max(0, counts.get(day, 0) + int(glasses))
+    if int(glasses):
+        notes_write(water={**counts, day: had})
+    return f"{had} glasses today"
+
+
+# the whole look under a name (scripts/parts/presets.py)
+def preset(action, name=""):
+    if action in ("apply", "remove") and not name:
+        raise ToolError("which one? action list has their names")
+    return run([sys.executable, DOTS / "scripts/dotfiles", "preset", action, *([name] if name and action not in ("list", "undo") else [])], timeout=120).strip() or "no presets yet"
 
 
 # ── theme ──
@@ -1077,11 +1278,12 @@ def p(type_, desc, enum=None):
     return d
 
 
+SOURCES = ["widgets", "all-shells", "hyprland", "dial-e", "dial-e-advanced", "puffy"]
 TOOLS = {
-    "settings_search": (settings_search, "Find settings of the desktop: the Dial-E shell (dial-e: its main settings; dial-e-advanced: every size, timing and shape of its control center, media player, screenshot tool and lock screen), Hyprland (gaps, animations, layout, modifiers, default apps, game mode) and the Puffy shell. Always search before setting, to get the exact source and key.",
-                        {"query": p("string", "words to look for, e.g. 'lock blur' or 'gaps'"), "source": p("string", "only this source", ["dial-e", "dial-e-advanced", "hyprland", "puffy"])}, ["query"], False),
+    "settings_search": (settings_search, "Find settings of the desktop: the Dial-E shell (dial-e: its main settings; dial-e-advanced: every size, timing and shape of its control center, media player, screenshot tool and lock screen), Hyprland (gaps, animations, layout, modifiers, default apps, game mode), the desktop widgets (widgets: how each looks), what every shell shares (all-shells: the shell and widget style, liquid glass, font, lock screen, sounds, do not disturb) and the Puffy shell. Always search before setting, to get the exact source and key.",
+                        {"query": p("string", "words to look for, e.g. 'lock blur' or 'gaps'"), "source": p("string", "only this source", SOURCES)}, ["query"], False),
     "setting_set": (setting_set, "Change one setting found with settings_search.",
-                    {"source": p("string", "where the setting lives", ["dial-e", "dial-e-advanced", "hyprland", "puffy"]), "key": p("string", "the exact key"), "value": p("string", "the new value")}, ["source", "key", "value"], False),
+                    {"source": p("string", "where the setting lives", SOURCES), "key": p("string", "the exact key"), "value": p("string", "the new value")}, ["source", "key", "value"], False),
     "settings_open": (settings_open, "Open the desktop's own Settings app (every setting of Hyprland, the theme, the shells and the apps; not GNOME's), on a page if given.",
                       {"page": p("string", "e.g. hyprland, hyprland/animations, theme, terminal, dial-e, puffy/motion, droplet/settings")}, [], False),
     "keybinds_search": (keybinds_search, "Find keyboard shortcuts by what they do or by key.", {"query": p("string", "e.g. 'screenshot' or 'SUPER + T'")}, ["query"], False),
@@ -1091,6 +1293,14 @@ TOOLS = {
     "shell_actions": (shell_actions, "List what the running shell can do (its IPC targets and functions).", {}, [], False),
     "shell_action": (shell_action, "Run one of the running shell's actions listed by shell_actions (each shell has its own).",
                      {"target": p("string", "IPC target"), "function": p("string", "function name"), "args": {"type": "array", "items": {"type": "string"}, "description": "its arguments"}}, ["target", "function"], False),
+    "widgets": (widgets, "The desktop widgets: which are on, where each is and how big, and the size of each screen, in px.", {}, [], False),
+    "widget_set": (widget_set, "Show, hide, move or resize a desktop widget. Give a place, or x and y in px (its top left corner; widgets says where it is now). How it looks: settings_search with source widgets.",
+                   {"name": p("string", "the widget", list(WIDGETS)), "on": p("boolean", "true shows it, false hides it"), "place": p("string", "where on the screen", PLACES),
+                    "x": p("number", "px from the left"), "y": p("number", "px from the top"), "size": p("number", "1 is normal; 0.5 to 1.6"), "screen": p("string", "only on this screen, e.g. DP-1")}, ["name"], False),
+    "todo": (todo, "The to-do list on the desktop.", {"action": p("string", "what to do", ["list", "add", "done", "not_done", "remove", "clear_done"]), "text": p("string", "the thing to do")}, ["action"], False),
+    "water": (water, "The glasses of water drunk today, on the desktop's Water widget.", {"glasses": p("integer", "how many to add (below 0 takes away); leave out to read")}, [], False),
+    "preset": (preset, "Presets of the whole look (wallpaper, colours, styles, the widgets and where they are): list, save the look as it is now, apply one, undo the last apply, or remove one.",
+               {"action": p("string", "what to do", ["list", "save", "apply", "undo", "remove"]), "name": p("string", "the preset's name")}, ["action"], True),
     "wallpapers": (wallpapers, "List wallpapers (pictures in ~/Pictures/Wallpapers), optionally by name.", {"query": p("string", "what it shows, e.g. 'anime cat'")}, [], False),
     "wallpaper_set": (wallpaper_set, "Set the wallpaper and recolour the desktop from it.", {"path": p("string", "the picture's path")}, ["path"], False),
     "theme_toggle": (theme_toggle, "Switch the colours between light and dark.", {"mode": p("string", "the one wanted; leave out for the other one", ["light", "dark"])}, [], False),
@@ -1142,7 +1352,7 @@ TOOLS = {
 ASKS_FIRST = {("power", "logout"), ("power", "reboot"), ("power", "shutdown")}
 # the yes button's words for those questions (a shortcut's: "Run it"): what happens, never a bare Yes
 YES = {"logout": "Log out", "reboot": "Restart", "shutdown": "Shut down", "act": "Let it",
-       "dotfile_remove": "Remove", "dotfile_edit": "Change it", "dotfile_new": "Make it", "dotfile_undo": "Put it back"}
+       "remove": "Remove", "save": "Replace it", "dotfile_remove": "Remove", "dotfile_edit": "Change it", "dotfile_new": "Make it", "dotfile_undo": "Put it back"}
 
 
 # shortcuts that end the session, the shell or the power, so they ask like power does
@@ -1155,6 +1365,9 @@ def asks_first(name, args):
         return "Let the screen AI do this: " + str(args.get("text", "")) + "?"
     if any(name == n and args.get("action") == a for n, a in ASKS_FIRST):
         return {"logout": "Log out?", "reboot": "Restart the computer?", "shutdown": "Shut down the computer?"}[args["action"]]
+    if name == "preset" and args.get("action") in ("save", "remove") and args.get("name"):
+        found = presets.find(presets.read(presets.FILE).get("presets") or [], str(args["name"]))
+        return found and f"{'Remove' if args['action'] == 'remove' else 'Replace'} the preset “{found.get('name')}”?"
     if name in ("dotfile_edit", "dotfile_new", "dotfile_remove", "dotfile_undo"):
         try:
             p, rel = dotfile(args["path"], change=True)
