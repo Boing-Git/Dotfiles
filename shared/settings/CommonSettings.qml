@@ -14,14 +14,16 @@ Item {
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/settings\/?$/, "")
     readonly property bool dry: Quickshell.env("MOTION_DRY") === "1"
     readonly property string error: ""
+    // the shell being switched to: shown as picked at once (it takes a moment to start), until it runs or didn't
+    property string switching: ""
     property bool screenTime: true
     property string screenModel: "local"
     signal failed(string text)
     signal go(string where)
 
     readonly property var items: [
-        { id: "shell", group: "Shell", label: "Shell", help: "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
-          value: Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet", "spotlight"],
+        { id: "shell", group: "Shell", label: "Shell", help: switching ? "Switching…" : "The shell that runs now. Pick another to switch to it (this window stays open).", type: "choice",
+          value: switching || Shells.running || "dial-e", options: ["dial-e", "puffy", "droplet", "spotlight"],
           optionLabels: ["Dial-E", "Puffy", "Droplet", "Spotlight"].map((l, i) => Shells.rework.indexOf(["dial-e", "puffy", "droplet", "spotlight"][i]) >= 0 ? l + " (rework)" : l) },
         { id: "screenTime", group: "Every shell", label: "Screen time", help: "Counts how long each app is used, for every shell's Screen time. Off stops the counting.", type: "bool", value: screenTime },
         { id: "screenModel", group: "Every shell", label: "Screen AI model", help: "What Free Hand (Super + Shift + A) sees the screen with. Ollama and Magnitude keep everything on this computer; Magnitude is for a model bigger than the graphics card, and needs one that can see. Claude sends its screenshots to Anthropic.", type: "choice",
@@ -151,11 +153,28 @@ Item {
             eqRun(["band", id[2], String(value)])
             return
         }
-        if (id === "shell") { if (value !== Shells.running) run([dotfiles + "/scripts/shell", "switch", value], () => Shells.running = value); return }
+        if (id === "shell") { switchTo(value); return }
         if (id === "screenTime") { screenTime = value; run([dotfiles + "/scripts/dotfiles", "screentime", value ? "on" : "off"]) }
         // (not Dial-E's copy of it: that one knows only Claude or not, and would set Ollama over Magnitude)
         if (id === "screenModel") { screenModel = value; run(["freehand", "backend", value]); return }
         if (!dry) P.Prefs.set(id, value)
+    }
+    // (always asked for, also of the one that seems to run: it may have been switched elsewhere since)
+    function switchTo(shell) {
+        if (dry) { console.info("settings (dry): shell switch " + shell); return }
+        if (switcher.running) return
+        switching = shell
+        switcher.command = [dotfiles + "/scripts/shell", "switch", shell]
+        switcher.running = true
+    }
+    Process {
+        id: switcher
+        stderr: StdioCollector { id: whyNot }
+        onExited: code => {
+            if (code === 0) Shells.running = src.switching
+            else { src.failed(whyNot.text.trim().split("\n").pop() || "It didn't start"); Shells.look() }
+            src.switching = ""
+        }
     }
     property var _then: null
     function run(args, then) {

@@ -56,15 +56,22 @@ stop() { for id in $(ids_of "$1"); do qs kill -i "$id" >/dev/null 2>&1; done; }
 
 # starts <name>, waits until it answers, then stops the others and remembers it
 switch_to() {
-    local to old
+    local to old why i
     to=$(name_of "$1") || { echo "no shell called '$1' (${names[*]})" >&2; return 1; }
     old=$(running | grep -vx "$to")
     [ -z "$(ids_of "$to")" ] && launch "$to"
-    for _ in $(seq 1 60); do answers "$to" && break; sleep 0.25; done
+    for i in $(seq 1 60); do
+        answers "$to" && break
+        # (it gave up by itself: no use waiting for it)
+        [ "$i" -gt 8 ] && [ -z "$(ids_of "$to")" ] && break
+        sleep 0.25
+    done
     if ! answers "$to"; then
+        # (what its log says went wrong, for Settings and the terminal)
+        why=$(qs log -p "${dir[$to]}" 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep "caused by\|ERROR" | grep -v "Failed to load configuration" | tail -n1 | sed 's/^ *ERROR[^:]*: *//; s/^caused by //')
         stop "$to"
         notify "${title[$to]} didn't start" "Staying on ${title[${old:-dial-e}]:-the current shell}. Its log: qs log -p ${dir[$to]}"
-        echo "${title[$to]} didn't start; nothing changed" >&2
+        echo "${title[$to]} didn't start; nothing changed${why:+ ($why)}" >&2
         return 1
     fi
     # remembered before the old one goes: a switch asked for from inside the old shell (its

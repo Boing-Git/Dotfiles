@@ -188,6 +188,16 @@ Singleton {
         command: [shells.dotfiles + "/scripts/shell", "current"]
         stdout: StdioCollector { onStreamFinished: shells.running = text.trim() }
     }
+    function look() { if (currentProc.running) looksoon.restart(); else currentProc.running = true }
+    // switched somewhere else (a shell's own list, a terminal): the page follows. The choice is written just before
+    // the old shell stops, so a moment later
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dotfiles-shell"
+        printErrors: false
+        watchChanges: true
+        onFileChanged: { reload(); looksoon.restart() }
+    }
+    Timer { id: looksoon; interval: 900; onTriggered: shells.look() }
 
     Component.onCompleted: currentProc.running = true
 }
