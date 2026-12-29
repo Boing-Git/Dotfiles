@@ -15,3 +15,6 @@ graphify-out/
 
 # skills is a link to the skills repo (Projects/skill, like ~/.claude/skills): it keeps its own history
 /skills
+
+# screen recordings dropped in the repo root
+/*.mp4
