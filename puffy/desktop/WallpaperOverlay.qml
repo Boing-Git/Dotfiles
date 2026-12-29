@@ -6,6 +6,7 @@ import QtQuick.Effects
 import ".."
 import QtCore
 import "../theme"
+import "../daemons"
 
 PanelWindow {
     id: root
@@ -46,7 +47,10 @@ PanelWindow {
 
     // Automatically load the wallpaper path set by the user in the Settings App
     // Handle both raw paths and already-prefixed file:// URLs
+    // (what is really on this screen first: scripts/wallpaper shows a picture of another shape whole, on itself)
     property string currentWallpaper: {
+        const shown = root.screen ? Wallpapers.shown[root.screen.name] : undefined;
+        if (shown) return "file://" + shown.split("/").map(encodeURIComponent).join("/");
         var stored = wpSettings.currentWallpaper;
         if (!stored || stored === "") return "";
         if (stored.startsWith("file://")) return stored;

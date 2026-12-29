@@ -213,6 +213,7 @@ Shortcuts you do not list keep their defaults, and the categories and comments t
 
 Every shell themes through [theme-apply.sh](scripts/theme-apply.sh): matugen with this repo's templates, one run at a time, the newest request winning. Settings → Theme picks the kind of scheme (tonal spot, rainbow, fruit salad…), starts it from the wallpaper or a colour you make, and keeps the result as a theme of your own. Its Auto lets the wallpaper choose the scheme:
 
+* **Whole wallpapers** ([scripts/wallpaper](scripts/wallpaper)): in every shell the picture is never cropped to the screen. One of another shape (portrait, square, a panorama) lies whole in the middle, on itself blurred and darker, and each monitor gets its own fit.
 * **Median saturation analysis** in [auto_scheme_matugen.sh](scripts/auto_scheme_matugen.sh) classifies wallpapers correctly, including dark or monochrome ones with tiny neon accents.
 * **Histogram accent extraction** pulls the most vibrant colours through a 16-colour quantisation, keeping accents punchy on dark and OLED themes.
 * **Automatic Material 3 scheme choice** among `expressive`, `vibrant`, `fidelity`, `monochrome`, `neutral` and `tonal-spot`.

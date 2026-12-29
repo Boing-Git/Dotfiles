@@ -4,9 +4,9 @@ import Quickshell
 import Quickshell.Io
 import "../theme"
 
-// The picture that is really on each screen, for what draws it again (GlassScene). awww notes it in its
-// cache as it shows one, an effect's drawing of it too (scripts/wallpaper), so a new one is known
-// however it was set.
+// The picture that is really on each screen, for what draws it again (GlassScene, the desktop's
+// WallpaperOverlay). awww notes it in its cache as it shows one, scripts/wallpaper's drawing of it too (an
+// effect, or the whole picture on a screen of another shape), so a new one is known however it was set.
 //   Wallpapers.shown["DP-1"]   its path (undefined: not known)
 Singleton {
     id: root
@@ -15,7 +15,7 @@ Singleton {
 
     // (awww keeps a folder per version of itself: the one written last)
     Process {
-        running: Vars.glass
+        running: Vars.glass || !Vars.lowSpec
         command: ["sh", "-c", 'ls -td "${XDG_CACHE_HOME:-$HOME/.cache}"/awww/*/ 2>/dev/null | head -n1']
         stdout: StdioCollector { onStreamFinished: root.folder = text.trim() }
     }

@@ -123,7 +123,24 @@ PanelWindow{
 
     // what liquid glass sees through itself (Backdrop): the wallpaper on screen, at the
     // screen's size (this window covers it)
-    Binding { target: Backdrop; property: "wallpaper"; value: wallpaperDial.currentPath }
+    // (what awww says is on this screen, from its cache: scripts/wallpaper's drawing, when it shows one)
+    Binding { target: Backdrop; property: "wallpaper"; value: shownFile.shown || wallpaperDial.currentPath }
+    Process {
+        id: awwwFolder
+        property string folder: ""
+        running: true
+        command: ["sh", "-c", 'ls -td "${XDG_CACHE_HOME:-$HOME/.cache}"/awww/*/ 2>/dev/null | head -n1']
+        stdout: StdioCollector { onStreamFinished: awwwFolder.folder = text.trim() }
+    }
+    FileView {
+        id: shownFile
+        property string shown: ""
+        path: awwwFolder.folder !== "" && Dials.screen ? awwwFolder.folder + Dials.screen.name : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { const p = text().split("\0").pop(); shown = p.startsWith("/") ? p : "" }
+    }
     Binding { target: Backdrop; property: "screenSize"; value: Qt.size(root.width, root.height) }
     Binding { target: Backdrop; property: "dpr"; value: Dials.screen ? Dials.screen.devicePixelRatio : 1 }
     Binding { target: Backdrop; property: "output"; value: Dials.screen ? Dials.screen.name : "" }
