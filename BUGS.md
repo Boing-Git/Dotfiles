@@ -79,8 +79,7 @@ The open ones say why.
   *Open: maybe Dial-E's volume arc, from a second shell left running (that is fixed); not sure*
 - [x] Tray menus are too narrow and cut their entries off; tiles show through them `16:49`
 - [x] The brightness icon is cut off when the slider is low `16:45` `18:15` `25:35`
-- [ ] Highlights stay on a tile after the pointer has left `16:57`  
-  *Open: cause not found*
+- [x] Highlights stay on a tile after the pointer has left `16:57`  
 - [x] The old and new page are drawn over each other when Bluetooth or Wi-Fi opens `16:58`
 - [x] The music player is cut off at the bottom while you edit tiles `17:20`
 - [x] The chips under "Add tiles" overlap for a moment `17:25`

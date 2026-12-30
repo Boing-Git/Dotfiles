@@ -95,6 +95,8 @@ Item {
     MouseArea {
         id: hoverArea
         anchors.fill: parent
+        // (put away it has the open panel's size, over it: it took the pointer from every tile there)
+        visible: isVisible
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
 

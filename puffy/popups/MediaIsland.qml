@@ -92,7 +92,8 @@ Item {
     MorphPanel {
         id: island
         open: root.isVisible
-        enabled: open     // (closed, it still has the size of the panel that is open, over it)
+        visible: opacity > 0
+        enabled: open     // (closed, it still has the size of the panel that is open, over it: seen or not, it took the pointer from every tile there)
         openWidth: root.openWidth
         openHeight: root.openHeight
         openRadius: Vars.radiusLarge
