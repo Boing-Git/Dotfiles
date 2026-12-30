@@ -383,7 +383,7 @@ Item {
                             Loader {
                                 id: scene
                                 anchors.fill: parent
-                                anchors.bottomMargin: 26
+                                anchors.bottomMargin: hintText.implicitHeight + 16
                                 sourceComponent: page.shell === "dial-e" ? dialScene : page.shell === "puffy" ? puffyScene : page.shell === "droplet" ? dropletScene : spotlightScene
                                 onLoaded: {
                                     item.values = Qt.binding(() => page.values)
@@ -391,6 +391,7 @@ Item {
                                 }
                             }
                             Txt {
+                                id: hintText
                                 role: "bodySmall"
                                 anchors.left: parent.left
                                 anchors.right: parent.right
@@ -398,7 +399,7 @@ Item {
                                 anchors.margins: 10
                                 anchors.bottomMargin: 8
                                 text: scene.item ? scene.item.hint : ""
-                                wrapMode: Text.Wrap      // (grows up over the scene: never cut off)
+                                wrapMode: Text.Wrap      // (the scene ends above it)
                                 color: Colors.on_surface_variant
                             }
                         }

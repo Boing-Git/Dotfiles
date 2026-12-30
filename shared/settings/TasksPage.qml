@@ -24,7 +24,7 @@ Page {
     }
     Process {
         id: gpuProc
-        command: ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"]
+        command: ["sh", "-c", "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: page.gpu = text.trim() ? text.trim() + "%" : "—" }
     }
     Process {
@@ -33,34 +33,50 @@ Page {
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = (text.split("\n")[1] || "").split(/\s+/)
-                if (m.length >= 3) page.ram = (m[2] / 1024).toFixed(1) + " of " + (m[1] / 1024).toFixed(1) + " GB"
+                if (m.length >= 3) page.ram = (m[2] / 1024).toFixed(1) + " of " + (m[1] / 1024).toFixed(1) + " GiB"
             }
         }
     }
 
     // ── processes ──
     property string sortBy: "cpu"
-    property var procs: []
+    // every process, and what the GPU's take of its memory (MB by pid): each order is made from these, so changing it
+    // shows at once
+    property var all: []
+    property var gpuUse: ({})
+    readonly property var procs: (sortBy === "gpu" ? all.filter(p => p.pid in gpuUse) : all)
+        .sort((a, b) => sortBy === "gpu" ? gpuUse[b.pid] - gpuUse[a.pid] : b[sortBy] - a[sortBy]).slice(0, 15)
+        .map(p => ({ pid: p.pid, name: p.name, use: sortBy === "gpu" ? gpuUse[p.pid] + " MB of GPU memory" : p.cpu + "% CPU   ·   " + p.mem + "% memory" }))
     Process {
         id: psProc
-        command: ["sh", "-c", page.sortBy === "gpu" ? "nvidia-smi" : "ps -axo pid,%cpu,%mem,args --sort=-%" + page.sortBy + " | grep -v -e '--sort=-%' | head -n 16"]
+        command: ["ps", "-axo", "pid,%cpu,%mem,args"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const out = []
                 for (const line of text.trim().split("\n")) {
                     const p = line.trim().split(/\s+/)
-                    if (page.sortBy === "gpu") {
-                        // nvidia-smi's process table: … PID Type Name … Memory
-                        const t = Math.max(p.indexOf("C"), p.indexOf("G"), p.indexOf("C+G"))
-                        if (t > 0 && p.length > t + 2) out.push({ pid: p[t - 1], name: p[t + 1].split("/").pop(), use: p[p.length - 2] + " of GPU memory" })
-                    } else if (p.length >= 4 && /^\d+$/.test(p[0])) {
-                        // the program's own name from its path (ps's short name is cut at 15
-                        // letters, and a Nix wrapper's is ".zen-wrapped": zen)
-                        const name = p[3].split("/").pop().replace(/^\./, "").replace(/-wrapped$/, "")
-                        out.push({ pid: p[0], name: name, use: p[1] + "% CPU   ·   " + p[2] + "% memory" })
-                    }
+                    if (p.length < 4 || !/^\d+$/.test(p[0]) || p[3] === "ps" || p[3][0] === "[") continue     // ([…]: the kernel's own)
+                    // the program's own name from its path (ps's short name is cut at 15
+                    // letters, and a Nix wrapper's is ".zen-wrapped": zen)
+                    const name = p[3].split("/").pop().replace(/^\./, "").replace(/-wrapped$/, "")
+                    out.push({ pid: p[0], name: name, cpu: +p[1], mem: +p[2] })
                 }
-                page.procs = out
+                page.all = out
+            }
+        }
+    }
+    Process {
+        id: gpuPs
+        command: ["sh", "-c", "nvidia-smi 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // its process table: | GPU GI CI PID Type Name Memory |. Names can hold spaces or be cut: ps has them
+                const out = {}
+                for (const line of text.split("\n")) {
+                    const m = line.match(/\s(\d+)\s+(?:C\+G|C|G)\s.*?(\d+)MiB\s*\|/)
+                    if (m) out[m[1]] = +m[2]
+                }
+                page.gpuUse = out
             }
         }
     }
@@ -68,7 +84,6 @@ Page {
         const q = query.trim().toLowerCase()
         return q ? procs.filter(p => p.name.toLowerCase().indexOf(q) >= 0 || p.pid.indexOf(q) >= 0) : procs
     }
-    onSortByChanged: psProc.running = true
     Process { id: killer; onExited: psProc.running = true }
     // ending a process takes two clicks: × asks, "End it" sends TERM (it can save and quit); one
     // still listed after that gets "Force quit" (KILL) the next time. Kept here, not in the rows:
@@ -86,7 +101,7 @@ Page {
         onTriggered: {
             cpuProc.running = true; gpuProc.running = true; ramProc.running = true
             // the process list every 4 s
-            if (n++ % 2 === 0) psProc.running = true
+            if (n++ % 2 === 0) { psProc.running = true; gpuPs.running = true }
         }
     }
 
@@ -141,6 +156,13 @@ Page {
         model: [{ id: "cpu", label: "CPU" }, { id: "mem", label: "Memory" }, { id: "gpu", label: "GPU" }]
         current: page.sortBy
         onPicked: id => page.sortBy = id
+    }
+    Txt {
+        visible: page.sortBy === "gpu" && page.procs.length === 0
+        Layout.leftMargin: 16
+        role: "bodyMedium"
+        text: "Nothing on the GPU that this can see (it reads NVIDIA's list)"
+        color: Colors.on_surface_variant
     }
     Repeater {
         model: page.shown

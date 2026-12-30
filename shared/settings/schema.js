@@ -780,6 +780,12 @@ function writeSetting(text, s, value) {
 
 const lua = key => ({ kind: "lua", key: key })
 const ini = (section, key, bools) => ({ kind: "ini", section: section, key: key, bools: bools })
+// a value another can't go with (cava quits at once): what else has to change when `id` becomes `value`
+function goesWith(app, id, value, valueOf) {
+    if (app === "visualizer" && id === "orientation" && value === "horizontal" && valueOf("output_method") !== "noncurses") return { output_method: "noncurses" }
+    if (app === "visualizer" && id === "output_method" && value !== "noncurses" && valueOf("orientation") === "horizontal") return { orientation: "bottom" }
+    return {}
+}
 const conf = key => ({ kind: "conf", key: key })
 const ONOFF = ["0", "1"]
 
@@ -788,8 +794,8 @@ const APPS = {
     terminal: { name: "WezTerm", file: "config/wezterm/wezterm.lua", note: "WezTerm reloads this file by itself.", settings: [
         { id: "font", group: "Text", label: "Font", help: "The family WezTerm draws text in.", type: "text", at: { kind: "lua-font" } },
         { id: "font_size", group: "Text", label: "Font size", type: "number", min: 6, max: 32, step: 0.5, decimals: 1, unit: "pt", at: lua("font_size"), default: 12 },
-        { id: "window_background_opacity", group: "Window", label: "Background opacity", help: "100 %: solid. Lower lets the desktop show through, blurred by Hyprland.", type: "number", min: 0, max: 1, step: 0.05, decimals: 2, percent: true, at: lua("window_background_opacity"), default: 1 },
-        { id: "window_decorations", group: "Window", label: "Frame", help: "None: Hyprland draws the frame. Resize: a thin edge to resize from.", type: "choice", options: ["NONE", "RESIZE", "TITLE | RESIZE"], optionLabels: ["None", "Resize", "Title and resize"], at: lua("window_decorations"), default: "NONE" },
+        { id: "window_background_opacity", group: "Window", label: "Background opacity", help: "100 %: solid. Lower lets the desktop show through. With Hyprland → Window design on Solid it is always solid.", type: "number", min: 0, max: 1, step: 0.05, decimals: 2, percent: true, at: lua("window_background_opacity"), default: 1 },
+        { id: "window_decorations", group: "Window", label: "Frame", help: "None: Hyprland draws the frame. Resize: a thin edge to resize from (Hyprland has its own, so it looks the same there).", type: "choice", options: ["NONE", "RESIZE", "TITLE | RESIZE"], optionLabels: ["None", "Resize", "Title and resize"], at: lua("window_decorations"), default: "NONE" },
         { id: "window_close_confirmation", group: "Window", label: "Ask before closing", type: "choice", options: ["NeverPrompt", "AlwaysPrompt"], optionLabels: ["Never", "Always"], at: lua("window_close_confirmation"), default: "AlwaysPrompt" },
         { id: "enable_wayland", group: "Window", label: "Native Wayland", help: "Off: WezTerm runs through XWayland.", type: "bool", at: lua("enable_wayland"), default: true },
         { id: "padding_left", group: "Padding", label: "Left", type: "number", min: 0, max: 64, step: 1, unit: "px", at: { kind: "lua-field", table: "window_padding", key: "left" }, default: 0 },
@@ -811,9 +817,9 @@ const APPS = {
         { id: "monstercat", group: "Smoothing", label: "Monstercat smoothing", help: "Smooths between neighbouring bars.", type: "bool", at: ini("smoothing", "monstercat", ONOFF), default: false },
         { id: "waves", group: "Smoothing", label: "Waves", type: "bool", at: ini("smoothing", "waves", ONOFF), default: false },
         { id: "gravity", group: "Smoothing", label: "Gravity", help: "How fast the bars fall. 100: normal.", type: "number", min: 0, max: 500, step: 5, unit: "%", at: ini("smoothing", "gravity"), default: 100 },
-        { id: "output_method", group: "Output", label: "Output", type: "choice", options: ["ncurses", "noncurses", "raw", "sdl", "sdl_glsl"], at: ini("output", "method"), default: "ncurses" },
+        { id: "output_method", group: "Output", label: "Output", type: "choice", help: "How it draws in the terminal.", options: ["noncurses", "ncurses"], optionLabels: ["Straight to the terminal", "ncurses"], at: ini("output", "method"), default: "ncurses" },
         { id: "channels", group: "Output", label: "Channels", type: "choice", options: ["stereo", "mono"], optionLabels: ["Stereo", "Mono"], at: ini("output", "channels"), default: "stereo" },
-        { id: "orientation", group: "Output", label: "Grows from", type: "choice", options: ["bottom", "top", "left", "right", "horizontal"], optionLabels: ["Bottom", "Top", "Left", "Right", "Middle"], at: ini("output", "orientation"), default: "bottom" },
+        { id: "orientation", group: "Output", label: "Grows from", type: "choice", options: ["bottom", "top", "left", "right", "horizontal"], optionLabels: ["Bottom", "Top", "Left", "Right", "Middle"], help: "Middle needs Output: Straight to the terminal, and switches it on.", at: ini("output", "orientation"), default: "bottom" },
         { id: "input_method", group: "Input", label: "Audio from", type: "choice", options: ["pulse", "pipewire", "alsa", "fifo", "portaudio", "jack"], at: ini("input", "method"), default: "pulse" },
         { id: "source", group: "Input", label: "Source", help: "auto: the default output's monitor.", type: "text", at: ini("input", "source"), default: "auto" }
     ] },
@@ -844,8 +850,8 @@ const APPS = {
     fetch: { name: "fastfetch", file: "config/fastfetch/config.jsonc", note: "Read every time fastfetch runs.", settings: [
         { id: "logo_type", group: "Logo", label: "Logo", type: "choice", options: ["auto", "builtin", "small", "file", "file-raw", "kitty", "sixel", "chafa", "none"], at: { kind: "jsonc", object: "logo", key: "type" }, default: "auto" },
         { id: "logo_source", group: "Logo", label: "From", help: "A logo's name, or a file for the file kinds.", type: "text", at: { kind: "jsonc", object: "logo", key: "source" } },
-        { id: "logo_width", group: "Logo", label: "Width", type: "number", min: 1, max: 80, step: 1, unit: "characters", at: { kind: "jsonc", object: "logo", key: "width" } },
-        { id: "logo_height", group: "Logo", label: "Height", type: "number", min: 1, max: 80, step: 1, unit: "lines", at: { kind: "jsonc", object: "logo", key: "height" } },
+        { id: "logo_width", group: "Logo", label: "Width", help: "For a picture as the logo; a drawn one keeps its own size.", type: "number", min: 1, max: 80, step: 1, unit: "characters", at: { kind: "jsonc", object: "logo", key: "width" } },
+        { id: "logo_height", group: "Logo", label: "Height", help: "For a picture as the logo; a drawn one keeps its own size.", type: "number", min: 1, max: 80, step: 1, unit: "lines", at: { kind: "jsonc", object: "logo", key: "height" } },
         { id: "display_color", group: "Text", label: "Key colour", help: "A colour name (cyan, magenta…) or an escape code.", type: "text", at: { kind: "jsonc", object: "display", key: "color" } }
     ] },
     prompt: { name: "Starship", file: "config/starship.toml", note: "Read by every new prompt.", settings: [

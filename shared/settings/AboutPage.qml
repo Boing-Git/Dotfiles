@@ -30,7 +30,8 @@ Page {
                 .map(p => ({ size: +p[0], free: +p[1], used: parseInt(p[2]) || 0, place: p.slice(3).join(" ") })).filter(d => d.size >= 104857600)
         }
     }
-    function gb(bytes) { return (bytes / 1073741824).toFixed(0) + " GB" }
+    // (as the disk widget counts: 1 GB is 1000 MB)
+    function gb(bytes) { return bytes >= 1e10 ? (bytes / 1e9).toFixed(0) + " GB" : bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + " GB" : (bytes / 1e6).toFixed(0) + " MB" }
 
     readonly property var rows: [
         { key: "OS", icon: "deployed_code" }, { key: "Host", icon: "computer" }, { key: "Kernel", icon: "terminal" },

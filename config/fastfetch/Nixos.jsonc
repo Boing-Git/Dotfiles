@@ -35,7 +35,7 @@
             "color": "white"
         },
         {
-            "type": "   kernel",
+            "type": "kernel",
             "key": "    Kernel",
             "keyColor": "blue",
             "format": "{2}",

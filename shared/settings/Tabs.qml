@@ -22,6 +22,7 @@ Item {
     Row {
         anchors.fill: parent
         Repeater {
+            id: all
             model: tabs.model
             Item {
                 id: tab
@@ -52,7 +53,11 @@ Item {
                     color: tab.on ? Colors.primary : Colors.on_surface_variant
                     Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                 }
-                MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tabs.picked(tab.modelData.id) }
+                MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: {
+                    // (the keyboard's focus may still sit on another tab, which would stay lit)
+                    for (let i = 0; i < all.count; i++) all.itemAt(i).focus = false
+                    tabs.picked(tab.modelData.id)
+                } }
                 FocusRing { corner: Look.cornerSmall }
             }
         }

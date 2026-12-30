@@ -20,9 +20,9 @@ Item {
     signal wrote()
 
     function set(id, value) {
-        items = items.map(it => it.id === id ? Object.assign({}, it, { value: value }) : it)
-        const p = Object.assign({}, _pending)
-        p[id] = value
+        const now = Object.assign(S.goesWith(app, id, value, k => (items.find(i => i.id === k) || {}).value), { [id]: value })
+        items = items.map(it => it.id in now ? Object.assign({}, it, { value: now[it.id] }) : it)
+        const p = Object.assign({}, _pending, now)
         _pending = p
         settle.restart()
     }

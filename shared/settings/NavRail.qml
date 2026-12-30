@@ -88,6 +88,19 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         contentHeight: col.implicitHeight + 16
+        // a small window: the last one in sight fades out, so it reads as a list that goes on
+        Rectangle {
+            parent: places
+            z: 1
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 56
+            opacity: Math.min(1, Math.max(0, places.contentHeight - places.height - places.contentY) / 40)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.alpha(Colors.surface, 0) }
+                GradientStop { position: 1; color: Colors.surface }
+            }
+        }
         boundsBehavior: Flickable.StopAtBounds
         clip: true
         Column {

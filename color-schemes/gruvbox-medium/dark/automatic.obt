@@ -87,6 +87,7 @@
     --bg_preview: var(--grey8);
 
     --primary: var(--blue3);
+    --on_primary: #282828;
     --primary_light: var(--blue2);
     --primary_lighter: var(--blue1);
     --primary_dark: var(--blue4);
@@ -234,7 +235,7 @@
     --palette_mid: var(--grey7);
     --palette_dark: var(--grey6);
     --palette_highlight: var(--primary);
-    --palette_highlightedText: var(--text);
+    --palette_highlightedText: var(--on_primary);
     --palette_text: var(--text);
     --palette_link: var(--blue2);
     --palette_linkVisited: var(--blue2);
@@ -457,7 +458,7 @@ QWidget {
     alternate-background-color: var(--bg_base);
     color: var(--text);
     selection-background-color: var(--primary);
-    selection-color: var(--text);
+    selection-color: var(--on_primary);
     font-size: var(--font_base);
     font-family: 'Open Sans', '.AppleSystemUIFont', Helvetica, Arial, 'MS Shell Dlg', sans-serif;
 }
@@ -587,6 +588,7 @@ QMenuBar::item {
 
 QMenuBar::item:selected {
     background: var(--primary);
+    color: var(--on_primary);
 }
 
 /* Item Lists */
@@ -654,6 +656,7 @@ QListView::item:selected,
 QListWidget::item:selected {
     background-color: var(--primary);
     border-color: var(--primary_light);
+    color: var(--on_primary);
 }
 
 QMenu::item:hover,
@@ -1092,6 +1095,7 @@ QComboBox QAbstractItemView::item {
 QComboBox QAbstractItemView::item:selected,
 QComboBox QAbstractItemView::item:hover {
     background-color: var(--list_item_bg_selected);
+    color: var(--on_primary);
 }
 
 QComboBox:hover,
@@ -1936,10 +1940,12 @@ SceneTree {
 
 .list-grid SceneTree::item:selected {
     background-color: var(--list_item_bg_selected);
+    color: var(--on_primary);
 }
 
 .list-grid SceneTree::item:checked {
     background-color: var(--primary);
+    color: var(--on_primary);
 }
 
 .list-grid SceneTree::item:hover {
@@ -1990,6 +1996,7 @@ OBSYoutubeActions {
 #ytEventList .row-selected {
     background-color: var(--primary);
     border: none;
+    color: var(--on_primary);
 }
 
 #ytEventList .row-selected:hover {
@@ -2346,6 +2353,7 @@ idian--Row QComboBox QAbstractItemView::item:hover,
 idian--Row QComboBox QAbstractItemView::item:selected {
     background-color: var(--list_item_bg_selected);
     padding: var(--padding_base) var(--padding_large);
+    color: var(--on_primary);
 }
 
 idian--Row QPushButton,

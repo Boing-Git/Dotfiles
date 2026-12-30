@@ -30,7 +30,8 @@ if seeThrough then
     hl.window_rule({
         name = "global-opacity",
         match = { fullscreen = false },
-        opacity = windowOpacity .. " override " .. vars.inactive_opacity .. " override"
+        -- (never more solid out of focus than in it: a window that turned solid as you left it looked broken)
+        opacity = windowOpacity .. " override " .. math.min(vars.inactive_opacity, windowOpacity) .. " override"
     })
 end
 

@@ -15,10 +15,12 @@ Page {
     readonly property var adapter: bt.adapter
     readonly property bool on: bt.on
 
+    // (BlueZ answers a moment after the page opens)
+    Timer { id: settled; interval: 2000; running: true }
     ListRow {
         icon: page.on ? "bluetooth" : "bluetooth_disabled"
         label: "Bluetooth"
-        help: !page.adapter ? "No Bluetooth adapter" : page.on ? "" : "Off"
+        help: !page.adapter ? (settled.running ? "" : "No Bluetooth adapter") : page.on ? "" : "Off"
         clickable: !!page.adapter
         onClicked: page.adapter.enabled = !page.adapter.enabled
         Toggle { visible: !!page.adapter; checked: page.on; onToggled: v => page.adapter.enabled = v }
@@ -42,7 +44,7 @@ Page {
         color: Colors.on_surface_variant
     }
     Repeater {
-        model: bt.mine
+        model: ScriptModel { values: bt.mine }
         ListRow {
             required property var modelData
             icon: bt.icon(modelData)
@@ -67,7 +69,7 @@ Page {
         Toggle { checked: page.on && page.adapter.discovering; onToggled: v => page.adapter.discovering = v }
     }
     Repeater {
-        model: bt.found
+        model: ScriptModel { values: bt.found }
         ListRow {
             required property var modelData
             icon: bt.icon(modelData)

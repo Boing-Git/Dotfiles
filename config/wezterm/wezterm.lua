@@ -22,6 +22,20 @@ if has_theme and type(theme) == "table" then
         ['Matugen'] = color_data
     }
     config.color_scheme = 'Matugen'
+
+    -- The tab bar in the theme's colours too: the tab you're on in the main one (ansi 5), the rest on the background
+    local quiet = { bg_color = color_data.background, fg_color = color_data.foreground }
+    config.colors = {
+        tab_bar = {
+            background = color_data.background,
+            active_tab = { bg_color = color_data.ansi[5], fg_color = color_data.background, intensity = 'Bold' },
+            inactive_tab = quiet,
+            inactive_tab_hover = { bg_color = color_data.selection_bg, fg_color = color_data.selection_fg },
+            new_tab = quiet,
+            new_tab_hover = { bg_color = color_data.selection_bg, fg_color = color_data.selection_fg },
+        },
+    }
+    config.window_frame = { active_titlebar_bg = color_data.background, inactive_titlebar_bg = color_data.background }
 else
     -- Fallback theme in case Matugen hasn't generated the file yet
     config.color_scheme = 'Catppuccin Mocha'
@@ -39,9 +53,21 @@ config.window_decorations = "NONE"
 -- Background opacity (useful if you use blur in Hyprland)
 config.window_background_opacity = 0.7
 
+-- Solid windows (Settings → Hyprland → Window style) are solid here too, whatever the line above says
+local hypr_variables = wezterm.home_dir .. '/Dotfiles/hypr/modules/variables.lua'
+wezterm.add_to_config_reload_watch_list(hypr_variables)
+local has_variables, variables = pcall(dofile, hypr_variables)
+if has_variables and type(variables) == "table" and variables.windowStyle == "solid" then
+    config.window_background_opacity = 1.0
+end
+
 -- Basic sane defaults
 config.font = wezterm.font('Google Sans Code')
 config.font_size = 12.5
+
+-- Room for fastfetch, its logo beside it (45 + 54 columns)
+config.initial_cols = 112
+config.initial_rows = 32
 config.hide_tab_bar_if_only_one_tab = true
 config.use_fancy_tab_bar = false
 

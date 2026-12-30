@@ -12,12 +12,13 @@ Page {
     // the Settings app's folder or Screen Time's own (shared/screentime): the Dotfiles above it
     readonly property string dotfiles: Quickshell.shellDir.replace(/\/shared\/[^\/]+\/?$/, "")
     property var usage: ({ on: true, days: [] })
+    property bool read: false
     Process {
         id: reader
         running: true
         // twice the longest period: the one before it, to compare
         command: [page.dotfiles + "/scripts/dotfiles", "screentime", "json", "60"]
-        stdout: StdioCollector { onStreamFinished: { try { page.usage = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { page.usage = JSON.parse(text); page.read = true } catch (e) {} } }
     }
     Timer { interval: 60000; running: true; repeat: true; onTriggered: reader.running = true }
 
@@ -58,7 +59,7 @@ Page {
         const what = n === 1 ? "yesterday" : "the " + n + " days before"
         return pc === 0 ? "the same as " + what : Math.abs(pc) + "% " + (pc > 0 ? "more" : "less") + " than " + what
     }
-    note: usage.on === false ? "Screen time is off (All shells → Settings), so nothing is counted."
+    note: !read ? "Counting…" : usage.on === false ? "Screen time is off (All shells → Settings), so nothing is counted."
         : (n === 1 ? "Today: " + pretty(total) : "Last " + n + " days: " + pretty(total) + "  ·  about " + pretty(total / tracked) + " a day")
           + (compare ? "  ·  " + compare : "")
 
@@ -110,7 +111,7 @@ Page {
                     anchors.bottom: label.top
                     anchors.bottomMargin: 8
                     width: parent.width
-                    height: Math.max(4, (chart.height - 52) * day.modelData.total / page.barMax)
+                    height: Math.max(4, (chart.height - 52) * Math.min(1, day.modelData.total / page.barMax))   // (a new period brings its highest day a moment after its bars)
                     radius: Math.min(8, width / 2)
                     color: day.isToday ? Colors.primary : Colors.secondary_container
                     Behavior on height { NumberAnimation { duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
@@ -130,7 +131,7 @@ Page {
 
     Heading { text: page.n === 1 ? "Apps today" : "Apps, last " + page.n + " days" }
     Txt {
-        visible: page.apps.length === 0
+        visible: page.read && page.apps.length === 0
         Layout.leftMargin: 16
         role: "bodyMedium"
         text: "Nothing counted yet"

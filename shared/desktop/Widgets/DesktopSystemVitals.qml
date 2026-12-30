@@ -137,7 +137,7 @@ PanelWindow {
                         var used = parseFloat(parts[2]);
                         if (total > 0) {
                             window.ramPercent = Math.max(0, Math.min(100, (used / total) * 100));
-                            window.ramDetail = (used / 1024).toFixed(1) + " / " + (total / 1024).toFixed(1) + " GB";
+                            window.ramDetail = (used / 1024).toFixed(1) + " / " + (total / 1024).toFixed(1) + " GiB";
                         }
                     }
                 }

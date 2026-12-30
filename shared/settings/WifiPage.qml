@@ -10,7 +10,7 @@ import Quickshell.Networking
 Page {
     id: page
     property string query: ""
-    note: "NetworkManager's networks. Click one to connect (or to disconnect the connected one)."
+    note: "NetworkManager's networks. Click one to connect; click the connected one twice to disconnect."
 
     // the networks, their order and what a click does (shared/WifiNets.qml, as Puffy's control centre)
     WifiNets { id: wifi; query: page.query }
@@ -22,7 +22,7 @@ Page {
     ListRow {
         icon: Networking.wifiEnabled ? "wifi" : "wifi_off"
         label: "Wi-Fi"
-        help: !wifi.device ? "No Wi-Fi adapter" : Networking.wifiEnabled ? (wifi.device.scannerEnabled ? "Looking for networks…" : "") : "Off"
+        help: !wifi.device ? "No Wi-Fi adapter" : !Networking.wifiEnabled ? "Off" : wifi.current ? "Connected to " + wifi.current.name : wifi.networks.length ? "Not connected" : "Looking for networks…"
         clickable: !!wifi.device       // (no adapter: nothing to switch)
         onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
         Toggle { enabled: !!wifi.device; checked: Networking.wifiEnabled && enabled; onToggled: v => Networking.wifiEnabled = v }
@@ -33,11 +33,11 @@ Page {
         visible: Networking.wifiEnabled && !!wifi.device && wifi.networks.length === 0
         Layout.leftMargin: 16
         role: "bodyMedium"
-        text: page.query ? "No network matches “" + page.query + "”" : "None found yet"
+        text: wifi.device && page.query ? "No network matches “" + page.query + "”" : "None found yet"
         color: Colors.on_surface_variant
     }
     Repeater {
-        model: wifi.networks
+        model: ScriptModel { values: wifi.networks }
         ListRow {
             id: net
             required property var modelData
