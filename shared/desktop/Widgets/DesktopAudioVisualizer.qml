@@ -64,7 +64,7 @@ PanelWindow {
 
     visible: window.visualizerEnabled
 
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-widgets-visualizer"
     WlrLayershell.layer: DesktopEdit.raised ? WlrLayer.Overlay : WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
 

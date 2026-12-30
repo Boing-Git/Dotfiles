@@ -12,7 +12,7 @@ PanelWindow {
     readonly property var boxes: [weather, todo, water, battery].map(l => l.item)
     visible: !Vars.gameMode && boxes.some(b => b)
     color: "transparent"
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-widgets-cards"
     WlrLayershell.layer: DesktopEdit.raised ? WlrLayer.Overlay : WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

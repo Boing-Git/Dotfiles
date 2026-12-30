@@ -24,7 +24,7 @@ PanelWindow {
 
     visible: window.active
 
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-widgets-player"
     WlrLayershell.layer: DesktopEdit.raised ? WlrLayer.Overlay : WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
 

@@ -17,7 +17,7 @@ PanelWindow {
     visible: active && folder !== ""
     color: "transparent"
 
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-widgets-icons"
     WlrLayershell.layer: DesktopEdit.raised ? WlrLayer.Overlay : WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
     anchors { top: true; bottom: true; left: true; right: true }

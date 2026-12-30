@@ -326,11 +326,15 @@ hl.layer_rule({
 -- shadows and edges, where a low threshold drew a blurred box round every widget
 hl.layer_rule({
     name = "quickshell-widgets",
-    match = { namespace = "^quickshell-widgets$" },
+    match = { namespace = "^quickshell-widgets(-.*)?$" },
     blur = true,
     ignore_alpha = 0.6,
     no_anim = true
 })
+-- Edit mode moves them to another layer and back, which shuffled them: they keep one order, the last on top
+for i, name in ipairs({ "icons", "clock", "calendar", "player", "vitals", "cards", "visualizer" }) do
+    hl.layer_rule({ name = "widgets-" .. name, match = { namespace = "^quickshell-widgets-" .. name .. "$" }, order = 10 - i })
+end
 -- Droplet's circles on offer and its OSDs' tracks are frosted (Settings app → Droplet → Frost):
 -- blur where they are, not over the empty rest of their full-screen layers
 hl.layer_rule({

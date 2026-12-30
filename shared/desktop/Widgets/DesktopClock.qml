@@ -48,7 +48,7 @@ PanelWindow {
 
     visible: window.active
 
-    WlrLayershell.namespace: "quickshell-widgets"
+    WlrLayershell.namespace: "quickshell-widgets-clock"
     WlrLayershell.layer: window.ringing || window.front || DesktopEdit.raised ? WlrLayer.Overlay : WlrLayer.Bottom
     // (one that came up ringing has the keys only once it is clicked)
     WlrLayershell.keyboardFocus: window.keyed ? WlrKeyboardFocus.Exclusive : window.dialogShown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None

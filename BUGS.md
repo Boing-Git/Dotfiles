@@ -140,8 +140,7 @@ The open ones say why.
 - [ ] Widgets can be made too small to read, or cover their neighbours `2:15` **(?)**  
   *Open: the smallest size is now 70 %; covering a neighbour by hand is still allowed*
 - [x] Widgets flash over open windows when edit mode opens or closes `18:01` `21:48` `22:03`
-- [ ] Overlapping widgets are stacked in another order than on the desktop `21:48`  
-  *Open: cause not found*
+- [x] Overlapping widgets are stacked in another order than on the desktop `21:48`  
 - [x] Headings in the Style panel are sliced off when you scroll `2:42`
 - [ ] Changing the shell style also changes the widget style `2:36` **(?)**  
   *Open: on purpose: pick the widget style after it; a Dial-E preset no longer does this*
@@ -167,7 +166,7 @@ The open ones say why.
 
 - [x] New terminals are too small for their welcome text, so it wraps into a mess `7:41` `8:00` `10:22` `13:16` `18:46`
 - [ ] A blurred box flashes before a new window appears `7:39` `8:25` `10:21` `17:31`  
-  *Open: Hyprland's blur, before the app has drawn; needs a real Hyprland to try*
+  *Open: the blur is there at once while the window is still fading in. A shorter "Fade in" (0.5 s → 0.17 s) cures it, but that is your own Custom motion: your choice. `blur.proportional` also cures it, but hides the widgets*
 - [ ] A new window opens behind the floating ones `12:57`  
   *Open: Hyprland keeps floating windows over tiled ones*
 - [ ] In Scrolling, the view can slide past the last window to an empty desktop `13:04` **(?)**  
