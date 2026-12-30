@@ -22,6 +22,52 @@ function ranged(item, r) {
     return item
 }
 
+// ── what shows ── as in Figma's panel: a setting that does nothing right now isn't there (it slides in under what
+// it hangs on), and the ones for fine tuning lie behind one "More" row in their group, never deeper than that
+const FINE = new Set([
+    "SysInfo", "LowSpec", "allow_tearing", "resize_on_border", "kb_options", "follow_mouse", "MM", "SM", "TM", "QM", "rounding_power",
+    "enableSingleWindowGaps", "enableSpecialWorkspaceGaps", "shadow_render_power", "blur_passes", "blur_vibrancy",
+    "allow_session_lock_restore", "disable_hyprland_logo", "force_default_wallpaper", "xwayland_force_zero_scaling", "xwayland_use_nearest_neighbor",
+    "blurAmount", "componentColors", "componentOpacity", "fontBaselineEnabled", "fontGrading", "fontItalic", "radiusSmall", "flickDeceleration", "maximumFlickVelocity",
+    "paddingLarge", "paddingMedium", "paddingSmall", "spacingLarge", "spacingMedium", "spacingSmall", "wallpaperMaskOffsetX", "wallpaperMaskOffsetY",
+    "clockHandThickness", "clockSecondHandStyle", "clockShowCenterDot", "clockShowTicks", "mediaPlayerArtOffsetX", "mediaPlayerArtOffsetY", "mediaPlayerLyricsAutoScroll", "mediaPlayerWaveThickness",
+    "desktopAudioVisualizerLineDirection", "desktopAudioVisualizerLineMirror", "desktopAudioVisualizerLineThickness", "desktopAudioVisualizerRadius", "desktopAudioVisualizerShapeSize", "desktopAudioVisualizerSpacing",
+    "glassSaturation", "glassCool", "glassBevel", "glassDepth", "glassEdge", "glassSpecular", "glassFresnel", "glassChroma", "glassDistortion", "glassShadow", "glassShadowSpread", "glassShadowDrop"
+])
+function isFine(it, byId) {
+    if (FINE.has(it.id) || /^advanced\/|Anchor/.test(it.id)) return true
+    const n = it.needs && byId[it.needs]
+    return !!n && n.group === it.group && isFine(n, byId)
+}
+// does what it hangs on (`needs`: a switch; with `needsValue`, a choice at that or one of those) let it do something
+function applies(it, byId) {
+    if (!it) return false
+    const n = it.needs && byId[it.needs]
+    return !n || !n.off && (it.needsValue !== undefined ? [].concat(it.needsValue).indexOf(n.value) >= 0 : !!n.value) && applies(n, byId)
+}
+function atDefault(it) { return it.default === undefined || JSON.stringify(it.value) === JSON.stringify(it.default) }
+// each group's ids, everything after what it hangs on: { group: { front, back } }, `back` behind More (one alone isn't worth a row)
+function shelves(items) {
+    const out = {}, byId = {}
+    for (const i of items) { (out[i.group] = out[i.group] || []).push(i); byId[i.id] = i }
+    for (const g in out) {
+        const all = out[g], ids = []
+        const add = i => { ids.push(i.id); for (const k of all) if (k.needs === i.id) add(k) }
+        for (const i of all) if (!all.some(k => k.id === i.needs)) add(i)
+        const back = ids.filter(id => isFine(byId[id], byId))
+        out[g] = back.length < 2 ? { front: ids, back: [] } : { front: ids.filter(id => back.indexOf(id) < 0), back: back }
+    }
+    return out
+}
+// the More row's words: what is in there now, and how many of them were changed
+function moreRow(group, shelf, byId) {
+    const all = shelf.back.map(id => byId[id]).filter(i => i), now = all.filter(i => applies(i, byId))
+    const there = now.length ? now : all        // (its words stay while it closes)
+    const names = there.slice(0, 4).map(i => i.label).join(", "), changed = there.filter(i => !atDefault(i)).length
+    return { id: "more:" + group, type: "more", empty: !now.length, group: group, key: group + "|" + shelf.back[0], help: names + (there.length > 4 ? " and " + (there.length - 4) + " more" : ""),
+             label: (shelf.front.length ? "More" : there.length + (there.length === 1 ? " setting" : " settings")) + (changed ? "  ·  " + changed + " changed" : "") }
+}
+
 // ── Hyprland ──
 const HYPR_RANGES = {
     gaps_in: [0, 50, 1, "px"], gaps_out: [0, 100, 1, "px"], singleWindowGapsOut: [0, 100, 1, "px"], border_size: [0, 20, 1, "px"],
@@ -125,8 +171,12 @@ const HYPR_HELPS = {
         Infinite: "Every window floats on a canvas you pan around (after hyprland-infinite-desktop-v2 by Sarods2D)."
     }
 }
-// the modifiers in their own order (omniformis lists by name)
-const HYPR_ORDER = ["MM", "SM", "TM", "QM"]
+// what a group's settings hang on stands in that group, over them
+const HYPR_GROUPS = { Layout: "Layout", vimkeys: "Navigation keys", windowOpacity: "Window design", inactive_opacity: "Window design" }
+// what comes first in its group, in this order (omniformis lists by name)
+const HYPR_ORDER = ["windowStyle", "windowOpacity", "Layout", "MM", "SM", "TM", "QM"]
+// the page's groups: what you change most first
+const HYPR_PAGE = ["Window design", "Layout", "Decoration", "Animation style", "Blur", "Shadows", "General", "Input", "Modifiers", "Navigation keys", "Gestures", "Groupbar", "Environment variables", "Misc"]
 
 // "Select layout (\"Scrolling\", \"Dwindle\")": the choices written into the help, and the help without them
 function choicesIn(help) {
@@ -148,7 +198,7 @@ function useful(help, label) { return String(help).toLowerCase().replace(/[^a-z0
 
 function hyprItems(list) {
     return list.map(x => {
-        const it = { id: x.key, label: HYPR_LABELS[x.key] || pretty(x.key), group: sentence(x.category || "General"), value: x.value, help: helpText(x.help) }
+        const it = { id: x.key, label: HYPR_LABELS[x.key] || pretty(x.key), group: HYPR_GROUPS[x.key] || sentence(x.category || "General"), value: x.value, help: helpText(x.help) }
         const named = HYPR_CHOICES[x.key], written = choicesIn(x.help)
         if (x.type === "bool") it.type = "bool"
         else if (named) { it.type = "choice"; it.options = named.options; it.optionLabels = named.labels; if (written) it.help = helpText(written.help) }
@@ -167,8 +217,8 @@ function hyprItems(list) {
         if (/^Vim(Left|Down|Up|Right)Key$/.test(x.key)) it.needs = "vimkeys"
         if (/^Master|^Dwindle|^Scrolling|^Infinite/.test(x.key)) { it.needs = "Layout"; it.needsValue = /^[A-Z][a-z]+/.exec(x.key)[0] }
         return it
-    }).sort((a, b) => HYPR_ORDER.indexOf(a.id) >= 0 && HYPR_ORDER.indexOf(b.id) >= 0 ? HYPR_ORDER.indexOf(a.id) - HYPR_ORDER.indexOf(b.id) : 0)
-      .sort((a, b) => (b.id === "windowStyle") - (a.id === "windowStyle"))   // (before what depends on it)
+    }).map((it, i) => ({ it, at: (HYPR_PAGE.indexOf(it.group) + 1 || 99) * 1000 + (HYPR_ORDER.indexOf(it.id) + 1 || 10 + i) }))
+      .sort((a, b) => a.at - b.at).map(x => x.it)
 }
 
 // ── Dial-E (its Prefs, over IPC: { key, group, label, type: choice | number | bool, value, default, help, options, min, max }) ──
@@ -440,7 +490,7 @@ const PUFFY_HELP = {
     "wallpaperMaskOffsetY": "Moves the shape up or down.",
     "mediaPlayerShape": "The shape the album art is cut to.",
     "mediaPlayerArtScale": "How big the album art is. Upright, it stays above the song's name and progress bar, and the card grows with it.",
-    "mediaPlayerArtPops": "The album art rises over the top edge of the media player instead of being cut off there. Its size and offsets still count.",
+    "mediaPlayerArtPops": "The album art rises over the top edge of the media player instead of being cut off there. Its size still counts, and a Y offset that moves it up.",
     "mediaPlayerArtOffsetX": "Moves the album art left or right.",
     "mediaPlayerArtOffsetY": "Moves the album art up or down. Upright, only up: it never covers the progress bar.",
     "mediaPlayerWaveThickness": "How thick the wavy progress line is.",
@@ -544,6 +594,7 @@ const PUFFY_HELPS = {
 // what only does something with another setting on, or on one of these values: greyed out otherwise. (Each leads on
 // to what that one needs in turn.)
 const PUFFY_NEEDS = {
+    desktopIconsSpacing: ["desktopIconsPlacement", "Grid"],
     desktopAudioVisualizerShapeMode: ["desktopAudioVisualizerLayout", ["Linear", "Circular", "Grid"]],
     desktopAudioVisualizerShape: ["desktopAudioVisualizerShapeMode", "Single"],
     desktopAudioVisualizerColor: ["desktopAudioVisualizerColorMode", "Custom"],

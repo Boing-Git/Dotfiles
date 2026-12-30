@@ -135,4 +135,30 @@ test("Dial-E's settings keep its own types, ranges and defaults", () => {
     assert.strictEqual(items[2].default, "expressive")
 })
 
+test("the modifiers stand in their order, whatever is between them", () => {
+    const keys = ["MM", "blur_size", "QM", "SM", "gaps_in", "TM"].map(key => ({ key, category: "Modifiers", type: "text", value: "" }))
+    assert.strictEqual(S.hyprItems(keys).map(i => i.id).filter(k => /^.M$/.test(k)).join(), "MM,SM,TM,QM")
+})
+
+test("only what does something now shows, under what it hangs on; the fine ones behind one More row; nothing lost", () => {
+    const items = S.hyprItems([
+        { key: "blur_size", category: "Blur", type: "number", value: 4 }, { key: "blur_enabled", category: "Blur", type: "bool", value: false },
+        { key: "blur_passes", category: "Blur", type: "number", value: 4 }, { key: "blur_vibrancy", category: "Blur", type: "number", value: 0.2 },
+        { key: "MasterSize", category: "Layout", type: "number", value: 0.5 }, { key: "ScrollingDirection", category: "Layout", type: "text", value: "right" },
+        { key: "Layout", category: "General", type: "choice", enums: ["Scrolling", "Master"], value: "Master" }, { key: "MM", category: "Modifiers", type: "text", value: "SUPER" }, { key: "SM", category: "Modifiers", type: "text", value: "SHIFT" }
+    ])
+    const by = {}
+    for (const i of items) by[i.id] = i
+    const shelves = S.shelves(items), plain = v => JSON.parse(JSON.stringify(v))
+    assert.deepStrictEqual(plain(shelves.Blur), { front: ["blur_enabled", "blur_size"], back: ["blur_passes", "blur_vibrancy"] })
+    assert.deepStrictEqual(plain(shelves.Layout.front), ["Layout", "MasterSize", "ScrollingDirection"])
+    assert.deepStrictEqual(plain(shelves.Layout.front).filter(id => S.applies(by[id], by)), plain(["Layout", "MasterSize"]))
+    assert.strictEqual(S.moreRow("Blur", shelves.Blur, by).empty, true)                       // blur is off: nothing in there does anything
+    by.blur_enabled.value = true; by.blur_passes.default = 3
+    assert.strictEqual(S.moreRow("Blur", shelves.Blur, by).label, "More  ·  1 changed")
+    assert.strictEqual(S.moreRow("Modifiers", shelves.Modifiers, by).label, "2 settings")   // nothing in front of them
+    const all = Object.keys(shelves).reduce((out, g) => out.concat(shelves[g].front, shelves[g].back), [])
+    assert.deepStrictEqual(Array.from(all, String).sort(), items.map(i => String(i.id)).sort())
+})
+
 console.log(`\n${n} passed`)

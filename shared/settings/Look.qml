@@ -54,6 +54,8 @@ QtObject {
     // what springs out of the button that opened it (a menu): M3E's expressive fast spatial, the
     // one bounce in this calm tool
     readonly property var pop: C.springCurve(Shared.reduceMotion ? springs.fastSpatial : springs.expressiveFastSpatial)
+    // rows opening and closing: straight to their place, no bounce (what's under them moves along)
+    readonly property var slide: C.springCurve({ stiffness: 500, dampingRatio: 1 })
     readonly property int fast: effects.duration
     readonly property int medium: spatial.duration
 

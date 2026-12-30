@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "schema.js" as S
 
 // A page of settings as M3 list items, to the token, in their groups (title small, on surface
 // variant). Each setting has one control: a switch for on / off (the whole row flips it),
@@ -43,10 +44,31 @@ Item {
         for (const i of list) if (out.indexOf(i.group) < 0) out.push(i.group)
         return out
     }
-    readonly property var groups: groupsOf(shown)
+    // ── what shows ── (schema.js: shelves) searched, everything that matches, whatever it hangs on; else what does something
+    // now, the fine tuning behind its group's More row
+    readonly property bool flat: results || query.trim() !== ""
+    readonly property var shelves: results ? ({}) : S.shelves(items)
+    readonly property var mores: {
+        const out = {}
+        for (const g in shelves) if (shelves[g].back.length) out["more:" + g] = S.moreRow(g, shelves[g], byId)
+        return out
+    }
+    readonly property var inView: {
+        if (flat) return shownIds
+        const out = {}
+        for (const g in shelves) {
+            for (const id of shelves[g].front) if (S.applies(byId[id], byId)) out[id] = true
+            if (!mores["more:" + g] || mores["more:" + g].empty) continue
+            out["more:" + g] = true
+            if (Folds.open[mores["more:" + g].key]) for (const id of shelves[g].back) if (S.applies(byId[id], byId)) out[id] = true
+        }
+        return out
+    }
+    readonly property var groups: flat ? groupsOf(shown) : Object.keys(shelves).filter(g => inView["more:" + g] || shelves[g].front.some(id => inView[id]))
     // rows are made again only when the settings themselves change (which, in which group), never
     // for a new value: that destroyed a slider while it was dragged. A row reads its item by id.
-    readonly property string layout: JSON.stringify((results ? shown : items).map(i => [i.group, i.id]))
+    readonly property string layout: JSON.stringify(results ? shown.map(i => [i.group, i.id])
+        : Object.keys(shelves).reduce((out, g) => out.concat(shelves[g].front.concat(shelves[g].back.length ? ["more:" + g] : [], shelves[g].back).map(id => [g, id])), []))
     readonly property var allGroups: groupsOf(JSON.parse(layout).map(p => ({ group: p[0] })))
     readonly property var byId: {
         const out = {}
@@ -55,7 +77,7 @@ Item {
     }
     // a setting whose switch (`needs`), or that switch's own, is off; with `needsValue`, one whose
     // choice (`needs`) isn't that (or one of those); or one that says so itself (`off`)
-    function isOff(it) { if (it.off) return true; const n = it.needs && byId[it.needs]; return !!n && ((it.needsValue !== undefined ? [].concat(it.needsValue).indexOf(n.value) < 0 : !n.value) || isOff(n)) }
+    function isOff(it) { return !!it.off || !S.applies(it, byId) }
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b) }
     function optionLabel(item, v) {
         const i = (item.options || []).indexOf(v)
@@ -120,13 +142,21 @@ Item {
                         Item {
                             id: row
                             required property string modelData
-                            readonly property var it: page.byId[modelData] || ({ id: modelData, label: "", type: "", group: "" })
-                            visible: !!page.shownIds[it.id]
+                            readonly property var it: page.byId[modelData] || page.mores[modelData] || ({ id: modelData, label: "", type: "", group: "" })
+                            // it slides open where it belongs, and what's under it moves down with it: the row, then its words
+                            readonly property bool there: !!page.inView[modelData]
+                            property real reveal: there ? 1 : 0
+                            Behavior on reveal { enabled: page.settled && !page.flat && !Shared.reduceMotion; NumberAnimation { duration: Look.slide.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.slide.bezier } }
+                            readonly property real said: Math.max(0, reveal * 2 - 1)
+                            visible: reveal > 0
+                            clip: reveal < 1
+                            readonly property bool more: it.type === "more"
+                            readonly property bool unfolded: more && !!Folds.open[it.key]
                             readonly property bool many: it.type === "choice" && (it.menu || (it.options || []).length > 4)
                             readonly property bool grouped: it.type === "choice" && !many
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined
                             readonly property bool typed: it.type === "text" || (it.type === "number" && !sliding)
-                            readonly property bool opens: it.type === "link"
+                            readonly property bool opens: it.type === "link" || more
                             readonly property bool atDefault: it.default === undefined || page.same(it.value, it.default)
                             readonly property bool listRow: true   // (Segment.qml)
                             // `needs`: the switch this setting belongs to; while that's off the row
@@ -139,10 +169,12 @@ Item {
                             // with what's at its end; a control under the words sits 8 px under them
                             readonly property real head: Math.max(help ? 72 : 56, words.implicitHeight + 24)
                             Layout.fillWidth: true
-                            implicitHeight: below.visible ? below.y + below.implicitHeight + 16 : head
+                            Layout.topMargin: 2 * (reveal - 1)      // (the column's spacing comes with it)
+                            implicitHeight: (below.visible ? below.y + below.implicitHeight + 16 : head) * reveal
                             activeFocusOnTab: opens
                             function act() {
                                 Sounds.play(opens ? "tap" : it.value ? "off" : "on")
+                                if (more) { Folds.toggle(it.key); return }
                                 page.changed(it.id, opens || !it.value)
                             }
                             Keys.onReturnPressed: if (opens) act()
@@ -151,6 +183,8 @@ Item {
                             Accessible.role: opens ? Accessible.Button : Accessible.ListItem
                             Accessible.name: it.label
                             Accessible.description: help
+                            Accessible.expandable: more
+                            Accessible.expanded: unfolded
 
                             // the whole row flips an on / off
                             Segment { mouse: flip }
@@ -167,8 +201,8 @@ Item {
                                 id: words
                                 x: 16
                                 y: below.visible ? 12 : (row.head - implicitHeight) / 2
-                                opacity: row.off ? Look.disabled : 1
-                                Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
+                                opacity: (row.off ? Look.disabled : 1) * row.said
+                                Behavior on opacity { enabled: row.reveal === 1; NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                 width: parent.width - x - trailing.width - 16 - (trailing.width ? 16 : 0)
                                 Txt { width: parent.width; role: "bodyLarge"; text: row.it.label; elide: Text.ElideRight }
                                 Txt {
@@ -204,7 +238,10 @@ Item {
                                     opacity: 1   // the row dims it (not twice)
                                     onToggled: v => page.changed(row.it.id, v)
                                 }
-                                SymbolIcon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; text: row.it.icon || "chevron_right"; size: 24; color: Colors.on_surface_variant }
+                                SymbolIcon { visible: row.opens; anchors.verticalCenter: parent.verticalCenter; text: row.more ? "keyboard_arrow_down" : row.it.icon || "chevron_right"; size: 24; color: Colors.on_surface_variant
+                                    rotation: row.unfolded ? 180 : 0
+                                    Behavior on rotation { enabled: page.settled && !Shared.reduceMotion; NumberAnimation { duration: Look.slide.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.slide.bezier } }
+                                }
                                 // many choices: the value, opening the menu
                                 Rectangle {
                                     id: dropdown
@@ -317,6 +354,10 @@ Item {
             }
         }
     }
+
+    // (what a page shows as it opens is simply there)
+    property bool settled: false
+    Timer { interval: 400; running: page.items.length > 0; onTriggered: page.settled = true }
 
     ChoiceMenu { id: menu; anchors.fill: parent }
 }

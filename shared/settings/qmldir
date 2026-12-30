@@ -67,3 +67,4 @@ SmoothText 1.0 SmoothText.qml
 SmoothInput 1.0 SmoothInput.qml
 SymbolIcon 1.0 SymbolIcon.qml
 FocusRing 1.0 FocusRing.qml
+singleton Folds 1.0 Folds.qml
