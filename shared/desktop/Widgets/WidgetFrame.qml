@@ -16,16 +16,25 @@ Item {
     property real inset: 0               // its box is this much bigger than what's seen of it, at the corner
     property bool dodges: false          // growing (the lyrics open, more bars), it moves off its neighbours
     property size full: Qt.size(box.width, box.height)      // how big the box is, or is on its way to be
+    property real rise: 0                // this much of it, at the top, stands over its place (the player's cover sticking out)
     readonly property Item box: parent
     readonly property string key: widget + "@" + (panel.screen ? panel.screen.name : "")
     readonly property real size: places.size
     // (the screen's size, not the window's: a window only just shown is still a small one)
-    readonly property real maxX: panel.screen ? Math.max(0, panel.screen.width - box.width * size) : 9999
-    readonly property real maxY: panel.screen ? Math.max(0, panel.screen.height - box.height * size - below) : 9999
+    readonly property real maxX: panel.screen ? Math.max(0, panel.screen.width - full.width * size) : 9999
+    readonly property real maxY: panel.screen ? Math.max(0, panel.screen.height - full.height * size - below) : 9999
     // where it stands: its place, as far as the screen goes (and out of the way of the shell's own pill)
-    readonly property point clear: DesktopEdit.beside(panel.screen, places.posX + aside.x, places.posY + aside.y, full.width * size, full.height * size)
-    readonly property real homeX: Math.max(0, Math.min(clear.x, maxX))
-    readonly property real homeY: Math.max(0, Math.min(clear.y, maxY))
+    readonly property point clear: DesktopEdit.beside(panel.screen, places.posX + aside.x, places.posY + aside.y - rise * size, full.width * size, full.height * size)
+    // (worked out from the size it is on its way to, once, and gone to in one slide as it grows: from the size it has,
+    // it would be somewhere else on every frame)
+    readonly property real goalX: Math.max(0, Math.min(clear.x, maxX))
+    readonly property real goalY: Math.max(0, Math.min(clear.y, maxY))
+    readonly property bool slides: rest.width > 0 && !placing && !mover.pressed && !corner.pressed && !glideX.running && !glideY.running
+    property bool placing: false
+    property real homeX: goalX
+    property real homeY: goalY
+    Behavior on homeX { enabled: frame.slides; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on homeY { enabled: frame.slides; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
     // ── making way ── grown over a neighbour it wasn't on before, it stands as near as it can without
     property point aside: Qt.point(0, 0)
@@ -34,12 +43,12 @@ Item {
     function dodge() {
         // (what's seen of it: its box's empty edge may well lie on a neighbour)
         const edge = inset * size, at = Qt.point(places.posX + edge, places.posY + edge)
-        if (pinned || !panel.visible || rest.width === 0 || full.width <= rest.width && full.height <= rest.height || DesktopEdit.over(key, at.x, at.y, rest.width * size - 2 * edge, rest.height * size - 2 * edge) > 0) { aside = Qt.point(0, 0); return }
-        const free = DesktopEdit.free(key, at.x, at.y, full.width * size - 2 * edge, full.height * size - 2 * edge)
+        if (pinned || !panel.visible || rest.width === 0 || full.width <= rest.width && full.height - rise <= rest.height || DesktopEdit.over(key, at.x, at.y, rest.width * size - 2 * edge, rest.height * size - 2 * edge) > 0) { aside = Qt.point(0, 0); return }
+        const free = DesktopEdit.free(key, at.x, at.y, full.width * size - 2 * edge, (full.height - rise) * size - 2 * edge)
         aside = Qt.point(free.x - at.x, free.y - at.y)
     }
     // (what it measures as it is made isn't it growing)
-    Timer { interval: 1500; running: frame.dodges && frame.panel.visible; onTriggered: frame.rest = frame.full }
+    Timer { interval: 1500; running: frame.panel.visible; onTriggered: frame.rest = Qt.size(frame.full.width, frame.full.height - frame.rise) }
 
     anchors.fill: parent
     z: 10
@@ -47,7 +56,7 @@ Item {
     Binding { target: frame.box; property: "transformOrigin"; value: Item.TopLeft }
     Binding { target: frame.box; property: "scale"; value: frame.size }
     Component.onCompleted: { box.transform = [turn]; const s = DesktopEdit.take(key); if (s) put(s); else note() }
-    function note() { if (panel.screen) DesktopEdit.note(key, { x: Math.round(places.posX), y: Math.round(places.posY), size: size, w: Math.round(box.width), h: Math.round(box.height) }) }
+    function note() { if (panel.screen) DesktopEdit.note(key, { x: Math.round(places.posX), y: Math.round(places.posY), size: size, w: Math.round(box.width), h: Math.round(box.height - rise) }) }
     readonly property string noted: [key, places.posX, places.posY, size, box.width, box.height].join()
     onNotedChanged: note()
 
@@ -65,19 +74,21 @@ Item {
 
     // ── its place ──
     property var from: null
-    function spot() { return { x: Math.round(box.x), y: Math.round(box.y), size: places.size } }
+    function spot() { return { x: Math.round(box.x), y: Math.round(box.y + rise * places.size), size: places.size } }
     function put(s) {
+        placing = true
         aside = Qt.point(0, 0)
-        rest = full
+        rest = Qt.size(full.width, full.height - rise)
         places.size = s.size || 1
         places.posX = Math.round(s.x)
         places.posY = Math.round(s.y)
+        placing = false
         if (!pinned) { glideX.restart(); glideY.restart() }
     }
     // (an animation, or a drag, ends the binding to its place: it's given back)
-    NumberAnimation { id: glideX; target: frame.box; property: "x"; to: frame.homeX; duration: Vars.reduceMotion ? 0 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
+    NumberAnimation { id: glideX; target: frame.box; property: "x"; to: frame.goalX; duration: Vars.reduceMotion ? 0 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
         onFinished: if (!frame.pinned) frame.box.x = Qt.binding(() => frame.homeX) }
-    NumberAnimation { id: glideY; target: frame.box; property: "y"; to: frame.homeY; duration: Vars.reduceMotion ? 0 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
+    NumberAnimation { id: glideY; target: frame.box; property: "y"; to: frame.goalY; duration: Vars.reduceMotion ? 0 : 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
         onFinished: if (!frame.pinned) frame.box.y = Qt.binding(() => frame.homeY) }
     function finish() {
         const g = DesktopEdit.grid, s = spot()

@@ -71,18 +71,33 @@ Rectangle {
     // stretch), and is no bigger than leaves them room
     readonly property real artScale: isVertical ? 0.9 : Math.max(0.2, Math.min(currentMediaPlayerArtScale, (artMostReach - 74 - currentMediaPlayerArtOffsetX) / 74 / (1 + Vars.mediaArtStretch / 2)))
     readonly property real artMostReach: Math.max(148, Math.min(width, 500) - 284)
-    readonly property real artReach: isVertical ? artSize : Math.max(0, Math.min(artMostReach, 74 + currentMediaPlayerArtOffsetX + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
+    readonly property real artReach: Math.max(0, Math.min(artMostReach, 74 + currentMediaPlayerArtOffsetX + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
     // the cover sticks out over the card's top edge (Album art sticks out): the card stands this much lower in its
     // box, so a third of what's seen of the cover is over it, more with a Y offset upwards. It isn't cut to the card then
     readonly property bool artPops: Vars.mediaPlayerArtPops
     readonly property real artAcross: isVertical ? artSize : 148 * artScale
     readonly property real artSeen: artAcross * (isVertical ? artScale : 1) * Math.max(...M3.radii(M3.paths[currentMediaPlayerShape] || M3.paths["12SidedCookie"], 48)) / 50
-    property real artOut: !artPops ? 0 : Math.min(artAcross * 0.7, artAcross / 2 - artSeen / 6 + (isVertical ? 16 : 0) - Math.min(0, currentMediaPlayerArtOffsetY))
-    Behavior on artOut {
-        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
-    }
-    // the height with the lyrics closed (upright, the cover's own room is what sticks out)
-    readonly property real restHeight: isVertical ? 160 + artGrown : 180 + artOut
+    readonly property real artOver: !artPops ? 0 : Math.min(artAcross * 0.7, artAcross / 2 - artSeen / 6 + (isVertical ? 16 : 0) - Math.min(0, currentMediaPlayerArtOffsetY))
+    // how much taller than its card that makes the box (upright, it is in the cover's own room)
+    readonly property real rise: isVertical ? 0 : artOver
+    // the height with the lyrics closed
+    readonly property real restHeight: isVertical ? 160 + artGrown : 180 + rise
+
+    // ── where things are ── all of the above is where they end up; these go there, together, in one slide
+    property real artOut: artOver
+    property real artWide: artSize
+    property real artMid: artPops ? artAcross / 2 - artOver - (isVertical ? 0 : 16) : isVertical ? artSize / 2 + Math.min(0, currentMediaPlayerArtOffsetY) : 74 + currentMediaPlayerArtOffsetY
+    property real artAside: currentMediaPlayerArtOffsetX
+    property real upright: isVertical ? 1 : 0
+    property real wordsX: isVertical ? 0 : artReach + 16
+    property real wordsY: isVertical ? artSize - artOver + 16 : 0
+    Behavior on artOut { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on artWide { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on artMid { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on artAside { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on upright { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on wordsX { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on wordsY { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     property bool isHorizontalExpansion: !forceVerticalExpansion && !isVertical && Vars.mediaPlayerLyricsExpansion === "Horizontal"
     property var syncedLyricsLines: []
     property int currentLyricIndex: -1
@@ -404,36 +419,19 @@ Rectangle {
             columnSpacing: 16
             columns: (isExpanded && isHorizontalExpansion) ? 2 : 1
 
-            GridLayout {
+            Item {
+                id: songArea
                 Layout.fillWidth: true
-                Layout.fillHeight: isExpanded && isHorizontalExpansion
-                columnSpacing: 16
-                rowSpacing: 16
-                columns: isVertical ? 1 : 2
+                Layout.fillHeight: !isExpanded || isHorizontalExpansion
+                Layout.preferredHeight: isVertical ? mediaPlayerRoot.wordsY + words.implicitHeight : 148
 
-                // Left: Album Art with upward glow
-                Item {
-                    Layout.preferredWidth: mediaPlayerRoot.artReach
-                    Layout.preferredHeight: mediaPlayerRoot.artSize - (mediaPlayerRoot.isVertical ? mediaPlayerRoot.artOut : 0)
-                    Layout.alignment: isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
-
+                // the album art
                 Item {
                     id: albumArtContainer
-                    width: mediaPlayerRoot.artSize
-                    height: mediaPlayerRoot.artSize
-                    anchors.horizontalCenter: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.horizontalCenterOffset: mediaPlayerRoot.artSize / 2 + mediaPlayerRoot.currentMediaPlayerArtOffsetX
-                    // (upright, never down over the words and the progress bar)
-                    anchors.verticalCenterOffset: mediaPlayerRoot.artPops ? (mediaPlayerRoot.isVertical ? -mediaPlayerRoot.artOut / 2 : mediaPlayerRoot.artAcross / 2 - mediaPlayerRoot.artOut - card.height / 2)
-                        : mediaPlayerRoot.isVertical ? Math.min(0, mediaPlayerRoot.currentMediaPlayerArtOffsetY) : mediaPlayerRoot.currentMediaPlayerArtOffsetY
-                    
-                    Behavior on anchors.horizontalCenterOffset {
-                        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
-                    }
-                    Behavior on anchors.verticalCenterOffset {
-                        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
-                    }
+                    width: mediaPlayerRoot.artWide
+                    height: mediaPlayerRoot.artWide
+                    x: 74 + (songArea.width / 2 - 74) * mediaPlayerRoot.upright + mediaPlayerRoot.artAside - width / 2
+                    y: mediaPlayerRoot.artMid - height / 2
 
                     // (upright, a tenth of its room is for the music to swell it into)
                     scale: mediaPlayerRoot.artScale
@@ -531,12 +529,14 @@ Rectangle {
                     text: !albumImage.there ? "music_note" : "wallpaper"
                 }
                 }
-            }
 
-        // Right: Metadata and Controls
+        // Right (upright: below): Metadata and Controls
         ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            id: words
+            x: mediaPlayerRoot.wordsX
+            y: mediaPlayerRoot.wordsY
+            width: songArea.width - x
+            height: songArea.height - y
             spacing: 0
 
             // Top section: Titles and Play Button

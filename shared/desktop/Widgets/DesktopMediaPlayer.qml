@@ -116,6 +116,6 @@ PanelWindow {
             }
         }
 
-        WidgetFrame { id: frame; panel: window; widget: "Media player"; places: playerSettings; pinned: window.anchorEnabled; inset: 24; dodges: true; full: playerContainer.full }
+        WidgetFrame { id: frame; panel: window; widget: "Media player"; places: playerSettings; pinned: window.anchorEnabled; inset: 24; dodges: true; full: playerContainer.full; rise: playerLoader.item ? playerLoader.item.rise : 0 }
     }
 }
