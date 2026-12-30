@@ -17,6 +17,7 @@ it. Edit the files here; every shell picks the change up.
 | `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
 | `Cava.qml`, `music.js` | what's playing, as cava hears it, and a shape stretched by it | every shell |
 | `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Spotlight, Settings |
+| `Colors.qml` | the theme's colours, read from the current scheme and followed live, by M3's names | Dial-E, Droplet, Spotlight, Settings |
 | `AiGlow.qml` | the light round whatever the AI is working in, after Google's way with Gemini: a sharp front edge with a tail that spreads out runs round it while it thinks, laps it once with the answer, then goes out; dots in its colours fill part of the box (All shells → AI glow) | Droplet, Spotlight, Settings, Guide, NixOS Manager; copied into Free Hand's overlay, in its own repo (docs/screen-ai.md): copy a change there too |
 | `Soften.qml` | a picture blurred, for what glass sees behind it | Droplet, Puffy |
 | `shaders/` | the shaders of the glow, Droplet's glass (`dropglass`), Puffy's glass and squircle corners (`puffyglass`, `squircle`, `squirclecut`), the blur (`soften`) and Wallpaper Maker's hills. Qt loads the `.qsb` beside each: after an edit, also of a `.glsl` they include, run `quickshell/scripts/build-shaders.sh` and commit both. Dial-E's own are in `quickshell/primitive/shaders` | Droplet, Puffy, the apps |

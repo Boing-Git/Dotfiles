@@ -76,7 +76,7 @@ group), `Toggle` (switch), `Slide` (M3E's slider, discrete with ticks for a few 
 otherwise, and its field), `TextField`, `SearchBar`, `ChoiceMenu` (M3E's vertical menu, springing out of its button), `Segment`
 (a row's container in M3E's segmented list: `SettingsList`, `ListRow` and the shortcuts each draw
 one), `FocusRing` (what the keyboard is on), `Tabs`, `NavRail`, `Snackbar`.
-Colours are always the theme's roles (`Colors.qml` links the current scheme).
+Colours are always the theme's roles (`../Colors.qml` reads the current scheme, and again when it changes).
 
 ## Files
 

@@ -42,6 +42,13 @@ ShellRoot {
         }
     }
 
+    // Quickshell 0.3.2 on Qt 6.12 crashes while showing its own "reloaded" popup, so it isn't shown
+    Connections {
+        target: Quickshell
+        function onReloadCompleted() { Quickshell.inhibitReloadPopup(); }
+        function onReloadFailed(error) { Quickshell.inhibitReloadPopup(); }
+    }
+
     property bool launcherVisible: false
     property bool powerMenuVisible: false
     property bool overviewVisible: false

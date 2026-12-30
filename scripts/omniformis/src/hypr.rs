@@ -308,13 +308,14 @@ fn game_mode_side_effects(enabled: bool) {
     if no_side_effects() {
         return;
     }
-    // Game mode changes both configs and needs a full Quickshell restart to apply.
+    // Game mode changes both configs. The shell takes its own live (Puffy's SettingsApply, the others'
+    // GameMode.qml), so it keeps running, with its widgets and wallpaper as they were.
     let exe = std::env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "omniformis".to_string());
     let _ = Command::new("sh")
         .arg("-c")
-        .arg("\"$0\" qs set gameMode \"$1\"; hyprctl reload; \"$0\" qs kill; sleep 0.1; \"$0\" qs start -d")
+        .arg("\"$0\" qs set gameMode \"$1\"; hyprctl reload")
         .arg(&exe)
         .arg(enabled.to_string())
         .spawn();

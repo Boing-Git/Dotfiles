@@ -21,15 +21,14 @@ spec = importlib.util.spec_from_loader("publish", importlib.machinery.SourceFile
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 
-if (p.SETTINGS / "Colors.qml").exists():                     # (made by the theme, on a PC that has one)
-    need = p.used(["SearchBar { }  Txt { color: Colors.primary }"])
-    assert {"SearchBar.qml", "Txt.qml", "Colors.qml", "Look.qml"} <= need, need          # and what they use
-    assert "ThemePage.qml" not in need and "HyprPage.qml" not in need, need
-    with tempfile.TemporaryDirectory() as d:                 # a copy has no omniformis: its commands go by its own file's name
-        out, p.OUT = p.OUT, Path(d)
-        r = subprocess.run([p.build("screentime") / "scripts/dotfiles", "help", "screentime"], capture_output=True, text=True)
-        assert "dotfiles screentime today" in r.stdout and "omniformis" not in r.stdout, r
-        p.OUT = out
+need = p.used(["SearchBar { }  Txt { color: Colors.primary }"])
+assert {"SearchBar.qml", "Txt.qml", "Colors.qml", "Look.qml"} <= need, need          # and what they use
+assert "ThemePage.qml" not in need and "HyprPage.qml" not in need, need
+with tempfile.TemporaryDirectory() as d:                 # a copy has no omniformis: its commands go by its own file's name
+    out, p.OUT = p.OUT, Path(d)
+    r = subprocess.run([p.build("screentime") / "scripts/dotfiles", "help", "screentime"], capture_output=True, text=True)
+    assert "dotfiles screentime today" in r.stdout and "omniformis" not in r.stdout, r
+    p.OUT = out
 assert p.used(["// nothing from settings"]) == set()
 
 with tempfile.TemporaryDirectory() as d:

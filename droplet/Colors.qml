@@ -1,1 +1,1 @@
-../../.config/color-schemes/current/quickTheme.qml
+../shared/Colors.qml

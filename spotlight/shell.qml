@@ -32,12 +32,9 @@ Scope {
     CanvasOverview { roles: Colors; calm: Shared.reduceMotion; sounds: Sounds }
 
     // a new theme (color-schemes/set-theme.sh): Spotlight takes it where it stands, so the bar stays open while you try
-    // wallpapers. The screenshot tool is Dial-E's and only takes its colours as it's loaded: that's done once
-    // nothing is out. (And Quickshell, which reloads as the theme's file is written, waits for that too.)
+    // wallpapers. (A file of its own saved meanwhile waits until nothing is out.)
     readonly property bool engaged: bar.open || lock.locked || toast.out || osd.out || shooter.phase !== "idle" || shootSoon.running
-    property bool restyled: false
-    IpcHandler { target: "theme"; function reload(): void { Colors.reload(); root.restyled = true } }
-    Timer { interval: 1200; running: root.restyled && !root.engaged; onTriggered: Quickshell.reload(false) }
+    IpcHandler { target: "theme"; function reload(): void { Colors.reload() } }
     Binding { target: Quickshell; property: "watchFiles"; value: !root.engaged }
 
     // Quickshell 0.3.2 on Qt 6.12 crashes while showing its own "reloaded" popup, so it isn't shown

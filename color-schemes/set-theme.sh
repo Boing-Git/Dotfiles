@@ -173,8 +173,7 @@ if [ -n "$DIAL_SHELL_RELOADS" ]; then
     exit 0
 fi
 
-# the shell that runs takes the new colours: it answers `theme reload` (Puffy recolours where it
-# stands, Dial-E and Droplet load themselves again in place); one that doesn't restarts with
+# the shell that runs takes the new colours where it stands: it answers `theme reload`; one that doesn't restarts with
 # them, through the switcher, so it's the same shell that comes back. (qs ipc exits 0 even for a
 # target the shell doesn't have: it prints "Target not found.", so it's the output that tells)
 reloaded=$("$HOME/Dotfiles/scripts/shell" ipc call theme reload 2>&1) && [ -z "$reloaded" ] ||

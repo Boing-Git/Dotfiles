@@ -53,8 +53,19 @@ answers() { local id; id=$(ids_of "$1" | head -n1); [ -n "$id" ] && qs ipc -i "$
 # Droplet stays at 150 MB, not 210)
 launch() { env -u QML_IMPORT_PATH MALLOC_CONF=narenas:1,dirty_decay_ms:1000,muzzy_decay_ms:0 qs -d -p "${dir[$1]}" >/dev/null 2>&1; }
 
-# stops every instance of a shell
-stop() { for id in $(ids_of "$1"); do qs kill -i "$id" >/dev/null 2>&1; done; }
+# stops every instance of the shells named, and sees that they stay stopped: one that crashes on its way out is
+# started again by Quickshell's crash handler, and would then stand beside the new one (every widget twice)
+stop() {
+    local n id i quiet=0
+    for i in $(seq 1 40); do
+        id=
+        for n in "$@"; do for id in $(ids_of "$n"); do qs kill -i "$id" >/dev/null 2>&1; done; done
+        [ -n "$id" ] && quiet=0 || quiet=$((quiet + 1))
+        # (gone for a second: a crashed one is back well before that)
+        [ "$quiet" -ge 5 ] && return
+        sleep 0.2
+    done
+}
 
 # starts <name>, waits until it answers, then stops the others and remembers it
 switch_to() {
@@ -79,7 +90,10 @@ switch_to() {
     # remembered before the old one goes: a switch asked for from inside the old shell (its
     # settings, its AI) can be stopped along with it
     remember "$to"
-    for n in $old; do stop "$n"; done
+    # (all the others, not just the ones seen at the start: one may have come up meanwhile)
+    stop $(printf '%s\n' "${names[@]}" | grep -vx "$to")
+    # (and one of it is enough)
+    for i in $(ids_of "$to" | tail -n +2); do qs kill -i "$i" >/dev/null 2>&1; done
 }
 
 # saves the chosen shell (what `shell start` starts at login)
@@ -115,10 +129,10 @@ esac
 case "${1:-}" in
     list) cur=$(running); for n in "${names[@]}"; do printf '%s%s\t%s\n' "$n" "$(grep -qx "$n" <<<"$cur" && echo ' *')" "${dir[$n]}"; done ;;
     current) current ;;
-    start) [ "$(running)" = "$(chosen)" ] || switch_to "$(chosen)" ;;
+    start) [ "$(running)" = "$(chosen)" ] && [ "$(ids_of "$(chosen)" | wc -l)" = 1 ] || switch_to "$(chosen)" ;;
     switch) switch_to "${2:?usage: shell switch <${names[*]// /|}>}" ;;
-    restart) n=$(running | head -n1); n=${n:-$(chosen)}; stop "$n"; sleep 0.3; switch_to "$n" ;;
-    stop) for n in $(running); do stop "$n"; done ;;
+    restart) n=$(running | head -n1); n=${n:-$(chosen)}; stop "$n"; switch_to "$n" ;;
+    stop) stop "${names[@]}" ;;
     lock) n=$(running | head -n1); [ -n "$n" ] || { echo "no shell is running to lock the screen" >&2; exit 1; }
           id=$(ids_of "$n" | head -n1); exec qs ipc -i "$id" call lock lock ;;
     ipc) shift; n=$(running | head -n1); [ -n "$n" ] || { echo "no shell is running" >&2; exit 1; }

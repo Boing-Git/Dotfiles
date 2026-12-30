@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """publish: a tool of OmniFormis as a repo of its own, on GitHub (github.com/<you>/<repo>, public).
 OmniFormis stays the source: each repo is a copy made from it, with the Settings app's components the
-tool uses copied in (links resolved, Colors.qml the current theme), so it runs on its own. Change
+tool uses copied in (links resolved), so it runs on its own. Change
 the tool here and publish again; the repo gets one commit per publish.
 
     omniformis publish                 everything: takes the newest OmniFormis, updates each repo that is
@@ -201,7 +201,7 @@ sed "s#/path/to#$HOME#" ~/{repo}/{app}/{entry.name} > ~/.local/share/application
 ```""")
     if setup:
         parts += ["## Keep it at hand", *setup]
-    parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. Link it to a matugen output to follow your wallpaper.
+    parts += ["## Make it yours", f"""- **Colours:** `{app}/settings/Colors.qml`. It follows a matugen output (the `path` at its end), or shows its own.
 - **Sounds:** at half volume. `{{"sounds": 0}}` in `~/.local/state/dotfiles-shared.json` turns them off.
 - **Update:** `git -C ~/{repo} pull`""", "## Where it's made", f"""This is a copy of `{app}` from [OmniFormis](https://github.com/{OWNER}/Dotfiles), made by its
 `omniformis publish`. Changes are made there, so please open issues and pull requests there. GPL-3.0, like

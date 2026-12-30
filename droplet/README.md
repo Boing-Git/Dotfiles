@@ -175,4 +175,4 @@ It answers the shells' shared keys too (`center`, `apps`, `power` toggle and `sc
   `drops: true`) is drawn with. It loads Dial-E's Prefs with it, so its look follows Dial-E's settings.
 - `puffy`: a link to Puffy's folder, whose theme and parts the desktop (`../shared/desktop`) is
   drawn with (Dial-E has the same link).
-- `Colors.qml` is a link to the desktop's current colour scheme, so it follows the theme.
+- `Colors.qml` (`../shared/Colors.qml`) reads the desktop's current colour scheme and follows it live: a new theme reloads nothing.

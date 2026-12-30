@@ -141,18 +141,8 @@ ShellRoot {
         function onLockedChanged() { if (!Dials.lock.locked) Qt.callLater(root.rebuildForScreens) }
     }
 
-    // A new theme (color-schemes/set-theme.sh asks, after it has moved the link that Colors.qml is; Quickshell
-    // sees a file change, not a link): rebuild with it, once that call is answered. Not under the
-    // lock, a screenshot being taken or an open dial (its Ask may be what changed the theme): as
-    // soon as they're done. Nor under edit mode, which picks wallpapers: it and the widgets take the
-    // colours where they stand
-    property bool restyled: false
-    readonly property bool engaged: Backdrop.dialOpen || (!!Dials.lock && Dials.lock.locked)
-        || (!!Dials.screenshot && Dials.screenshot.phase !== "idle")
-        || Puffy.DesktopEdit.wanted || Puffy.DesktopEdit.raised || overview.shown || password.shown
-    onEngagedChanged: restyle.restart()
-    Timer { id: restyle; interval: 50; onTriggered: if (root.restyled && !root.engaged) Quickshell.reload(false) }
-    IpcHandler { target: "theme"; function reload(): void { PuffyLook.Theme.reload(); root.restyled = true; restyle.restart() } }
+    // A new theme (color-schemes/set-theme.sh asks): everything takes the colours where it stands
+    IpcHandler { target: "theme"; function reload(): void { PuffyLook.Theme.reload(); Colors.reload() } }
 
     // Quickshell only watches .qml files, so saving variables.js wouldn't
     // reload anything. Watch it ourselves and reload when it changes (not while the

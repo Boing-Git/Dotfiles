@@ -10,7 +10,7 @@ trap 'rm -rf "$logs"' EXIT
 
 # The theme's files are links into ~/.config. Where no theme is set (a fresh clone, a cloud session), the
 # tests run on a copy in a home of its own, with the first theme there is in those links' place
-if [ ! -e shared/settings/Colors.qml ]; then
+if [ ! -e puffy/variables/Theme.qml ]; then
     theme=$(dirname "$(find color-schemes -type f -name quickTheme.qml | sort | head -n 1)")
     copy=$logs/home/Dotfiles
     mkdir -p "$copy"
