@@ -27,8 +27,11 @@ Item {
     readonly property point clear: DesktopEdit.beside(panel.screen, places.posX + aside.x, places.posY + aside.y - rise * size, full.width * size, full.height * size)
     // (worked out from the size it is on its way to, once, and gone to in one slide as it grows: from the size it has,
     // it would be somewhere else on every frame)
-    readonly property real goalX: Math.max(0, Math.min(clear.x, maxX))
-    readonly property real goalY: Math.max(0, Math.min(clear.y, maxY))
+    // (making way, its box's empty edge may go off the screen: what's seen of it stays on)
+    readonly property real offX: aside.x ? inset * size : 0
+    readonly property real offY: aside.y ? inset * size : 0
+    readonly property real goalX: Math.max(-offX, Math.min(clear.x, maxX + offX))
+    readonly property real goalY: Math.max(-offY, Math.min(clear.y, maxY + offY))
     readonly property bool slides: rest.width > 0 && !placing && !mover.pressed && !corner.pressed && !glideX.running && !glideY.running
     property bool placing: false
     property real homeX: goalX

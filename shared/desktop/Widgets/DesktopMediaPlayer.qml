@@ -55,7 +55,7 @@ PanelWindow {
     M3Shapes { id: m3 }
     property var peaks: m3.getShapePeaks(window.maskShape)
 
-    property int computedX: {
+    property real computedX: {
         if (window.anchorEnabled && window.anchorCurve >= 0 && window.anchorCurve < peaks.length) {
             var peak = peaks[window.anchorCurve];
             var maskSize = Math.min(window.width, window.height) * window.maskScale;
@@ -72,7 +72,7 @@ PanelWindow {
         return frame.homeX;
     }
 
-    property int computedY: {
+    property real computedY: {
         if (window.anchorEnabled && window.anchorCurve >= 0 && window.anchorCurve < peaks.length) {
             var peak = peaks[window.anchorCurve];
             var maskSize = Math.min(window.width, window.height) * window.maskScale;
