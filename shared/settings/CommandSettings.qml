@@ -38,7 +38,7 @@ Item {
     }
     function text(v) { return typeof v === "boolean" ? (v ? "true" : "false") : String(v) }
 
-    Timer { id: settle; interval: 400; onTriggered: src._next() }
+    Timer { id: settle; interval: 150; onTriggered: src._next() }
     function _next() {
         if (setter.running) return
         const ids = Object.keys(_pending)

@@ -137,7 +137,7 @@ Primitives.Squircle {
                 width: parent.width
                 height: defaultHeight
                 showIcon: true
-                placeholderText: "Name or color"
+                placeholderText: "Name or colour"
                 searchInput.Accessible.name: "Search the wallpapers"
                 onEscapePressed: if (text !== "") text = ""; else DesktopEdit.done()
                 // Enter puts the best one on (with nothing typed it ends edit mode, as anywhere in it)

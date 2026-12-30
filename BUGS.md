@@ -38,7 +38,8 @@ The open ones say why.
 
 - [x] Circles cover the names of their neighbours, in the menu, Bluetooth and the Windows list `1:45` `2:52` `3:47` `4:11` `4:31`
 - [x] Pieces of Droplet flash in the top-left corner on every reload `1:11` `2:46` `14:21` `15:11`
-- [x] The screen freezes for a moment when Droplet opens `4:23` `6:02`
+- [ ] The screen freezes for a moment when Droplet opens `4:23` `6:02`  
+  *Open: brightness is no longer read each time; not measured on the real desktop*
 - [x] Bluetooth circles change places under the pointer while it scans `3:06`
 - [x] Connect turns into Disconnect just as you reach for it `1:49` **(?)**
 - [x] New Bluetooth devices show only a hardware address `3:07` **(?)**
@@ -71,9 +72,11 @@ The open ones say why.
   *Open: on purpose: it turns with a pill on the left or right*
 - [x] Volume and brightness pop up by themselves at start and after a wallpaper change `16:21` `18:09`
 - [x] The song's name, time and buttons can't be read on a light album cover `16:49` `18:00`
-- [x] The clock pill covers the left of the to-do list; Droplet's side pill does the same `16:25` `18:13` `20:00` `24:00`
+- [ ] The clock pill covers the left of the to-do list; Droplet's side pill does the same `16:25` `18:13` `20:00` `24:00`  
+  *Open: Puffy's is fixed: widgets stand beside it. Droplet's wasn't seen here*
 - [x] The control center opens with its tiles in a pile, then they jump into place `17:38` `18:14`
-- [x] A stray scribble stays in the top-right corner, in every shell afterwards `16:24` `20:12` `24:00` `29:12`
+- [ ] A stray scribble stays in the top-right corner, in every shell afterwards `16:24` `20:12` `24:00` `29:12`  
+  *Open: maybe Dial-E's volume arc, from a second shell left running (that is fixed); not sure*
 - [x] Tray menus are too narrow and cut their entries off; tiles show through them `16:49`
 - [x] The brightness icon is cut off when the slider is low `16:45` `18:15` `25:35`
 - [ ] Highlights stay on a tile after the pointer has left `16:57`  
@@ -135,7 +138,8 @@ The open ones say why.
 
 - [x] Resize handles cover the widget, or float away from it `2:12` `2:16` `14:09` `24:53`
 - [x] The resize handle drifts from the pointer while you drag `14:09`
-- [ ] Widgets can be made too small to read, or cover their neighbours `2:15` **(?)**
+- [ ] Widgets can be made too small to read, or cover their neighbours `2:15` **(?)**  
+  *Open: the smallest size is now 70 %; covering a neighbour by hand is still allowed*
 - [x] Widgets flash over open windows when edit mode opens or closes `18:01` `21:48` `22:03`
 - [ ] Overlapping widgets are stacked in another order than on the desktop `21:48`  
   *Open: cause not found*
@@ -146,7 +150,8 @@ The open ones say why.
 
 ## Wallpaper and theme
 
-- [x] The wallpaper doesn't fill the screen, and its dots stop at a hard edge `3:32` `6:10` `13:05` `20:00` `26:00`. The newer "Wallpaper fit: crop" setting may already solve this
+- [ ] The wallpaper doesn't fill the screen, and its dots stop at a hard edge `3:32` `6:10` `13:05` `20:00` `26:00`. The newer "Wallpaper fit: crop" setting may already solve this  
+  *Open: not changed: Settings → Theme → Wallpaper fit → crop fills it*
 - [x] The big album cover flies over open windows, then snaps behind them `5:37` `6:09` `14:27` `18:49`
 - [x] Another wallpaper flashes by when a preset or colour is applied `2:46` `15:11`
 - [x] A preset arrives in pieces: widgets, then colours, then wallpaper `2:43` `14:18`
@@ -179,7 +184,8 @@ The open ones say why.
 
 ## Settings app: how it behaves
 
-- [x] It opens frozen for about a second, with the wrong page lit and unreadable buttons `26:00` `30:08`
+- [ ] It opens frozen for about a second, with the wrong page lit and unreadable buttons `26:00` `30:08`  
+  *Open: the page asked for is lit at once and pages load in the background; not measured on the real desktop*
 - [x] The page scrolls to an older control by itself, after edit mode `21:48` `22:03` `24:50` or when the pointer returns `12:22`
 - [x] Wi-Fi says "Looking for networks..." all the time `6:24`
 - [x] One click on the connected Wi-Fi network drops it, and the list reshuffles under the pointer `6:28`

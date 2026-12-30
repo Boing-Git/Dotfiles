@@ -108,6 +108,14 @@ Singleton {
             else if (retries++ < 10) root.reload()
         }
     }
+    // another scheme, or light and dark: set-theme.sh points the link elsewhere, which the file it led to doesn't
+    // tell, and says so here
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dotfiles-theme"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: { reload(); root.reload() }
+    }
     Process {
         id: link
         running: true

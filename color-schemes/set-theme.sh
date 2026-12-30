@@ -71,6 +71,17 @@ done
 
 echo "Done! Theme is now set to '$SELECTED_THEME' in '$MODE' mode."
 
+# The colours on screen first, all at once, then the other apps. Settings, the Guide and the other apps of
+# their own watch this file (shared/Colors.qml: a link that moves isn't a change to who watches what it led to);
+# the shell that runs is asked. (qs ipc exits 0 even for a target the shell doesn't have: it prints "Target
+# not found.", so it's the output that tells)
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+mkdir -p "$STATE_DIR" && echo "$SELECTED_THEME $MODE $(date +%s%N)" > "$STATE_DIR/dotfiles-theme"
+told=""
+if [ -z "$DIAL_SHELL_RELOADS" ]; then
+    said=$("$HOME/Dotfiles/scripts/shell" ipc call theme reload 2>&1) && [ -z "$said" ] && told=1
+fi
+
 # Update VSCodium Matugen theme
 # VSCodium reads this via workbench.colorCustomizations.import (vscodium.nix) instead of a
 # theme extension: home-manager installs extensions read-only from the Nix store, so an
@@ -179,7 +190,6 @@ if [ -n "$DIAL_SHELL_RELOADS" ]; then
 fi
 
 # the shell that runs takes the new colours where it stands: it answers `theme reload`; one that doesn't restarts with
-# them, through the switcher, so it's the same shell that comes back. (qs ipc exits 0 even for a
-# target the shell doesn't have: it prints "Target not found.", so it's the output that tells)
-reloaded=$("$HOME/Dotfiles/scripts/shell" ipc call theme reload 2>&1) && [ -z "$reloaded" ] ||
+# them, through the switcher, so it's the same shell that comes back
+[ -n "$told" ] ||
     "$HOME/Dotfiles/scripts/shell" restart

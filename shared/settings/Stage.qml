@@ -162,6 +162,8 @@ Item {
                     anchors.margins: -4
                     property real turn: root.st.base === "loop" ? root.loopTurn : root.a
                     onTurnChanged: requestPaint()
+                    // (a new theme)
+                    Connections { target: Colors; function onPrimaryChanged() { ring.requestPaint() } function onSurfaceChanged() { ring.requestPaint() } }
                     onPaint: {
                         const g = getContext("2d")
                         g.reset()

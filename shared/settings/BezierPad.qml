@@ -44,6 +44,8 @@ Item {
         renderStrategy: Canvas.Cooperative
         opacity: 0              // (a canvas is black until it's drawn)
         onPainted: opacity = 1
+        // (a new theme)
+        Connections { target: Colors; function onPrimaryChanged() { canvas.requestPaint() } function onSurfaceChanged() { canvas.requestPaint() } }
         onPaint: {
             const g = getContext("2d")
             g.reset()

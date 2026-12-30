@@ -28,7 +28,7 @@ Item {
     }
     Timer {
         id: settle
-        interval: 300
+        interval: 120
         onTriggered: {
             let text = file.text()
             for (const id in src._pending) {

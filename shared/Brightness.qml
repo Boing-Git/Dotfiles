@@ -44,6 +44,8 @@ Singleton {
         }
     }
 
+    property bool early: false      // a level was set before the screen was found: still to be sent
+
     // ── reading ──
     Process {
         running: true
@@ -58,7 +60,7 @@ Singleton {
                 if (b.length >= 5 && b[1] === "backlight") {
                     root.device = b[0]
                     root.most = Math.max(1, parseInt(b[4]))
-                    root.value = parseInt(b[2]) / root.most
+                    if (!root.early) root.value = parseInt(b[2]) / root.most
                     root.backend = "backlight"
                 } else if (d) {
                     root.device = d[1]
@@ -67,6 +69,8 @@ Singleton {
                     root.backend = "ddc"
                 }
                 settled.start()
+                // (asked for before the screen was found)
+                if (root.early) { root.early = false; pause.start() }
             }
         }
     }
@@ -91,6 +95,7 @@ Singleton {
         interval: 100
         onTriggered: {
             if (writer.running) { restart(); return }
+            if (root.backend === "") root.early = true
             root.kept = root.value
             keeper.setText(root.value.toFixed(3) + "\n")
             if (root.backend === "") return

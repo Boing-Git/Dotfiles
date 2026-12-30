@@ -529,7 +529,9 @@ PanelWindow {
 
     Rectangle {
         id: tip
-        readonly property var b: tool.hoveredButton
+        // (the last one still while it fades out: with none it was an empty bar)
+        property var b: null
+        Connections { target: tool; function onHoveredButtonChanged() { if (tool.hoveredButton) tip.b = tool.hoveredButton } }
 
         // (reads the toolbar's position, so it moves along when the toolbar glides)
         readonly property point at: {
@@ -542,7 +544,7 @@ PanelWindow {
         width: tipText.implicitWidth + 16
         radius: 4
         color: Roles.inverse_surface
-        opacity: tool.tipShown && !!b && tool.phase === "select" ? 1 : 0
+        opacity: tool.tipShown && !!tool.hoveredButton && tool.phase === "select" ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: Vars.expressiveFastEffects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.expressiveFastEffects.bezier } }
 

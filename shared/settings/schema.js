@@ -86,7 +86,7 @@ const HYPR_HELP = {
     rounding: "How round windows' corners are. 0: square.",
     rounding_power: "2 is a quarter circle; higher is a smoother, squarer curve.",
     windowOpacity: "How solid the window you're using is.",
-    inactive_opacity: "How solid every other window is.",
+    inactive_opacity: "How solid every other window is. Never more than the active one.",
     enableSingleWindowGaps: "A window alone on its workspace gets a gap of its own size (below). Off: it has the same gap as the rest.",
     singleWindowGapsOut: "How far a window alone on its workspace stays from the screen's edge.",
     enableSpecialWorkspaceGaps: "Windows on the special workspace stand further in, so you see it is on top.",
