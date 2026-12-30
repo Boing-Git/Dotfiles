@@ -45,22 +45,27 @@ ids_of() {
 running() { for n in $(chosen) $(printf '%s\n' "${names[@]}" | grep -vx "$(chosen)"); do [ -n "$(ids_of "$n")" ] && echo "$n"; done; }
 
 # true once a shell's instance answers on IPC (it has finished starting)
-answers() { local id; id=$(ids_of "$1" | head -n1); [ -n "$id" ] && qs ipc -i "$id" show >/dev/null 2>&1; }
+answers() { local id; id=$(ids_of "$1" | head -n1); [ -n "$id" ] && timeout 2 qs ipc -i "$id" show >/dev/null 2>&1; }
 
 # QML_IMPORT_PATH from the session can point at another Qt's modules (it did: 6.11 under a
 # 6.12 Quickshell, and Puffy's QtQuick.Controls failed to load); the shells bring their own
 # MALLOC_CONF: jemalloc gives back what a closed panel used after a second, from one pool (after some use
 # Droplet stays at 150 MB, not 210)
-launch() { env -u QML_IMPORT_PATH MALLOC_CONF=narenas:1,dirty_decay_ms:1000,muzzy_decay_ms:0 qs -d -p "${dir[$1]}" >/dev/null 2>&1; }
+launch() { env -u QML_IMPORT_PATH MALLOC_CONF=narenas:1,dirty_decay_ms:1000,muzzy_decay_ms:0 qs -d -p "${dir[$1]}" >/dev/null 2>&1 9>&-; }
 
 # stops every instance of the shells named, and sees that they stay stopped: one that crashes on its way out is
 # started again by Quickshell's crash handler, and would then stand beside the new one (every widget twice)
+# (all but the instance $keep, if there is one). A frozen one doesn't hear qs, which waits for it: hence the timeouts,
+# and after five seconds it is ended the hard way
 stop() {
-    local n id i quiet=0
-    for i in $(seq 1 40); do
-        id=
-        for n in "$@"; do for id in $(ids_of "$n"); do qs kill -i "$id" >/dev/null 2>&1; done; done
-        [ -n "$id" ] && quiet=0 || quiet=$((quiet + 1))
+    local n id ids quiet=0 began=$SECONDS
+    while [ $((SECONDS - began)) -lt 12 ]; do
+        ids=$(for n in "$@"; do ids_of "$n"; done | grep -vx "${keep:-}")
+        for id in $ids; do
+            if [ $((SECONDS - began)) -ge 5 ]; then kill -9 "$(qs list --all 2>/dev/null | awk -v id="$id:" '$1 == "Instance" {on = $2 == id} on && /Process ID:/ {print $3}')" 2>/dev/null
+            else timeout 1 qs kill -i "$id" >/dev/null 2>&1; fi
+        done
+        [ -n "$ids" ] && quiet=0 || quiet=$((quiet + 1))
         # (gone for a second: a crashed one is back well before that)
         [ "$quiet" -ge 5 ] && return
         sleep 0.2
@@ -73,8 +78,10 @@ switch_to() {
     to=$(name_of "$1") || { echo "no shell called '$1' (${names[*]})" >&2; return 1; }
     old=$(running | grep -vx "$to")
     [ -z "$(ids_of "$to")" ] && launch "$to"
+    local began=$SECONDS
     for i in $(seq 1 60); do
         answers "$to" && break
+        [ $((SECONDS - began)) -ge 15 ] && break
         # (it gave up by itself: no use waiting for it)
         [ "$i" -gt 8 ] && [ -z "$(ids_of "$to")" ] && break
         sleep 0.25
@@ -90,10 +97,9 @@ switch_to() {
     # remembered before the old one goes: a switch asked for from inside the old shell (its
     # settings, its AI) can be stopped along with it
     remember "$to"
-    # (all the others, not just the ones seen at the start: one may have come up meanwhile)
-    stop $(printf '%s\n' "${names[@]}" | grep -vx "$to")
-    # (and one of it is enough)
-    for i in $(ids_of "$to" | tail -n +2); do qs kill -i "$i" >/dev/null 2>&1; done
+    # (all the others, not just the ones seen at the start: one may have come up meanwhile. And one of it is enough)
+    local keep; keep=$(ids_of "$to" | head -n1)
+    stop "${names[@]}"
 }
 
 # saves the chosen shell (what `shell start` starts at login)
@@ -113,18 +119,30 @@ locked() {
     done
     local id
     id=$(ids_of puffy | head -n1)
-    [ -n "$id" ] && [ "$(qs ipc -i "$id" call lock isLocked 2>/dev/null)" = "true" ]
+    [ -n "$id" ] || return 1
+    # (frozen, it can't say: Hyprland knows whether anything holds the lock)
+    case $(timeout 2 qs ipc -i "$id" call lock isLocked 2>/dev/null) in true) return 0 ;; false) return 1 ;; esac
+    hyprctl locked -j 2>/dev/null | grep -q '"locked": *true'
 }
-case "${1:-}" in switch | restart | stop) if locked; then echo "the screen is locked: unlock first" >&2; exit 1; fi ;; esac
 
 # a switch or restart runs in a session of its own: the shell it stops may be the one that
 # asked for it (with the AI, this script is that shell's grandchild), and must not take the
-# switch down with it halfway
+# switch down with it halfway. Nor may the Settings window, closed right after picking one: it
+# ends what it started, so the switch is always a child of that (-f), and lives on
 case "${1:-}" in switch | restart)
-    if [ -z "${DOTFILES_SHELL_DETACHED:-}" ] && command -v setsid >/dev/null; then
-        DOTFILES_SHELL_DETACHED=1 exec setsid -w "$0" "$@"
+    if [ -z "${DOTFILES_SHELL_OWN:-}" ] && command -v setsid >/dev/null; then
+        DOTFILES_SHELL_OWN=1 exec setsid -f -w "$0" "$@"
     fi ;;
 esac
+unset DOTFILES_SHELL_OWN   # (or the new shell, and all it opens, would think its switches have one already)
+
+# one at a time: two at once would each leave their own shell up. The next waits for the one before
+case "${1:-}" in start | switch | restart | stop)
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/dotfiles-shell.lock"
+    flock -w 60 9 || { echo "another switch is still busy" >&2; exit 1; } ;;
+esac
+
+case "${1:-}" in switch | restart | stop) if locked; then echo "the screen is locked: unlock first" >&2; exit 1; fi ;; esac
 
 case "${1:-}" in
     list) cur=$(running); for n in "${names[@]}"; do printf '%s%s\t%s\n' "$n" "$(grep -qx "$n" <<<"$cur" && echo ' *')" "${dir[$n]}"; done ;;
