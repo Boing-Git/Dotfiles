@@ -16,7 +16,7 @@ PanelWindow {
     exclusiveZone: 0
     WlrLayershell.namespace: "quickshell"
     WlrLayershell.layer: WlrLayer.Top
-    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded
+    property bool hasAnyPopupOpen: launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded
     WlrLayershell.keyboardFocus: hasAnyPopupOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
@@ -66,7 +66,7 @@ PanelWindow {
 
     // everything that opens over the pill, in one list (ux-expert law 7: every "is something
     // else open" check below reads it, so a new panel is added once, here)
-    readonly property var overlays: [launcherItem, controlCenterItem, powerMenuItem, notificationPopupItem, volumeOsdItem, brightnessOsdItem, mediaIslandItem]
+    readonly property var overlays: [launcherItem, controlCenterItem, wallpaperSwitcherItem, powerMenuItem, notificationPopupItem, volumeOsdItem, brightnessOsdItem, mediaIslandItem]
     // any of their panels open or still closing, but those in `skip`. (Not by its size: a closed one takes the size of
     // the one that is open)
     function panelsUp(skip) { return overlays.some(it => skip.indexOf(it) < 0 && it.panel.up) }
@@ -114,6 +114,7 @@ PanelWindow {
     function closeAllExcept(item) {
         if (item !== launcherItem) launcherItem.expanded = false;
         if (item !== controlCenterItem) controlCenterItem.expanded = false;
+        if (item !== wallpaperSwitcherItem) wallpaperSwitcherItem.expanded = false;
         if (item !== powerMenuItem) powerMenuItem.expanded = false;
         if (item !== notificationPopupItem) notificationPopupItem.expanded = false;
         if (item !== workspacesItem) workspacesItem.cancelOverlay();
@@ -140,6 +141,9 @@ PanelWindow {
         }
         Region {
             item: launcherItem.expanded ? launcherItem.panelMask : null
+        }
+        Region {
+            item: wallpaperSwitcherItem.expanded ? wallpaperSwitcherItem.panelMask : null
         }
         Region {
             item: powerMenuItem.expanded ? powerMenuItem.panelMask : null
@@ -207,7 +211,7 @@ PanelWindow {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton
             onEntered: {
-                if (!(launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (!(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -215,7 +219,7 @@ PanelWindow {
                 topWindow.suppressHover = false;
             }
             onPositionChanged: {
-                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
+                if (topWindow.suppressHover && !(launcherItem.expanded || controlCenterItem.expanded || wallpaperSwitcherItem.expanded || powerMenuItem.expanded || notificationPopupItem.expanded || volumeOsdItem.isVisible || workspacesItem.overlayVisible)) {
                     topWindow.suppressHover = false;
                 }
             }
@@ -514,6 +518,18 @@ PanelWindow {
         }
     }
 
+    function toggleWallpaper() {
+        if (wallpaperSwitcherItem.expanded) {
+            wallpaperSwitcherItem.expanded = false;
+        } else {
+            topWindow.popupOpened();
+            _forceDropGrab = true;
+            closeAllExcept(wallpaperSwitcherItem);
+            wallpaperSwitcherItem.expanded = true;
+            _forceDropGrab = false;
+        }
+    }
+
     function togglePowerMenu() {
         let wasExpanded = powerMenuItem.expanded;
         if (wasExpanded) {
@@ -544,6 +560,38 @@ PanelWindow {
     // the dotfiles' Settings app (shared/settings, its own window) at Puffy's page
     function toggleSettings() {
         Quickshell.execDetached([Quickshell.shellDir + "/../scripts/settings", "puffy"]);
+    }
+
+    WallpaperSwitcher {
+        id: wallpaperSwitcherItem
+        onBackToControlCenter: topWindow.toggleControlCenter()
+        gameMode: topWindow.gameMode
+        // x/y are computed as one atomic expression per axis instead of six independently
+        // toggled anchor lines plus four margin lines, so a pillPos change can't leave this
+        // item part-anchored to the old edge while the other axis has already moved to the new
+        // one (that mismatch is what caused panels to render mid-screen, or with zero effective
+        // size, right after a live position change).
+        x: {
+            if (topWindow.pillPos === "Left") return topWindow.defaultEdgeMargin;
+            if (topWindow.pillPos === "Right") return parent.width - width - topWindow.defaultEdgeMargin;
+            return (parent.width - width) / 2;
+        }
+        y: {
+            if (topWindow.pillPos === "Bottom") return parent.height - height - topWindow.defaultEdgeMargin;
+            if (topWindow.pillPos === "Left" || topWindow.pillPos === "Right") return (parent.height - height) / 2;
+            return topWindow.defaultEdgeMargin;
+        }
+        focusWindow: topWindow
+        forceHidePill: topWindow.othersUp(wallpaperSwitcherItem, [mediaIslandItem])
+
+        onExpandedChanged: {
+            if (expanded) {
+                topWindow.popupOpened();
+                closeAllExcept(wallpaperSwitcherItem);
+            }
+        }
+
+        onCloseRequested: expanded = false
     }
 
     PowerMenu {
@@ -638,6 +686,12 @@ PanelWindow {
 
         onOpenSettingsRequested: {
             toggleSettings();
+        }
+
+        onOpenWallpaperRequested: {
+            toggleWallpaper();
+            // its header's back returns to the control centre
+            wallpaperSwitcherItem.fromControlCenter = wallpaperSwitcherItem.expanded;
         }
 
         onOpenPowerMenuRequested: {

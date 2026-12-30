@@ -104,7 +104,7 @@ PanelWindow {
             opacity: DesktopEdit.on && DesktopEdit.go > 0.98 ? 1 : 0
             Primitives.PanelFade on opacity { after: 0 }
             Repeater {
-                model: [{ label: "Widgets", icon: "widgets", tab: "widgets" }, { label: "Wallpaper", icon: "wallpaper", tab: "wallpaper" }, { label: "Style", icon: "palette", tab: "style" }]
+                model: [{ label: "Widgets", icon: "widgets", tab: "widgets" }, { label: "Style", icon: "palette", tab: "style" }]
                 Tool {
                     required property var modelData
                     label: modelData.label
@@ -123,11 +123,9 @@ PanelWindow {
         }
     }
 
-    // beside it: the widgets, the wallpapers or the style
+    // beside it: the widgets or the style
     EditPanel {
         id: panel
-        // (its search had the keys: back to the stage's own)
-        onSearchingChanged: if (!searching) keys.forceActiveFocus()
         x: stage.width - stage.width * 0.235 * DesktopEdit.side * Math.min(1, DesktopEdit.go)
         y: (1 - 0.705) / 2 * stage.height + 0.0327 * stage.height
         width: stage.width * 0.198
@@ -135,7 +133,6 @@ PanelWindow {
         visible: x < stage.width
         page: DesktopEdit.shownTab
         open: DesktopEdit.tab !== "" && DesktopEdit.side > 0.98 && DesktopEdit.go > 0.98
-        screenName: stage.modelData.name
     }
 
     component Tool: Primitives.Squircle {

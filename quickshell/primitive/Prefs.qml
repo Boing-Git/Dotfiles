@@ -168,6 +168,11 @@ QtObject {
     readonly property string presetDesign: { revision; return _matching("Design") }
     readonly property string presetLiquid: { revision; return _matching("Liquid") }
 
+    // ── wallpapers ──
+    property string wallpaperSort: Vars.sortBy
+    property bool wallpaperDescending: Vars.sortDescending
+    property bool wallpaperShuffle: Vars.shuffle
+
     // ── worked out from the settings above ──
     // glide level → momentum (DialRotation.momentum); level 8 is the old default, 0.98
     readonly property var glideTable: [0, 0.80, 0.86, 0.90, 0.93, 0.95, 0.965, 0.975, 0.98, 0.987, 0.992]
@@ -376,7 +381,15 @@ QtObject {
           options: [{ value: "on", label: "Still" }, { value: "button", label: "Button" }],
           help: "Button: a dial's liquid glass is brighter under the mouse, flatter while pressed. Liquid glass itself is the Shell style, on the All shells page." },
         { key: "liquidRings", group: "Liquid", label: "Rings", icon: "trip_origin", type: "bool",
-          help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." }
+          help: "The rings are liquid glass too. Off: a flat wash with hairline edges, so glass never sits on glass." },
+        { key: "wallpaperSort", group: "Wallpaper", label: "Sort by", icon: "sort", type: "choice",
+          options: [{ value: "name", label: "Name" }, { value: "time", label: "Time" }, { value: "size", label: "Size" },
+                    { value: "type", label: "Type" }, { value: "none", label: "None" }],
+          help: "What the wallpaper ring is ordered by." },
+        { key: "wallpaperDescending", group: "Wallpaper", label: "Reverse", icon: "swap_vert", type: "bool",
+          help: "Z to A, newest first, biggest first." },
+        { key: "wallpaperShuffle", group: "Wallpaper", label: "Shuffle", icon: "shuffle", type: "bool",
+          help: "A fixed scramble on top of the order." }
     ]
 
     // every setting, with a Preset choice first in each group that has presets
@@ -461,7 +474,7 @@ QtObject {
     // the groups, in the order they first appear, with the icon of their pill
     readonly property var groupIcons: ({
         Design: "style", Feel: "touch_app", Sound: "volume_up", Hints: "lightbulb", Corners: "rounded_corner",
-        Notify: "notifications", Dials: "apps", Look: "blur_on", Liquid: "water_drop"
+        Notify: "notifications", Dials: "apps", Look: "blur_on", Liquid: "water_drop", Wallpaper: "wallpaper"
     })
     readonly property var groups: {
         const out = []

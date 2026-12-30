@@ -27,7 +27,7 @@ do another.
 - Or the keys. The arrows and Tab go from circle to circle (a ring shows where), Enter
   takes that circle (the first, if the ring is on none), Left and Right move a slider the
   ring is on, Page Up / Down scroll a long list. The shells' keys open Droplet straight at
-  their circle: Super + C Control center, Super + D Apps,
+  their circle: Super + C Control center, Super + D Apps, Super + Ctrl + W the wallpapers,
   Super + Shift + P Power, Super + Shift + S a screenshot of an area.
 - You don't have to hold the button the whole way. Let go after a drag and the circle you
   held swings back to its place. A click on a circle of the chain (the seed too) picks it up:
@@ -36,8 +36,8 @@ do another.
   to go back. Right-click, Backspace or a click on the empty screen goes back one. Esc, or
   pushing the seed back into the edge lets it all run back in.
 - Every circle can be searched: just type. A search bar bends round the outside of the
-  circles on offer and fills as you type (Apps and a Wi-Fi password search their own
-  way; everywhere else the circles on offer by name). Enter takes the first circle
+  circles on offer and fills as you type (Apps, the wallpapers and a Wi-Fi password search
+  their own way; everywhere else the circles on offer by name). Enter takes the first circle
   on offer.
 - More circles than fit: a page at a time, and a Scroll seekbar along the fan (a thin line,
   wavy while the list flows). Drag it, use the wheel, or arrow past the last circle; the circles
@@ -95,6 +95,7 @@ do another.
 - **Windows**: every open window, to go to, make full screen or close.
 - **Workspaces**: 1–8, and See all: the overview (`shared/overview`, Super + Tab), every
   workspace at once with its windows.
+- **Wallpapers**: big rounded squares, six at a time; type part of a name to find one.
 - **Screenshot**: Dial-E's screenshot tool (`dial-e` links to Dial-E's folder): the screen
   holds still, you move and resize a box, or take the whole screen, then take it: it's
   copied, and its thumbnail waits in the corner: tap it to annotate in Satty, drag it into an
@@ -104,7 +105,7 @@ do another.
 - **Settings**: opens OmniFormis's Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
   shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
-- **Shells**: the three shells' mascots on a card (`shared/About.qml`), and switching between them, as in Dial-E.
+- **Shells**: the shells' mascots on a card (`shared/About.qml`), and switching between them, as in Dial-E.
 - **Power**: lock, suspend, log out, restart, shut down. Each asks once more.
 
 Circles show a dot on their rim when they're on (connected, playing, in use), and a
@@ -146,7 +147,7 @@ second line under their name (the network, the level, the artist).
     CIRCLES_DEMO=1 qs -p ~/Dotfiles/droplet           # tasks only say what they'd do
     qs -p ~/Dotfiles/droplet ipc call circles toggle  # open / close from a keybind
 
-It answers the shells' shared keys too (`center`, `apps`, `power` toggle and `screenshot open`, through `scripts/shell ipc`: hypr/modules/dialBinds.lua).
+It answers the shells' shared keys too (`center`, `apps`, `wallpaper`, `power` toggle and `screenshot open`, through `scripts/shell ipc`: hypr/modules/dialBinds.lua).
 
 ## Files
 

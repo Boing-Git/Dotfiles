@@ -13,7 +13,7 @@ Singleton {
     property bool on: false          // it is on, or on its way
     readonly property bool raised: on || go > 0   // the desktop is over the windows
     property real go: 0              // 0 the desktop as it is, 1 shrunk
-    property string tab: ""          // the panel beside it: "" none, "widgets", "wallpaper", "style"
+    property string tab: ""          // the panel beside it: "" none, "widgets", "style"
     property string shownTab: ""     // (it keeps showing the last one as it leaves)
     onTabChanged: if (tab !== "") shownTab = tab
     property real side: tab !== "" ? 1 : 0        // and it makes room for the panel
@@ -38,8 +38,6 @@ Singleton {
         wanted = true
         late.restart()
     }
-    // opens it at a page of the panel beside it; at that page already, ends it
-    function toggle(at) { if (!wanted) start(at); else if (tab === at) done(); else tab = at }
     // (the wallpaper is there: now)
     function ready() { if (wanted && !on) { late.stop(); on = true; Sounds.play("open"); move.to = 1; move.restart() } }
     function done() {

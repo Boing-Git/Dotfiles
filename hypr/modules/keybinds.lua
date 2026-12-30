@@ -138,7 +138,7 @@ return {
      ShellReloadBind = "$MM + $SM + R",
 
     -- Dial-Quickshell (empty = disabled until you pick a key)
-    -- Pick a wallpaper (edit mode, in every shell)
+    -- Pick a wallpaper (each shell in its own way)
     DialWallpaperBind = "$MM + $QM + W",
     -- The desktop clock's timer, stopwatch and alarm, over the windows and with the keys
     DialClockBind = "$MM + $QM + C",

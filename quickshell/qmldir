@@ -24,3 +24,6 @@ CanvasOverview 1.0 CanvasOverview.qml
 SmoothText 1.0 primitive/SmoothText.qml
 SymbolIcon 1.0 primitive/SymbolIcon.qml
 ContentFade 1.0 primitive/ContentFade.qml
+WallpaperDial 1.0 WallpaperDial.qml
+WallpaperRing 1.0 WallpaperRing.qml
+WallpaperLibrary 1.0 WallpaperLibrary.qml

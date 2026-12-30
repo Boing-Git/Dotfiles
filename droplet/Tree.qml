@@ -33,8 +33,11 @@ import "dial-e" as DialE
 //           the next track)
 //   back    (task) true: what the last circle stands for is gone once it ran (a closed
 //           window): it goes back one
+//   square  (task) its `art` is a picture to pick (a wallpaper): a bigger rounded square
 //   key     what it is, when its label changes (the Media circle is named after the song):
 //           its M3E shape follows this (Bubble.qml), so it keeps one
+//   page    (group) at most this many of its circles are out at once; the rest scroll
+//           (shell.qml), as any group's do past the shell's `most`
 //   search  (group) a function(text) → [circle, ...]: while this group is the last of the
 //           chain, typing narrows what it offers (apps by name), or is handed to its
 //           tasks (a Wi-Fi password); `ask` is the hint shown for it;
@@ -83,6 +86,9 @@ Singleton {
     // the dotfiles' shared scripts (Droplet is a shell of its own: it never calls another shell)
     // Puffy's AlbumWall, given by shell.qml (importing it here goes round in a circle)
     property var albumWall: null
+
+    // what puts a wallpaper on, with its colours (shared/Looks.qml; shell.qml sets it)
+    property var looks: null
     function script(name) { return Quickshell.shellDir + "/../scripts/" + name }
 
     // the first circles: what the seed opens into
@@ -94,6 +100,7 @@ Singleton {
             group("Windows", "select_window", windows),
             group("Workspaces", "space_dashboard", workspaces),
             Tray.items.length > 0 ? group("Tray", "inbox", tray, { note: Tray.items.length + (Tray.items.length === 1 ? " app" : " apps") }) : null,
+            group("Wallpapers", "wallpaper", () => wallpapersFor(""), { search: wallpapersFor, ask: "type part of its name", page: 6 }),
             // (shell.qml opens Dial-E's screenshot tool: an area or the whole screen,
             // then its thumbnail to tap, drag or let save)
             task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
@@ -140,10 +147,12 @@ Singleton {
             : [task(label, "bolt", "Nothing to run", () => {}, { note: "in ~/.config/automations" })])
     }
 
-    // opening the shell reads what can change meanwhile: the week's screen time, the automations
+    // opening the shell reads what can change meanwhile: the week's screen time, the automations,
+    // the wallpapers
     onOpenChanged: {
         if (!open) { Tray.done(); newDevices = []; return }
         place()
+        wallLister.running = true
         if (Settings.automations) automationLister.running = true
         if (Settings.screenTime) usageReader.running = true
     }
@@ -608,6 +617,32 @@ Singleton {
     // shells' mascots (shared/About.qml)
     signal shoot()
     signal about()
+
+    // the pictures in ~/Pictures/Wallpapers (and the folders in it), read as the shell starts (its key opens straight
+    // at them) and each time it opens
+    property var wallpaperFiles: []
+    Process {
+        id: wallLister
+        running: true
+        // (a HEIC / HEIF / WebP gets the PNG its picture is drawn from, Shared.picture: made once)
+        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -iE "\\.(hei[cf]|webp)$" | xargs -r -d "\\n" "$HOME/Dotfiles/scripts/wallpaper" readable >/dev/null; printf "%s\\n" "$list"']
+        stdout: StdioCollector { onStreamFinished: root.wallpaperFiles = text.split("\n").filter(l => l !== "") }
+    }
+    // (six at a time, the group's `page`: the shell's slider scrolls through the rest)
+    function wallpapersFor(text) {
+        const q = text.trim().toLowerCase()
+        const hits = wallpaperFiles.filter(f => f.split("/").pop().toLowerCase().includes(q))
+        // (none found: a search that missed, the list still being read, or an empty folder)
+        if (hits.length === 0) return [q !== "" ? task("No wallpaper called that", "search_off", "Nothing to set", () => {})
+            : wallLister.running ? task("Reading your wallpapers…", "hourglass_top", "A moment", () => {})
+            : task("No wallpapers yet", "wallpaper", "Put pictures in ~/Pictures/Wallpapers", () => {})]
+        return hits.map(f => {
+            const name = f.split("/").pop().replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")
+            return task(name, "wallpaper", "Wallpaper set: " + name, () => {
+                looks.wear(f)
+            }, { art: "file://" + Shared.picture(f).split("/").map(encodeURIComponent).join("/"), square: true })
+        })
+    }
 
     // ── power ── each one asks once more, so a slip of the hand can't shut the machine down
     Process { id: runner }

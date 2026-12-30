@@ -4,7 +4,7 @@
   "shells": [],
   "kind": "feature",
   "icon": "wallpaper",
-  "say": "Every wallpaper beside your desktop, in edit mode: click one and it's on, with its colours. Type a name, or a colour: “blue” finds the blue ones. The desktop's right-click menu has them too.",
+  "say": "Every wallpaper, in your shell's own way: a dial to scroll in Dial-E, a grid in Puffy, circles in Droplet, the bar in Spotlight. Pick one and it's on, with its colours. Type to find one by name. The desktop's right-click menu has them too.",
   "words": "background picture change switcher search color find",
   "keys": [
     "DialWallpaperBind"
@@ -18,10 +18,12 @@
   },
   "settings": "theme",
   "files": [
-    "shared/desktop/EditPanel.qml",
-    "shared/desktop/wallsearch.js",
     "shared/Looks.qml",
-    "scripts/parts/wallpaper_colors.py"
+    "scripts/parts/wallpaper_colors.py",
+    "quickshell/WallpaperDial.qml",
+    "puffy/windows/WallpaperSwitcher.qml",
+    "droplet/Tree.qml",
+    "spotlight/Items.qml"
   ],
   "see": [
     "wallpaper-effects",

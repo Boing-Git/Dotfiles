@@ -21,6 +21,73 @@ const stateDir = home + "/.local/state/dial-quickshell";
 const cacheDir = home + "/.cache/dial-quickshell";
 const scriptsDir = home + "/Dotfiles/scripts";
 
+// ───────────────────────── enums ─────────────────────────
+/** What the dial is ordered by. */
+const SortBy = Object.freeze({
+    Name: "name",   // file name                 (a.png, b.png, c.png ...)
+    Time: "time",   // last modified             (oldest first)
+    Size: "size",   // file size in bytes        (smallest first)
+    Type: "type",   // extension                 (.gif, .jpg, .png grouped)
+    None: "none",   // filesystem order, no sorting
+});
+
+// ───────────────────────── wallpapers ─────────────────────────
+
+// folder scanned for wallpapers (not recursive: sub-folders are ignored)
+const wallpapersPath = home + "/Pictures/Wallpapers/Wallpapers-Bank";
+
+// ── wallpaper categories ──
+// Name categories: a wallpaper is in a category when its file name contains any
+// of the words (upper/lower case ignored). Add your own categories or words.
+// Colour categories (red, orange, yellow, green, cyan, blue, purple, pink,
+// grey, dark, light) are found automatically from each picture's main colour.
+const categoryKeywords = {
+    anime:    ["anime", "girl", "manga", "waifu", "sidonia", "ghibli", "naruto", "kimi"],
+    city:     ["city", "street", "town", "urban", "building", "tokyo", "neon", "skyline", "rooftop", "balcony"],
+    nature:   ["nature", "forest", "forrest", "tree", "mountain", "garden", "flower", "lake", "river", "field", "leaf", "butterfl"],
+    space:    ["space", "star", "planet", "galaxy", "comet", "moon", "nebula", "cosmos", "astronaut"],
+    sky:      ["sky", "sunset", "sunrise", "cloud", "dawn", "dusk"],
+    night:    ["night", "dark", "midnight"],
+    game:     ["game", "arcade", "pixel", "retro", "minecraft", "zelda"],
+    room:     ["room", "classroom", "lofi", "desk", "window", "cafe", "bedroom", "library"],
+    ocean:    ["ocean", "sea", "beach", "wave", "water", "island"],
+    abstract: ["abstract", "minimal", "geometric", "pattern", "gradient", "shape"],
+    vehicle:  ["car", "train", "bike", "plane", "ship", "boat"],
+};
+
+// where the main colour of every wallpaper is remembered between runs
+const colorCachePath = cacheDir + "/colors.json";
+
+// include dot-files such as ".hidden.png"
+const showHidden = false;
+
+// ── sorting ──
+const sortBy = SortBy.Name;
+
+// false = A→Z, oldest→newest, smallest→biggest
+// true  = Z→A, newest→oldest, biggest→smallest
+const sortDescending = false;
+
+// Only for SortBy.Name. false: "Zebra.png" and "apple.png" sort as a, z.
+// true: all upper-case names sort before lower-case ones.
+// (Plain text sort: "img10.png" still comes before "img2.png".)
+const sortCaseSensitive = false;
+
+// ── shuffle ──
+
+// Fixed scramble on top of sortBy. The same wallpaper keeps the same neighbours
+// until you change shuffleSeed or the number of files changes.
+const shuffle = false;
+
+// different seed = different scramble; any whole number
+const shuffleSeed = 1;
+
+// (and shows a wallpaper through this one)
+const wallpaperScript = scriptsDir + "/wallpaper";
+
+// how round each wallpaper's corners are, px (0 = square corners)
+const wallpaperRadius = 10;
+
 // ───────────────────────── animation ─────────────────────────
 
 // ── scrolling ──
@@ -324,6 +391,9 @@ const appOrderPath = stateDir + "/app-order.json";
 const powerMenuPosition = "topRight";
 
 // The AppLauncher Dial
+// The Wallpaper Dial
+const wallpaperDialPosition = "bottomRight";
+
 const appLauncherPosition ="bottomLeft";
 const selectedAppShape ="12SidedCookie"
 

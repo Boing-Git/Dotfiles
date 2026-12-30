@@ -11,7 +11,7 @@ it. Edit the files here; every shell picks the change up.
 |---|---|---|
 | `Shared.qml` | the settings every shell shares (Settings app → All shells): Do not disturb, the font, the music's stretch, the liquid glass (`glass*`), Reduce motion, the action sounds, the AI and its glow, automations, the mascot, OmniAction's menu, the lock screen's time and date. Kept in `~/.local/state/dotfiles-shared.json` | every shell, Settings |
 | `Brightness.qml` | the screen's one brightness, every shell's sliders and keys; the last level set is kept in `~/.local/state/dotfiles-brightness` | Droplet, Puffy (Dial-E keeps the same file) |
-| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | every shell, Settings |
+| `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet, Spotlight) | every shell, Settings |
 | `SmoothText.qml`, `SmoothInput.qml`, `SymbolIcon.qml` | words, fields to type in and icons (Material Symbols Rounded), smooth at any size: always these, never a plain `Text` or a second icon (`scripts/tests/smooth-text.test.js`) | every shell and app |
 | `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |
 | `SpringValue.qml` | a number that moves like a spring | Droplet, Spotlight, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
@@ -29,7 +29,7 @@ it. Edit the files here; every shell picks the change up.
 | `keynav.js` | the arrow keys: from one control to the nearest, and scrolling | Puffy's panels, the clock's dialog, the apps |
 | `RollText.qml` | a number whose digits roll over to the next one | the desktop widgets |
 | `ContentFade.qml` | what a container holds: in once the container is there at its size, gone before it goes (`ContentFade on opacity {}`) | every shell and app (Puffy's panels through `PanelFade`) |
-| `About.qml` | the About card: the three shells' mascots, each with its line and its secret | every shell |
+| `About.qml` | the About card: the shells' mascots, each with its line and its secret | every shell |
 | `PolkitDialog.qml` | the administrator's password, when an app asks for it: the shell that runs is the session's polkit agent | every shell |
 | `Tray.qml` | the tray icons of running apps, and their menus | Dial-E, Droplet (Puffy draws its own row) |
 | `Sound.qml` | the speakers and microphones, each app's own volume, a player's repeat | every shell |
@@ -39,7 +39,7 @@ it. Edit the files here; every shell picks the change up.
 | `Notifs.qml` | the notifications, kept and grouped | Dial-E, Droplet |
 | `keycapture.js` | recording a shortcut | Puffy, Settings |
 | `<app>/icon.svg` | the app's icon: one of the M3E shapes in a colour of its own. Its `.desktop` file names it by its full path, and Guide shows it (`art` in `guide/features`) |
-| `desktop/` | what is on the wallpaper in every shell: the widgets, the icons and folders, the album art, the right-click menu, the edit mode (with the wallpapers and their search, `wallsearch.js`), and what they keep (places, notes, timers) | every shell |
+| `desktop/` | what is on the wallpaper in every shell: the widgets, the icons and folders, the album art, the right-click menu, the edit mode, and what they keep (places, notes, timers) | every shell |
 | `overview/` | every workspace at once with its windows: out of Puffy's pill, or in the middle of the screen (`OverviewPopup.qml`) | every shell |
 | `screenshot/` | the screenshot tool | Dial-E, Droplet |
 

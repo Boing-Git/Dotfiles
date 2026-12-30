@@ -86,6 +86,7 @@ QtObject {
     // where each dial lives until it's moved (variables.js)
     readonly property var defaults: ({
         center: Vars.controlCenterPosition,
+        wallpaper: Vars.wallpaperDialPosition,
         apps: Vars.appLauncherPosition,
         power: Vars.powerMenuPosition,
         volume: Vars.audioOsdPosition,
@@ -116,7 +117,7 @@ QtObject {
     }
 
     // the dials with a hot corner: one per spot, so moving one onto another swaps them
-    readonly property var homes: ["center", "apps", "power"].concat(detached)
+    readonly property var homes: ["center", "wallpaper", "apps", "power"].concat(detached)
 
     // the OSDs: they only pop up for a moment, so they share a spot with anything. Only
     // the ones the shell loads (osdEnabled in variables.js, or the pop-up settings)

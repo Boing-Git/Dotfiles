@@ -42,6 +42,7 @@ ColumnLayout {
     signal subMenuRequested(string menuName)
     property point home: Qt.point(0, 0)     // the middle of the tile whose page was asked for
     signal openSettingsRequested()
+    signal openWallpaperRequested()
     signal openOverviewRequested()
     
     // External states for some modules
@@ -80,7 +81,7 @@ ColumnLayout {
 
     // ── the tiles ── every module there is; the ones on the grid in `order` ({ moduleId,
     // colSpan }), the rest wait in the stash under it while editing (ModuleStore.qml)
-    readonly property var allModules: ["wifi", "bluetooth", "audio", "peace", "overview", "game_mode", "system_mode"]
+    readonly property var allModules: ["wifi", "bluetooth", "audio", "peace", "wallpaper", "overview", "game_mode", "system_mode"]
     property var order: []
     function isOn(id) { return order.some(t => t.moduleId === id) }
 
@@ -158,7 +159,7 @@ ColumnLayout {
     }
 
     function getDefaultColSpan(moduleId) {
-        return (moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "overview") ? 2 : 1;
+        return (moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "wallpaper" || moduleId === "overview") ? 2 : 1;
     }
     function indexOfTile(id) { return order.findIndex(t => t.moduleId === id) }
     // no room for it: the tile shakes its head
@@ -217,13 +218,13 @@ ColumnLayout {
         return id === "wifi" ? wifiIcon : id === "bluetooth" ? bluetoothIcon
             : id === "audio" ? (audioNode && audioNode.audio.muted ? "" : "")
             : id === "peace" ? ""
-            : id === "overview" ? "grid_view" : id === "game_mode" ? "sports_esports"
+            : id === "wallpaper" ? "wallpaper" : id === "overview" ? "grid_view" : id === "game_mode" ? "sports_esports"
             : id === "system_mode" ? (effectiveSystemModeIsDark ? "dark_mode" : "light_mode")
             : ""
     }
     function titleOf(id) {
         return ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", audio: "Sound", peace: "Peace",
-                  overview: "Overview", game_mode: "Game Mode", system_mode: "System Mode" })[id] || ""
+                  wallpaper: "Wallpaper", overview: "Overview", game_mode: "Game Mode", system_mode: "System Mode" })[id] || ""
     }
 
     // ── the grid ──
@@ -326,7 +327,7 @@ ColumnLayout {
                                             (moduleId === "peace" ? NotificationService.peaceMode : false) ||
                                             (moduleId === "game_mode" ? moduleGridRoot.effectiveGameMode : false) ||
                                             (moduleId === "system_mode" ? moduleGridRoot.effectiveSystemModeIsDark : false)
-                    property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "overview"
+                    property bool hasSubMenu: moduleId === "wifi" || moduleId === "bluetooth" || moduleId === "audio" || moduleId === "wallpaper" || moduleId === "overview"
                     readonly property string mIcon: moduleGridRoot.iconOf(moduleId)
                     readonly property string mTitle: moduleGridRoot.titleOf(moduleId)
 
@@ -342,6 +343,7 @@ ColumnLayout {
                                 return count + " devices";
                             case "audio": return moduleGridRoot.audioNode && moduleGridRoot.audioNode.audio.muted ? "Muted" : Sound.nameOf(moduleGridRoot.audioNode) || "No speaker";
                             case "peace": return isActive ? "Active" : "Inactive";
+                            case "wallpaper": return "Switcher";
                             case "overview": return "Workspaces";
                             case "game_mode": return isActive ? "On" : "Off";
                             case "system_mode": return moduleGridRoot.effectiveSystemModeIsDark ? "Dark" : "Light";
@@ -354,6 +356,7 @@ ColumnLayout {
                         if (moduleId === "wifi") moduleGridRoot.subMenuRequested("wifi");
                         else if (moduleId === "bluetooth") moduleGridRoot.subMenuRequested("bluetooth");
                         else if (moduleId === "audio") moduleGridRoot.subMenuRequested("audio");
+                        else if (moduleId === "wallpaper") moduleGridRoot.openWallpaperRequested();
                         else if (moduleId === "overview") moduleGridRoot.openOverviewRequested();
                         else doToggle();
                     }

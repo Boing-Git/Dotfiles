@@ -55,7 +55,7 @@ One runs at a time, over the same Hyprland, settings, theme, notifications and l
 | 📶 **Wi-Fi & Bluetooth** | Full connect, pair, forget and scan flows with real connection states and error feedback |
 | 🔔 **Notifications** | Each shell shows them its own way, from one list that survives switching shells |
 | 🎨 **Themes** | Every colour scheme shows its own colours, in the active light or dark mode (Settings → Theme) |
-| 🖼️ **Wallpapers** | Beside your desktop in edit mode, in every shell: search them by name or by colour |
+| 🖼️ **Wallpapers** | Each shell has its own picker, and typing finds one by name: a dial, a grid, circles, or the bar itself |
 | 🦀 **`omniformis` CLI** | Validated, atomic, script-friendly control over every Quickshell and Hyprland variable |
 | ⌨️ **Shortcuts** | Click a shortcut, press the keys, done. Full combinations with variables |
 | ⌨️ **Colemak-DH** | Home-row navigation across the whole desktop |
@@ -104,8 +104,8 @@ A change never restarts a shell unless it has to:
 
 ### 🖼️ Wallpapers
 
-* **Super + Ctrl + W**, in every shell, opens edit mode at its wallpapers; the desktop's right-click menu has them too. Click one and it's on, with its colours everywhere.
-* Type to search: part of a name, what's in it ("city"), a colour ("blue", "teal", "#3050ff"), or several of them. Enter puts the first one on.
+* **Super + Ctrl + W**, in every shell, opens its wallpapers: Dial-E's dial (scroll it, click the big one), Puffy's grid at the pill (also a tile you can add in its control centre), Droplet's Wallpapers circle, Spotlight's bar. The desktop's right-click menu has them too. Pick one and it's on, with its colours everywhere.
+* Type to search by name. Dial-E's dial also finds what's in it ("city"), a colour ("blue", "teal", "#3050ff") or its number.
 
 ### 🕒 Puffy's Clock Pill
 

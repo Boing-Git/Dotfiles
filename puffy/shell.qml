@@ -77,6 +77,7 @@ ShellRoot {
         case "control_center": callOnAllPills("toggleControlCenter"); break;
         // the screenshot tool: Dial-E's, as every shell's (puffy/dial-e links to its folder)
         case "screenshot": if (shooter.phase === "idle") shooter.open(); else shooter.close(); break;  // panels stay open, so the shot can include them
+        case "wallpaper": callOnAllPills("toggleWallpaper"); break;
         case "power_menu": callOnAllPills("togglePowerMenu"); break;
         case "overview": root.overviewVisible = !root.overviewVisible; break;
         case "settings": callOnAllPills("toggleSettings"); break;
@@ -100,7 +101,7 @@ ShellRoot {
     IpcHandler { target: "center"; function toggle(): void { root.act("control_center") } }
     IpcHandler { target: "power"; function toggle(): void { root.act("power_menu") } }
     IpcHandler { target: "overview"; function toggle(): void { root.act("overview") } }
-    // (the wallpapers' is edit mode's: shared/desktop/DesktopWidgets.qml)
+    IpcHandler { target: "wallpaper"; function toggle(): void { root.act("wallpaper") } }
 
     // a new theme (color-schemes/set-theme.sh): Puffy takes it where it stands
     IpcHandler { target: "theme"; function reload(): void { Theme.reload() } }
@@ -114,6 +115,7 @@ ShellRoot {
     GlobalShortcut { name: "launcher"; description: "Toggle Launcher"; onPressed: root.act(name) }
     GlobalShortcut { name: "control_center"; description: "Toggle Control Center"; onPressed: root.act(name) }
     GlobalShortcut { name: "screenshot"; description: "Toggle Screenshot"; onPressed: root.act(name) }
+    GlobalShortcut { name: "wallpaper"; description: "Toggle Wallpaper Switcher"; onPressed: root.act(name) }
     GlobalShortcut { name: "power_menu"; description: "Toggle Power Menu"; onPressed: root.act(name) }
     GlobalShortcut { name: "overview"; description: "Toggle Overview"; onPressed: root.act(name) }
 
@@ -140,7 +142,7 @@ ShellRoot {
     }
 
     // the desktop widgets, the same in every shell (desktop/DesktopWidgets.qml)
-    DesktopWidgets { ready: root.appInitialized }
+    DesktopWidgets { ready: root.appInitialized; wantsWallpapers: true }
 
     // Launcher is now inside TopPills.qml
     NotificationDaemon {
@@ -187,7 +189,7 @@ ShellRoot {
         onShownChanged: if (shown) { root.callOnAllPills("closeAll"); root.overviewVisible = false }
     }
 
-    // the three shells and their mascots (shared/About.qml)
+    // the shells and their mascots (shared/About.qml)
     About { id: about; here: "puffy"; roles: Theme }
 
     // the Infinite layout's zoom out: the whole canvas at once (shared/CanvasOverview.qml)

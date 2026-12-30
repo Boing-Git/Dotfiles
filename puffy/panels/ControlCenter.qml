@@ -70,6 +70,7 @@ Item {
     signal popupOpened()
     signal openSettingsRequested()
     signal openPowerMenuRequested()
+    signal openWallpaperRequested()
     signal openOverviewRequested()
     signal openAboutRequested()
     
@@ -171,7 +172,8 @@ Item {
             Flickable {
                 id: mainDashboardFlickable
                 anchors.fill: parent
-                anchors.margins: Vars.spacingLarge * 1.5
+                // (to the panel's sides, its margin inside it: a cover that sticks out isn't cut at the card's edge)
+                readonly property real side: Vars.spacingLarge * 1.5
                 anchors.topMargin: Vars.spacingLarge * 1.5 + (ccHeader.fromBottom ? 0 : ccHeader.height + Vars.spacingMedium)
                 anchors.bottomMargin: Vars.spacingLarge * 1.5 + (ccHeader.fromBottom ? ccHeader.height + Vars.spacingMedium : 0)
                 // In Overlay Mode (mediaPlayerExpandOverlaps), the media player's wrapper
@@ -207,7 +209,8 @@ Item {
 
                 ColumnLayout {
                     id: mainDashboardView
-                    width: mainDashboardFlickable.width
+                    x: mainDashboardFlickable.side
+                    width: mainDashboardFlickable.width - 2 * x
                     spacing: Vars.spacingMedium
 
                     // Modular Components
@@ -221,6 +224,7 @@ Item {
                             root.currentSubMenu = menuName;
                         }
                         onOpenSettingsRequested: { root.openSettingsRequested() }
+                        onOpenWallpaperRequested: { root.openWallpaperRequested() }
                         onOpenOverviewRequested: { root.openOverviewRequested() }
                     }
 
@@ -243,6 +247,7 @@ Item {
                             // (the name and progress bar under the cover stay on the panel on a small screen too)
                             artMost: Math.max(148, root.screenHeight * 0.28)
                             shown: root.expanded
+                            sideRoom: Vars.mediaPlayerArtPops ? mainDashboardFlickable.side : Infinity
                             width: Vars.mediaPlayerExpandOverlaps ? (isExpanded && isHorizontalExpansion ? 900 : parent.width) : parent.width
                             height: Vars.mediaPlayerExpandOverlaps ? (isExpanded && !isHorizontalExpansion ? 650 : parent.height) : parent.height
                             
@@ -427,7 +432,7 @@ Item {
                                 Quickshell.execDetached([Quickshell.shellDir + "/../scripts/guide", "shells/puffy"]);
                             }
                         }
-                        // the three shells and their mascots
+                        // the shells and their mascots
                         Primitives.IconButton {
                             icon: "info"; size: 32; iconSize: 18
                             onClicked: root.openAboutRequested()

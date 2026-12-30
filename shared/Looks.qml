@@ -29,7 +29,8 @@ Singleton {
     // picture's, or itself until there is one
     property var thumbs: ({})
     function thumb(path) { return thumbs[path] ? "file://" + thumbs[path] : source(path) }
-    onWallpapersChanged: if (wallpapers.length) shrinker.running = true
+    // (a moment later: its command has the new list only then)
+    onWallpapersChanged: if (wallpapers.length) Qt.callLater(() => { shrinker.running = true })
     Process {
         id: shrinker
         // two passes: those there are, then all of them (a line each: the copy, a tab, the picture)

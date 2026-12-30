@@ -73,8 +73,6 @@ Scope {
         function spots(): string { return JSON.stringify(DesktopEdit.spots) }
         function lay(spots: string): void { if (AlbumWall.shown) AlbumWall.fade(); try { DesktopEdit.lay(JSON.parse(spots)) } catch (e) { console.warn("widgets lay: " + e) } }
     }
-    // the wallpapers, in every shell (Super + Ctrl + W: hypr/modules/dialBinds.lua)
-    IpcHandler { target: "wallpaper"; function toggle(): void { DesktopEdit.toggle("wallpaper") } }
     // the Desktop folder, on the first screen
     Variants { id: icons; model: screens.slice(0, 1); delegate: Component { DesktopIcons {
         required property var modelData

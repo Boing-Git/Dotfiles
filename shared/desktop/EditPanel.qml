@@ -1,35 +1,27 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import ".."
 import "../theme"
 import "../core/primitives" as Primitives
-import "wallsearch.js" as Find
 
 // Edit mode's panel, right of the shrunk desktop (DesktopStage.qml): `page` "widgets" (which are on, and the way
-// to each one's settings), "wallpaper" (all of them, and a search) or "style" (light or dark, the surfaces, presets).
+// to each one's settings) or "style" (light or dark, the surfaces, presets).
 Primitives.Squircle {
     id: root
     property string page: ""
     property bool open: false        // it has come all the way in: now what it holds
-    property string screenName: ""
-    readonly property string current: Looks.original(Wallpapers.shown[screenName])
     readonly property var about: ({ widgets: ["widgets", "Widgets", "Drag one to move it, pull its corner to resize it."],
-                                    wallpaper: ["wallpaper", "Wallpaper", "The colors follow the picture."],
                                     style: ["palette", "Style", "Changes show at once."] })[page] || ["", "", ""]
     color: Theme.panel
     radius: Vars.corner(28)
-    onPageChanged: if (page === "wallpaper" || page === "style") Looks.load()
+    onPageChanged: if (page === "style") Looks.load()
     // its page is made once the panel is out: pictures load one at a time, and the page's would go before the
     // stage's wallpaper
     property bool out: false
     onOpenChanged: if (open) out = true
     readonly property bool raised: DesktopEdit.raised
     onRaisedChanged: if (!raised) out = false     // (and its pictures are let go)
-    // the wallpapers are there: typing searches them
-    readonly property bool searching: open && page === "wallpaper"
-    onSearchingChanged: body.item?.search?.(searching)
 
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     Item {
@@ -46,7 +38,7 @@ Primitives.Squircle {
         Loader {
             id: body
             anchors { fill: parent; margins: 12; topMargin: 88 }
-            sourceComponent: ({ widgets: widgetsPage, wallpaper: wallpaperPage, style: stylePage })[root.page] || null
+            sourceComponent: ({ widgets: widgetsPage, style: stylePage })[root.page] || null
             active: root.out
             onLoaded: if (root.open) turn.restart()
         }
@@ -80,13 +72,12 @@ Primitives.Squircle {
         }
     }
 
-    // a picture that can be picked, a tick on the one in use; or a preset (`look`)
+    // a preset (`look`), to pick
     component Pick: Item {
         id: pick
         property string path
         property string name
         property var look: null
-        property bool on: false
         signal used()
         Accessible.role: Accessible.Button
         Accessible.name: name || path.split("/").pop()
@@ -107,78 +98,7 @@ Primitives.Squircle {
             }
             Rectangle { anchors.fill: parent; color: Qt.alpha("white", area.containsMouse ? 0.08 : 0); Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } } }
         }
-        Primitives.Squircle {
-            anchors { right: parent.right; top: parent.top; margins: 10 }
-            visible: pick.on
-            width: 28; height: 28; radius: 14
-            color: Theme.primary
-            SymbolIcon { anchors.centerIn: parent; text: "check"; size: 18; color: Theme.on_primary }
-        }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tap"); pick.used() } }
-    }
-
-    Component {
-        id: wallpaperPage
-        Item {
-            id: pictures
-            readonly property var hits: Find.search(Looks.wallpapers, seen, bar.text)
-            function search(on) { if (on) bar.forceActiveFocus(); else bar.text = "" }
-            Component.onCompleted: search(root.searching)
-
-            // each one's colours (scripts/parts/wallpaper_colors.py), so "blue" finds the blue ones: new pictures are
-            // looked at as the panel opens
-            property var seen: ({})
-            readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || Looks.home + "/.cache") + "/dotfiles-wallpapers/colors.json"
-            FileView { id: colors; path: pictures.cache; printErrors: false; onLoaded: { try { pictures.seen = JSON.parse(text()) } catch (e) {} } }
-            Process { running: Looks.listed; command: [Looks.scripts + "dotfiles", "wallpaper-colors", Looks.home + "/Pictures/Wallpapers", pictures.cache]; onExited: colors.reload() }
-
-            Primitives.SearchBar {
-                id: bar
-                width: parent.width
-                height: defaultHeight
-                showIcon: true
-                placeholderText: "Name or colour"
-                searchInput.Accessible.name: "Search the wallpapers"
-                onEscapePressed: if (text !== "") text = ""; else DesktopEdit.done()
-                // Enter puts the best one on (with nothing typed it ends edit mode, as anywhere in it)
-                onReturnPressed: if (text.trim() === "") DesktopEdit.done(); else if (pictures.hits.length) Looks.wear(pictures.hits[0])
-            }
-            Few {
-                id: fit
-                y: bar.height + 8
-                options: [["whole", "Whole", "fit_screen"], ["crop", "Crop to fill", "crop"]]
-                value: Looks.fit
-                onPicked: to => Looks.setFit(to)
-            }
-            GridView {
-                id: grid
-                anchors { fill: parent; topMargin: fit.y + fit.height + 8 }
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                cellWidth: width / 2
-                cellHeight: Math.round(cellWidth * 0.64)
-                cacheBuffer: 400
-                model: pictures.hits
-                onModelChanged: positionViewAtIndex(Math.max(0, pictures.hits.indexOf(root.current)), GridView.Center)
-                delegate: Pick {
-                    required property string modelData
-                    width: grid.cellWidth
-                    height: grid.cellHeight
-                    path: modelData
-                    on: modelData === root.current
-                    onUsed: Looks.wear(modelData)
-                }
-                Primitives.QsText {
-                    anchors.centerIn: parent
-                    width: parent.width - 24
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    visible: Looks.listed && grid.count === 0
-                    text: Looks.wallpapers.length ? "Nothing matches \u201c" + bar.text.trim() + "\u201d" : "Put pictures in ~/Pictures/Wallpapers"
-                    font.pixelSize: 13; setWeight: 600; color: Theme.on_surface_variant
-                }
-            }
-        }
     }
 
     // one of a few: a row of connected buttons (M3E's button group)

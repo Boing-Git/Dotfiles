@@ -476,6 +476,6 @@ Page {
         role: "bodyMedium"
         wrapMode: Text.Wrap
         color: Colors.on_surface_variant
-        text: "How a new wallpaper comes in when you pick it in the desktop's menu or edit mode, or with a preset."
+        text: "How a new wallpaper comes in when you pick it in the desktop's menu or in Puffy, or with a preset."
     }
 }

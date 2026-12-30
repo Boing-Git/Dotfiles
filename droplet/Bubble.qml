@@ -200,15 +200,18 @@ Item {
     // the way it last travelled (degrees): the wobble swings along it
     property real heading: 0
 
-    readonly property real corner: r
+    // a picture to pick (a wallpaper) is a rounded square, so it reads as a picture, not a
+    // button; everything else is round
+    readonly property real corner: node && node.square ? r * 0.42 : r
 
     // Settings → Circle shape, M3E shapes: each circle wears a shape of its own from M3E's
-    // library (the soft ones: no points), picked by its name, so it always looks the same. "" round
+    // library (the soft ones: no points), picked by its name, so it always looks the same; a
+    // picture stays a rounded square. "" round
     readonly property var softShapes: ["4SidedCookie", "6SidedCookie", "7SidedCookie", "9SidedCookie", "12SidedCookie",
         "Sunny", "VerySunny", "4LeafClover", "8LeafClover", "Flower", "Puffy", "SoftBurst", "Pill", "Oval", "Gem",
         "Pentagon", "Clamshell", "Bun", "Square", "Slanted", "PuffyDiamond"]
     readonly property string shapeName: {
-        if (Settings.circleShape !== "m3e") return ""
+        if (Settings.circleShape !== "m3e" || (node && node.square)) return ""
         const s = node ? node.key || node.label || "" : ""
         let h = 7
         for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 100003

@@ -116,10 +116,12 @@ Scope {
         }
 
         // ── settings ── sizes are px
-        // a circle's radius, the seed's, and how much bigger a `big` circle is
+        // a circle's radius, the seed's, how much bigger a `big` circle is, and a picture to
+        // pick (a wallpaper)
         readonly property real bubbleR: 42
         readonly property real seedR: 28
         readonly property real bigger: 1.2
+        readonly property real picture: 1.4
         // the search bar round the circles on offer: how far past the farthest circle's edge its
         // middle lies (clear of the names under them), its least and greatest length (M3's), and
         // the least room between it and the screen's edges
@@ -227,7 +229,7 @@ Scope {
         // opens Droplet straight at its circle, and lets it go when pressed again there
         IpcHandler { target: "center"; function toggle(): void { web.toggleAt(["Control center"]) } }
         IpcHandler { target: "apps"; function toggle(): void { web.toggleAt(["Apps"]) } }
-        // (the wallpapers' key is edit mode's: shared/desktop/DesktopWidgets.qml)
+        IpcHandler { target: "wallpaper"; function toggle(): void { web.toggleAt(["Wallpapers"]) } }
         IpcHandler { target: "power"; function toggle(): void { web.toggleAt(["Power"]) } }
         // (the screenshot key's `screenshot open` is the screenshot tool's own: see the bottom)
 
@@ -446,8 +448,8 @@ Scope {
                 return out
             }
 
-            // a circle's radius
-            function radiusOf(k) { return win.bubbleR * (k.big ? win.bigger : 1) }
+            // a circle's radius: a picture to pick (a wallpaper) is bigger, a `big` one a little
+            function radiusOf(k) { return win.bubbleR * (k.square ? win.picture : k.big ? win.bigger : 1) }
 
             // what the last circle offers right now: its own circles, or (once something is
             // typed) what it finds for that. More than a page of them: a page at a time, from
@@ -455,7 +457,7 @@ Scope {
             // the keys move it too); the circles flow along the fan as it moves (look → flow)
             // (`fit`: fewer than that, where the fan has no room for more without overlapping)
             property int fit: 0
-            readonly property int page: Math.min(win.most, fit || win.most)
+            readonly property int page: Math.min(head.node.page || win.most, fit || win.most)
             property int scrollAt: 0
             property int scrollTotal: 0
             property string want: ""    // the circle toggleAt looks for, while it blooms
@@ -1098,7 +1100,7 @@ Scope {
                 y: (!f ? 0 : knob ? f.knobY : f.cy) - d / 2
                 width: d
                 height: d
-                radius: d / 2
+                radius: !f || knob || !f.node.square ? d / 2 : f.corner * f.size + 6
                 color: "transparent"
                 border.width: 3
                 border.color: Colors.primary
@@ -1356,6 +1358,7 @@ Scope {
     // the desktop widgets every shell shows (shared/desktop/DesktopWidgets.qml, through the link to Puffy's folder)
     Puffy.DesktopWidgets { id: desktopWidgets }
     Binding { target: Tree; property: "albumWall"; value: desktopWidgets.albumWall }
+    Binding { target: Tree; property: "looks"; value: PuffyLook.Looks }
 
     // A monitor that is turned off disconnects (DisplayPort does as it sleeps): Qt moves the
     // windows onto a placeholder and they don't come back by themselves. So once the screens

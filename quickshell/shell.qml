@@ -1,6 +1,7 @@
 import Quickshell
 import QtQuick
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import "primitive"
 import "screenshot"
@@ -12,6 +13,42 @@ import "puffy/windows" as PuffyWindows
 
 ShellRoot {
     id: root
+
+    // the wallpapers on a dial of their own
+    PanelWindow {
+        screen: Dials.screen
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        mask: Region { item: wallpaperDial }
+        // the keyboard while the dial is open, so it can be used with keys
+        WlrLayershell.keyboardFocus: wallpaperDial.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        WallpaperDial {
+            id: wallpaperDial
+
+            // M3E roles: surface container dial, outline-variant edge,
+            // a surface step up for the film strip, primary for the loading indicator
+            color: Roles.surface_container
+            borderColor: Roles.outline_variant
+            reelColor: Roles.surface_container_high
+            holeColor: Roles.outline_variant
+            loadingColor: Roles.primary
+            selectedColor: Roles.primary
+
+            // (here, not in the dial: Droplet loads this folder too, and can't with Puffy's theme imported in it)
+            onWallpaperSelected: path => PuffyLook.Looks.wear(path)
+        }
+        Component.onCompleted: Dials.register("wallpaper", wallpaperDial)
+    }
+
+    // open / close from a keybind:  qs -p <this folder> ipc call wallpaper toggle
+    IpcHandler {
+        target: "wallpaper"
+        function toggle(): void { wallpaperDial.open = !wallpaperDial.open }
+        function open(): void { wallpaperDial.open = true }
+        function close(): void { wallpaperDial.open = false }
+    }
 
     AppLauncher {}
 
@@ -99,6 +136,8 @@ ShellRoot {
     // what liquid glass sees through itself (Backdrop), and the lock's sheet: the wallpaper on screen, at the
     // screen's size. (Not known, or no screen while the monitor sleeps: the last one stays)
     readonly property string wallpaper: (Dials.screen && desktopWidgets.wallpapers[Dials.screen.name]) || ""
+    // (one picked elsewhere has the dial's tick, too)
+    onWallpaperChanged: if (wallpaper !== "") wallpaperDial.currentPath = PuffyLook.Looks.original(wallpaper)
     Binding { target: Backdrop; property: "wallpaper"; value: root.wallpaper; when: root.wallpaper !== ""; restoreMode: Binding.RestoreNone }
     Binding { target: Backdrop; property: "albumWall"; value: desktopWidgets.albumWall }
     Binding { target: Backdrop; property: "screenSize"; value: Dials.screen ? Qt.size(Dials.screen.width, Dials.screen.height) : Qt.size(0, 0) }

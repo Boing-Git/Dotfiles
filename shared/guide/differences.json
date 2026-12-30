@@ -1,4 +1,5 @@
 [
   {"name": "Aim a screenshot by dragging", "icon": "screenshot_region", "in": {"dial-e": {"how": "Drag Screenshot off the dial: a box shows what it will take", "file": "quickshell/controlcenter/ArrangeLayer.qml"}}},
-  {"name": "Open an app on a workspace you pick", "icon": "move_group", "in": {"dial-e": {"how": "Drag it off the apps' ring onto one", "file": "quickshell/AppDragLayer.qml"}}}
+  {"name": "Open an app on a workspace you pick", "icon": "move_group", "in": {"dial-e": {"how": "Drag it off the apps' ring onto one", "file": "quickshell/AppDragLayer.qml"}}},
+  {"name": "Find a wallpaper by its colour", "icon": "colorize", "in": {"dial-e": {"how": "Type “blue” on the wallpaper dial", "file": "quickshell/WallpaperLibrary.qml"}}}
 ]

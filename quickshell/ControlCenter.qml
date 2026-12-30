@@ -671,6 +671,7 @@ PanelWindow {
                 // (pull it off the ring to start it where you drop it). Edit / Done turns
                 // arranging on and off
                 devices: () => [
+                    dial.dialPill("wallpaper"),
                     dial.dialPill("apps"),
                     dial.dialPill("power"),
                     dial.dialPill("center")
@@ -828,6 +829,7 @@ PanelWindow {
         // controls moved out to dials of their own
         readonly property var dialInfo: {
             const info = {
+                wallpaper: { label: "Wallpaper", icon: "wallpaper" },
                 apps: { label: "Apps", icon: "apps" },
                 power: { label: "Power", icon: "power_settings_new" },
                 center: { label: "Control centre", icon: "tune" },
