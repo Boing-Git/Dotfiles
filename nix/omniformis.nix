@@ -10,13 +10,16 @@ rustPlatform.buildRustPackage {
 
   # only the sources: cargo's target/ next to them is gigabytes
   src = lib.fileset.toSource {
-    root = ../scripts/omniformis;
+    root = ../.;
     fileset = lib.fileset.unions [
       ../scripts/omniformis/Cargo.toml
       ../scripts/omniformis/Cargo.lock
       ../scripts/omniformis/src
+      # (a test reads the window rules)
+      ../hypr/modules/winrules.lua
     ];
   };
+  sourceRoot = "source/scripts/omniformis";
   cargoLock.lockFile = ../scripts/omniformis/Cargo.lock;
 
   meta.mainProgram = "omniformis";

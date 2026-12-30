@@ -8,7 +8,7 @@ const PROGRAM: &str = env!("CARGO_BIN_EXE_omniformis");
 fn run(program: &str, checkout: &str, args: &[&str]) -> Output {
     let path = format!("{}:{}", Path::new(PROGRAM).parent().unwrap().display(), std::env::var("PATH").unwrap());
     Command::new("timeout").arg("20").arg(program).args(args)
-        .env("PATH", path).env("OMNIFORMIS_DOTFILES", checkout).env_remove("OMNIFORMIS_FRONT")
+        .env("PATH", path).env("OMNIFORMIS_DOTFILES", checkout).env_remove("OMNIFORMIS_FRONT").env_remove("CLICOLOR_FORCE")
         .output().unwrap()
 }
 
