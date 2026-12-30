@@ -250,7 +250,10 @@ Scope {
                 height: 56
                 SpringValue { id: keeperX; to: root.count > 0 ? row.endX + row.gap + 12 : surface.width / 2 - 28; stiffness: Motion.springs.keeper.stiffness; dampingRatio: Motion.springs.keeper.dampingRatio; epsilon: 0.1 }
                 SpringValue { id: keeperY; to: row.y + row.height / 2 - 28 - (root.count > 0 ? 0 : 54); stiffness: Motion.springs.keeper.stiffness; dampingRatio: Motion.springs.keeper.dampingRatio; epsilon: 0.1 }
-                Component.onCompleted: { keeperX.snap(keeperX.to); keeperY.snap(keeperY.to) }
+                // (it is there from the start: the window only gets its size after this is made)
+                Component.onCompleted: settle()
+                Connections { target: surface; function onWidthChanged() { keeper.settle() } function onHeightChanged() { keeper.settle() } }
+                function settle() { keeperX.snap(keeperX.to); keeperY.snap(keeperY.to) }
                 // where you put it (pick it up: it keeps riding the drops from there, until the
                 // lock opens); poke, pet or fling it
                 property point moved: Qt.point(0, 0)

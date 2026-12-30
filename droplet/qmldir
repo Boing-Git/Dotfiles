@@ -32,4 +32,5 @@ SmoothInput 1.0 SmoothInput.qml
 PolkitDialog 1.0 PolkitDialog.qml
 singleton Tray 1.0 Tray.qml
 singleton Sound 1.0 Sound.qml
+singleton Brightness 1.0 Brightness.qml
 singleton Finder 1.0 Finder.qml

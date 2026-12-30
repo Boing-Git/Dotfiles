@@ -226,10 +226,20 @@ def wait(spec, timeout):
     return False
 
 
+def place(uri):
+    """What an address opens, in words: "steam://rungameid/1" says nothing to read."""
+    scheme, _, rest = uri.partition(":")
+    if scheme == "steam":
+        return "a Steam game" if re.match(r"//(run|rungameid|launch)/", rest) else "Steam"
+    if scheme in ("http", "https", "file"):
+        return rest.strip("/").split("/")[0 if scheme != "file" else -1].removeprefix("www.") or uri
+    return scheme.capitalize() if rest else uri
+
+
 def describe(s):
     k = next(k for k in KINDS if k in s)
     v = s[k]
-    return {"open": f"Opening {v}", "run": "Running " + " ".join(v) if k == "run" else "", "uri": f"Opening {v}",
+    return {"open": f"Opening {v}", "run": "Running " + " ".join(v) if k == "run" else "", "uri": f"Opening {place(v)}" if k == "uri" else "",
             "wait": "Waiting for " + " ".join(next(iter(v.items()))) if k == "wait" else "",
             "media": f"Media: {v}", "sleep": f"Waiting {v} s", "notify": f"Saying \"{v}\""}[k]
 

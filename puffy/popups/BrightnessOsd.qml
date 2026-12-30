@@ -2,7 +2,7 @@ import QtQuick
 import ".."
 import "../theme"
 
-// The brightness's OSD (LevelOsd.qml): daemons/Brightness.qml's level
+// The brightness's OSD (LevelOsd.qml): shared/Brightness.qml's level
 LevelOsd {
     level: Brightness.value
     quiet: !Brightness.ready

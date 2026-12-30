@@ -38,10 +38,10 @@ Singleton {
         return bus === "usb" ? "speaker_group" : "speaker"
     }
 
-    // (an app that records is a stream too, and a game can open several)
+    // (an app that records is a stream too, and a game can open several. One that hasn't said its kind yet waits)
     readonly property var apps: {
         const byName = {}
-        for (const s of nodes.filter(n => n.audio && n.isStream && kind(n) !== "Stream/Input/Audio")) {
+        for (const s of nodes.filter(n => n.audio && n.isStream && kind(n) !== "" && kind(n) !== "Stream/Input/Audio")) {
             const p = s.properties || {}
             const name = String(p["application.name"] || s.description || s.name || "App")
             ;(byName[name] = byName[name] || []).push(s)

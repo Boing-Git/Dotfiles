@@ -242,7 +242,7 @@ ColumnLayout {
         // while editing: every place the grid has; else only the rows in use
         readonly property int shownRows: moduleGridRoot.isEditorMode ? moduleGridRoot.rows : Math.max(1, moduleGridRoot.layout.height)
         Layout.preferredHeight: moduleGridRoot.cellHeight * shownRows + moduleGridRoot.gap * (shownRows - 1)
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
+        Behavior on Layout.preferredHeight { enabled: moduleGridRoot.loaded; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialSlow } }
 
         // the empty places, while editing (how big the grid is); none under a tile, where it
         // would peek round the tile's round corners
@@ -288,9 +288,10 @@ ColumnLayout {
                 x: place ? place.x * (moduleGridRoot.baseCellWidth + moduleGridRoot.gap) : 0
                 y: place ? place.y * (moduleGridRoot.cellHeight + moduleGridRoot.gap) : 0
                 z: dragged ? 100 : 1
-                Behavior on x { enabled: slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-                Behavior on y { enabled: slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-                Behavior on width { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                // (they only slide while you arrange them: as the panel grows they are in their places)
+                Behavior on x { enabled: moduleGridRoot.isEditorMode && slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                Behavior on y { enabled: moduleGridRoot.isEditorMode && slot.visible; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                Behavior on width { enabled: moduleGridRoot.isEditorMode; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
 
                 Primitives.Squircle {
                     id: tile

@@ -34,7 +34,7 @@ GridLayout {
     opacity: isActive ? 1 : 0
     visible: opacity > 0
     enabled: isActive
-    Behavior on opacity { NumberAnimation { duration: Vars.animationDuration * 0.6; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Primitives.ContentFade on opacity { after: 80 }
     transform: Scale {
         origin.x: page.home.x - page.x
         origin.y: page.home.y - page.y

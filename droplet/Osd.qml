@@ -74,10 +74,10 @@ PanelWindow {
     property bool out: false
     // the workspace you're on (Hyprland), and how many the workspace slider spans
     readonly property int workspace: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
-    readonly property int workspaces: 8
+    readonly property int workspaces: 10
     readonly property real level: kind === "brightness" ? Tree.bright : kind === "workspace" ? (workspace - 1) / (workspaces - 1)
         : Tree.muted ? 0 : Tree.level
-    readonly property string icon: kind === "brightness" ? "brightness_6" : kind === "workspace" ? "counter_" + Math.min(9, workspace)
+    readonly property string icon: kind === "brightness" ? "brightness_6" : kind === "workspace" ? "counter_" + workspace % 10
         : Tree.volumeIcon
     function nodeFor(k) {
         if (k === "brightness") return Tree.slider("Brightness", "brightness_6", Tree.bright, Tree.setBrightness)
@@ -211,7 +211,7 @@ PanelWindow {
         function onMutedChanged() { osd.changed("volume") }
     }
     // the brightness as it is now, for the first key
-    Component.onCompleted: Tree.readBrightness()
+    Component.onCompleted: void Tree.bright
 
     IpcHandler {
         target: "volume"
@@ -266,6 +266,34 @@ PanelWindow {
     Item { id: layer; anchors.fill: parent; readonly property Item glass: pane }
     Component { id: dropC; Bubble {} }
     Component { id: bandC; Slider {} }
+
+    // beside the slim bar: what it is, and how much
+    Rectangle {
+        readonly property point p: osd.point(osd.slimOut - osd.sunk + osd.slimThick / 2 + 12 + (osd.across ? height : width) / 2)
+        x: p.x - width / 2
+        y: p.y - height / 2
+        width: says.implicitWidth + 20
+        height: 30
+        radius: height / 2
+        color: Colors.surface_container
+        opacity: osd.slim && osd.out ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
+        Row {
+            id: says
+            anchors.centerIn: parent
+            spacing: 6
+            SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: osd.icon; size: 18; color: Colors.on_surface }
+            SmoothText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: osd.band ? osd.band.words : ""
+                visible: osd.kind !== "workspace"
+                font.pixelSize: 13
+                font.weight: 600
+                color: Colors.on_surface
+            }
+        }
+    }
 
     // what takes the mouse: round the drop and its band, or the slim bar with a margin
     Item {

@@ -200,7 +200,8 @@ Item {
                     yScale: xScale
                     Behavior on xScale { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedDecelerate } }
                 }
-                Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: root.currentSubMenu === "" ? Vars.customEmphasizedDecelerate : Vars.customEmphasizedAccelerate } }
+                // (gone before the page comes, and back once it is gone: the two are never read through each other)
+                Primitives.ContentFade on opacity { after: 80 }
                 clip: true
                 // boundsBehavior: Flickable.StopAtBounds
 
@@ -225,6 +226,8 @@ Item {
 
                     CC.Sliders { }
                     Item {
+                        // (while you edit the tiles there is only room for them)
+                        visible: !root.isEditorMode
                         Layout.fillWidth: true
                         Layout.preferredHeight: Vars.mediaPlayerExpandOverlaps ? mediaPlayer.restHeight : mediaPlayer.Layout.preferredHeight
                         Layout.preferredWidth: Vars.mediaPlayerExpandOverlaps ? -1 : mediaPlayer.Layout.preferredWidth
@@ -499,14 +502,16 @@ Item {
                 x: Math.max(10, Math.min(expandedUI.width - width - 10, root.trayMenuX))
                 // under the tray icon, or over it when the header sits at the bottom (28: the icon's pill)
                 y: ccHeader.fromBottom ? Math.max(10, root.trayMenuY - 6 - 28 - 6 - height) : Math.min(expandedUI.height - height - 10, root.trayMenuY)
-                width: Math.max(150, menuColumn.implicitWidth + 8)
+                // as wide as its longest entry
+                width: Math.min(expandedUI.width - 20, Math.max(180, menuColumn.widest + 8))
                 height: menuColumn.implicitHeight + 8
                 open: root.activeTrayMenu !== null
                 from: Qt.point(root.trayMenuX - x, ccHeader.fromBottom ? height : 0)
 
                 Primitives.Squircle {
                     anchors.fill: parent
-                    color: Vars.tColor(Theme.surface_container_highest, Vars.panelOpacity)
+                    // (solid: it lies over the tiles)
+                    color: Theme.surface_container_highest
                     radius: Vars.radiusMedium
                     antialiasing: true
                     border.width: 1
@@ -521,6 +526,11 @@ Item {
                     anchors.centerIn: parent
                     spacing: 1
                     width: trayMenuPopup.width - 8
+                    readonly property real widest: {
+                        let w = 0
+                        for (const e of visibleChildren) w = Math.max(w, e.wanted || 0)
+                        return w
+                    }
                     opacity: root.activeTrayMenu !== null ? 1.0 : 0.0
                     Primitives.PanelFade on opacity {}
 
@@ -532,6 +542,7 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: modelData && modelData.isSeparator ? 7 : 28
                             property var entry: modelData
+                            readonly property real wanted: entry && !entry.isSeparator ? entryRow.implicitWidth + 16 : 0
 
                             Rectangle {
                                 anchors.centerIn: parent
@@ -550,6 +561,7 @@ Item {
                                 Behavior on color { ColorAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
                                 RowLayout {
+                                    id: entryRow
                                     anchors.fill: parent
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 8

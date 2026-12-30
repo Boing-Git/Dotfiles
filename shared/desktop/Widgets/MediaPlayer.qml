@@ -302,7 +302,7 @@ Rectangle {
         Rectangle {
             anchors.fill: parent
             color: mediaPlayerRoot.cardColor
-            opacity: Vars.isTranslucent(mediaPlayerRoot.onDesktop) && !mediaPlayerRoot.onDesktop ? (Vars.componentOpacity * 0.8) : 0.85
+            opacity: Vars.isTranslucent(mediaPlayerRoot.onDesktop) && !mediaPlayerRoot.onDesktop ? Math.max(0.78, Vars.componentOpacity) : 0.85
             visible: bgArt.there && Vars.isTranslucent(mediaPlayerRoot.onDesktop)
         }
     }

@@ -99,6 +99,15 @@ ShellRoot {
         })
         call(["now"], (text, err) => { try { app.live = JSON.parse(text) } catch (e) {} ; app.liveRead = true })
     }
+    // another shell was started from elsewhere (scripts/shell writes which): what this offers follows
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dotfiles-shell"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: { reload(); if (app.liveRead) switched.restart() }
+    }
+    // (once the old one is gone)
+    Timer { id: switched; interval: 3000; onTriggered: app.refresh() }
     // the running shell ("" when none does), what's new, the automations
     property var live: ({ shell: "", news: [], automations: [] })
     property bool liveRead: false

@@ -91,6 +91,11 @@ ShellRoot {
     }
 
     // the shared binds every shell answers (hypr/modules/dialBinds.lua, through scripts/shell)
+    IpcHandler {
+        target: "brightness"
+        function up(): void { Brightness.set(Brightness.value + 0.05) }
+        function down(): void { Brightness.set(Brightness.value - 0.05) }
+    }
     IpcHandler { target: "apps"; function toggle(): void { root.act("launcher") } }
     IpcHandler { target: "center"; function toggle(): void { root.act("control_center") } }
     IpcHandler { target: "power"; function toggle(): void { root.act("power_menu") } }

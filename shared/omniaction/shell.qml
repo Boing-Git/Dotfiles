@@ -146,7 +146,8 @@ ShellRoot {
                 opacity: root.current < 0 && hubHover.hovered ? Look.hover : 0
                 Behavior on opacity { NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
             }
-            HoverHandler { id: hubHover }
+            // (over the hub the ring's own mouse area may hear nothing: the pick is let go here too)
+            HoverHandler { id: hubHover; onHoveredChanged: if (hovered) root.current = -1 }
             SymbolIcon {
                 anchors.centerIn: parent
                 text: root.opened ? "arrow_back" : "draft"

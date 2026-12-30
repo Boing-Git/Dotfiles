@@ -261,10 +261,14 @@ Slider {
             visible: root.orientation === Qt.Horizontal && !root.isCentered
 
             property real handlePos: root.visualPosition * (width - root.currentHandleWidth)
+            // the symbol sits at the start of the filled part, or while that is too short to hold it just past the
+            // handle: never across it
+            readonly property bool iconFits: handlePos - root.gap >= 16 + 20 + 8
 
             SymbolIcon {
-                anchors.left: parent.left
-                anchors.leftMargin: 16
+                z: 1
+                visible: !parent.iconFits
+                x: parent.handlePos + root.currentHandleWidth + root.gap + 16
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.icon
                 size: 20
@@ -288,6 +292,7 @@ Slider {
 
                 SymbolIcon {
                     x: 16
+                    visible: leftTrackUni.parent.iconFits
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.icon
                     size: 20
@@ -449,11 +454,14 @@ Slider {
             height: parent.height
             visible: root.orientation === Qt.Vertical
 
+            id: upright
             property real handlePos: root.visualPosition * (height - root.currentHandleWidth)
+            readonly property bool iconFits: height - handlePos - root.currentHandleWidth - root.gap >= 12 + 20 + 8
 
             SymbolIcon {
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 12
+                z: 1
+                visible: !parent.iconFits
+                y: parent.handlePos - root.gap - 12 - height
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.icon
                 size: 20
@@ -489,6 +497,7 @@ Slider {
                 bottomRightRadius: Math.min(root.leftRadiusLarge, height / 2)
 
                 SymbolIcon {
+                    visible: upright.iconFits
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 12
                     anchors.horizontalCenter: parent.horizontalCenter

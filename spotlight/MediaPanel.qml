@@ -65,10 +65,10 @@ Item {
                 anchors.fill: parent
                 anchors.margins: cover.edge
                 radius: 24
-                color: picture.status === Image.Ready ? "transparent" : Colors.primary
-                Image { id: picture; anchors.fill: parent; source: media.p ? media.p.trackArtUrl : ""; asynchronous: true; sourceSize: Qt.size(560, 560); mipmap: true }
+                color: picture.there ? "transparent" : Colors.primary
+                Cover { id: picture; anchors.fill: parent; from: media.p ? media.p.trackArtUrl || "" : ""; sourceSize: Qt.size(560, 560); mipmap: true }
             }
-            SymbolIcon { anchors.centerIn: parent; visible: picture.status !== Image.Ready; text: "music_note"; size: 64; filled: true; color: Colors.on_primary }
+            SymbolIcon { anchors.centerIn: parent; visible: !picture.there; text: "music_note"; size: 64; filled: true; color: Colors.on_primary }
             MouseArea { id: art; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; enabled: !!media.p && !!media.p.trackArtUrl; onClicked: { Sounds.play("drop"); Items.albumWall?.toggle(media.p.trackArtUrl, cover, ""); media.wore() } }
         }
 

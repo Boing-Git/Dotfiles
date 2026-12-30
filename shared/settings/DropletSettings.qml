@@ -26,7 +26,7 @@ Item {
           swatches: [["secondary_container", "tertiary_container"], ["primary_container"], ["secondary_container"], ["tertiary_container"], ["surface_container_highest"]] },
         { id: "circleShape", group: "Droplet", label: "Circle shape", help: "Circles, or M3E shapes: each circle wears a soft shape of its own from M3E's library (cookies, clovers, a flower…), always the same one for the same circle. Pictures stay rounded squares.", type: "choice",
           value: choice(saved.circleShape, ["circle", "m3e"], "circle"), default: "circle", options: ["circle", "m3e"], optionLabels: ["Circles", "M3E shapes"] },
-        { id: "frost", group: "Droplet", label: "Frost", help: "How see-through the circles on offer, their names and the sliders' tracks are (the volume and brightness OSDs' too), with the desktop frosted behind them. Only while the shell style isn't solid (All shells → Style). The chain you've joined and the OSDs' drops are always opaque, and everything is in game mode. In liquid glass only the names are frosted by this.", type: "number",
+        { id: "frost", off: Shared.shellStyle !== "translucent", group: "Droplet", label: "Frost", help: "How see-through the circles on offer, their names and the sliders' tracks are (the volume and brightness OSDs' too), with the desktop frosted behind them. For the translucent shell style (All shells → Style). The chain you've joined and the OSDs' drops are always solid, and so is everything in game mode.", type: "number",
           value: saved.frost >= 0.05 ? saved.frost : 0.3, default: 0.3, min: 0.05, max: 0.6, step: 0.05, decimals: 2, percent: true },
     ]
     function choice(v, options, fallback) { return options.indexOf(v) >= 0 ? v : fallback }

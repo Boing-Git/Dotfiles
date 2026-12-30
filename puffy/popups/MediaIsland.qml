@@ -39,7 +39,9 @@ Item {
     readonly property real pad: 16
     readonly property real coverSize: 168
     readonly property real groupWidth: 56
-    readonly property real openWidth: pad * 2 + groupWidth + 12 + coverSize
+    // the room for the timeline's ring and its handle, which stand out round the cover
+    readonly property real ringRoom: 28
+    readonly property real openWidth: pad * 2 + groupWidth + ringRoom + coverSize
     readonly property real openHeight: pad * 2 + coverSize
 
     width: island.width
@@ -242,11 +244,10 @@ Item {
                 Cava { id: cava; running: root.isVisible && root.playing && !Vars.reduceMotion }
                 readonly property var levels: cava.levels
 
-                Image {
+                Cover {
                     id: art
-                    source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+                    from: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
                     visible: false
-                    asynchronous: true
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 384
                     sourceSize.height: 384
@@ -307,7 +308,7 @@ Item {
                         ShapePath {
                             strokeColor: "transparent"
                             fillColor: "transparent"
-                            fillItem: art.status === Image.Ready ? art : null
+                            fillItem: art.there ? art : null
                             // the cover at its own pixel size, top-left on the shape's corner: fit it
                             // (covering, centred, as far as the music stretches the shape)
                             readonly property real tw: Math.max(1, art.implicitWidth)
@@ -321,17 +322,29 @@ Item {
                     SymbolIcon {
                         filled: true
                         anchors.centerIn: parent
-                        visible: art.status !== Image.Ready && !cover.backShown
+                        visible: !art.there && !cover.backShown
                         text: "music_note"
                         size: 56
                         color: Theme.on_primary_container
                     }
 
-                    // the back: the song, in the shape's still outline
+                    // the back: the song, in the cover's outline as it turns under it
                     Shape {
+                        anchors.fill: parent
+                        rotation: artShape.rotation
+                        preferredRendererType: Shape.CurveRenderer
+                        opacity: back.opacity
+                        visible: opacity > 0
+                        ShapePath {
+                            strokeColor: "transparent"
+                            fillColor: Qt.alpha(Theme.primary_container, Vars.backOpacity)
+                            scale: Qt.size(artShape.width / 100, artShape.height / 100)
+                            PathSvg { path: artShape.path }
+                        }
+                    }
+                    Item {
                         id: back
                         anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
                         opacity: cover.backShown ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity { enabled: Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -340,12 +353,6 @@ Item {
                             origin.y: back.height / 2
                             axis { x: 0; y: 1; z: 0 }
                             angle: Vars.reduceMotion ? 0 : 180
-                        }
-                        ShapePath {
-                            strokeColor: "transparent"
-                            fillColor: Qt.alpha(Theme.primary_container, Vars.backOpacity)
-                            scale: Qt.size(back.width / 100, back.height / 100)
-                            PathSvg { path: cover.basePath }
                         }
                         Column {
                             anchors.centerIn: parent

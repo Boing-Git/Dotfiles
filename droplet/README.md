@@ -104,7 +104,7 @@ do another.
 - **Settings**: opens OmniFormis's Settings app at Droplet's page (Super + , too, in every
   shell). Every setting is there: Droplet's edge, shapes, colours and glass, what every shell
   shares (All shells), Hyprland's layout, the shortcuts, every shell's motion.
-- **About**: the three shells' mascots on a card (`shared/About.qml`), as in Dial-E.
+- **Shells**: the three shells' mascots on a card (`shared/About.qml`), and switching between them, as in Dial-E.
 - **Power**: lock, suspend, log out, restart, shut down. Each asks once more.
 
 Circles show a dot on their rim when they're on (connected, playing, in use), and a

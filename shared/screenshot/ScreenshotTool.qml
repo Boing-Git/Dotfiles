@@ -155,7 +155,10 @@ PanelWindow {
         interval: tool.cfg.freezeDelay
         onTriggered: {
             const name = tool.screen && tool.screen.name ? tool.screen.name : ""
-            freezer.exec(["sh", "-c", 'mkdir -p "$1" && shift && exec grim "$@"', "sh", tool.cfg.tempDir]
+            // (a software cursor, as on NVIDIA, is part of what Hyprland hands out: hidden for that moment)
+            freezer.exec(["sh", "-c", 'mkdir -p "$1" && shift; '
+                + 'cur() { [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] && hyprctl eval "hl.config({ cursor = { invisible = $1 } })" >/dev/null 2>&1; }; '
+                + 'trap "cur false" EXIT; cur true && sleep 0.05; grim "$@"', "sh", tool.cfg.tempDir]
                 .concat(name !== "" ? ["-o", name] : [])
                 .concat([tool.frozenPath]))
         }
@@ -660,10 +663,14 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             drag.target: dragProxy
-            onPressed: mouse => peek.Drag.hotSpot = Qt.point(mouse.x, mouse.y)
+            // held where the pointer is as the drag starts (some px on from the press), so the
+            // picture leaves from where the thumbnail was
+            drag.onActiveChanged: {
+                if (drag.active) peek.Drag.hotSpot = Qt.point(mouseX, mouseY)
+                peek.Drag.active = drag.active
+            }
             onClicked: peek.annotate()
         }
-        Drag.active: grab.drag.active
         Drag.dragType: Drag.Automatic
         Drag.supportedActions: Qt.CopyAction
         Drag.mimeData: ({ "text/uri-list": "file://" + tool.shotPath + "\r\n" })

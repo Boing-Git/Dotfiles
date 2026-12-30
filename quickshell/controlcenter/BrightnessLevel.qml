@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 Item {
@@ -9,7 +10,7 @@ Item {
     property real maxRaw: 100
 
     readonly property bool available: backend !== ""
-    // Default to 0.5 (50%) on startup for DDC since we can't read the real value
+    // a DDC monitor can't be read: the last level any shell set (`kept`, below), 50% before there is one
     property real value: 0.5
     property bool locked: false
     readonly property bool muted: false
@@ -38,6 +39,22 @@ Item {
             if (Math.abs(v - root.value) > 0.5 / root.maxRaw) root.value = v
         }
     }
+
+    // ── the last level set ── kept for every shell (shared/Brightness.qml reads and writes it too)
+    FileView {
+        id: kept
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/dotfiles-brightness"
+        printErrors: false
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            const v = parseFloat(text())
+            if (root.backend === "backlight" || writer.running || root._pending || keep.running || !(v >= 0 && v <= 1)) return
+            root.value = v
+        }
+    }
+    Timer { id: keep; interval: 300; onTriggered: kept.setText(root._target.toFixed(3) + "\n") }
 
     Process {
         id: finder
@@ -111,6 +128,7 @@ Item {
         _target = Math.max(0, Math.min(1, v))
         _writes++
         value = _target
+        keep.restart()
         if (writer.running) _pending = true
         else write()
     }

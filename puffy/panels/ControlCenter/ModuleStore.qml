@@ -44,7 +44,7 @@ ColumnLayout {
         id: box
         Layout.fillWidth: true
         Layout.preferredHeight: Math.max(64, chips.implicitHeight + 16)
-        Behavior on Layout.preferredHeight { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+        Behavior on Layout.preferredHeight { enabled: chips.placed; NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         radius: 16
         antialiasing: true
         // lit while a grid tile is held over it (let go: off the grid)
@@ -68,7 +68,11 @@ ColumnLayout {
             y: 8
             width: parent.width - 16
             spacing: 8
-            move: Transition { NumberAnimation { properties: "x,y"; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+            // (only as a tile comes or goes: while the panel opens they would slide over each other)
+            property bool placed: false
+            Timer { id: settle; interval: 400; onTriggered: chips.placed = false }
+            Connections { target: stashRoot.moduleGridRoot; function onOrderChanged() { chips.placed = stashRoot.isEditorMode; settle.restart() } }
+            move: Transition { enabled: chips.placed; NumberAnimation { properties: "x,y"; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
 
             Repeater {
                 model: stashRoot.moduleGridRoot ? stashRoot.moduleGridRoot.allModules : []

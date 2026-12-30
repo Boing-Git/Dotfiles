@@ -51,6 +51,10 @@ Singleton {
     // what the last task did, e.g. "Connecting to Home"
     property string last: ""
 
+    // the networks' and devices' states, as one text: it changes as soon as one of them does
+    readonly property string links: networks().map(n => n.name + n.connected).join() + "|"
+        + Bluetooth.devices.values.map(d => d.address + d.state + d.paired).join()
+
     // true while the shell is open: Wi-Fi only lists what's around while it scans
     property bool open: false
 
@@ -93,12 +97,12 @@ Singleton {
             // (shell.qml opens Dial-E's screenshot tool: an area or the whole screen,
             // then its thumbnail to tap, drag or let save)
             task("Screenshot", "screenshot_region", "Drag over what to keep", () => root.shoot(), { away: true }),
-            Settings.automations ? group("Automations", "bolt", automations, { note: automationList.length + (automationList.length === 1 ? " automation" : " automations") }) : null,
+            Settings.automations ? group("Automations", "bolt", automations, { note: !automationsRead ? "" : automationList.length + (automationList.length === 1 ? " automation" : " automations") }) : null,
             // every setting is in the dotfiles' Settings app (shared/settings, a window of its own):
             // Droplet's, every shell's, Hyprland's, the shortcuts; it opens at Droplet's page
             task("Settings", "settings", "Opening Settings", () => Quickshell.execDetached([Quickshell.shellDir + "/../scripts/settings", "droplet"]),
                 { away: true, note: "Every setting" }),
-            task("About", "info", "Your shells", () => root.about(), { away: true }),
+            task("Shells", "category", "Your shells", () => root.about(), { away: true, note: "About, and switch" }),
             group("Power", "power_settings_new", power)
         ].filter(c => c)
     }
@@ -116,13 +120,14 @@ Singleton {
     // Runs of steps kept in ~/.config/automations (scripts/parts/automate.py, an app of its own that
     // works in any shell): dropping onto one runs it, on its own (it outlives Droplet)
     property var automationList: []
+    property bool automationsRead: false
     readonly property string automateScript: Quickshell.shellDir + "/../scripts/dotfiles"
     // opens the AI with a question begun (Assistant.qml listens)
     signal startAsk(string text)
     Process {
         id: automationLister
         command: ["python3", root.automateScript, "automate", "list", "--json"]
-        stdout: StdioCollector { onStreamFinished: { try { root.automationList = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { root.automationList = JSON.parse(text); root.automationsRead = true } catch (e) {} } }
     }
     function automations() {
         const runs = automationList.map(a => task(a.name, a.icon || "bolt", "Running " + a.name,
@@ -137,11 +142,10 @@ Singleton {
 
     // opening the shell reads what can change meanwhile: the week's screen time, the automations
     onOpenChanged: {
-        if (!open) { Tray.done(); return }
+        if (!open) { Tray.done(); newDevices = []; return }
         place()
         if (Settings.automations) automationLister.running = true
         if (Settings.screenTime) usageReader.running = true
-        brightReader.running = true
     }
     // a window class ("firefox", "org.wezfurlong.wezterm") as the app it belongs to
     function entryOf(cls) { return DesktopEntries.heuristicLookup(cls) }
@@ -250,7 +254,7 @@ Singleton {
         const kids = text => {
             if (needsPassword) return passwordTasks(n.name, n, text)
             const list = [n.connected
-                ? task("Disconnect", "link_off", "Disconnected from " + n.name, () => n.disconnect())
+                ? task("Disconnect", "link_off", "Disconnecting from " + n.name, () => n.disconnect())
                 : task("Connect", "link", "Connecting to " + n.name, () => n.connect())]
             if (n.known) list.push(task("Forget", "delete", "Forgot " + n.name, () => n.forget()))
             return list
@@ -277,9 +281,22 @@ Singleton {
         const a = Bluetooth.defaultAdapter
         if (!a) return "No adapter"
         if (!a.enabled) return "Off"
-        const d = Bluetooth.devices.values.find(d => d.connected)
-        return d ? (Shared.filming ? "Connected" : d.name || d.deviceName) : "On"
+        const all = Bluetooth.devices.values, d = all.find(d => d.connected)
+        const busy = all.find(d => d.state === BluetoothDeviceState.Connecting || d.state === BluetoothDeviceState.Disconnecting)
+        return busy ? btState(busy) : d ? (Shared.filming ? "Connected" : d.name || d.deviceName || "Connected") : "On"
     }
+    function btState(d) {
+        return d.state === BluetoothDeviceState.Connecting ? "Connecting…" : d.state === BluetoothDeviceState.Disconnecting ? "Disconnecting…"
+            : d.connected ? "Connected" : d.paired ? "Paired" : "New"
+    }
+    // the ones a scan found, in the order it found them (each keeps its place as more turn up). A device that
+    // hasn't said its name yet has only its address for one: it waits until it has
+    property var newDevices: []
+    function foundAt(d) {
+        const i = newDevices.indexOf(d.address)
+        return i >= 0 ? i : newDevices.push(d.address) - 1
+    }
+    function nameless(d) { return !d.deviceName && (!d.name || /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(d.name)) }
     function bluetooth() {
         const a = Bluetooth.defaultAdapter
         if (!a) return [task("No adapter", "bluetooth_disabled", "Nothing to do", () => {})]
@@ -291,8 +308,8 @@ Singleton {
             { on: a.discovering }))
         const title = d => d.name !== "" ? d.name : d.deviceName
         const devs = Bluetooth.devices.values
-            .filter(d => d.paired || d.connected || a.discovering)
-            .sort((x, y) => (y.paired - x.paired) || title(x).localeCompare(title(y)))
+            .filter(d => d.paired || d.connected || a.discovering && !nameless(d))
+            .sort((x, y) => (y.paired - x.paired) || (x.paired ? title(x).localeCompare(title(y)) : foundAt(x) - foundAt(y)))
         for (const d of devs.slice(0, 8)) {
             const name = title(d)
             out.push(living(() => group(name, d.connected ? "bluetooth_connected" : d.paired ? "bluetooth" : "add_link", () => {
@@ -303,11 +320,11 @@ Singleton {
                 })]
                 return [
                     d.connected
-                        ? task("Disconnect", "link_off", "Disconnected " + name, () => d.disconnect())
+                        ? task("Disconnect", "link_off", "Disconnecting " + name, () => d.disconnect())
                         : task("Connect", "link", "Connecting " + name, () => d.connect()),
                     task("Unpair", "delete", "Unpaired " + name, () => d.forget())
                 ]
-            }, { on: d.connected, note: d.connected ? "Connected" : d.paired ? "Paired" : "New" })))
+            }, { on: d.connected, note: btState(d) })))
         }
         return out
     }
@@ -358,22 +375,9 @@ Singleton {
         return out
     }
 
-    // ── brightness ── a laptop's backlight, else the monitor over DDC; read as the shell opens
-    // (ddcutil takes a second), then kept as it's set
-    Process { id: brightProc }
-    property real bright: 0.5
-    Process {
-        id: brightReader
-        command: ["sh", "-c", "p=$(brightnessctl -m -c backlight 2>/dev/null | cut -d, -f4 | tr -d %); "
-            + "[ -n \"$p\" ] && echo \"$p\" || ddcutil --terse getvcp 10 2>/dev/null | awk '{ if ($5 > 0) print int($4 * 100 / $5) }'"]
-        stdout: StdioCollector { onStreamFinished: { const p = parseInt(text); if (p >= 0 && p <= 100) root.bright = p / 100 } }
-    }
-    function setBrightness(v) {
-        const p = Math.max(1, Math.round(v * 100))
-        root.bright = p / 100
-        brightProc.exec(["sh", "-c", "brightnessctl -q -c backlight set " + p + "% 2>/dev/null || ddcutil --noverify setvcp 10 " + p])
-    }
-    function readBrightness() { brightReader.running = true }
+    // ── brightness ── every shell's one level (shared/Brightness.qml)
+    readonly property real bright: Brightness.value
+    function setBrightness(v) { Brightness.set(Math.max(0.01, v)) }
     function brightness() { return [slider("Brightness", "brightness_6", bright, setBrightness)] }
 
     // ── the battery ── a laptop's only: how full, and how long that lasts
@@ -454,7 +458,8 @@ Singleton {
     // (the app list is read in the background the first time it is asked for: ask at
     // once, so it is there when Apps is first opened)
     readonly property int appCount: DesktopEntries.applications.values.length
-    Component.onCompleted: void appCount
+    // (the tray's icons too: an app only shows up once something listens. And the automations, to say how many)
+    Component.onCompleted: { void appCount; void Tray.items.length; if (Settings.automations) automationLister.running = true }
 
     readonly property int perGroup: 12
     function alphabet() {
@@ -485,6 +490,19 @@ Singleton {
             note: p ? (p.trackArtist || p.identity || "") : "Nothing playing"
         })
     }
+    // where the song is. A player still says the last song's place for a moment after the next one starts
+    property string songNow: ""
+    property real songPlace: 0
+    property real songAt: 0
+    function positionOf(p) {
+        const song = p.uniqueId + "|" + p.trackTitle
+        if (song !== songNow) { songNow = song; songAt = songPlace > 3 ? Date.now() : 0 }
+        const at = p.position, since = Date.now() - songAt
+        if (since < 3000 && Math.abs(at - songPlace) < 5) return Math.min(p.length, since / 1000)
+        songAt = 0
+        songPlace = at
+        return at
+    }
     function media(p) {
         if (!p) return [task("Nothing playing", "music_off", "Nothing to do", () => {})]
         const out = [
@@ -501,7 +519,7 @@ Singleton {
         // seek, a key or wheel notch is ten seconds. A track with no length: ten seconds back and on
         if (p.canSeek && p.positionSupported && p.length > 0) {
             const clock = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0")
-            out.push(Object.assign(slider("Timeline", "music_note", Math.min(1, p.position / p.length), v => { p.position = v * p.length }),
+            out.push(Object.assign(slider("Timeline", "music_note", Math.min(1, positionOf(p) / p.length), v => { p.position = v * p.length }),
                 { scroll: true, step: 10 / p.length, shown: v => clock(v * p.length) + " / " + clock(p.length),
                   // how far it moves on by itself while it plays (share of the track a second)
                   rate: p.isPlaying ? (p.rate || 1) / p.length : 0 }))
@@ -533,10 +551,18 @@ Singleton {
     }
 
     // (on the infinite canvas it pans there: `omniformis tools call window_show`, which knows every layout)
-    function goTo(w) {
-        const address = w.HyprlandToplevel?.address
-        if (address) Quickshell.execDetached([Settings.screenTimeScript, "tools", "call", "window_show", JSON.stringify({ app: "address:0x" + address.replace(/^0x/, "") })])
-        else w.activate()
+    // (a moment later: the circles hold the keys until then, and would keep the focus from it)
+    property var going: null
+    function goTo(w) { going = w; goSoon.restart() }
+    Timer {
+        id: goSoon
+        interval: 80
+        onTriggered: {
+            const w = root.going, address = w && w.HyprlandToplevel?.address
+            root.going = null
+            if (address) Quickshell.execDetached([Settings.screenTimeScript, "tools", "call", "window_show", JSON.stringify({ app: "address:0x" + address.replace(/^0x/, "") })])
+            else if (w) w.activate()
+        }
     }
 
     // ── workspaces ── all of them at once, or each one: go there
@@ -544,7 +570,7 @@ Singleton {
     function workspaces() {
         const out = [task("See all", "grid_view", "Every workspace", () => root.overview(), { away: true })]
         const here = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
-        for (let i = 1; i <= 8; i++) out.push(task(String(i), "counter_" + i, "On workspace " + i,
+        for (let i = 1; i <= 10; i++) out.push(task(String(i), "counter_" + i % 10, "On workspace " + i,
             () => toWorkspace(i), { on: i === here, away: true }))
         return out
     }
@@ -560,9 +586,21 @@ Singleton {
                 task("Open", "open_in_new", "Opened " + Tray.nameOf(i), () => Tray.use(i), { away: true })
             ]).concat(i.hasMenu ? trayRows(i.menu) : []), { image: i.icon }))
     }
+    // a row's symbol: its mark where it can be ticked, else what its words are about
+    function rowIcon(e) {
+        if (e.buttonType === QsMenuButtonType.CheckBox) return e.checkState === Qt.Checked ? "check_box" : "check_box_outline_blank"
+        if (e.buttonType === QsMenuButtonType.RadioButton) return e.checkState === Qt.Checked ? "radio_button_checked" : "radio_button_unchecked"
+        const words = [[/quit|exit|close/i, "close"], [/setting|preference|option|config/i, "settings"], [/about|version/i, "info"], [/help|support/i, "help"],
+            [/unmute/i, "volume_up"], [/mute/i, "volume_off"], [/deafen/i, "headset_off"], [/pause/i, "pause"], [/play/i, "play_arrow"], [/next/i, "skip_next"], [/previous/i, "skip_previous"],
+            [/update|refresh|reload|restart/i, "refresh"], [/sync/i, "sync"], [/disconnect|log ?out|sign out/i, "logout"], [/connect|log ?in|sign in/i, "login"],
+            [/library|games?|store|shop/i, "stadia_controller"], [/friend|people|contact/i, "group"], [/news|communit/i, "newspaper"], [/screenshot|capture/i, "photo_camera"], [/record|stream/i, "videocam"],
+            [/hide|minimi/i, "visibility_off"], [/open|show|restore/i, "open_in_new"]]
+        const found = words.find(w => w[0].test(e.text))
+        return found ? found[1] : "smart_button"
+    }
     function trayRows(menu) {
         return Tray.rows(menu).slice(0, 12).map(e => e.hasChildren ? group(Tray.label(e), "chevron_right", () => trayRows(e))
-            : task(Tray.label(e), e.checkState === Qt.Checked ? "check" : "radio_button_unchecked", Tray.label(e), () => { if (e.enabled) e.triggered() },
+            : task(Tray.label(e), rowIcon(e), Tray.label(e), () => { if (e.enabled) e.triggered() },
                 { image: e.icon, note: e.enabled ? "" : "Not now", on: e.checkState === Qt.Checked }))
     }
 

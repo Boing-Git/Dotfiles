@@ -69,6 +69,8 @@ Item {
     // the level; follows the node unless a circle is on it
     property real value: node.value || 0
     property bool hot: false
+    // the level in words ("40%", "1:20 / 3:05")
+    readonly property string words: node.shown ? node.shown(value) : Math.round(value * 100) + "%"
 
     // the level as drawn: a jump that isn't a drag (a click, a key, the wheel, a change from
     // outside) glides there, on a spring that overshoots a touch
@@ -433,17 +435,17 @@ Item {
         readonly property point p: root.pointAt(0, -gapOut)
         x: p.x - width / 2
         y: p.y - height / 2
-        width: words.implicitWidth + 18
-        height: words.implicitHeight + 7
+        width: named.implicitWidth + 18
+        height: named.implicitHeight + 7
         radius: height / 2
         color: root.hot ? Colors.tertiary_container : Colors.surface_container
         Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
         opacity: root.reveal * (1 - root.flatKept)
         visible: opacity > 0.01
         SmoothText {
-            id: words
+            id: named
             anchors.centerIn: parent
-            text: (root.node.label || "") + "  ·  " + (root.node.shown ? root.node.shown(root.value) : Math.round(root.value * 100) + "%")
+            text: (root.node.label || "") + "  ·  " + root.words
             font.pixelSize: 12
             font.weight: 600
             color: root.hot ? Colors.on_tertiary_container : Colors.on_surface

@@ -329,6 +329,17 @@ PanelWindow {
         onTriggered: topWindow.updateWindowPushing()
     }
 
+    // where the pill always stands, the desktop's widgets stand beside it (in steps of 40 px: it grows a little with a song)
+    readonly property var pillBox: {
+        const m = Vars.clockPillMode || "Always Visible"
+        if (m !== "Always Visible" && m !== "Always" || clockPill.width < 1) return null
+        const w = Math.ceil(clockPill.width / 40) * 40, h = Math.ceil(clockPill.height / 40) * 40
+        return { x: clockPill.x - (pillPos === "Left" ? 0 : pillPos === "Right" ? w - clockPill.width : (w - clockPill.width) / 2),
+                 y: clockPill.y - (pillPos === "Top" ? 0 : pillPos === "Bottom" ? h - clockPill.height : (h - clockPill.height) / 2), width: w, height: h }
+    }
+    readonly property string pillAt: JSON.stringify(pillBox)
+    onPillAtChanged: Qt.callLater(() => { if (topWindow.screen) DesktopEdit.pill(topWindow.screen.name, topWindow.pillBox) })
+
     ClockPill {
         id: clockPill
         gameMode: topWindow.gameMode

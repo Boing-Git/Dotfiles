@@ -10,7 +10,9 @@ hl.config({
     disable_hyprland_logo = vars.disable_hyprland_logo,
     allow_session_lock_restore = vars.allow_session_lock_restore,
     session_lock_xray = vars.session_lock_xray,
-    vrr = vars.vrr
+    vrr = vars.vrr,
+    -- a terminal busy with its first frame isn't stuck: more unanswered pings before Hyprland says so
+    anr_missed_pings = 15
   },
 
   xwayland = {

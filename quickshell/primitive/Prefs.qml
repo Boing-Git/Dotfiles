@@ -448,7 +448,7 @@ QtObject {
         else if (name === "default") { values = {}; for (const k of _groupKeys(group)) values[k] = _defaults[k] }
         else if (name === "custom") values = _custom[group] || null
         if (!values) return name === "custom" ? "no custom values for " + group + " yet" : "no preset '" + name + "' in " + group
-        if (values.shellStyle) Shared.setStyle(values.shellStyle)
+        if (values.shellStyle) Shared.set("shellStyle", values.shellStyle)   // (the widgets keep their own style)
         for (const k in values) {
             const r = check(k, values[k])
             if (r.ok) root[k] = r.value

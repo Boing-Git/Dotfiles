@@ -28,7 +28,8 @@ Item {
     // sets the volume (0..1) and unmutes
     function set(v) {
         if (!available) return
-        sink.audio.muted = false
+        // (only when it is muted: writing it again each step made the volume flash as muted)
+        if (sink.audio.muted) sink.audio.muted = false
         sink.audio.volume = Math.max(0, Math.min(1, v))
     }
 

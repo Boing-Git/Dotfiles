@@ -128,12 +128,11 @@ Item {
                 y: card.artD * Math.sin(card.midRad) - height / 2 - media.cfg.artInset * Math.sin(card.midRad)
 
                 // the cover, used only as the shape's fill (not drawn by itself)
-                Image {
+                Cover {
                     id: artImage
                     anchors.fill: parent
-                    source: media.art
+                    from: media.art
                     fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
                     sourceSize.width: 384
                     sourceSize.height: 384
 
@@ -183,7 +182,7 @@ Item {
                     ShapePath {
                         strokeColor: "transparent"
                         fillColor: "transparent"
-                        fillItem: artImage.status === Image.Ready ? artImage : null
+                        fillItem: artImage.there ? artImage : null
 
                         // The cover is laid out at the picture's own size (e.g. 384×384), top-left on
                         // the shape's corner, so first fit it to the shape (covering it, centred), then
@@ -225,8 +224,8 @@ Item {
                 // shown while there is no art (or it is still loading)
                 SymbolIcon {
                     anchors.centerIn: parent
-                    readonly property bool out: artImage.status === Image.Ready && !!Backdrop.albumWall && Backdrop.albumWall.shown && Backdrop.albumWall.phase === ""
-                    visible: artImage.status !== Image.Ready || out
+                    readonly property bool out: artImage.there && !!Backdrop.albumWall && Backdrop.albumWall.shown && Backdrop.albumWall.phase === ""
+                    visible: !artImage.there || out
                     text: out ? "wallpaper" : "music_note"   // (it is on the desktop: a tap brings it back)
                     size: card.artR * 0.8
                     filled: true

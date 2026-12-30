@@ -30,7 +30,9 @@ Item {
     property Process _lister: Process {
         command: ["python3", auto.script, "automate", "list", "--json"]
         running: true
-        stdout: StdioCollector { onStreamFinished: { try { auto.list = JSON.parse(text) } catch (e) {} } }
+        stdout: StdioCollector { // (only when something changed: a new list builds the ring and the card again)
+            property string last: ""
+            onStreamFinished: { if (text === last) return; try { auto.list = JSON.parse(text); last = text } catch (e) {} } }
     }
 
     // ── a run ── one at a time: which, the step it's on (of how many) and what it does, and
@@ -89,7 +91,7 @@ Item {
             note: running ? "Step " + auto.step + " of " + auto.of : finished ? auto.ended : a ? a.steps + (a.steps === 1 ? " step" : " steps") : ""
             title: a ? a.name : auto.atMakeOne ? "Make one" : "Automations"
             body: running ? auto.doing
-                : a ? (a.ok ? a.says.join("\n") : "Something in its file is wrong: omniformis automate check " + a.id)
+                : a ? (a.ok ? a.says.join("  →  ") : "Something in its file is wrong: omniformis automate check " + a.id)
                 : auto.atMakeOne ? "Click, then tell the AI what it should do: \"make an automation that opens Spotify and plays\". It shows up here."
                 : auto.list.length === 0 ? "None yet. Ask the AI: \"make an automation that opens Spotify and plays\", or put one in ~/.config/automations."
                 : "Turn to one; a click runs it."

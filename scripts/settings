@@ -16,6 +16,15 @@ page=${1:-}
 # already open: show that page and bring it forward
 if qs ipc -p "$app" call settings open "$page" >/dev/null 2>&1; then
     hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(dotfiles\\.settings)$" }))' >/dev/null 2>&1 || true
+    # left mostly off the screen (a wider monitor before, a layout that slid): back in its middle
+    if hyprctl clients -j 2>/dev/null | jq -e --argjson m "$(hyprctl monitors -j 2>/dev/null || echo '[]')" '
+        .[] | select(.class == "dotfiles.settings" and .floating) | . as $w | $m[] | select(.id == $w.monitor)
+        | (.width / .scale) as $mw | (.height / .scale) as $mh
+        | ([$w.at[0] + $w.size[0], .x + $mw] | min) - ([$w.at[0], .x] | max) < $w.size[0] * 0.6
+            or ([$w.at[1] + $w.size[1], .y + $mh] | min) - ([$w.at[1], .y] | max) < $w.size[1] * 0.6
+        ' >/dev/null 2>&1; then
+        hyprctl eval 'hl.dispatch(hl.dsp.window.center())' >/dev/null 2>&1 || true
+    fi
     exit 0
 fi
 

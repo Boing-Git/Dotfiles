@@ -10,6 +10,7 @@ it. Edit the files here; every shell picks the change up.
 | File | What it is | Linked in |
 |---|---|---|
 | `Shared.qml` | the settings every shell shares (Settings app → All shells): Do not disturb, the font, the music's stretch, the liquid glass (`glass*`), Reduce motion, the action sounds, the AI and its glow, automations, the mascot, OmniAction's menu, the lock screen's time and date. Kept in `~/.local/state/dotfiles-shared.json` | every shell, Settings |
+| `Brightness.qml` | the screen's one brightness, every shell's sliders and keys; the last level set is kept in `~/.local/state/dotfiles-brightness` | Droplet, Puffy (Dial-E keeps the same file) |
 | `Mascot.qml` | the mascots (Dial-E, Puffy, Droplet) | every shell, Settings |
 | `SmoothText.qml`, `SmoothInput.qml`, `SymbolIcon.qml` | words, fields to type in and icons (Material Symbols Rounded), smooth at any size: always these, never a plain `Text` or a second icon (`scripts/tests/smooth-text.test.js`) | every shell and app |
 | `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |

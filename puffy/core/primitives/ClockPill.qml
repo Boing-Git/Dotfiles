@@ -148,11 +148,10 @@ Item {
                 width: 24
                 height: 24
                 
-                Image {
+                Cover {
                     id: miniImg
-                    source: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
+                    from: root.player && root.player.trackArtUrl ? root.player.trackArtUrl : ""
                     visible: false
-                    asynchronous: true
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 72
                     sourceSize.height: 72
@@ -179,7 +178,7 @@ Item {
                     ShapePath {
                         strokeColor: "transparent"
                         fillColor: "transparent"
-                        fillItem: miniImg.status === Image.Ready ? miniImg : null
+                        fillItem: miniImg.there ? miniImg : null
                         readonly property real tw: Math.max(1, miniImg.implicitWidth)
                         readonly property real th: Math.max(1, miniImg.implicitHeight)
                         readonly property real fit: Math.max(miniShape.width / tw, miniShape.height / th)

@@ -62,8 +62,9 @@ Scope {
         // the keys only while it's open (Esc, Backspace, Enter, and typing to search). They neither come nor
         // go in the middle of a press: Hyprland moving the focus ends it there, and with it the drag
         property bool keys: false
-        function settleKeys() { if (!area.pressed) keys = web.phase === "open" }
-        Connections { target: web; function onPhaseChanged() { win.settleKeys() } }
+        // (a chain that took you somewhere has let go of them already, so the window it went to keeps them)
+        function settleKeys() { if (!area.pressed) keys = web.phase === "open" && !web.finished }
+        Connections { target: web; function onPhaseChanged() { win.settleKeys() } function onFinishedChanged() { win.settleKeys() } }
         Connections { target: area; function onPressedChanged() { win.settleKeys() } }
         WlrLayershell.keyboardFocus: keys ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -102,14 +103,16 @@ Scope {
         // (once the bindings have caught up with the change)
         Connections {
             target: Settings
-            function onEdgeChanged() {
-                Qt.callLater(() => {
-                    if (web.phase !== "rest") return
-                    web.restAt = (win.across ? win.width : win.height) / 2
-                    const p = win.point(web.restAt, -(seed.r + 6))
-                    seed.jumpTo(p.x, p.y)
-                })
-            }
+            function onEdgeChanged() { Qt.callLater(win.hideSeed) }
+        }
+        // (and once the window has its size, as the shell starts: until then the edge is at 0, 0)
+        onWidthChanged: hideSeed()
+        onHeightChanged: hideSeed()
+        function hideSeed() {
+            if (!web || !seed || web.phase !== "rest") return
+            web.restAt = (across ? width : height) / 2
+            const p = point(web.restAt, -(seed.r + 6))
+            seed.jumpTo(p.x, p.y)
         }
 
         // ── settings ── sizes are px
@@ -152,6 +155,9 @@ Scope {
         // inner one, the rest a row further out, so a long list (the seed's circles, Apps) comes
         // in closer
         readonly property real twoRows: 500
+        // (the seed's own circles stay one arc for longer: near a corner, where there is only a
+        // quarter circle for them, two rows read as a jumble)
+        readonly property real twoRowsSeed: 800
 
         // circles never come closer than this to the screen's edges
         readonly property real edge: 70
@@ -278,6 +284,9 @@ Scope {
             // true after a task ran, until the hand has left the circles on offer: holding
             // still on it doesn't do it over and over
             property bool spent: false
+
+            // when a task that stays out last ran (ms)
+            property real actedAt: 0
 
             // what was typed, for a circle that can be searched (cleared on every other circle)
             property string query: ""
@@ -410,7 +419,7 @@ Scope {
                     return { inner: inner, steps: steps, dist: f.dist, lift: lift, from: pick ? pick.from : base, to: pick ? pick.to : base, step: each / f.dist }
                 }
                 let l = lay(1)
-                if (!oneRow && n > 2 && l.dist > win.twoRows) {
+                if (!oneRow && n > 2 && l.dist > (prev ? win.twoRows : win.twoRowsSeed)) {
                     const two = lay(2)
                     if (two.dist + two.lift < l.dist) l = two
                 }
@@ -627,6 +636,7 @@ Scope {
             // bud out afresh, if that's allowed right now (see calm())
             function look(afresh) {
                 if (phase !== "open" || finished) return
+                const own = Date.now() - actedAt < 1000     // (what you just did shows at once)
                 freshen()
                 const all = kids(), sl = all.find(k => k.slider) || null, list = all.filter(k => !k.slider)
                 if (list.length !== cands.length || !sl !== !slider) { if (afresh) bloom(); return }
@@ -634,7 +644,7 @@ Scope {
                 if (k !== 0) flow(k, list)
                 else for (let i = 0; i < list.length; i++) {
                     // (a new face, e.g. a whole page on: it wobbles as it takes it)
-                    if (faceOf(cands[i].node) !== faceOf(list[i])) cands[i].jiggle(0.12)
+                    if (faceOf(cands[i].node) !== faceOf(list[i])) { cands[i].jiggle(0.12); if (!own) cands[i].turnedAt = Date.now() }
                     cands[i].node = list[i]
                 }
                 if (slider) { slider.node = sl; if (!slider.hot && Date.now() - slider.touched > 1500) slider.value = sl.value }
@@ -646,9 +656,21 @@ Scope {
                     const was = b.node
                     if (!was.live) continue
                     try { b.node = was.live() } catch (e) { continue }
+                    // (while its slider moves, the slider says the level: what it set takes a moment to come back)
+                    if (b === head && moving() && b.node.note) b.node.note = slider.words
                     // the network took its password: what was typed is no longer hidden as one, so
                     // it goes (it would show as words to find a circle by)
                     if (was.secret && !b.node.secret) query = ""
+                }
+            }
+            // the level slider on offer is in the hand, or just was
+            function moving() { return !!slider && !slider.node.scroll && (slider.hot || Date.now() - slider.touched < 1500) }
+            Connections {
+                target: web.slider
+                function onValueChanged() {
+                    const h = web.head
+                    if (web.slider.node.scroll || !web.slider.hot || !h.node.note) return
+                    h.node = Object.assign({}, h.node, { note: web.slider.words })
                 }
             }
             // a level changed (its slider, the keys, another app): the circle it belongs to and the
@@ -660,6 +682,8 @@ Scope {
                 function onLevelChanged() { web.levelled() }
                 function onMutedChanged() { web.levelled() }
                 function onBrightChanged() { web.levelled() }
+                // (a network or a device came or went: at once, not at the next look)
+                function onLinksChanged() { lookSoon.start() }
             }
             Timer {
                 interval: win.lookEvery
@@ -676,7 +700,9 @@ Scope {
             // true when the circles on offer can be swapped for others: the button is up, or
             // the hand is not on its way to one of them (none is near it)
             function calm() {
-                return !area.pressed || !cands.some(c => Math.hypot(c.homeX - cursorX, c.homeY - cursorY) < win.step * 0.6)
+                // (with the button up: not while the mouse rests on one, unless you just did something)
+                if (!area.pressed) return !cands.some(c => c.hot) || Date.now() - actedAt < 3000
+                return !cands.some(c => Math.hypot(c.homeX - cursorX, c.homeY - cursorY) < win.step * 0.6)
             }
 
             // the circles on offer are drawn back into the one they came out of
@@ -777,7 +803,10 @@ Scope {
             // the one that was held swings back to its place, and `b` is the one in the hand now
             // (its own circles bud out)
             function connect(b) {
+                // (it became something else just as you reached for it, Connect → Disconnect: not what you meant)
+                if (b.node.leaf && Date.now() - b.turnedAt < 700) { b.jiggle(0.2); spent = true; return }
                 if (b.node.leaf && !b.node.away) {
+                    actedAt = Date.now()
                     b.node.run(b)
                     Sounds.play("tap")
                     b.flash()
@@ -796,6 +825,7 @@ Scope {
                 b.hot = false
                 b.pulse()
                 chain = chain.concat([b])
+                freshen()
                 query = ""
                 if (b.node.leaf) { finish(); Sounds.play("drop"); return }
                 Sounds.play("open")
@@ -986,7 +1016,7 @@ Scope {
                 parent: pane.on ? pane.shapes : neck
                 z: pane.on ? -1 : 0
                 anchors.fill: parent
-                visible: seed.out > 1
+                visible: seed.out > 1 && !seed.lost
                 readonly property point body: win.point(win.along(seed.cx, seed.cy), -win.edgeR)
                 ax: body.x
                 ay: body.y
@@ -1021,7 +1051,8 @@ Scope {
 
             // the necks and threads between them first, so every one lies under every circle
             Item { id: links; anchors.fill: parent }
-            Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links; readonly property Item glass: pane }
+            Item { id: bubbles; anchors.fill: parent; readonly property Item linkLayer: links; readonly property Item nameLayer: names; readonly property Item glass: pane }
+            Item { id: names; anchors.fill: parent; z: 1 }
             Component { id: bubbleC; Bubble { id: one; ringed: web.keyed && web.focused === one } }
             Component { id: sliderC; Slider {} }
 
@@ -1040,6 +1071,8 @@ Scope {
                 // how far out of the edge its middle is; where it waits behind the edge, and
                 // where the hand pulls it to (never past the edge)
                 readonly property real out: win.depth(cx, cy) + r
+                // not beside the edge at all while nothing is out: the window is only just getting its size
+                readonly property bool lost: web.phase === "rest" && out > win.pullOut * 3
                 readonly property point hidden: win.point(web.restAt, -(r + 6))
                 readonly property point pulled: win.inside(web.cursorX, web.cursorY)
                 homeX: web.anchor.x
@@ -1088,6 +1121,8 @@ Scope {
                 color: pane.on ? "transparent" : telling ? Colors.tertiary_container : Colors.surface_container
                 opacity: out ? 1 : 0
                 visible: opacity > 0
+                // (its width follows a new text on a spring: until it is there the text stays inside)
+                clip: path.implicitWidth + 16 > width
                 Behavior on y { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.1 } }
                 Behavior on width { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.1 } }
                 Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }

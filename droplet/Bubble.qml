@@ -58,6 +58,9 @@ Item {
     property bool ringed: false
     readonly property real ringRoom: 6
 
+    // when what it stands for last changed by itself (ms: shell.qml, connect)
+    property real turnedAt: 0
+
     // ms before it starts out (so a group comes out one after another, not as one)
     property int delay: 0
 
@@ -432,14 +435,13 @@ Item {
         // a cover fills the circle (what's playing), a rim of the circle's own colour left
         // round it so it still shows what the circle is (on offer, connected, done). The
         // picture is the fill of a plain round Shape: no layers, no effects
-        Image {
+        Cover {
             id: cover
-            source: root.node.art || ""
-            asynchronous: true
+            from: root.node.art || ""
             sourceSize: Qt.size(256, 256)
             visible: false
         }
-        readonly property bool covered: cover.status === Image.Ready && root.role !== "done" && !root.lit
+        readonly property bool covered: cover.there && root.role !== "done" && !root.lit
         Shape {
             anchors.fill: parent
             rotation: root.turn
@@ -513,19 +515,23 @@ Item {
     // its name, under it, on a pill of the surface so it reads over any wallpaper, with
     // its note (if it has one) smaller below: it comes up once the circle is in its place,
     // goes along with it while it is held, and gives way as it grows or gets its ring
+    // (in the shell's names layer, over every circle: a neighbour never covers it)
     Rectangle {
         id: plate
+        readonly property Item over: root.parent && root.parent.nameLayer ? root.parent.nameLayer : null
+        parent: over || root
+        z: root.z
         readonly property string note: root.role === "done" || root.role === "seed" ? "" : (root.node.note || "")
         visible: root.role !== "seed" && label.text !== "" && opacity > 0
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.bottom
+        x: (over ? root.x : 0) + root.r - width / 2
+        y: (over ? root.y : 0) + root.r * 2 + 6 + root.r * Math.max(0, root.size - 1) + push + (1 - opacity) * 8
         property real push: root.ringed ? root.ringRoom : 0
         Behavior on push { SpringAnimation { spring: 4.5; damping: Shared.reduceMotion ? 0.5 : 0.3; epsilon: 0.05 } }
-        anchors.topMargin: 6 + root.r * Math.max(0, root.size - 1) + push + (1 - opacity) * 8
         width: Math.max(label.width, sub.visible ? sub.width : 0) + 18
         height: words.implicitHeight + 7
         radius: Math.min(height / 2, 13)
-        color: Settings.frosted(Colors.surface_container)
+        // (a connected one's is solid: its thread runs under it)
+        color: root.role === "chain" || root.role === "done" ? Colors.surface_container : Settings.frosted(Colors.surface_container)
         readonly property bool wanted: root.arrived && root.role !== "gone"
         opacity: wanted || words.opacity > 0.02 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }
