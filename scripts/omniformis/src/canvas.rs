@@ -413,6 +413,56 @@ pub fn toggle() {
     save_state(&state);
 }
 
+// ── a change of layout: the windows already open come along ──
+
+/// The class and title patterns of the windows that float in every layout (winrules.lua's): they aren't tiled.
+/// shortcut: read as text, a rule or list at a time; a rule made any other way isn't seen
+fn always_float(rules: &str) -> (Vec<regex::Regex>, Vec<regex::Regex>) {
+    let quoted = regex::Regex::new(r#""([^"]+)""#).unwrap();
+    let unescape = |s: &str| regex::Regex::new(&format!("^(?:{})$", s.replace("\\\\", "\\"))).ok();
+    let list = |name: &str| -> Vec<regex::Regex> {
+        let from = rules.split_once(&format!("local {} = {{", name)).and_then(|(_, r)| r.split_once("\n}")).map_or("", |(l, _)| l);
+        quoted.captures_iter(from).filter_map(|c| unescape(&c[1])).collect()
+    };
+    let (mut classes, mut titles) = (list("float_classes"), list("float_titles"));
+    let field = |rule: &str, name: &str| regex::Regex::new(&format!(r#"\b{} = "([^"]+)""#, name)).unwrap().captures(rule).and_then(|c| unescape(&c[1]));
+    for rule in rules.split("hl.window_rule({").skip(1).map(|r| r.split("\n})").next().unwrap_or("")) {
+        if rule.contains("float = true") && !rule.contains("match = { float") {
+            match (field(rule, "class"), field(rule, "title")) {
+                // (a rule on both: its title, or every window of the app would count)
+                (_, Some(t)) => titles.push(t),
+                (Some(c), None) => classes.push(c),
+                _ => {}
+            }
+        }
+    }
+    (classes, titles)
+}
+
+/// The layout went to (`infinite`) or from the canvas: every open window floats, or is tiled again
+pub fn layout_changed(infinite: bool) {
+    if std::env::var("HYPRLAND_INSTANCE_SIGNATURE").is_err() {
+        return;
+    }
+    let rules = std::fs::read_to_string(crate::utils::dotfiles_dir().join("hypr/modules/winrules.lua")).unwrap_or_default();
+    let (classes, titles) = always_float(&rules);
+    let clients = query("clients");
+    let exprs: Vec<String> = clients
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|c| c["mapped"].as_bool() != Some(false) && c["pinned"].as_bool() != Some(true) && c["floating"].as_bool() == Some(!infinite))
+        .filter(|c| {
+            let is = |k: &str, l: &[regex::Regex]| c[k].as_str().is_some_and(|v| l.iter().any(|r| r.is_match(v)));
+            infinite || !(is("class", &classes) || is("title", &titles))
+        })
+        .filter_map(|c| c["address"].as_str().map(toggle_float))
+        .collect();
+    batch(&exprs);
+    // (the places `toggle` kept were for the canvas as it was)
+    let _ = std::fs::remove_file(state_file());
+}
+
 // ── pan: the whole canvas follows the cursor while the pan bind is held ──
 
 fn pan_file() -> PathBuf {
@@ -473,6 +523,15 @@ mod tests {
         let wins = vec![cur.clone(), w("b", 0, 450), w("c", 200, 450)];
         // nothing to the right: round to the left, the nearest there (as the original does)
         assert_eq!(pick(&wins, &cur, (500, 500), Dir::Right).unwrap().addr, "c");
+    }
+
+    #[test]
+    fn knows_what_always_floats() {
+        let rules = std::fs::read_to_string("../../hypr/modules/winrules.lua").unwrap();
+        let (classes, titles) = always_float(&rules);
+        let is = |l: &[regex::Regex], s: &str| l.iter().any(|r| r.is_match(s));
+        assert!(is(&classes, "dotfiles.settings") && is(&classes, "nwg-look") && is(&titles, "Save As"));
+        assert!(!is(&classes, "org.wezfurlong.wezterm") && !is(&classes, "steam") && !is(&classes, "foot"));
     }
 
     #[test]

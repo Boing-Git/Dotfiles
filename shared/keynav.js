@@ -156,11 +156,15 @@ function keys(event, root, current) {
 
 // what holds the keys now is in sight; when it went away with its page, the window has them again (not when you only
 // went to another window: Qt gives them back to it when you return)
+// (nothing scrolls when the window itself gets the keys back: that took the page away from where you were reading)
+let _was = null;
 function follow(root, win) {
     const held = () => win.activeFocusItem && win.activeFocusItem.parent;
-    if (held())
-        ensureVisible(win.activeFocusItem);
-    else
+    if (held()) {
+        if (win.activeFocusItem !== _was)
+            ensureVisible(win.activeFocusItem);
+        _was = win.activeFocusItem;
+    } else
         Qt.callLater(() => { if (win.active && !held()) root.forceActiveFocus(); });
 }
 

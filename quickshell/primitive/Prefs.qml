@@ -291,7 +291,7 @@ QtObject {
     readonly property var _settings: [
         { key: "shapeStyle", group: "Design", label: "Shapes", icon: "category", type: "choice",
           options: [{ value: "expressive", label: "Expressive" }, { value: "round", label: "Round" }, { value: "pie", label: "Pie" }],
-          help: "Expressive: M3's cookies, suns and gems, morphing as things are picked. Round: circles and capsules. Pie: the control center's tiles are slices of a pie, the rest round (after Sensu by Piyush M.)." },
+          help: "Expressive: M3's cookies, suns and gems, morphing as things are picked. Round: circles and capsules. Pie: the control centre's tiles are slices of a pie, the rest round (after Sensu by Piyush M.)." },
         { key: "tileStyle", group: "Design", label: "Colours", icon: "toggle_on", type: "choice",
           options: [{ value: "tonal", label: "Tonal" }, { value: "glass", label: "Glass" }],
           help: "Tonal: the theme's colours, as M3. Glass: white icons and text on clear glass, the picked thing in white, as Apple." },
@@ -300,12 +300,12 @@ QtObject {
           help: "The timeline ring while something plays: M3's travelling wave, or a straight line." },
         { key: "levelStyle", group: "Design", label: "Levels", icon: "tune", type: "choice",
           options: [{ value: "knobs", label: "Knobs" }, { value: "rim", label: "Rim sliders" }],
-          help: "The control center's volume and brightness, and their pop-ups. Knobs: two rings of ticks between the rings (a ring of ticks on the pop-ups). Rim sliders: two M3 sliders round the outside of the dial, sharing it (after Sensu by Piyush M.); one round the pop-up's edge." },
+          help: "The control centre's volume and brightness, and their pop-ups. Knobs: two rings of ticks between the rings (a ring of ticks on the pop-ups). Rim sliders: two M3 sliders round the outside of the dial, sharing it (after Sensu by Piyush M.); one round the pop-up's edge." },
         { key: "ringColors", group: "Design", label: "Ring colours", icon: "palette", type: "choice",
           options: [{ value: "three", label: "Three" }, { value: "primary", label: "Primary" },
                     { value: "secondary", label: "Secondary" }, { value: "tertiary", label: "Tertiary" },
                     { value: "surface", label: "Surface" }],
-          help: "The control center's outer ring: its tiles take turns through three colours, or all wear one. Surface: a quiet surface colour, so only the picked one is coloured." },
+          help: "The control centre's outer ring: its tiles take turns through three colours, or all wear one. Surface: a quiet surface colour, so only the picked one is coloured." },
         { key: "inactiveScale", group: "Design", label: "Unpicked size", icon: "photo_size_select_small", type: "number", min: 0.5, max: 1, step: 0.05, percent: true,
           help: "How big the items you haven't picked are on every ring. The picked one keeps its size. 100%: as they used to be." },
         { key: "glide", group: "Feel", label: "Glide", icon: "swipe", type: "number", min: 0, max: 10, step: 1,
@@ -331,7 +331,7 @@ QtObject {
           options: [{ value: "off", label: "Off" }, { value: "level", label: "Level" }, { value: "music", label: "Music" }, { value: "both", label: "Both" }],
           help: "What the volume's closed corner shows: the level, a wave only while music plays, or the level that waves with music." },
         { key: "cornerUnread", group: "Corners", label: "Unread", icon: "mark_chat_unread", type: "bool",
-          help: "The control center's closed corner shows a bead per waiting notification." },
+          help: "The control centre's closed corner shows a bead per waiting notification." },
         { key: "screenTime", group: "Extras", label: "Screen time", icon: "hourglass_top", type: "bool",
           help: "Counts how long each app is used, per day, for the Screen Time app. One switch for every shell: off stops the counting too." },
         { key: "screenAiClaude", group: "Extras", label: "Screen AI: Claude", icon: "cloud", type: "bool",
@@ -348,9 +348,9 @@ QtObject {
           help: "How many workspaces the workspace ring goes up to." },
         { key: "clockFormat", group: "Dials", label: "Clock", icon: "schedule", type: "choice",
           options: [{ value: "24h", label: "24 h" }, { value: "12h", label: "12 h" }, { value: "12hAmPm", label: "12 h AM/PM" }],
-          help: "How the control center's clock counts the hours." },
+          help: "How the control centre's clock counts the hours." },
         { key: "glassDials", group: "Look", label: "Dials", icon: "radio_button_partial", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
-          help: "How solid the dials are (control center, apps, power). 100%: solid; lower turns them to frosted glass. Only while the shell style is translucent (All shells → Style)." },
+          help: "How solid the dials are (control centre, apps, power). 100%: solid; lower turns them to frosted glass. Only while the shell style is translucent (All shells → Style)." },
         { key: "glassRings", group: "Look", label: "Rings", icon: "trip_origin", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
           help: "How solid the rings and search bars on the dials are, over the dial's own glass." },
         { key: "glassPopups", group: "Look", label: "Pop-ups", icon: "picture_in_picture", type: "number", min: 0.3, max: 1, step: 0.05, percent: true,
@@ -704,7 +704,8 @@ QtObject {
                 key: e.key, group: e.group, label: e.label, type: e.type, value: root[e.key],
                 "default": root._defaults[e.key], help: e.help,
                 options: e.options ? e.options.map(o => o.value) : undefined,
-                optionLabels: e.options ? e.options.map(o => o.label || String(o.value)) : undefined, min: e.min, max: e.max
+                optionLabels: e.options ? e.options.map(o => o.label || String(o.value)) : undefined, min: e.min, max: e.max,
+                step: e.step, unit: e.unit, percent: e.percent
             })), null, 2)
         }
         function get(key: string): string { return root.entry(key) ? String(root[key]) : "unknown setting '" + key + "'" }

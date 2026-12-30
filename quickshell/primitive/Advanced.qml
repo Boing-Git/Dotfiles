@@ -19,7 +19,7 @@ QtObject {
 
     // the files, in the order the Settings control shows them
     readonly property var files: [
-        { type: "ControlCenterSettings", label: "Control center", path: "controlcenter/ControlCenterSettings.qml", icon: "radio_button_checked" },
+        { type: "ControlCenterSettings", label: "Control centre", path: "controlcenter/ControlCenterSettings.qml", icon: "radio_button_checked" },
         { type: "MediaSettings", label: "Media", path: "controlcenter/MediaSettings.qml", icon: "music_note" },
         { type: "ArrangeSettings", label: "Arrange", path: "controlcenter/ArrangeSettings.qml", icon: "open_with" },
         { type: "ReaderSettings", label: "Reader card", path: "controlcenter/ReaderSettings.qml", icon: "article" },
@@ -69,12 +69,30 @@ QtObject {
     }
     function isChanged(type, key) { revision; return !!_stored[type] && key in _stored[type] }
 
-    // a number's range and step, from its own value: ms and px in whole steps, shares in
-    // hundredths. shortcut: guessed from the value, not declared; declare ranges in the files if one is wrong
+    // a number's [min, max, step, unit] ("%": a share, kept as 0 to 1), guessed from what its name and its comment
+    // say it is: the unit gives the range, its own value where it sits in it (a third to a half, rounded up).
+    // shortcut: declare ranges in the files if one is wrong
     function rangeOf(type, key) {
         const e = entry(type, key), d = Number(defaultOf(type, key)) || 0, m = Math.abs(d)
-        const step = e && e.int ? (m >= 100 ? 10 : 1) : m >= 10 ? 1 : m >= 1 ? 0.1 : 0.01
-        return [d < 0 ? d * 3 : 0, Math.max(d < 0 ? 0 : d * 3, e && e.int ? 10 : 1), step]
+        const help = e ? e.help : ""
+        // 1, 2, 3, 4, 5, 6, 8 or 10 times a power of ten, and no less than n
+        const round = n => { const p = Math.pow(10, Math.floor(Math.log(n) / Math.LN10)); return +([1, 2, 3, 4, 5, 6, 8, 10].find(x => x * p >= n - 1e-9) * p).toFixed(4) }
+        if (/Weight$/.test(key)) return [100, 900, 100, ""]
+        if (key === "knobNotch") return [1, 10, 1, " %"]
+        if (/^(knobTickWidth|spotDash|spotDashGap)$/.test(key)) return [0.5, 10, 0.5, key === "knobTickWidth" ? "px" : "×"]
+        if (key === "seekStep") return [1, 30, 1, "s"]
+        if (key === "flingCarry") return [0, 1, 0.01, "s"]
+        if (key === "flingSpeed") return [100, 5000, 100, "px/s"]
+        if (key === "waveEase") return [0, 10, 1, "ticks"]
+        if (/Deg$|Rotation$|Sweep$|Tilt$|TiltMax$|(Shape|Hot)Turn$|clockSpread$|knobStretchMax$|beadFade(From|To)$/.test(key))
+            return d < 0 || /Rotation$|ShiftDeg$|markDeg$/.test(key) ? [-180, 180, 1, "°"] : [/(tick|Tick|step)Deg$/.test(key) ? 0.5 : 0, m <= 20 ? 45 : m <= 90 ? 180 : 360, m <= 20 ? 0.5 : 1, "°"]
+        if (e && e.int && !/Size$/.test(key) || key === "flingSmoothing") return [0, m ? round(m * 2) : 2000, m >= 2000 ? 100 : m >= 100 || !m ? 10 : 1, "ms"]
+        if (/Scale$|Fill$|Roll$|Resistance$|Power$|Straightness$/.test(key)) return [0, Math.max(2, round(m * 2)), 0.01, "×"]
+        if (m <= 1 && /Opacity$|Shade$|Scrim(Extra)?$|Ratio$|Threshold$|Trigger$|Swell$|Notch$/.test(key)) return [0, 1, 0.01, "%"]
+        const most = Math.max(10, round(m * 2)), step = most > 20 ? 1 : 0.5
+        // what may go the other way: its comment says so, or it only moves something
+        return d < 0 || /negative|pulls it in|- pulls/.test(help) || /Offset$|^date[XY]$/.test(key) && !/^(toolbar|snackbar|corner|timeline)/.test(key)
+            ? [-Math.max(50, most), Math.max(50, most), step, "px"] : [0, most, step, "px"]
     }
 
     // "" when it worked, or why not
@@ -121,7 +139,7 @@ QtObject {
     }
     function _parse(text) {
         const out = {}
-        let type = null, section = "", comment = []
+        let type = null, section = "", comment = [], above = false       // above: the line before was a setting too
         for (const line of text.split("\n")) {
             const f = /^@@FILE (.+)$/.exec(line)
             if (f) {
@@ -133,6 +151,7 @@ QtObject {
                 continue
             }
             if (!type) continue
+            if (/^\s*$/.test(line) || /^\s*\/\//.test(line)) above = false
 
             // "// ── the outer ring (the control tiles) ── ..." → "Outer ring"
             const sec = /^\s*\/\/\s*──\s*(.+?)\s*(──|$)/.exec(line)
@@ -147,7 +166,10 @@ QtObject {
             const p = /^\s*property\s+(real|int|bool|string)\s+(\w+)\s*:/.exec(line)
             if (p && section.toLowerCase() !== "worked out")
                 out[type].push({ key: p[2], kind: p[1] === "bool" ? "bool" : p[1] === "string" ? "text" : "number",
-                                 int: p[1] === "int", section: section || "General", help: comment.join(" ").trim() })
+                                 int: p[1] === "int", section: section || "General", help: comment.join(" ").trim(), shared: false })
+            // (a comment over several of them, one right under the other, is about them all, not the first)
+            if (p && !comment.length && above && out[type].length > 1) out[type][out[type].length - 2].shared = !!out[type][out[type].length - 2].help
+            above = !!p
 
             // a comment explains only the line right under it
             comment = []

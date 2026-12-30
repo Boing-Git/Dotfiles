@@ -24,7 +24,7 @@ function settings(index) {
         else if (p.id === "puffy") add(p.id, puffy.filter(i => !i.widget && !i.common))
         else if (p.id === "dial-e") {
             add(p.id, s.dial)
-            add(p.id, s.advanced.map(a => ({ group: "Advanced · " + a.label + " · " + a.section, label: S.advancedLabel(a.type, a.key), help: a.help })), true)
+            add(p.id, s.advanced.map(a => ({ group: "Advanced · " + a.label + " · " + a.section, label: S.advancedLabel(a.type, a.key), help: S.advancedHelp(a) })), true)
         } else if (s[p.id]) add(p.id, p.id === "shells" ? s[p.id].concat(puffy.filter(i => i.common)) : s[p.id])
     }
     return out

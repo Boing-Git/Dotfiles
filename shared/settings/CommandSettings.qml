@@ -55,7 +55,8 @@ Item {
         id: lister
         stdout: StdioCollector {
             onStreamFinished: {
-                try { src.items = src.parse(JSON.parse(text)); src.error = "" }
+                // (what's still being changed keeps its new value: read back, a slider in mid-drag would jump)
+                try { src.items = src.parse(JSON.parse(text)).map(it => it.id in src._pending ? Object.assign({}, it, { value: src._pending[it.id] }) : it); src.error = "" }
                 catch (e) { src.error = src.unavailable }
                 src.loading = false
             }

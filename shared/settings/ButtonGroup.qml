@@ -10,6 +10,8 @@ Item {
     property var model: []
     property string current: ""
     property bool mono: false
+    // greyed out by the row it's in: M3's disabled colours, so the picked one can still be read
+    property bool dimmed: false
     signal picked(string id)
     onPicked: Sounds.play("tap")
 
@@ -34,7 +36,7 @@ Item {
                 // round all over when picked; otherwise only where the group ends
                 readonly property real rStart: on || first ? full : inner
                 readonly property real rEnd: on || last ? full : inner
-                readonly property color ink: on ? Colors.on_secondary : Colors.on_secondary_container
+                readonly property color ink: group.dimmed ? Colors.on_surface : on ? Colors.on_secondary : Colors.on_secondary_container
                 height: group.height
                 width: Math.max(58, content.implicitWidth + 32)
                 activeFocusOnTab: visible
@@ -51,7 +53,7 @@ Item {
                 Rectangle {
                     id: shape
                     anchors.fill: parent
-                    color: b.on ? Colors.secondary : Colors.secondary_container
+                    color: group.dimmed ? Look.alpha(Colors.on_surface, b.on ? 0.3 : 0.1) : b.on ? Colors.secondary : Colors.secondary_container
                     topLeftRadius: b.rStart
                     bottomLeftRadius: b.rStart
                     topRightRadius: b.rEnd

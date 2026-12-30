@@ -49,7 +49,7 @@ Item {
         watchChanges: true
         atomicWrites: true
         printErrors: false
-        onLoaded: { src.items = S.appItems(src.app, text()); src.error = "" }
+        onLoaded: { src.items = S.appItems(src.app, text()).map(it => it.id in src._pending ? Object.assign({}, it, { value: src._pending[it.id] }) : it); src.error = "" }
         onFileChanged: reload()
         onLoadFailed: src.error = "Can't read " + src.info.file
         onSaved: { if (src.info.after) Quickshell.execDetached(src.info.after); src.wrote() }

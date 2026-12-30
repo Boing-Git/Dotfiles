@@ -146,8 +146,10 @@ Item {
                             readonly property bool live: page.recording === it.id
                             readonly property string note: live ? "Press the new keys   ·   Esc keeps the old ones   ·   Backspace turns it off"
                                 : it.error ? it.error
-                                : it.conflicts && it.conflicts.length ? "Clashes with: " + it.conflicts.map(page.descriptionOf).join(", ")
-                                : !it.active ? "Only while that layout is on" : ""
+                                : !it.active && it.id === "QsOverviewBind" ? "The Infinite layout has its own overview on these keys"
+                                : !it.active ? "Only while that layout is on" + (clashes ? ", and then clashes with: " + clashes : "")
+                                : clashes ? "Clashes with: " + clashes : ""
+                            readonly property string clashes: (it.conflicts || []).map(page.descriptionOf).join(", ")
                             Layout.fillWidth: true
                             implicitHeight: Math.max(note.visible ? 72 : 56, words.implicitHeight + 16)
                             opacity: it.active || live ? 1 : 0.6
@@ -175,13 +177,13 @@ Item {
                                 x: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - x - keys.width - 32
-                                Txt { width: parent.width; role: "bodyLarge"; text: row.it.description; elide: Text.ElideRight; color: row.live ? Colors.on_secondary_container : Colors.on_surface }
+                                Txt { width: parent.width; role: "bodyLarge"; text: row.it.description; wrapMode: Text.Wrap; color: row.live ? Colors.on_secondary_container : Colors.on_surface }
                                 Txt {
                                     id: note
                                     visible: text !== ""
                                     width: parent.width
                                     role: "bodyMedium"
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
                                     text: row.note
                                     color: !row.live && (row.it.error || (row.it.conflicts && row.it.conflicts.length)) ? Colors.error
                                         : row.live ? Colors.on_secondary_container : Colors.on_surface_variant

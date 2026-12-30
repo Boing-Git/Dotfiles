@@ -58,10 +58,14 @@ return {
     GroupJumpBind = "$QM + {n}",
 
     -- Workspaces
-        WorkspaceGoBind        = "$MM + {n}",
-        WorkspaceMoveBind      = "$MM + $QM + {n}",
-        WorkspaceGoGroupBind   = "$MM + $TM + {n}",
-        WorkspaceMoveGroupBind = "$MM + $TM + $QM + {n}",
+    -- Go to a workspace by number
+    WorkspaceGoBind = "$MM + {n}",
+    -- Move the window to a workspace by number
+    WorkspaceMoveBind = "$MM + $QM + {n}",
+    -- Go to a workspace group by number
+    WorkspaceGoGroupBind = "$MM + $TM + {n}",
+    -- Move the window to a workspace group by number
+    WorkspaceMoveGroupBind = "$MM + $TM + $QM + {n}",
     -- Go to the previous workspace with the scroll wheel
     WorkspacePrevScrollBind = "$MM + mouse_down",
     -- Go to the next workspace with the scroll wheel

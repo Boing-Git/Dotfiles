@@ -36,7 +36,7 @@ Item {
         const saves = []
         for (const it of dial) if (/^preset[A-Z]/.test(it.id))
             saves.push({ id: "presetSave/" + it.id.slice(6), group: it.group, label: "Save as a preset", type: "text", value: "",
-                         help: "Type a name: this group as it is now becomes a preset of your own, a choice in Preset above (the same name replaces it)." })
+                         hint: "Its name, then Enter", help: "Type a name: this group as it is now becomes a preset of your own, a choice in Preset above (the same name replaces it)." })
         return dial.concat(saves, advanced)
     }
 

@@ -53,11 +53,11 @@ ShellRoot {
     ]
     function placeOf(id) { return places.find(p => p.id === id) || null }
 
-    // where you are, kept across a reload (a new theme reloads the app)
+    // where you are, kept across a reload
     PersistentProperties {
         id: kept
         reloadableId: "settings-place"
-        property string place: "hyprland"
+        property string place: { const p = String(Quickshell.env("SETTINGS_PAGE") || Quickshell.env("MOTION_PAGE") || "").split("/")[0]; return app.placeOf(p) ? p : "hyprland" }
         // (a JS object can't cross a reload: the tabs as JSON)
         property string tabs: "{}"
         // the first start goes where it was asked to; a reload stays where you were
@@ -307,7 +307,7 @@ ShellRoot {
                         text: Hypr.loadError || "Reading Hyprland's animations…"
                         color: Hypr.loadError ? Colors.error : Colors.on_surface_variant
                     }
-                    Loader { anchors.fill: parent; active: app.page === "hyprland/animations" && Hypr.ready; sourceComponent: Component { HyprPage {} } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "hyprland/animations" && Hypr.ready; sourceComponent: Component { HyprPage {} } }
                     Loader {
                         anchors.fill: parent
                         active: app.page === "hyprland/settings"
@@ -344,7 +344,7 @@ ShellRoot {
                             }
                         }
                     }
-                    Loader { anchors.fill: parent; active: app.page === "theme/scheme"; sourceComponent: Component { ThemePage { onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "theme/scheme"; sourceComponent: Component { ThemePage { onFailed: t => snack.show(t, "error") } } }
                     Loader {
                         anchors.fill: parent
                         active: app.page === "dial-e/settings"
@@ -447,17 +447,17 @@ ShellRoot {
                             }
                         }
                     }
-                    Loader { anchors.fill: parent; active: app.page === "wifi/settings"; sourceComponent: Component { WifiPage { query: app.query } } }
-                    Loader { anchors.fill: parent; active: app.page === "bluetooth/settings"; sourceComponent: Component { BluetoothPage { query: app.query } } }
-                    Loader { anchors.fill: parent; active: app.page === "tasks/settings"; sourceComponent: Component { TasksPage { query: app.query; onFailed: t => snack.show(t, "error") } } }
-                    Loader { anchors.fill: parent; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
-                    Loader { anchors.fill: parent; active: app.page === "shells/presets"; sourceComponent: Component { PresetsPage { onFailed: t => snack.show(t, "error") } } }
-                    Loader { anchors.fill: parent; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
-                    Loader { anchors.fill: parent; active: app.page === "shells/chats"; sourceComponent: Component { ChatsPage { onFailed: t => snack.show(t, "error"); onSaid: t => snack.show(t, "note") } } }
-                    Loader { anchors.fill: parent; active: app.page === "dial-e/motion"; sourceComponent: Component { ShellPage { shell: "dial-e" } } }
-                    Loader { anchors.fill: parent; active: app.page === "puffy/motion"; sourceComponent: Component { ShellPage { shell: "puffy" } } }
-                    Loader { anchors.fill: parent; active: app.page === "droplet/motion"; sourceComponent: Component { ShellPage { shell: "droplet" } } }
-                    Loader { anchors.fill: parent; active: app.page === "spotlight/motion"; sourceComponent: Component { ShellPage { shell: "spotlight" } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "wifi/settings"; sourceComponent: Component { WifiPage { query: app.query } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "bluetooth/settings"; sourceComponent: Component { BluetoothPage { query: app.query } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "tasks/settings"; sourceComponent: Component { TasksPage { query: app.query; onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "about/about"; sourceComponent: Component { AboutPage {} } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "shells/presets"; sourceComponent: Component { PresetsPage { onFailed: t => snack.show(t, "error") } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "shells/time"; sourceComponent: Component { ScreenTimePage {} } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "shells/chats"; sourceComponent: Component { ChatsPage { onFailed: t => snack.show(t, "error"); onSaid: t => snack.show(t, "note") } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "dial-e/motion"; sourceComponent: Component { ShellPage { shell: "dial-e" } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "puffy/motion"; sourceComponent: Component { ShellPage { shell: "puffy" } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "droplet/motion"; sourceComponent: Component { ShellPage { shell: "droplet" } } }
+                    Loader { anchors.fill: parent; asynchronous: true; active: app.page === "spotlight/motion"; sourceComponent: Component { ShellPage { shell: "spotlight" } } }
 
                     // what just happened: errors, notes, and what Apply did
                     Snackbar {

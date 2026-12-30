@@ -77,7 +77,7 @@ PanelWindow {
             { key: "dark", icon: "dark_mode", label: "Dark", on: Theme.mode === "dark", run: () => Theme.setMode("dark") },
             { key: "light", icon: "light_mode", label: "Light", on: Theme.mode === "light", run: () => Theme.setMode("light") }]
             .concat(schemeNames.map(n => ({ key: "s:" + n, icon: "palette", label: pretty(n), on: Theme.scheme === n, run: () => scheme(n, Theme.mode) })))
-            .concat([{ key: "all", icon: "tune", label: "More colors", run: () => { close(); app("theme") } }])
+            .concat([{ key: "all", icon: "tune", label: "More colours", run: () => { close(); app("theme") } }])
         if (page === "presets") return [back, { key: "save", icon: "bookmark_add", label: "Save this look", run: () => Looks.save() }]
             .concat(Looks.presets.map(p => ({ key: p.id, icon: "bookmark", label: p.name, look: p, run: () => { Looks.apply(p); close() } })))
         if (page === "new") return [back, { key: "folder", icon: "create_new_folder", label: "Folder", run: () => go("folder") }, { key: "apps", icon: "apps", label: "App", run: () => go("apps") },

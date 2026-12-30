@@ -8,7 +8,8 @@ import QtQuick.Layouts
 // the default" button. `query` narrows the page to the settings with all its words in their name,
 // help or group.
 //   items: [{ id, label, help, group, type, value, default, options, optionLabels, min, max,
-//             step, decimals, unit }]      (type "link": a row that opens or does something, `changed` too; `icon`: its icon)
+//             step, decimals, unit, percent, helps }]   (percent: 0 to 1, shown as 0 to 100 %; helps: { value: its own
+//             words }, in place of help;  type "link": a row that opens or does something, `changed` too; `icon`: its icon)
 Item {
     id: page
     property var items: []
@@ -63,6 +64,7 @@ Item {
     function show(item, v) {
         if (item.type === "bool") return v ? "on" : "off"
         if (item.type === "choice") return optionLabel(item, v)
+        if (item.percent) return Math.round(v * 100) + " %"
         return String(v) + (item.unit ? " " + item.unit : "")
     }
 
@@ -130,10 +132,12 @@ Item {
                             // `needs`: the switch this setting belongs to; while that's off the row
                             // is greyed out and takes nothing, so nothing seems to do nothing
                             readonly property bool off: page.isOff(it)
+                            readonly property string help: (it.helps && it.helps[it.value]) || it.help || ""
+                            readonly property real by: it.percent ? 100 : 1      // (what a share is shown times)
                             enabled: !off
                             // M3E's list item: 56 px for one line, 72 for two, 88 for three, its words centred
                             // with what's at its end; a control under the words sits 8 px under them
-                            readonly property real head: Math.max(it.help ? 72 : 56, words.implicitHeight + 24)
+                            readonly property real head: Math.max(help ? 72 : 56, words.implicitHeight + 24)
                             Layout.fillWidth: true
                             implicitHeight: below.visible ? below.y + below.implicitHeight + 16 : head
                             activeFocusOnTab: opens
@@ -146,7 +150,7 @@ Item {
                             Keys.onSpacePressed: if (opens) act()
                             Accessible.role: opens ? Accessible.Button : Accessible.ListItem
                             Accessible.name: it.label
-                            Accessible.description: it.help || ""
+                            Accessible.description: help
 
                             // the whole row flips an on / off
                             Segment { mouse: flip }
@@ -172,9 +176,7 @@ Item {
                                     width: parent.width
                                     role: "bodyMedium"
                                     wrapMode: Text.Wrap
-                                    maximumLineCount: 3
-                                    elide: Text.ElideRight
-                                    text: row.it.help || ""
+                                    text: row.help
                                     color: Colors.on_surface_variant
                                 }
                             }
@@ -183,8 +185,8 @@ Item {
                             Row {
                                 id: trailing
                                 anchors.right: parent.right
-                                // a menu's caret ends on the toggles' line: its pill's 12 px and the glyph's own 6 px hang past it
-                                anchors.rightMargin: row.many ? -2 : 16
+                                // (a menu's pill keeps its own 12 px and room for its focus ring)
+                                anchors.rightMargin: row.many ? 6 : 16
                                 y: words.y + (words.implicitHeight - height) / 2
                                 opacity: words.opacity
                                 spacing: 4
@@ -253,11 +255,14 @@ Item {
                                 x: 16
                                 width: parent.width - 32
                                 y: words.y + words.implicitHeight + 8
-                                opacity: words.opacity
+                                opacity: row.off && row.grouped ? 0.7 : words.opacity   // (ButtonGroup dims itself)
                                 implicitHeight: row.grouped ? 40 : row.sliding ? 44 : 56
                                 ButtonGroup {
                                     visible: row.grouped
-                                    model: row.grouped ? row.it.options.map((o, i) => ({ id: String(o), label: page.optionLabel(row.it, o) })) : []
+                                    dimmed: row.off
+                                    // (as text, which only changes when the choices do: a new list is new buttons, blank for a moment)
+                                    readonly property string choices: JSON.stringify(row.grouped ? row.it.options.map(o => ({ id: String(o), label: page.optionLabel(row.it, o) })) : [])
+                                    model: JSON.parse(choices)
                                     current: String(row.it.value)
                                     onPicked: id => page.changed(row.it.id, row.it.options.find(o => String(o) === id))
                                 }
@@ -266,20 +271,20 @@ Item {
                                     width: parent.width
                                     opacity: 1   // the row dims it (not twice)
                                     label: ""
-                                    value: row.sliding ? +row.it.value : 0
-                                    from: row.sliding ? row.it.min : 0
-                                    to: row.sliding ? row.it.max : 1
-                                    min: row.sliding ? row.it.min : 0
-                                    max: row.sliding ? row.it.max : 1
-                                    step: row.it.step || 1
-                                    decimals: row.it.decimals !== undefined ? row.it.decimals : 0
-                                    unit: row.it.unit || ""
-                                    onMoved: v => page.changed(row.it.id, v)
+                                    value: row.sliding ? row.it.value * row.by : 0
+                                    from: row.sliding ? row.it.min * row.by : 0
+                                    to: row.sliding ? row.it.max * row.by : 1
+                                    min: from
+                                    max: to
+                                    step: +((row.it.step || 1) * row.by).toFixed(4)
+                                    decimals: Math.max(0, (row.it.decimals || 0) - (row.it.percent ? 2 : 0))
+                                    unit: row.it.percent ? "%" : row.it.unit || ""
+                                    onMoved: v => page.changed(row.it.id, row.it.percent ? +(v / 100).toFixed(6) : v)
                                 }
                                 TextField {
                                     visible: row.typed
                                     width: Math.min(parent.width, 420)
-                                    label: ""
+                                    label: row.it.hint || ""
                                     text: String(row.it.value === undefined ? "" : row.it.value)
                                     suffix: row.it.unit || ""
                                     mono: row.it.type === "number"

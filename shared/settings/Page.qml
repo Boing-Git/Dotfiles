@@ -57,22 +57,6 @@ Item {
             }
         }
     }
-    // the keyboard's focus stays in sight: Tab onto a row below the fold scrolls to it
-    Connections {
-        target: page.Window.window
-        function onActiveFocusItemChanged() {
-            const it = page.Window.window ? page.Window.window.activeFocusItem : null
-            for (let p = it ? it.parent : null; p; p = p.parent) {
-                if (p !== col)
-                    continue
-                const y = it.mapToItem(col, 0, 0).y
-                if (y < scroll.contentY)
-                    scroll.contentY = Math.max(0, y - 16)
-                else if (y + it.height > scroll.contentY + scroll.height)
-                    scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, y + it.height - scroll.height + 16))
-                return
-            }
-        }
-    }
+    // (the keyboard's focus is kept in sight by the window: keynav.js follow)
     ChoiceMenu { id: choices; anchors.fill: parent; z: 10 }
 }

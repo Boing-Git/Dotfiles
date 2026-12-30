@@ -321,6 +321,21 @@ fn game_mode_side_effects(enabled: bool) {
         .spawn();
 }
 
+/// The pointer as set: Hyprland reads the size and theme from the environment only when it starts
+fn cursor_side_effects() {
+    if no_side_effects() {
+        return;
+    }
+    let vars = parse_variables(&read_source(Source::Variables).unwrap_or_default());
+    let val = |k: &str| vars.get(k).map(|v| v.val.clone()).unwrap_or_default();
+    let _ = Command::new("sh")
+        .arg("-c")
+        .arg("hyprctl setcursor \"$0\" \"$1\" >/dev/null 2>&1; i=org.gnome.desktop.interface; \
+              gsettings set $i cursor-theme \"$0\" 2>/dev/null; gsettings set $i cursor-size \"$2\" 2>/dev/null")
+        .args([val("cursor_theme"), val("env_hyprcursor_size"), val("env_xcursor_size")])
+        .status();
+}
+
 fn apply(key: &str, compute: impl FnOnce(&HyprVarInfo) -> Result<String, String>) {
     let result = with_lock("hypr-variables", || {
         let all = load_all();
@@ -360,11 +375,11 @@ fn apply(key: &str, compute: impl FnOnce(&HyprVarInfo) -> Result<String, String>
                 }
             }
         }
-        Ok::<(String, String, Source), String>((value, info.val_type.clone(), src))
+        Ok::<(String, String, String, Source), String>((value, info.val.clone(), info.val_type.clone(), src))
     });
 
     match result {
-        Ok((value, val_type, src)) => {
+        Ok((value, old, val_type, src)) => {
             emit(&format!("Successfully updated {} to {}", key, value));
             if src == Source::Keybinds {
                 let clashes = crate::keybinds::conflicts_for(key);
@@ -374,6 +389,14 @@ fn apply(key: &str, compute: impl FnOnce(&HyprVarInfo) -> Result<String, String>
             }
             if key == "GameMode" && val_type == "bool" {
                 game_mode_side_effects(parse_bool(&value).unwrap_or(false));
+            }
+            if matches!(key, "cursor_theme" | "env_xcursor_size" | "env_hyprcursor_size") {
+                cursor_side_effects();
+            }
+            // the canvas floats every window, the other layouts tile them: the ones open come along
+            let canvas = |v: &str| v.eq_ignore_ascii_case("infinite");
+            if key == "Layout" && canvas(&old) != canvas(&value) && !no_side_effects() {
+                crate::canvas::layout_changed(canvas(&value));
             }
         }
         Err(e) => die(&e),

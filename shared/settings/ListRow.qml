@@ -96,8 +96,6 @@ Item {
             width: parent.width
             role: "bodyMedium"
             wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
             text: row.help
             color: row.picked ? Colors.on_secondary_container : row.helpColor
         }

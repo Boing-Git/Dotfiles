@@ -103,12 +103,18 @@ Page {
         }
     }
 
+    // changed from elsewhere (a shell, a preset, the wallpaper): the colours here have moved already
+    Connections {
+        target: Colors
+        function onSchemeChanged() { page.current = Colors.scheme; lister.running = true }
+        function onModeChanged() { page.mode = Colors.mode }
+    }
+
     function setScheme(name, m) {
         current = name
         mode = m
         if (dry) { console.info("settings (dry): omniformis theme set " + name + " " + m); return }
-        // no pipe of ours reaches set-theme.sh: once this Process is done (or the app reloads with the
-        // new colours), its next echo would die of SIGPIPE halfway through the switch
+        // no pipe of ours reaches set-theme.sh: once this Process is done, its next echo would die of SIGPIPE halfway through the switch
         setter.command = ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec setsid "$bin" theme set "$1" "$2" </dev/null >/dev/null 2>&1', "sh", name, m]
         setter.running = true
     }
@@ -116,8 +122,8 @@ Page {
     Process {
         id: lister
         running: true
-        // the schemes (a folder with a dark or light quickTheme.qml; "+" before one saved here), then "@" and the one in use
-        command: ["sh", "-c", 'cd "$1" || exit 1; for d in */; do d=${d%/}; [ "$d" = current ] && continue; [ -f "$d/dark/quickTheme.qml" ] || [ -f "$d/light/quickTheme.qml" ] || continue; [ -f "$d/.mine" ] && d="+$d"; echo "$d"; done; echo "@$(readlink current/quickTheme.qml)"', "sh", page.dir]
+        // the schemes (a folder with colours for the shells and for Hyprland; "+" before one saved here), then "@" and the one in use
+        command: ["sh", "-c", 'cd "$1" || exit 1; for d in */; do d=${d%/}; [ "$d" = current ] && continue; [ -f "$d/dark/quickTheme.qml" ] && [ -f "$d/dark/hypr-colors.lua" ] || continue; [ -f "$d/.mine" ] && d="+$d"; echo "$d"; done; echo "@$(readlink current/quickTheme.qml)"', "sh", page.dir]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.trim().split("\n")
@@ -232,7 +238,7 @@ Page {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { role: "titleSmall"; text: card.modelData === "material-you" ? "Material You" : Look.pretty(card.modelData.replace(/-/g, " ")) }
-                        Txt { role: "bodySmall"; color: Colors.on_surface_variant; text: card.modelData === "material-you" ? page.colour !== "" ? "From your colour" : "From the wallpaper" : card.on ? "In use" : "" }
+                        Txt { role: "bodySmall"; color: Colors.on_surface_variant; text: card.modelData === "material-you" ? page.colour !== "" ? "From your colour" : "From the wallpaper" : page.mine.indexOf(card.modelData) >= 0 ? "Saved by you" : card.on ? "In use" : "" }
                     }
                 }
                 MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.pick() }
@@ -256,7 +262,7 @@ Page {
         role: "bodyMedium"
         wrapMode: Text.Wrap
         color: Colors.on_surface_variant
-        text: "Every shell, Hyprland's borders and the apps (WezTerm, cava, Starship, Spotify…) take the scheme; the shells reload to wear it."
+        text: "Every shell, Hyprland's borders and the apps (WezTerm, cava, Starship, Spotify…) take the scheme."
     }
 
     Heading { text: "Material You" }

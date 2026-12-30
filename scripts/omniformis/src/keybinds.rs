@@ -256,6 +256,16 @@ pub fn analyze() -> Analysis {
         });
     }
 
+    // (quickshellBinds.lua leaves the overview's keys to the Infinite layout's own overview while it's on them)
+    if layout == "infinite" {
+        let keys = |key: &str| entries.iter().find(|e| e.key == key).and_then(|e| e.resolved.first()).map(|r| signature(r));
+        if keys("QsOverviewBind").is_some() && keys("QsOverviewBind") == keys("InfiniteOverviewBind") {
+            if let Some(e) = entries.iter_mut().find(|e| e.key == "QsOverviewBind") {
+                e.active = false;
+            }
+        }
+    }
+
     // Clashes only matter between binds that are actually registered
     let mut owners: HashMap<String, Vec<usize>> = HashMap::new();
     for (i, e) in entries.iter().enumerate().filter(|(_, e)| e.active) {
@@ -268,6 +278,14 @@ pub fn analyze() -> Analysis {
         }
     }
     let mut conflicts: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+    // a layout that isn't on: what its shortcuts would clash with once it is
+    for (i, e) in entries.iter().enumerate().filter(|(_, e)| !e.active) {
+        for r in &e.resolved {
+            let shared = owners.get(&signature(r)).into_iter().flatten().filter(|&&j| !entries[j].category.starts_with("Layout "));
+            conflicts.entry(i).or_default().extend(shared.map(|&j| entries[j].key.clone()));
+        }
+    }
+    conflicts.retain(|_, names| !names.is_empty());
     for indexes in owners.values().filter(|v| v.len() > 1) {
         for &i in indexes {
             let others = indexes.iter().filter(|&&j| j != i).map(|&j| entries[j].key.clone());

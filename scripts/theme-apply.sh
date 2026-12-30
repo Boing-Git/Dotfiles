@@ -75,6 +75,8 @@ case ${1:-} in
         [ -n "$name" ] || die "a theme needs a name (letters or numbers)"
         own=$schemes/$name
         if [ "$1" = save ]; then
+            # ("current" holds the links to the scheme in use; a card called just "Theme" says nothing)
+            case $name in current | theme) die "pick another name than $name" ;; esac
             [ -e "$own" ] && die "there is already a theme called $name"
             [ -f "$schemes/material-you/dark/quickTheme.qml" ] || die "there are no Material You colours to keep yet"
             rm -rf "$own.tmp" && cp -rL "$schemes/material-you" "$own.tmp" && touch "$own.tmp/.mine" && mv "$own.tmp" "$own"

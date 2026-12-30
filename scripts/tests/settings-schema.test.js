@@ -58,7 +58,7 @@ test("Hyprland's settings: choices read out of the help, ranges, words for the n
     const items = S.hyprItems([
         { key: "MasterOrientation", category: "Layout", type: "string", value: "left", enums: [], help: 'Master: where the master area sits ("left", "right", "top")' },
         { key: "gaps_in", category: "Decoration", type: "number", value: 5, enums: [], help: "Set the gap size between windows (inner)" },
-        { key: "Browser", category: "General", type: "string", value: "zen", enums: [], help: "Set the browser" },
+        { key: "Pager", category: "General", type: "string", value: "less", enums: [], help: "Set the pager" },
         { key: "vrr", category: "Misc", type: "number", value: 0, enums: [], help: "Set variable refresh rate" },
         { key: "AnimateStyle", category: "Animation Style", type: "string", value: "custom", enums: ["expressive", "custom"], help: "Select style" },
         { key: "Layout", category: "General", type: "string", value: "B", enums: [], help: 'Select layout for hyprland ("A", "B"). B: the second one' },
@@ -73,7 +73,7 @@ test("Hyprland's settings: choices read out of the help, ranges, words for the n
     assert.strictEqual(by("MasterOrientation").help, "Master: where the master area sits")
     assert.strictEqual(by("gaps_in").max, 50)
     assert.strictEqual(by("gaps_in").unit, "px")
-    assert.strictEqual(by("Browser").help, "", "help that only repeats the name goes")
+    assert.strictEqual(by("Pager").help, "", "help that only repeats the name goes")
     assert.strictEqual(by("vrr").type, "choice")
     assert.strictEqual(by("AnimateStyle").group, "Animation style")
     assert.strictEqual(by("Layout").help, "B: the second one", "the generic \"Select … for hyprland\" goes")

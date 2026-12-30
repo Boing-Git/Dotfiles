@@ -68,7 +68,7 @@ Item {
         id: pop
         enabled: menu.shown
         width: Math.max(112, Math.min(280, measure.implicitWidth + 4 + 12 + 20 + 12 + 16 + 4 + (menu.swatches ? 34 + 8 : 0)))
-        height: Math.min(list.contentHeight + 8, 44 * 8 + 8)
+        height: Math.min(list.contentHeight + 8, 44 * 7.5 + 8, menu.height - 16)   // (half a row: there is more)
         x: Math.max(8, Math.min(menu.width - width - 8, menu._x - width))
         readonly property bool below: menu._y + menu._h + 4 + height <= menu.height - 8
         y: below ? menu._y + menu._h + 4 : Math.max(8, menu._y - height - 4)
@@ -94,7 +94,10 @@ Item {
             height: Math.min(parent.height, 52) + (parent.height - Math.min(parent.height, 52)) * pop.s
             y: pop.below ? 0 : parent.height - height
             radius: Look.cornerLarge
-            color: Colors.surface_container
+            color: Colors.surface_container_high
+            // (the rows under it are nearly the same colour)
+            border.width: 1
+            border.color: Colors.outline_variant
             clip: true
             ListView {
                 id: list
@@ -114,6 +117,18 @@ Item {
                 Keys.onReturnPressed: menu.pickAt(currentIndex)
                 Keys.onEnterPressed: menu.pickAt(currentIndex)
                 Keys.onSpacePressed: menu.pickAt(currentIndex)
+                // how far down a long list you are
+                Rectangle {
+                    parent: list
+                    visible: list.contentHeight > list.height + 1
+                    anchors.right: parent.right
+                    anchors.rightMargin: 1
+                    y: 6 + list.visibleArea.yPosition * (list.height - 12)
+                    width: 4
+                    height: Math.max(24, list.visibleArea.heightRatio * (list.height - 12))
+                    radius: 2
+                    color: Colors.outline
+                }
                 onCurrentIndexChanged: if (menu.keyed) positionViewAtIndex(currentIndex, ListView.Contain)
                 delegate: Item {
                     id: item

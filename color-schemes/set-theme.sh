@@ -54,6 +54,11 @@ fi
 
 echo "Applying theme: $SELECTED_THEME ($MODE mode)"
 
+# (what the last scheme left that this one doesn't have: old colours beside new ones)
+for file in "$CURRENT_DIR"/*; do
+    [ -L "$file" ] && [ ! -e "$THEMES_DIR/$SELECTED_THEME/$MODE/$(basename "$file")" ] && rm -f "$file"
+done
+
 # Create/overwrite soft links for all files in the selected theme folder
 for file in "$THEMES_DIR/$SELECTED_THEME/$MODE"/*; do
     if [ -f "$file" ]; then

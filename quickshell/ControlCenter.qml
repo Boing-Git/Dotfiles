@@ -830,7 +830,7 @@ PanelWindow {
             const info = {
                 apps: { label: "Apps", icon: "apps" },
                 power: { label: "Power", icon: "power_settings_new" },
-                center: { label: "Control center", icon: "tune" },
+                center: { label: "Control centre", icon: "tune" },
                 volume: { label: "Volume", icon: "volume_up" },
                 brightness: { label: "Brightness", icon: "brightness_6" },
                 workspaces: { label: "Workspaces", icon: "space_dashboard" },

@@ -17,17 +17,18 @@ function decimalsOf(step) { const s = String(step); return s.indexOf(".") < 0 ? 
 function ranged(item, r) {
     if (!r) return item
     item.min = r[0]; item.max = r[1]; item.step = r[2]; item.decimals = decimalsOf(r[2])
-    if (r[3]) item.unit = r[3]
+    if (r[3] === "%") item.percent = true       // (a share, 0 to 1, shown as a percentage)
+    else if (r[3]) item.unit = r[3]
     return item
 }
 
 // ── Hyprland ──
 const HYPR_RANGES = {
     gaps_in: [0, 50, 1, "px"], gaps_out: [0, 100, 1, "px"], singleWindowGapsOut: [0, 100, 1, "px"], border_size: [0, 20, 1, "px"],
-    rounding: [0, 50, 1, "px"], rounding_power: [1, 10, 0.5], windowOpacity: [0, 1, 0.05], inactive_opacity: [0, 1, 0.05],
+    rounding: [0, 50, 1, "px"], rounding_power: [1, 10, 0.5], windowOpacity: [0, 1, 0.05, "%"], inactive_opacity: [0, 1, 0.05, "%"],
     shadow_range: [0, 100, 1, "px"], shadow_render_power: [1, 4, 1], blur_size: [0, 20, 1], blur_passes: [0, 10, 1],
-    blur_vibrancy: [0, 1, 0.05], gesture_fingers: [3, 5, 1], env_xcursor_size: [16, 64, 2, "px"], env_hyprcursor_size: [16, 64, 2, "px"],
-    sensitivity: [-1, 1, 0.05], MasterSize: [0.1, 0.9, 0.05], ScrollingColumnWidth: [0.1, 1, 0.05], env_qt_scale_factor: [0.5, 3, 0.25]
+    blur_vibrancy: [0, 1, 0.05, "%"], gesture_fingers: [3, 5, 1], env_xcursor_size: [16, 64, 2, "px"], env_hyprcursor_size: [16, 64, 2, "px"],
+    sensitivity: [-1, 1, 0.05], MasterSize: [0.1, 0.9, 0.05, "%"], ScrollingColumnWidth: [0.1, 1, 0.05, "%"], env_qt_scale_factor: [0.5, 3, 0.25, "×"]
 }
 const HYPR_CHOICES = {
     vrr: { options: [0, 1, 2], labels: ["Off", "On", "Fullscreen"] },
@@ -37,6 +38,8 @@ const HYPR_CHOICES = {
     KeyboardLayout: { options: ["us", "us(colemak_dh)", "us(colemak_dh_ortho)", "us(colemak)", "us(dvorak)", "us(workman)", "gb", "de", "fr", "es", "us(colemak_dh),us"],
         labels: ["QWERTY (US)", "Colemak-DH", "Colemak-DH, straight columns", "Colemak", "Dvorak", "Workman", "QWERTY (UK)", "German", "French", "Spanish", "Colemak-DH + QWERTY"] },
     LowSpec: { options: ["auto", "on", "off"] },
+    AnimateStyle: { options: ["expressive", "spring", "jelly", "flyingcards", "snappy", "cinematic", "minimal", "fluid", "aggressive", "elegant", "playful", "elastic", "swift", "relaxed", "slipstream", "standard", "fluent", "custom", "none"],
+        labels: ["Expressive", "Spring", "Jelly", "Flying cards", "Snappy", "Cinematic", "Minimal", "Fluid", "Aggressive", "Elegant", "Playful", "Elastic", "Swift", "Relaxed", "Slipstream", "Standard", "Fluent", "Custom", "None"] },
     windowStyle: { options: ["solid", "translucent", "liquid"], labels: ["Solid", "Translucent", "Liquid glass"] }
 }
 const HYPR_LABELS = {
@@ -49,15 +52,81 @@ const HYPR_LABELS = {
     xwayland_use_nearest_neighbor: "XWayland: nearest-neighbour scaling", allow_session_lock_restore: "Restore the lock after a crash",
     session_lock_xray: "Lock grows over the desktop", disable_hyprland_logo: "Hide Hyprland's logo",
     enableSingleWindowGaps: "Gaps round a single window", enableSpecialWorkspaceGaps: "Gaps on the special workspace",
-    singleWindowGapsOut: "Single window's outer gap", touchpad_natural_scroll: "Touchpad natural scroll"
+    singleWindowGapsOut: "Single window's outer gap", touchpad_natural_scroll: "Touchpad natural scroll",
+    gaps_in: "Gap between windows", gaps_out: "Gap at the screen's edge", border_size: "Border width", rounding: "Corner radius", rounding_power: "Corner curve",
+    shadow_enabled: "Shadows", shadow_range: "Shadow size", shadow_render_power: "Shadow falloff", blur_enabled: "Blur", blur_size: "Blur size", blur_passes: "Blur passes", blur_vibrancy: "Blur colour",
+    resize_on_border: "Resize by the border", allow_tearing: "Allow tearing", force_default_wallpaper: "Hyprland's own wallpaper", cursor_theme: "Cursor theme",
+    follow_mouse: "Focus follows the pointer", sensitivity: "Pointer speed", gesture_fingers: "Fingers", gesture_direction: "Swipe direction",
+    VimLeftKey: "Left", VimDownKey: "Down", VimUpKey: "Up", VimRightKey: "Right"
 }
 // what only does something in some of the window styles: greyed out in the others
 const HYPR_STYLES = { windowOpacity: ["translucent", "liquid"], inactive_opacity: ["translucent", "liquid"], liquidGlassPreset: ["liquid"] }
 // help the Lua comment says at more length than a row has room for
 const HYPR_HELP = {
     KeyboardLayout: "For the whole desktop: every app, the lock and, after a rebuild, the login screen. With two layouts, Alt + Shift switches. Any other: dotfiles hypr set KeyboardLayout 'us(NAME)' in a terminal.",
+    Browser: "The command that opens your browser.",
+    Term: "The command that opens a terminal.",
+    Editor: "The command that opens your code editor.",
+    Files: "The command that opens your files.",
+    SysInfo: "What the system info shortcut runs in a terminal.",
+    MM: "The key most shortcuts start with.",
+    SM: "Shortcuts add it to the main one for a second set.",
+    TM: "Shortcuts add it for the stronger form, such as moving a window instead of going to it.",
+    QM: "Shortcuts add it for the rest.",
+    kb_options: "XKB options. grp:alt_shift_toggle: Alt + Shift goes to the next layout.",
+    follow_mouse: "Which window you type into. Always: the one under the pointer. Loose: typing waits for a click. Separate: neither moving nor clicking changes it.",
+    sensitivity: "Below 0 is slower, above 0 is faster.",
+    touchpad_natural_scroll: "Content follows your fingers, as on a phone.",
+    gesture_fingers: "How many fingers swipe between workspaces on the touchpad.",
+    gesture_direction: "Which way you swipe to change workspace.",
+    vimkeys: "Shortcuts that move between windows take the vim keys below as well as the arrows.",
+    gaps_in: "How far windows stay from each other.",
+    gaps_out: "How far windows stay from the screen's edge.",
+    border_size: "The coloured outline round every window. 0: none.",
+    rounding: "How round windows' corners are. 0: square.",
+    rounding_power: "2 is a quarter circle; higher is a smoother, squarer curve.",
+    windowOpacity: "How solid the window you're using is.",
+    inactive_opacity: "How solid every other window is.",
+    enableSingleWindowGaps: "A window alone on its workspace gets a gap of its own size (below). Off: it has the same gap as the rest.",
+    singleWindowGapsOut: "How far a window alone on its workspace stays from the screen's edge.",
+    enableSpecialWorkspaceGaps: "Windows on the special workspace stand further in, so you see it is on top.",
+    shadow_enabled: "Every window casts one on what's behind it.",
+    shadow_range: "How far a shadow reaches.",
+    shadow_render_power: "How quickly a shadow fades out. Higher is quicker.",
+    blur_enabled: "What is behind see-through windows and panels is blurred.",
+    blur_size: "How far each pass spreads the blur.",
+    blur_passes: "More is smoother, and more work for the graphics card.",
+    blur_vibrancy: "How much more vivid colours get in the blur.",
+    groupBar: "Tabs above windows that share one place.",
+    resize_on_border: "Drag a window's border or the gap beside it to resize it.",
+    allow_tearing: "Fullscreen games may show a frame at once: less delay, but the picture can tear.",
+    force_default_wallpaper: "Seen before yours loads.",
+    disable_hyprland_logo: "No logo on an empty background.",
+    allow_session_lock_restore: "If the lock screen crashes, a new one may take over instead of leaving you locked out.",
+    session_lock_xray: "The lock screen grows over the desktop and goes back into its corner. Off: over black.",
+    vrr: "The screen refreshes as each frame is ready (FreeSync, G-Sync).",
+    xwayland_force_zero_scaling: "X11 apps draw at the screen's own pixels: sharp, but small on a scaled screen.",
+    xwayland_use_nearest_neighbor: "Scaled X11 apps look pixelated instead of blurry.",
+    cursor_theme: "The pointer's theme by its folder's name.",
+    env_xcursor_size: "The pointer inside X11 and GTK apps. Apps already open may keep the old one.",
+    env_hyprcursor_size: "The pointer on the desktop and in most windows.",
+    env_qt_scale_factor: "Makes Qt apps bigger. Takes at your next login.",
+    AnimateStyle: "How windows, workspaces and panels move. Custom: the one from the Animations tab.",
     GameMode: "Frees up the GPU and CPU for games: no blur, shadows, rounding, gaps or window animations, opaque windows, and the desktop widgets stopped. It also turns off quiet mode (lower CPU and GPU power)."
 }
+
+// what each choice does, shown while it's the one picked
+const HYPR_HELPS = {
+    Layout: {
+        Scrolling: "Windows stand side by side in columns that run past the screen; the view follows you.",
+        Dwindle: "Each new window takes half of the last one's place.",
+        Master: "One big window, the others stacked beside it.",
+        Monocle: "One window at a time, as big as the screen.",
+        Infinite: "Every window floats on a canvas you pan around (after hyprland-infinite-desktop-v2 by Sarods2D)."
+    }
+}
+// the modifiers in their own order (omniformis lists by name)
+const HYPR_ORDER = ["MM", "SM", "TM", "QM"]
 
 // "Select layout (\"Scrolling\", \"Dwindle\")": the choices written into the help, and the help without them
 function choicesIn(help) {
@@ -91,8 +160,15 @@ function hyprItems(list) {
         if (it.type === "choice" && !it.optionLabels) it.optionLabels = it.options.map(o => typeof o === "string" ? pretty(o) : String(o))
         if (HYPR_STYLES[x.key]) { it.needs = "windowStyle"; it.needsValue = HYPR_STYLES[x.key] }
         it.help = useful(HYPR_HELP[x.key] || it.help, it.label)
+        if (HYPR_HELPS[x.key]) it.helps = HYPR_HELPS[x.key]
+        if (x.key === "singleWindowGapsOut") it.needs = "enableSingleWindowGaps"
+        if (/^shadow_(range|render)/.test(x.key)) it.needs = "shadow_enabled"
+        if (/^blur_(size|passes|vibrancy)/.test(x.key)) it.needs = "blur_enabled"
+        if (/^Vim(Left|Down|Up|Right)Key$/.test(x.key)) it.needs = "vimkeys"
+        if (/^Master|^Dwindle|^Scrolling|^Infinite/.test(x.key)) { it.needs = "Layout"; it.needsValue = /^[A-Z][a-z]+/.exec(x.key)[0] }
         return it
-    }).sort((a, b) => (b.id === "windowStyle") - (a.id === "windowStyle"))   // (before what depends on it)
+    }).sort((a, b) => HYPR_ORDER.indexOf(a.id) >= 0 && HYPR_ORDER.indexOf(b.id) >= 0 ? HYPR_ORDER.indexOf(a.id) - HYPR_ORDER.indexOf(b.id) : 0)
+      .sort((a, b) => (b.id === "windowStyle") - (a.id === "windowStyle"))   // (before what depends on it)
 }
 
 // ── Dial-E (its Prefs, over IPC: { key, group, label, type: choice | number | bool, value, default, help, options, min, max }) ──
@@ -105,7 +181,7 @@ function dialItems(list) {
             it.type = "number"
             const lo = x.min !== undefined ? x.min : 0, hi = x.max !== undefined ? x.max : Math.max(1, x.value * 2)
             const whole = Number.isInteger(lo) && Number.isInteger(hi) && Number.isInteger(+x.value) && hi - lo >= 4
-            ranged(it, [lo, hi, whole ? 1 : (hi - lo <= 2 ? 0.01 : 0.1)])
+            ranged(it, [lo, hi, x.step || (whole ? 1 : (hi - lo <= 2 ? 0.01 : 0.1)), x.percent ? "%" : String(x.unit || "").trim()])
         } else it.type = "text"
         return it
     })
@@ -118,10 +194,123 @@ function advancedLabel(type, key) {
     return type === "MediaSettings" ? s.replace(/^Gem\b/, "Play button").replace(/\bgem\b/, "play button") : s
 }
 
+// where the comment says it for its programmer, or for several settings at once
+const ADVANCED_HELP = {
+    closeOnEnter: "On: Enter or Space closes the dial after using something. Off: it stays open.", tileSpin: "How long one turn of the selected tile's shape takes. 0: it doesn't turn.",
+    volumeGemShape: "The shape of the volume knob's button.", brightnessGemShape: "The shape of the brightness knob's button.",
+    holdSelectionWhileTurning: "On: the selected tile only changes once the ring stops. Off: it changes as each tile passes.",
+    pillIconShapeTurn: "How far that shape is turned.", pillIconSpin: "How long one turn of the selected pill's shape takes. 0: it doesn't turn.",
+    badgeSize: "How big the badge on the selected pill is.", badgeInset: "How far in from the pill's corner it sits.", badgeShape: "Its shape.", badgeIconSize: "How big an icon in it is.", badgeNumberSize: "How big a number in it is.", spinnerSize: "How big it is while something loads.",
+    seekStep: "How far one wheel notch seeks.", scrubOnHover: "Resting the pointer on the timeline already shows where you'd seek to. Off: only scrolling it does.", scrubFlatten: "The wave lies flat while you seek.",
+    scrubGemScale: "How big the play button gets while you seek.", gemRoll: "How often the play button turns per turn of the ring, so it rolls. 0: it doesn't.", controlGap: "The space between the line's end and the buttons.",
+    artEdgeMargin: "What stays clear between the picture and the screen's edges.", artCoverScale: "How big the cover is in its shape. Below 1 its edges are stretched out to fill it.", textClearance: "What stays clear between the words and what's round them.",
+    liftedOpacity: "How solid the pill you're dragging stays in its place.", spotReach: "How near a spot you can let go for it to land there.", spotIconSize: "How big a spot's icon is.", spotLabelSize: "How big a spot's name is.", spotStagger: "The time between one spot popping in and the next.",
+    flingCarry: "How far a thrown pill flies on, in seconds of its speed.", flingEndScale: "Its size by the time it's gone.",
+    baseSize: "How big the dial is, except while Media, Notifications or Settings is selected: those have their own size.",
+    dialSize: "How big the dial grows while this is selected.",
+    ringRatio: "How far out the tiles sit, as a share of the dial's size.",
+    innerRadiusRatio: "How far out the pills sit, as a share of the dial's size. Further out leaves the knobs less room.",
+    innerRadiusOffset: "Moves the pills further out, or in below 0.",
+    tileSize: "How big a tile is.", tileGap: "The space between two tiles.", selectedTileSize: "How big the selected tile grows.", tileIconSize: "How big the icons on the tiles are.",
+    tileWiggleDeg: "How far a tile tilts when it's selected.", tileWiggleIn: "How long it takes to tilt.", tileWiggleOut: "How long it takes to settle back.",
+    sliceInset: "What stays clear between a slice and the band's edges.", sliceGap: "The channel between two slices.", sliceCorner: "How round a slice's corners are.",
+    bandThickness: "How thick the band behind the tiles is.", bandExtraDeg: "How far the band runs on past the screen's edge, so you don't see it end.", bandSweep: "How much of a circle the band is, in a corner. On an edge it's 90° more.",
+    bandEdgeMargin: "How much of the band shows on each side of the tiles.",
+    snapThreshold: "How soon the ring snaps to a tile after a scroll. Lower is sooner.", snapDuration: "How long the snap takes.",
+    innerSnapThreshold: "How soon the pills snap into place after a scroll. Lower is sooner.", innerSnapDuration: "How long the snap takes.",
+    knobsEnabled: "Volume and brightness between the two rings: scroll or drag one to turn it, click the volume to mute.",
+    rimTrack: "How thick the sliders are.", rimCorner: "How round a slider's ends are.", rimInnerCorner: "How round it is beside the handle.", rimHandleLength: "How long the handle is.",
+    rimHandleWidth: "How wide the handle is.", rimHandleHeldWidth: "How wide the handle is while you hold it.", rimHandleGap: "The gap on each side of the handle.", rimStopSize: "The dot at a slider's end.",
+    rimStopInset: "How far that dot is from the end.", rimIconSize: "How big the icon in the slider is.", rimIconInset: "How far the icon is from the slider's start.", rimNumberSize: "How big the number is.",
+    rimGap: "The space between the band and the sliders, and between them and the dial's edge.", rimEndPad: "What stays clear at each end, where the screen's edge cuts the arc.", rimSplit: "The space between the two sliders.",
+    rimRingGap: "The space left between the two rings while the levels are sliders.", rimNotch: "How far one wheel notch moves a slider.",
+    knobThickness: "How much room one knob takes.", knobSpacing: "The space between the two knobs.", knobTickDeg: "The angle between two ticks. One tick is 1 %.", knobNotch: "How much one wheel notch changes it.",
+    knobTickWidth: "How thick a tick is.", knobTickShort: "How long a tick is.", knobTickLong: "How long every tenth tick is.",
+    knobGemGapDeg: "How far from the button the ticks stay hidden.", knobGemFadeDeg: "Over how much more they fade in.", knobGemSize: "How big a knob's button is.", knobIconSize: "How big the icon in it is.", knobNumberSize: "How big the number in it is.",
+    knobGemHoverGrow: "How much a knob's button grows under the pointer.", knobIconHoverGrow: "How much its icon grows under the pointer.", knobGemRoll: "How far the button turns as the ring turns, so it rolls along. 0: it doesn't.",
+    knobNumberHold: "How long the number stays after a change, before the icon comes back.",
+    knobPopScale: "How big a knob's button gets when its value changes.", knobPopIn: "How long it takes to grow.", knobPopOut: "How long it takes to settle.",
+    knobStretchMax: "How far a knob stretches when you drag it past 0 or 100 %.", knobStretchResistance: "How little hand movement gets it there: higher is less.", knobStretchTrigger: "How much of that stretch counts as pulled: let go there past 0 % and the volume mutes.",
+    knobStretchSwell: "How much the button swells at a full stretch.", knobShakeDeg: "How far it shakes when the pull counts.",
+    knobReachPower: "Drag from further out than the ring for finer steps. 0: off. Higher: finer.",
+    dateX: "Where the date sits, sideways from the corner.", dateY: "Where the date sits, away from the edge.", dateScale: "How big the date is.", dateRotation: "How far it tilts.", dateInset: "Pulls the date closer to the screen's edge; below 0 further from it.",
+    clockSpread: "On an edge: how far round the dial the hours and minutes sit from the date.", clockDistance: "On an edge: how far they sit from the dial's middle.", clockCornerGap: "In a corner: how far the hours and minutes sit from the date.", clockScale: "How big the clock is.",
+    clockFormat: "How the hours are counted.", clockSize: "The smallest a number's shape gets.", clockPadding: "The room round the digits.", clockFontSize: "How big the digits are.", clockDrop: "How far new digits drop in from.",
+    clockAmPmGap: "How far AM / PM sits from the date.", clockAmPmSize: "How big its shape is.", clockAmPmFontSize: "How big its letters are.", clockGap: "The space between the hours and the minutes.",
+    timelineZone: "How near the timeline a scroll seeks.", timelinePush: "How far out a timeline in place of the pills sits.", timelineInnerZone: "How near that one a scroll seeks.", timelineOffset: "How much further out than the inner ring the timeline sits.",
+    timelineSnap: "How long the timeline takes to settle.", scrubHold: "How long after your last scroll it follows the song again.", ringSettleDelay: "How long the outer ring must rest before the wheel reaches the pills or the timeline.",
+    cornerBase: "The size the corner card is drawn at before it's scaled.", cornerOffset: "What stays clear between the card and the pills.", cornerMinScale: "The smallest the card gets.", cornerDistance: "How far from the corner the card sits.",
+    pillHeight: "How high a pill is.", pillSlotWidth: "The room each pill gets along the ring.", pillGap: "The space between two pills.", pillPadding: "The space round a pill's icon and name.", pillIconSize: "How big a pill's icon is.", pillLabelSize: "How big a pill's name is.",
+    m3Pills: "On: soft Material pills. Off: plain rounded ones.", pillIconShape: "The shape behind each pill's icon.", selectedPillIconShape: "The shape it turns into on the selected pill.",
+    pillWiggleDeg: "How far a pill tilts when it's selected.", pillWiggleIn: "How long it takes to tilt.", pillWiggleOut: "How long it takes to settle back.",
+    selectedPillGrowW: "How much longer the selected pill gets.", selectedPillGrowH: "How much higher it gets.", selectedPillScale: "How much bigger it gets on top of that.",
+    badgeSpinInDeg: "How far the badge turns as it comes in.", badgePopDuration: "How long it takes to grow.", badgeSpinDuration: "How long it takes to turn.",
+    innerBandMargin: "The space between the pills and their band's edges.", innerBandExtraDeg: "How far the band runs on past the screen's edge.", innerBandSweep: "How much of a circle the band is, in a corner. On an edge it's 90° more.",
+    playedThickness: "How thick the played part is.", restThickness: "How thick the part still to play is.", stopSize: "The dot at the end of the line. 0: none.", tickDeg: "The angle between two points of the line. Smaller is smoother, and more work.",
+    waveHeight: "How high the wave is while playing.", pausedWaveHeight: "How high it is while paused.", wavelength: "How long one wave is.", wavePiece: "The longest straight bit the wave is drawn with. Smaller is smoother, and more work.",
+    waveSpeed: "How long a wave takes to travel its own length. Smaller is faster.", waveEase: "Over how many ticks the wave flattens before the play button.", waveFade: "How long the wave takes to calm down or rise.",
+    gemSize: "How big the play button is.", gemShape: "The play button's shape.", gemIconSize: "How big its icon is.", gemSpin: "How long one turn takes while playing. 0: it doesn't turn.",
+    gemPopScale: "How big the play button gets as you play or pause.", gemPopIn: "How long it takes to grow.", gemPopOut: "How long it takes to settle.", gemPausedTertiary: "The play button takes the theme's third colour while paused.",
+    scrubThicken: "How much thicker the line gets while you seek.", scrubTertiary: "The played part takes the theme's third colour while you seek.",
+    trackContainer: "On: the part still to play is in the theme's second colour. Off: a grey line.",
+    sideSize: "How big Previous and Next are.", sideGap: "The space between them and the play button.", sideIconSize: "How big their icons are.", sideShape: "Their shape.", sideHoverScale: "How big they get under the pointer.", sidePressScale: "How big they are while pressed.",
+    sideHotShape: "The shape they turn into under the pointer.", sideHotTurn: "How far they turn then.", sideTurnDuration: "How long that takes.",
+    artShape: "The album art's shape.", artSpin: "The album art turns while music plays.", artSpinDuration: "How long one turn takes.", artSpinMode: "Whole cover: it turns like a record. Only the edge: the picture stays upright.",
+    artInset: "Pulls the art closer to the screen's edge; below 0 further from it.", artFill: "How big the art is in the room it has.",
+    seekShade: "How dark the art gets while you point at the timeline.", seekTimeSize: "How big the time you'd seek to is.", seekLengthSize: "How big the song's length under it is.",
+    seekPopScale: "How big the time gets each time it changes.", seekPopIn: "How long it takes to grow.", seekPopOut: "How long it takes to settle.",
+    titleSize: "How big the title is.", titleWeight: "How bold the title is.", artistSize: "How big the artist is.", textGap: "The space between the picture and the first line.", lineGap: "The space between two lines.",
+    textMaxDeg: "The longest a line runs along its arc before it's cut.", textEdgeDeg: "What stays clear at each screen edge.", textOffset: "Moves both lines further out; below 0 closer in.", textShiftDeg: "Turns both lines along their arc.",
+    artSize: "How big the picture in the middle is.", valueSize: "How big a short value is.", valueSmallSize: "How big a longer value is.", valueMaxWidth: "The widest a value gets before it's cut.", noteSize: "How big the small line is.", bodySize: "How big the text is.",
+    overInnerRing: "The words may also take the pills' place where there are none.",
+    jiggleDeg: "How far a pill tilts each way.", jiggleLift: "How far it bobs.", jigglePeriod: "How long one wiggle takes.", ghostSize: "How big the icon you drag is.", ghostIconSize: "How big the picture in it is.",
+    ghostShape: "Its shape.", ghostHotShape: "Its shape over a place it can land.", ghostFlingShape: "Its shape when you can throw it away.", ghostPickScale: "Its size as you pick it up.", ghostHotScale: "Its size over a place it can land.",
+    ghostTilt: "How far it leans into the way it moves.", ghostTiltMax: "The furthest it leans.", spotRadius: "How big a spot is.", spotHotRadius: "How big it is with the icon over it.",
+    spotOutline: "How thick an empty spot's dashed outline is.", spotDash: "How long a dash is, in outline widths.", spotDashGap: "The gap between two dashes, in outline widths.",
+    pullStraightness: "How straight out you must drag the Screenshot pill to pull it off the ring. Higher is straighter.", previewRadius: "How round the dashed rectangle's corners are.", previewOutline: "How thick its outline is.",
+    flingSpeed: "How fast you must throw a device's pill to disconnect it. Slower, and it comes back.", flingSmoothing: "Over how long the speed is measured.", flingStale: "How long you may hold still before letting go no longer counts as a throw.",
+    tileInhaleScale: "How big a tile grows under what you drag onto it.", tileLiftedOpacity: "How solid the tile you lifted stays.", hintGap: "How far a hint is from the dial.", hintPadding: "The room round its words.", hintFontSize: "How big its words are.", hintMargin: "How close to the screen's edges it may get.",
+    saveDir: "The folder screenshots are saved in. ~ is your home.", namePrefix: "What every screenshot's name starts with.", dateFormat: "The date after it: yyyy is the year, MM the month, dd the day, HH the hour, mm the minutes, ss the seconds.",
+    tempDir: "Where a screenshot is kept until it's saved.", freezeDelay: "How long to wait before the screen is frozen, so the dial is gone from the picture.",
+    startWidth: "How wide the rectangle starts.", startHeight: "How high it starts.", minSize: "The smallest it can get.", borderWidth: "How thick the line round it is.", scrimOpacity: "How dark the screen outside it gets.",
+    cornerArm: "How long a corner's handle is.", cornerThickness: "How thick it is.", edgeLength: "How long a side's handle is.", edgeThickness: "How thick it is.", handleReach: "How near the pointer must be to grab a handle.", handleHoverScale: "How much a handle grows under the pointer.",
+    handleHaloSize: "How big the soft circle behind a handle is.", hoverOpacity: "How strong that circle is under the pointer.", pressedOpacity: "How strong it is while pressed.",
+    chipHeight: "How high the size label is.", chipPadding: "The space beside its text.", chipFontSize: "How big its text is.", chipGap: "How far it is from the rectangle.",
+    toolbarHeight: "How high the toolbar is.", toolbarPadding: "The space inside its edge.", toolbarGap: "The space between two buttons.", toolbarOffset: "How far it stays from the rectangle and the screen's edges.",
+    buttonSize: "How big its buttons are.", buttonPressedRadius: "How round a button is while pressed.", buttonIconSize: "How big their icons are.",
+    fabSize: "How big the Copy button is.", fabRadius: "How round it is.", fabPressedRadius: "How round it is while pressed.", fabIconSize: "How big its icon is.",
+    tooltipDelay: "How long you point at a button before its name shows.", tooltipHeight: "How high the name's label is.", tooltipFontSize: "How big its text is.",
+    flashOpacity: "How bright the flash is.", flashDuration: "How long it takes to fade.", showPeek: "A small copy waits in the corner before it's saved. Off: the screenshot is copied and saved at once.", peekSize: "How long its longest side is.", peekMargin: "How far it is from the screen's edges.", peekTime: "How long it waits. Pointing at it holds it.",
+    snackbarTime: "How long a message that something went wrong stays.", snackbarHeight: "How high that message is.", snackbarFontSize: "How big its text is.", snackbarOffset: "How far it is from the bottom of the screen.",
+    ringRadius: "How far from the screen's middle the beads sit.", ringWidth: "The room the beads have.", ringEdge: "The border on each side of them.", tickSize: "How big the marks in the borders are.", stepDeg: "The angle between two beads. 15: 24 of them go round.",
+    beadSize: "How big a bead is.", beadSelectedScale: "How much bigger the newest one is.", beadFadeFrom: "Where round the ring old beads start to fade.", beadFadeTo: "Where they are gone.", beadStagger: "The time between two beads leaving as the ring is cleared.",
+    markSize: "How big the lock at the top is.", markIconSize: "How big its icon is.", markGap: "How far it is from the ring.", markDeg: "Where on the ring it sits. -90: at the top.", dialMargin: "What the dial has outside the lock.",
+    textInset: "How far inside the ring the words run.", dateFontSize: "How big the date is.", statusFontSize: "How big what it says is.",
+    restScrim: "How much the wallpaper is dimmed at rest.", awakeScrim: "How much while you type.", sharpScrimExtra: "How much more while it isn't blurred yet.",
+    eclipsePitch: "The space from one bead to the next.", eclipseDotSize: "How big a bead is.", eclipseDotShape: "Every bead's shape. Default: each has its own.", eclipseDrift: "How far the beads lean towards the pointer.", eclipseDriftReach: "How near it has to be.",
+    restAfter: "How long without a key or a move before the ring folds away.", wrongHold: "How long the ring rattles after a wrong password.", statusHold: "How long “Wrong password” stays.", eclipseLaunchStagger: "The time between two beads setting off as the lock opens."
+}
+// the comment over a setting in its file, as help: what only its programmer needs (names out of the code, the
+// tokens it came from) left out, and its shorthand written out
+function advancedHelp(e) {
+    if (ADVANCED_HELP[e.key] !== undefined) return ADVANCED_HELP[e.key]
+    if (e.shared) return ""         // (it's about the settings under it too)
+    const code = /\b[a-z]+[A-Z]\w*|\.ts\b|\.qml\b|\.js\b|\bM3E?\b|tokens?\b|curve\b|spring\b/
+    let s = String(e.help || "").replace(/\s*\(([^()]*)\)/g, (all, inner) => code.test(inner) || /^(px|ms|degrees|0\.\.1|e\.g\..*)$/.test(inner.trim()) ? "" : all)
+        .replace(/\btrue:\s*/, "On: ").replace(/;?\s*\bfalse:\s*/, ". Off: ").replace(/\.\. Off/, ". Off")
+        .replace(/^ms (?!for )/, "Time ").replace(/^ms for/, "Time for").replace(/\b(\d+)\.\.(\d+)\b/g, "$1 to $2").replace(/\bpx\b/g, "pixels")
+    s = s.split(/(?<=[.;])\s+/).filter(p => !code.test(p)).join(" ").replace(/[\s,;:]+$/, "").trim()
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?…"”)]$/.test(s) ? "" : ".") : ""
+}
+const ADVANCED_CHOICES = {
+    clockFormat: [["12h", "12hAmPm", "24h"], ["1:05", "1:05 PM", "13:05"]],
+    artSpinMode: [["whole", "edge"], ["Whole cover", "Only the edge"]]
+}
+
 // one settings file of Dial-E's Advanced (primitive/Advanced.qml) as items, under `group`; and a change to one
 function advancedItems(advanced, file, group, shapes) {
     return (advanced.schema[file.type] || []).map(e => {
-        const it = { id: "advanced/" + file.type + "/" + e.key, group: group + " · " + e.section, label: advancedLabel(file.type, e.key), help: e.help,
+        const it = { id: "advanced/" + file.type + "/" + e.key, group: group + " · " + e.section, label: advancedLabel(file.type, e.key), help: advancedHelp(e),
                      type: e.kind, value: advanced.valueOf(file.type, e.key), default: advanced.defaultOf(file.type, e.key) }
         // a shape: one of the M3 shapes, from a menu ("" where that is its default: Default)
         if (e.kind === "text" && /Shape$/.test(e.key)) {
@@ -130,6 +319,8 @@ function advancedItems(advanced, file, group, shapes) {
             it.options = (blank ? [""] : []).concat(shapes)
             it.optionLabels = (blank ? ["Default"] : []).concat(shapes.map(pretty))
         }
+        const named = ADVANCED_CHOICES[e.key]
+        if (named) { it.type = "choice"; it.options = named[0]; it.optionLabels = named[1] }
         return e.kind === "number" ? ranged(it, advanced.rangeOf(file.type, e.key)) : it
     })
 }
@@ -151,7 +342,7 @@ const PUFFY_TITLES = {
     "desktopFolderOpening": "Folder animation",
     "clockShape": "Desktop clock outline shape",
     "clockDateShape": "Clock pill date badge shape",
-    "clockDateBadgeColor": "Clock pill date badge color",
+    "clockDateBadgeColor": "Clock pill date badge colour",
     "clockShowTicks": "Show hour marks",
     "clockShowCenterDot": "Show the centre dot",
     "clockShowDate": "Show orbiting date",
@@ -159,7 +350,7 @@ const PUFFY_TITLES = {
     "clockHandThickness": "Clock hand thickness",
     "wallpaperMaskShape": "Wallpaper mask shape",
     "wallpaperMaskScale": "Wallpaper mask scale",
-    "wallpaperMaskColor": "Wallpaper mask color",
+    "wallpaperMaskColor": "Wallpaper mask colour",
     "wallpaperMaskEnabled": "Enable wallpaper mask",
     "wallpaperMaskOffsetX": "Wallpaper mask X offset",
     "wallpaperMaskOffsetY": "Wallpaper mask Y offset",
@@ -176,10 +367,10 @@ const PUFFY_TITLES = {
     "desktopMediaPlayerAnchorExpandFix": "Keep its place when it grows",
     "desktopAudioVisualizerShape": "Audio visualizer bar shape",
     "desktopAudioVisualizerShapeMode": "Audio visualizer bar shape mode",
-    "desktopAudioVisualizerColorMode": "Audio visualizer color mode",
-    "desktopAudioVisualizerColor": "Audio visualizer custom color",
-    "desktopAudioVisualizerGradientStart": "Audio visualizer gradient start color",
-    "desktopAudioVisualizerGradientEnd": "Audio visualizer gradient end color",
+    "desktopAudioVisualizerColorMode": "Audio visualizer colour mode",
+    "desktopAudioVisualizerColor": "Audio visualizer custom colour",
+    "desktopAudioVisualizerGradientStart": "Audio visualizer gradient start colour",
+    "desktopAudioVisualizerGradientEnd": "Audio visualizer gradient end colour",
     "desktopAudioVisualizerLayout": "Audio visualizer arrangement",
     "desktopAudioVisualizerLineArrangement": "Audio visualizer line arrangement",
     "desktopAudioVisualizerPositionShape": "Audio visualizer position shape",
@@ -261,29 +452,27 @@ const PUFFY_HELP = {
     "desktopIconsEnabled": "What is in your Desktop folder, on the wallpaper: folders, apps and files. A click opens one, a folder right there. Drag it anywhere, into a folder, or an app onto an app to make a folder of both; right-click for the rest.",
     "desktopMediaPlayerAnchorExpandFix": "When the player is pinned to the wallpaper's shape, it keeps its place as it grows to show lyrics.",
     "mediaPlayerExpandOverlaps": "When the player grows to show lyrics, it covers the tiles below instead of pushing them down.",
-    "desktopAudioVisualizerShape": "The shape of each individual bar itself (what each little glyph looks like) — not where the bars are positioned. Only used when Bar Shape Mode is Single. In Grid mode it is what the dots look like: Circle for a fine, plain grid. Has no effect in Lines or Sand mode.",
-    "desktopAudioVisualizerShapeMode": "Single uses the one Bar Shape for every bar; All Shapes cycles every bar through the full set of M3 shapes instead. In Grid mode, the dots. Has no effect in Lines or Sand mode.",
-    "desktopAudioVisualizerColorMode": "Theme uses the shell's own accent gradient, warming toward louder bars. Custom paints every bar a single flat color. Gradient fills each shape with a two-color blend.",
-    "desktopAudioVisualizerColor": "The color used for every bar when Color Mode is set to Custom. Has no effect otherwise.",
-    "desktopAudioVisualizerGradientStart": "The first color of the two-color gradient painted across each shape when Color Mode is set to Gradient.",
-    "desktopAudioVisualizerGradientEnd": "The second color of the two-color gradient painted across each shape when Color Mode is set to Gradient.",
-    "desktopAudioVisualizerLayout": "Arrange the visualizer's bars in a horizontal Linear row, spread around an outline in Circular mode, wrap a fine grid of dots into a ball that bulges with the music in Grid mode (as in NCS's videos), scatter sand on a metal plate that gathers into figures as the notes make it sing in Sand mode, or connect every bar's peak into one continuous stroked line in Lines mode — a classic spectrum-line look with no individual shapes.",
-    "desktopAudioVisualizerLineArrangement": "Only used in Lines mode. Row draws the connected line flat, like Linear's bars would sit. Shape traces it around Position Shape's outline instead — the same outline Circular's shapes sit on — as a closed loop that pulses outward with the beat.",
-    "desktopAudioVisualizerPositionShape": "In Circular mode, the outline the bars are spread around and pulse outward from. Also what the Lines mode's Shape arrangement follows, what Grid's ball is moulded to (Circle for a round one) and what Sand's plate is cut to. Has no effect in Linear mode.",
-    "desktopAudioVisualizerShapeSize": "Size in pixels of each individual shape in the audio visualizer. In Grid mode, how big the dots are (a shape is drawn bigger than a plain Circle, so it can be seen); in Sand mode, the grains.",
-    "desktopAudioVisualizerLineThickness": "Stroke width in pixels of the connected line in Lines mode. Has no effect in Linear, Circular or Grid mode.",
-    "desktopAudioVisualizerLineMirror": "Folds the data in half and plays it back out, so bass sits at both ends of the row and treble meets in the middle — a symmetric, two-channel look. Only used in Lines mode's Row arrangement; has no effect on the Shape arrangement's closed loop.",
-    "desktopAudioVisualizerLineDirection": "Which way the row reads, including rotating it onto a vertical column (Top to Bottom / Bottom to Top). Only used in Lines mode's Row arrangement; has no effect on the Shape arrangement's closed loop.",
-    "desktopAudioVisualizerSpacing": "Gap in pixels between neighboring shapes in the audio visualizer.",
-    "desktopAudioVisualizerRadius": "In Circular mode, the overall radius of the outline the shapes sit on. In Grid mode, the size of the ball; in Sand mode, of the plate. Has no effect in Linear mode.",
-    "desktopAudioVisualizerPresets": "Save the current shape, layout, size, spacing and radius as a named preset, and reapply or delete saved ones.",
-    "gameMode": "The Quickshell half of Game Mode — hides every desktop widget (clock, calendar, media player, system vitals, audio visualizer) and fully stops their polling and subprocesses instead of just pausing their animations, drops panel and card corners to lighter 4x anti-aliasing, and turns off translucency. Toggling the main Game Mode switch (under System & Apps) sets this automatically and restarts the shell to apply it; this one only exists to flip it on its own, without touching Hyprland's side.",
+    "desktopAudioVisualizerShape": "What each bar looks like. In a grid it's the dots: a circle makes a fine, plain grid.",
+    "desktopAudioVisualizerShapeMode": "Single: every bar has the one shape below. All shapes: they go through every M3 shape.",
+    "desktopAudioVisualizerColorMode": "Theme: the theme's accents, warmer where it's louder. Custom: one colour. Gradient: a blend of two.",
+    "desktopAudioVisualizerColor": "The colour of every bar.",
+    "desktopAudioVisualizerGradientStart": "Where the blend starts.",
+    "desktopAudioVisualizerGradientEnd": "Where the blend ends.",
+    "desktopAudioVisualizerLayout": "How the music is drawn.",
+    "desktopAudioVisualizerLineArrangement": "Row: a flat line. Shape: a closed loop round the outline below, pulsing with the beat.",
+    "desktopAudioVisualizerPositionShape": "The outline the bars or the line sit on, the ball of a grid, or the plate the sand lies on.",
+    "desktopAudioVisualizerShapeSize": "How big each bar's shape is; the dots of a grid, the grains of sand.",
+    "desktopAudioVisualizerLineThickness": "How thick the line is. Only Lines has one, not Linear, Circular, Grid or Sand.",
+    "desktopAudioVisualizerLineMirror": "Bass at both ends, treble in the middle.",
+    "desktopAudioVisualizerLineDirection": "Which way the row reads. Top and bottom turn it upright.",
+    "desktopAudioVisualizerSpacing": "The gap between neighbouring shapes.",
+    "desktopAudioVisualizerRadius": "How big the ring, the grid's ball or the sand's plate is.",
     "animationDuration": "How long the shell's small animations take, in milliseconds.",
     "flickDeceleration": "How quickly a list slows down after you flick it.",
     "maximumFlickVelocity": "The fastest a list scrolls after a flick.",
     "blurAmount": "How blurred Puffy's own pictures are: the cover behind the player, the wallpaper round its shape. What Hyprland blurs is on its page, under Blur.",
     "panelOpacity": "How solid Puffy's panels are, unless the shell style is solid (All shells → Style).",
-    "widgetOpacity": "How solid the widgets are, unless the widget style is solid (All shells → Style). Below 0.6 Hyprland stops blurring what is behind them.",
+    "widgetOpacity": "How solid the widgets are, unless the widget style is solid (All shells → Style). Below 60 % Hyprland stops blurring what is behind them.",
     "componentOpacity": "How solid the buttons and lists inside panels are.",
     "desktopWeatherEnabled": "Now and the next days, from open-meteo.com.",
     "desktopWeatherPlace": "The town the weather is for. It is sent to open-meteo.com, which needs no account; empty asks for nothing.",
@@ -293,7 +482,7 @@ const PUFFY_HELP = {
     "radiusAmount": "Scales every rounded corner of the shell: higher is rounder. Windows have their own, on the Hyprland page.",
     "cornerPower": "The shape of every corner, the panels' and what's in them: 2 is a quarter circle, 4 a smooth squircle, higher is squarer.",
     "componentColors": "The tiles, sliders, buttons and lists inside panels. Black and white: white on a dark theme, black on a light one, whatever the scheme's colours. The panels keep their colour, and errors stay red.",
-    "fontWeight": "How bold the text is, from 100 (thin) to 900 (black).",
+    "fontWeight": "How bold the text is, from 100 (thin) to 1000 (black).",
     "fontItalic": "Sets the shell's text in italics.",
     "fontRounding": "Rounds the letters' corners (only fonts made for it change).",
     "fontGrading": "Makes text heavier or lighter without changing its width, so lines don't move (only fonts made for it change).",
@@ -312,7 +501,6 @@ const PUFFY_HELP = {
     "force_default_wallpaper": "Hyprland's own wallpaper, seen before yours loads. Off and 1 hide its anime pictures.",
     "gesture_direction": "Which way you swipe on the touchpad to change workspace.",
     "AnimateStyle": "The style of the window animations.",
-    "Layout": "Tiling layout algorithm arranging windows (Dwindle, Master, Scrolling, Monocle, or Infinite: windows float on a canvas you pan).",
     "radiusSmall": "The corner radius of small parts.",
     "radiusMedium": "The corner radius of standard parts.",
     "radiusLarge": "The corner radius of large containers.",
@@ -342,6 +530,32 @@ const PUFFY_CHOICES = {
     desktopAudioVisualizerShapeMode: ["Single", "All Shapes"], desktopAudioVisualizerColorMode: ["Theme", "Custom", "Gradient"],
     desktopAudioVisualizerLineDirection: ["Left to Right", "Right to Left", "Top to Bottom", "Bottom to Top"]
 }
+const PUFFY_HELPS = {
+    desktopAudioVisualizerLayout: {
+        Linear: "Bars side by side in a row.",
+        Circular: "Bars round an outline, pulsing outward.",
+        Grid: "A fine grid of dots wrapped into a ball that bulges with the music.",
+        Sand: "Sand on a metal plate, gathering into figures as the notes make it sing.",
+        Lines: "One line through every bar's peak."
+    }
+}
+// what only does something with another setting on, or on one of these values: greyed out otherwise. (Each leads on
+// to what that one needs in turn.)
+const PUFFY_NEEDS = {
+    desktopAudioVisualizerShapeMode: ["desktopAudioVisualizerLayout", ["Linear", "Circular", "Grid"]],
+    desktopAudioVisualizerShape: ["desktopAudioVisualizerShapeMode", "Single"],
+    desktopAudioVisualizerColor: ["desktopAudioVisualizerColorMode", "Custom"],
+    desktopAudioVisualizerGradientStart: ["desktopAudioVisualizerColorMode", "Gradient"],
+    desktopAudioVisualizerGradientEnd: ["desktopAudioVisualizerColorMode", "Gradient"],
+    desktopAudioVisualizerLineArrangement: ["desktopAudioVisualizerLayout", "Lines"],
+    desktopAudioVisualizerLineThickness: ["desktopAudioVisualizerLayout", "Lines"],
+    desktopAudioVisualizerLineMirror: ["desktopAudioVisualizerLineArrangement", "Row"],
+    desktopAudioVisualizerLineDirection: ["desktopAudioVisualizerLineArrangement", "Row"],
+    desktopAudioVisualizerPositionShape: ["desktopAudioVisualizerLayout", ["Circular", "Grid", "Sand", "Lines"]],
+    desktopAudioVisualizerRadius: ["desktopAudioVisualizerLayout", ["Circular", "Grid", "Sand", "Lines"]],
+    wallpaperMaskShape: ["wallpaperMaskEnabled"], wallpaperMaskScale: ["wallpaperMaskEnabled"], wallpaperMaskColor: ["wallpaperMaskEnabled"],
+    wallpaperMaskOffsetX: ["wallpaperMaskEnabled"], wallpaperMaskOffsetY: ["wallpaperMaskEnabled"]
+}
 // (choices whose own word says too little)
 const PUFFY_WORDS = { scheme: "Theme", mono: "Black and white" }
 // a widget pinned to a point of the wallpaper's shape (its ids end in these)
@@ -354,15 +568,15 @@ const ANCHORS = ["TopLeft", "TopCenter", "TopRight", "MiddleLeft", "Center", "Mi
 function puffyRange(key) {
     const r = {
         clockHandThickness: [2, 24, 1, "px"], desktopIconsSpacing: [0, 80, 4, "px"], desktopWaterGoal: [1, 16, 1], fontWeight: [100, 1000, 100], fontRounding: [0, 100, 1], fontGrading: [-200, 150, 1],
-        cornerPower: [2, 10, 0.1], blurAmount: [0, 100, 1], panelOpacity: [0, 1, 0.05], widgetOpacity: [0, 1, 0.05], componentOpacity: [0, 1, 0.05],
+        cornerPower: [2, 10, 0.1], blurAmount: [0, 100, 1, "%"], panelOpacity: [0, 1, 0.05, "%"], widgetOpacity: [0, 1, 0.05, "%"], componentOpacity: [0, 1, 0.05, "%"],
         mediaPlayerWaveThickness: [1, 10, 0.5, "px"], desktopAudioVisualizerBars: [4, 64, 1], desktopAudioVisualizerShapeSize: [8, 60, 1, "px"],
         desktopAudioVisualizerLineThickness: [1, 16, 0.5, "px"], desktopAudioVisualizerSpacing: [0, 40, 1, "px"], desktopAudioVisualizerRadius: [20, 150, 1, "px"],
-        flickDeceleration: [100, 10000, 100], maximumFlickVelocity: [500, 20000, 100], radiusAmount: [0, 1, 0.05], currentBrightness: [0, 1, 0.05]
+        flickDeceleration: [100, 10000, 100], maximumFlickVelocity: [500, 20000, 100], radiusAmount: [0, 1, 0.05, "%"], currentBrightness: [0, 1, 0.05, "%"]
     }[key]
     if (r) return r
-    if (/opacity/i.test(key)) return [0, 1, 0.05]
+    if (/opacity/i.test(key)) return [0, 1, 0.05, "%"]
     if (/^(radius|spacing|padding)/.test(key)) return [0, 50, 1, "px"]
-    if (/Scale/.test(key)) return [0.1, 2, 0.05]
+    if (/Scale/.test(key)) return [0.1, 2, 0.05, "×"]
     if (/Rows|Columns/.test(key)) return [1, 20, 1]
     if (/Offset[XY]$/.test(key)) return [-500, 500, 1, "px"]
     if (/AnchorCurve$/.test(key)) return [0, 20, 1]
@@ -419,6 +633,9 @@ function puffyItems(vars) {
         else if (choices) { it.type = "choice"; it.options = choices.indexOf(value) >= 0 ? choices : choices.concat([value]); it.optionLabels = it.options.map(o => PUFFY_WORDS[o] || pretty(o).replace(/^(\d+)\s*sided/i, "$1-sided").replace(/^(\d+)x(\d+)$/, "$1 × $2")) }
         else if (typeof value === "number") { it.type = "number"; ranged(it, puffyRange(key)) }
         else it.type = "text"
+        if (PUFFY_HELPS[key]) it.helps = PUFFY_HELPS[key]
+        const needs = PUFFY_NEEDS[key]
+        if (needs) { it.needs = needs[0]; if (needs[1] !== undefined) it.needsValue = needs[1] }
         if (widget) {   // under the widget's own heading its name isn't repeated
             const l = WIDGET_SWITCH.test(key) ? "Show the " + widget.toLowerCase() : it.label.replace(WIDGET_NAME, "")
             it.label = l.charAt(0).toUpperCase() + l.slice(1)
@@ -431,7 +648,7 @@ function puffyItems(vars) {
         const own = out.filter(i => i.group === g)
         const sw = own.filter(i => WIDGET_SWITCH.test(i.id))
         // the rest only matter while the widget shows (SettingsList greys them out otherwise)
-        sorted.push(...sw, ...own.filter(i => !WIDGET_SWITCH.test(i.id)).sort((a, b) => ANCHOR_ORDER(a.id) - ANCHOR_ORDER(b.id)).map(i => sw.length ? Object.assign(i, { needs: /Anchor(Curve|Point)$/.test(i.id) ? i.id.replace(/(Curve|Point)$/, "Enabled") : sw[0].id }) : i))
+        sorted.push(...sw, ...own.filter(i => !WIDGET_SWITCH.test(i.id)).sort((a, b) => ANCHOR_ORDER(a.id) - ANCHOR_ORDER(b.id)).map(i => sw.length && !i.needs ? Object.assign(i, { needs: /Anchor(Curve|Point)$/.test(i.id) ? i.id.replace(/(Curve|Point)$/, "Enabled") : sw[0].id }) : i))
     }
     return sorted
 }
@@ -571,7 +788,7 @@ const APPS = {
     terminal: { name: "WezTerm", file: "config/wezterm/wezterm.lua", note: "WezTerm reloads this file by itself.", settings: [
         { id: "font", group: "Text", label: "Font", help: "The family WezTerm draws text in.", type: "text", at: { kind: "lua-font" } },
         { id: "font_size", group: "Text", label: "Font size", type: "number", min: 6, max: 32, step: 0.5, decimals: 1, unit: "pt", at: lua("font_size"), default: 12 },
-        { id: "window_background_opacity", group: "Window", label: "Background opacity", help: "1: solid. Lower lets the desktop show through, blurred by Hyprland.", type: "number", min: 0, max: 1, step: 0.05, decimals: 2, at: lua("window_background_opacity"), default: 1 },
+        { id: "window_background_opacity", group: "Window", label: "Background opacity", help: "100 %: solid. Lower lets the desktop show through, blurred by Hyprland.", type: "number", min: 0, max: 1, step: 0.05, decimals: 2, percent: true, at: lua("window_background_opacity"), default: 1 },
         { id: "window_decorations", group: "Window", label: "Frame", help: "None: Hyprland draws the frame. Resize: a thin edge to resize from.", type: "choice", options: ["NONE", "RESIZE", "TITLE | RESIZE"], optionLabels: ["None", "Resize", "Title and resize"], at: lua("window_decorations"), default: "NONE" },
         { id: "window_close_confirmation", group: "Window", label: "Ask before closing", type: "choice", options: ["NeverPrompt", "AlwaysPrompt"], optionLabels: ["Never", "Always"], at: lua("window_close_confirmation"), default: "AlwaysPrompt" },
         { id: "enable_wayland", group: "Window", label: "Native Wayland", help: "Off: WezTerm runs through XWayland.", type: "bool", at: lua("enable_wayland"), default: true },
@@ -586,8 +803,8 @@ const APPS = {
     visualizer: { name: "cava", file: "config/cava/config", note: "A cava that runs takes each change at once.", after: ["pkill", "-USR1", "cava"], settings: [
         { id: "framerate", group: "Drawing", label: "Frame rate", help: "Higher is smoother and costs more CPU.", type: "number", min: 1, max: 144, step: 1, unit: "fps", at: ini("general", "framerate"), default: 60 },
         { id: "bars", group: "Drawing", label: "Bars", help: "0: as many as fit.", type: "number", min: 0, max: 200, step: 1, at: ini("general", "bars"), default: 0 },
-        { id: "bar_width", group: "Drawing", label: "Bar width", type: "number", min: 1, max: 20, step: 1, unit: "chars", at: ini("general", "bar_width"), default: 2 },
-        { id: "bar_spacing", group: "Drawing", label: "Bar spacing", type: "number", min: 0, max: 10, step: 1, unit: "chars", at: ini("general", "bar_spacing"), default: 1 },
+        { id: "bar_width", group: "Drawing", label: "Bar width", type: "number", min: 1, max: 20, step: 1, unit: "characters", at: ini("general", "bar_width"), default: 2 },
+        { id: "bar_spacing", group: "Drawing", label: "Bar spacing", type: "number", min: 0, max: 10, step: 1, unit: "characters", at: ini("general", "bar_spacing"), default: 1 },
         { id: "sensitivity", group: "Drawing", label: "Sensitivity", type: "number", min: 10, max: 300, step: 5, unit: "%", at: ini("general", "sensitivity"), default: 100 },
         { id: "autosens", group: "Drawing", label: "Adjust sensitivity by itself", type: "bool", at: ini("general", "autosens", ONOFF), default: true },
         { id: "noise_reduction", group: "Smoothing", label: "Noise reduction", help: "Higher is smoother but slower to answer.", type: "number", min: 0, max: 100, step: 1, at: ini("smoothing", "noise_reduction"), default: 77 },
@@ -627,7 +844,7 @@ const APPS = {
     fetch: { name: "fastfetch", file: "config/fastfetch/config.jsonc", note: "Read every time fastfetch runs.", settings: [
         { id: "logo_type", group: "Logo", label: "Logo", type: "choice", options: ["auto", "builtin", "small", "file", "file-raw", "kitty", "sixel", "chafa", "none"], at: { kind: "jsonc", object: "logo", key: "type" }, default: "auto" },
         { id: "logo_source", group: "Logo", label: "From", help: "A logo's name, or a file for the file kinds.", type: "text", at: { kind: "jsonc", object: "logo", key: "source" } },
-        { id: "logo_width", group: "Logo", label: "Width", type: "number", min: 1, max: 80, step: 1, unit: "chars", at: { kind: "jsonc", object: "logo", key: "width" } },
+        { id: "logo_width", group: "Logo", label: "Width", type: "number", min: 1, max: 80, step: 1, unit: "characters", at: { kind: "jsonc", object: "logo", key: "width" } },
         { id: "logo_height", group: "Logo", label: "Height", type: "number", min: 1, max: 80, step: 1, unit: "lines", at: { kind: "jsonc", object: "logo", key: "height" } },
         { id: "display_color", group: "Text", label: "Key colour", help: "A colour name (cyan, magenta…) or an escape code.", type: "text", at: { kind: "jsonc", object: "display", key: "color" } }
     ] },

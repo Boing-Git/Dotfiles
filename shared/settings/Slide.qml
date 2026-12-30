@@ -4,8 +4,10 @@ import QtQuick
 // a compact outlined field beside it (type a value, Enter takes it; it may go past the slider's
 // ends, up to min / max). The slider is to the token: a 16 px track, fully round at its ends and
 // 2 px round beside the handle, a 4 × 44 handle bar (2 px wide while held), 6 px gaps either side
-// of it, a stop dot at the end, and the value in a bubble above the handle while dragging.
-// `log` spreads wide ranges evenly (stiffness 10 … 2000); the wheel nudges by one step, and so do left and right.
+// of it and a stop dot at the end. The value shows in the field as you drag (a bubble over the handle
+// would cover the setting's own words).
+// `log` spreads wide ranges evenly (stiffness 10 … 2000); left and right nudge it by one step. The wheel scrolls
+// the page: it never changes what happens to pass under the pointer.
 Item {
     id: root
     property string label
@@ -19,6 +21,8 @@ Item {
     property bool log: false
     property int decimals: 2
     property string unit: ""
+    // (1 line, 2 lines)
+    readonly property string unitShown: unit === "lines" || unit === "characters" ? (+field.text === 1 ? unit.slice(0, -1) : unit) : unit
     // M3E has two sliders: a value with a few steps is discrete (a tick at every step, it snaps
     // to them), anything finer continuous (one stop dot at the end)
     readonly property int steps: log || step <= 0 ? 0 : Math.round((to - from) / step)
@@ -94,7 +98,7 @@ Item {
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             role: "bodyMedium"
-            text: root.unit
+            text: root.unitShown
             color: Colors.on_surface_variant
         }
         MouseArea { id: boxMouse; anchors.fill: parent; z: -1; hoverEnabled: true; cursorShape: Qt.IBeamCursor; onClicked: field.forceActiveFocus() }
@@ -176,29 +180,14 @@ Item {
             color: Colors.primary
             Behavior on width { NumberAnimation { duration: Look.spatial.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.spatial.bezier } }
         }
-        // the value while dragging: inverse surface, label large
-        Rectangle {
-            scale: drag.pressed ? 1 : 0
-            visible: scale > 0.01
-            transformOrigin: Item.Bottom
-            Behavior on scale { NumberAnimation { duration: Look.pop.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.pop.bezier } }
-            z: 5
-            width: Math.max(48, bubble.implicitWidth + 32)
-            height: 44
-            radius: 22
-            x: Math.max(-8, Math.min(track.width - width + 8, track.hx - width / 2))
-            y: -height - 4
-            color: Colors.inverse_surface
-            Txt { id: bubble; anchors.centerIn: parent; role: "labelLarge"; font.features: ({ "tnum": 1 }); text: root.show(root.value) + (root.unit ? " " + root.unit : ""); color: Colors.inverse_on_surface }
-        }
         MouseArea {
             id: drag
             anchors.fill: parent
+            preventStealing: true           // (or the page takes the drag over and scrolls)
             cursorShape: Qt.PointingHandCursor
             function set(mx) { root.moved(root.snap(root.at((mx - 2) / Math.max(1, width - 4)))) }
             onPressed: mouse => { field.focus = false; set(mouse.x) }
             onPositionChanged: mouse => { if (pressed) set(mouse.x) }
-            onWheel: wheel => root.nudge(wheel.angleDelta.y > 0 ? 1 : -1)
         }
     }
 }
