@@ -32,12 +32,13 @@ lists fold into a menu on the picked thing's name.
 | Guide | Settings | `GuideSettings.qml`: `~/.local/state/dotfiles-guide/settings.json`, which a running Guide watches |
 | Terminal, Visualizer, Monitor, Fetch, Prompt | Settings | in `config/`: `wezterm/wezterm.lua`, `cava/config`, `btop/btop.conf`, `fastfetch/config.jsonc`, `starship.toml` |
 
-A settings page is `SettingsList`: M3 list items in their groups, one control each (a switch, up
-to four choices as a connected button group, more in a menu, a slider for a ranged number, a text field
+A settings page is `SettingsList`: M3 list items in their groups, one control each (a switch, choices you can
+see as tiles with a drawing, `Pictures.qml`, more than eight folding out of their row; up to four others as a connected button group, more in a menu, a slider for a ranged number, a text field
 for the rest), a "back to the default" button where the source knows the default, and the search
 bar in the top app bar narrowing it. `schema.js` turns every source into that one shape; the
 apps' files are read and written there in place (only the changed value's characters), tested
-by `scripts/tests/settings-schema.test.js`.
+by `scripts/tests/settings-schema.test.js`. What a choice looks like, and each group's symbol, is in `pictures.js`:
+a setting gets tiles once every one of its options has a drawing there.
 
 ## Motion
 

@@ -161,4 +161,20 @@ test("only what does something now shows, under what it hangs on; the fine ones 
     assert.deepStrictEqual(Array.from(all, String).sort(), items.map(i => String(i.id)).sort())
 })
 
+test("a choice you can see has a drawing for every option, on its screen; one that can't be drawn keeps its words", () => {
+    const P = load(path.join(root, "shared/settings/pictures.js"))
+    const vars = [...fs.readFileSync(path.join(root, "puffy/theme/variables.js"), "utf8").matchAll(/^var (\w+) = (".*"|true|false|-?[\d.]+);$/gm)].map(m => [m[1], JSON.parse(m[2])])
+    const items = S.puffyItems(vars), by = id => items.find(i => i.id === id)
+    for (const id in P.KINDS) if (by(id)) assert.ok(P.has(by(id)), id + " has them all")
+    for (const id of ["mediaPlayerShape", "desktopClockAnchorPoint"]) assert.ok(P.has(by(id)), id)
+    assert.ok(!P.has(by("clockPillMode")))
+    assert.ok(!P.has({ id: "puffy|pillPosition", type: "choice", options: ["Top", "Somewhere"] }))
+    const shapes = load(path.join(root, "shared/m3shapes.js")).paths
+    for (const o of by("mediaPlayerShape").options) assert.ok(shapes[P.draw("shape", o).shape], o + " is one of the shapes")
+    // Spotlight's bar stays on its little screen however far from the edge it rests
+    for (const edge of ["top", "bottom", "left", "right"]) for (const far of [0.04, 0.16, 0.5]) for (const b of P.draw("bar", edge, far).parts)
+        assert.ok(b.x >= 0 && b.x + b.w <= 64 && b.y >= 0 && b.y + b.h <= 40, edge + " " + far)
+    assert.strictEqual(P.iconOf("Widgets  ·  Clock"), "schedule")
+})
+
 console.log(`\n${n} passed`)

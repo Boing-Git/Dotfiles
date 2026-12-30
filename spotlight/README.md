@@ -15,8 +15,9 @@ message ends after six lines.
 on the right piece, a switch's two sides (sun and moon), tiles for Power, Workspaces and Shells, the windows
 themselves.
 
-At rest there is nothing on screen but a small handle at the bottom edge. Open the bar and its pieces come
-up one after another, turning as they come; close it and they leave the other way round, the last one first.
+At rest there is nothing on screen but a small handle on the bar's edge: the top one, or the edge you pick. Open the
+bar and its pieces come in over that edge one after another, turning as they come, and rest near it; close it and they
+go back over it, the last one first. What grows, a list or a picture, grows away from the edge.
 
 - **Just type.** The bar rolls to the best match, whatever kind of thing it is, and the rest of its name
   shows after your letters. Enter uses it. When nothing goes by that name the bar shakes, and Enter asks
@@ -52,7 +53,9 @@ And beside the bar, made of the same three pieces:
 - **The lock** (`Lock.qml`): a small cookie per letter. Wrong, and they drop out; right, and the pieces leave.
 - Dial-E's screenshot tool, Puffy's desktop widgets and the Infinite layout's zoom out, as every shell has them.
 
-It has no mascot, no Liquid Glass and no window for the administrator's password (only Puffy has one).
+Its mascot, a caterpillar of three pieces, is on the About card (Shells → About, `shared/About.qml`).
+
+It has no Liquid Glass and no window for the administrator's password (only Puffy has one).
 
 ## The shared keys
 
@@ -66,7 +69,7 @@ at Power, Super + A at the AI; the same key again closes it.
     qs -p ~/Dotfiles/spotlight ipc call spotlight toggle
     qs -p ~/Dotfiles/spotlight ipc call spotlight go wifi     # straight to one, by its key in Items.qml
 
-Settings app → Spotlight: where the bar rests, how far the pieces turn, the handle, and whether scrolling puts
+Settings app → Spotlight: the bar's edge, how far from it it rests, how far the pieces turn, the handle, and whether scrolling puts
 a wallpaper up. Its Motion tab has every spring.
 
 ## Files

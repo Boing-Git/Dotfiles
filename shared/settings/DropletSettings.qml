@@ -17,7 +17,7 @@ Item {
     signal failed(string text)
 
     readonly property var items: [
-        { id: "edge", group: "Droplet", label: "Edge", help: "The edge of the screen the drop comes out of. On the top edge, its middle stays the AI's.", type: "choice",
+        { id: "edge", pic: "drop", group: "Droplet", label: "Edge", help: "The edge of the screen the drop comes out of. On the top edge, its middle stays the AI's.", type: "choice",
           value: ["left", "right", "top", "bottom"].indexOf(saved.edge) >= 0 ? saved.edge : "right", default: "right",
           options: ["left", "right", "top", "bottom"], optionLabels: ["Left", "Right", "Top", "Bottom"] },
         { id: "circleColors", group: "Droplet", label: "Circle colours", help: "The circles on offer: all one colour, or by kind (a group secondary, a task tertiary). Surface: a quiet surface colour. The chain you've joined stays primary.", type: "choice",

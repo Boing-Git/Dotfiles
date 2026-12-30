@@ -374,7 +374,7 @@ def chats(argv):
     return 0
 
 
-# each shell's AI is its mascot (Spotlight has none: it's the shell itself that answers)
+# each shell's AI is its mascot
 NAMES = {"dial-e": "Dial-E", "puffy": "Puffy", "droplet": "Droplet", "spotlight": "Spotlight"}
 
 

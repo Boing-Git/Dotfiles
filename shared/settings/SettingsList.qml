@@ -1,10 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import "schema.js" as S
+import "pictures.js" as P
 
 // A page of settings as M3 list items, to the token, in their groups (title small, on surface
 // variant). Each setting has one control: a switch for on / off (the whole row flips it),
-// a connected button group for up to four choices, a menu for more, a slider for a number with a range,
+// tiles with a drawing for choices you can see (pictures.js; past eight they fold out of their row), a connected
+// button group for up to four others, a menu for more, a slider for a number with a range,
 // a text field for anything else. A setting that has a default and isn't at it gets a "back to
 // the default" button. `query` narrows the page to the settings with all its words in their name,
 // help or group.
@@ -21,6 +23,8 @@ Item {
     // search results over every page's items: only the best matches get a row, made as you type
     property bool results: false
     readonly property int most: 60
+    // the row whose drawings are folded out
+    property string unrolled: ""
     signal changed(string id, var value)
 
     // the search only shows and hides rows that are made once (making hundreds of rows again on
@@ -135,7 +139,7 @@ Item {
                     visible: page.groups.indexOf(modelData) >= 0
                     Layout.fillWidth: true
                     spacing: 2
-                    Heading { text: group.modelData }
+                    Heading { text: group.modelData; icon: P.iconOf(group.modelData) }
                     Repeater {
                         model: JSON.parse(page.layout).filter(p => p[0] === group.modelData).map(p => p[1])
                         // one setting: an M3 list item, 56 / 72 / 88 px by how much it says
@@ -149,11 +153,18 @@ Item {
                             Behavior on reveal { enabled: page.settled && !page.flat && !Shared.reduceMotion; NumberAnimation { duration: Look.slide.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.slide.bezier } }
                             readonly property real said: Math.max(0, reveal * 2 - 1)
                             visible: reveal > 0
-                            clip: reveal < 1
+                            clip: reveal < 1 || folds && fold < 1
                             readonly property bool more: it.type === "more"
                             readonly property bool unfolded: more && !!Folds.open[it.key]
-                            readonly property bool many: it.type === "choice" && (it.menu || (it.options || []).length > 4)
-                            readonly property bool grouped: it.type === "choice" && !many
+                            // drawn: its tiles are there; more than eight unfold under it (and stay while you try them)
+                            readonly property string kind: P.has(it) ? P.kindOf(it) : ""
+                            readonly property bool pictured: kind !== ""
+                            readonly property bool folds: pictured && it.options.length > 8
+                            readonly property bool many: folds || it.type === "choice" && !pictured && (it.menu || (it.options || []).length > 4)
+                            readonly property bool grouped: it.type === "choice" && !many && !pictured
+                            readonly property bool unrolled: folds && page.unrolled === modelData && !off
+                            property real fold: unrolled ? 1 : 0
+                            Behavior on fold { enabled: !Shared.reduceMotion; NumberAnimation { duration: Look.slide.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.slide.bezier } }
                             readonly property bool sliding: it.type === "number" && it.min !== undefined && it.max !== undefined
                             readonly property bool typed: it.type === "text" || (it.type === "number" && !sliding)
                             readonly property bool opens: it.type === "link" || more
@@ -170,7 +181,7 @@ Item {
                             readonly property real head: Math.max(help ? 72 : 56, words.implicitHeight + 24)
                             Layout.fillWidth: true
                             Layout.topMargin: 2 * (reveal - 1)      // (the column's spacing comes with it)
-                            implicitHeight: (below.visible ? below.y + below.implicitHeight + 16 : head) * reveal
+                            implicitHeight: (folds ? head + (below.implicitHeight + 16) * fold : below.visible ? below.y + below.implicitHeight + 16 : head) * reveal
                             activeFocusOnTab: opens
                             function act() {
                                 Sounds.play(opens ? "tap" : it.value ? "off" : "on")
@@ -200,7 +211,7 @@ Item {
                             Column {
                                 id: words
                                 x: 16
-                                y: below.visible ? 12 : (row.head - implicitHeight) / 2
+                                y: below.visible && !row.folds ? 12 : (row.head - implicitHeight) / 2
                                 opacity: (row.off ? Look.disabled : 1) * row.said
                                 Behavior on opacity { enabled: row.reveal === 1; NumberAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                                 width: parent.width - x - trailing.width - 16 - (trailing.width ? 16 : 0)
@@ -251,7 +262,7 @@ Item {
                                     height: 40
                                     radius: 20
                                     color: "transparent"
-                                    function openMenu() { menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v), row.it.swatches) }
+                                    function openMenu() { if (row.folds) { Sounds.play("tap"); page.unrolled = row.unrolled ? "" : row.modelData } else menu.open(dropdown, row.it.options, row.it.optionLabels, row.it.value, v => page.changed(row.it.id, v), row.it.swatches) }
                                     activeFocusOnTab: visible
                                     Keys.onReturnPressed: dropdown.openMenu()
                                     Keys.onEnterPressed: dropdown.openMenu()
@@ -272,8 +283,15 @@ Item {
                                         anchors.centerIn: parent
                                         spacing: 4
                                         Swatch { anchors.verticalCenter: parent.verticalCenter; visible: !!row.it.swatches; roles: row.it.swatches ? row.it.swatches[row.it.options.indexOf(row.it.value)] || [] : [] }
+                                        Item {
+                                            visible: row.folds
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 32
+                                            height: 24
+                                            Picture { anchors.centerIn: parent; scale: 0.6; on: true; pic: row.folds ? P.draw(row.kind, row.it.value) || ({}) : ({}) }
+                                        }
                                         Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: page.optionLabel(row.it, row.it.value); color: Colors.primary }
-                                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 20; color: Colors.primary }
+                                        SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 20; color: Colors.primary; rotation: 180 * row.fold }
                                     }
                                     MouseArea {
                                         id: ddHit
@@ -288,12 +306,30 @@ Item {
                             // what goes under the words: few choices, a slider, a field
                             Item {
                                 id: below
-                                visible: row.grouped || row.sliding || row.typed
+                                visible: row.grouped || row.sliding || row.typed || row.pictured && (!row.folds || row.fold > 0)
                                 x: 16
                                 width: parent.width - 32
-                                y: words.y + words.implicitHeight + 8
-                                opacity: row.off && row.grouped ? 0.7 : words.opacity   // (ButtonGroup dims itself)
-                                implicitHeight: row.grouped ? 40 : row.sliding ? 44 : 56
+                                y: row.folds ? row.head : words.y + words.implicitHeight + 8
+                                opacity: (row.off && row.grouped ? 0.7 : words.opacity) * (row.folds ? row.fold : 1)   // (ButtonGroup dims itself)
+                                implicitHeight: row.pictured ? drawn.implicitHeight : row.grouped ? 40 : row.sliding ? 44 : 56
+                                Loader {
+                                    id: drawn
+                                    width: parent.width
+                                    active: row.pictured && (!row.folds || row.fold > 0)
+                                    sourceComponent: Component {
+                                        Pictures {
+                                            kind: row.kind
+                                            options: JSON.parse(choices)
+                                            // (as text: the same list again isn't new tiles)
+                                            readonly property string choices: JSON.stringify(row.it.options || [])
+                                            labels: row.it.optionLabels
+                                            current: row.it.value
+                                            look: row.it.look
+                                            dimmed: row.off
+                                            onPicked: v => page.changed(row.it.id, v)
+                                        }
+                                    }
+                                }
                                 ButtonGroup {
                                     visible: row.grouped
                                     dimmed: row.off

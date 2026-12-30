@@ -49,7 +49,8 @@ Page {
             Item {
                 id: one
                 required property var modelData
-                Layout.preferredWidth: (all.width - all.columnSpacing * (all.columns - 1)) / all.columns
+                // (from the page, not the grid: that is as wide as these make it, and would never get narrower)
+                Layout.preferredWidth: (Math.min(page.width, 880) - all.columnSpacing * (all.columns - 1)) / all.columns
                 implicitHeight: shot.height + 72
                 enabled: !Looks.busy
                 activeFocusOnTab: true

@@ -69,7 +69,7 @@ PanelWindow {
     readonly property bool picture: !!item.file
     // as high as what's in it, and no higher than the screen has room for
     readonly property real panelFits: {
-        const view = item.view, room = Math.min(listTo, height - stage.y - 24) - 72
+        const view = item.view, room = Math.min(listTo, stage.room) - 72
         return 72 + Math.max(96, view === "media" ? media.high : view === "ask" ? Math.min(ask.high, room) : lister.cut(room))
     }
 
@@ -385,8 +385,28 @@ PanelWindow {
         id: stage
         readonly property real most: win.width - 24
         height: 1
-        x: (win.width - width) / 2 + shaker.value
-        y: Math.round(win.height * Settings.place)
+
+        // ── where it rests ── near its edge (Settings app → Spotlight → Edge), in the middle of it: 0 is the left or the
+        // top, 1 the right or the bottom. The pieces hang from that line, so they grow away from the edge. A new edge or
+        // place while it's open: it slides there
+        readonly property string edge: Settings.edge
+        readonly property bool upright: edge === "left" || edge === "right"
+        readonly property real off: Math.round(win.height * Settings.place)
+        // what's left for a piece to grow into
+        readonly property real room: win.height - (upright ? 24 : off) - 24
+        property real across: edge === "left" ? 0 : edge === "right" ? 1 : 0.5
+        property real down: edge === "top" ? 0 : edge === "bottom" ? 1 : 0.5
+        property real gapX: upright ? off : 0
+        property real gapY: upright ? 0 : off
+        Behavior on across { enabled: win.open && !Ease.calm; Move { ease: Ease.resize } }
+        Behavior on down { enabled: win.open && !Ease.calm; Move { ease: Ease.resize } }
+        Behavior on gapX { enabled: win.open && !Ease.calm; Move { ease: Ease.resize } }
+        Behavior on gapY { enabled: win.open && !Ease.calm; Move { ease: Ease.resize } }
+        readonly property real restX: { const g = Math.max(12, Math.min(gapX, win.width - width - 12)); return g + (win.width - 2 * g - width) * across }
+        x: restX + shaker.value
+        y: Math.round(gapY + (win.height - 2 * gapY) * down)
+        // (at rest on whole pixels: the words are sharp)
+        function hang(h) { const y = -h * down; return Math.abs(h - Math.round(h)) < 0.01 ? Math.round(y) : y }
 
         // ── how big each piece is ── from what it holds
         // a wallpaper's: its own ratio, and as much of the screen as any other, unless there's no room for it
@@ -394,7 +414,7 @@ PanelWindow {
             const r = Items.ratios[win.item.file || ""] || win.width / Math.max(1, win.height)
             const area = Math.max(130000, Math.min(460000, win.width * win.height * win.pictureShare))
             const wide = Math.min(Math.sqrt(area * r), most - win.pictureSearch - rightWants - 2 * win.gap)
-            const w = Math.min(wide, Math.min(win.height * 0.64, win.height - y - 84) * r)
+            const w = Math.min(wide, Math.min(win.height * 0.64, room - 60) * r)
             return Qt.size(Math.round(w), Math.round(w / r))
         }
         readonly property real fieldWants: win.mode === "text" ? Math.max(win.picture ? win.pictureSearch : 0, 62 + field.contentWidth + (rest.visible ? rest.implicitWidth : 0) + 28)
@@ -409,26 +429,32 @@ PanelWindow {
         width: Math.min(most, Math.max(win.widest, fieldWants + middleWants + rightWants + 2 * win.gap))
         property real middle: middleWants
         property real rightWide: rightWants
-        property real leftHigh: win.panel ? Math.min(win.panelFits, win.height - y - 24) : high
+        property real leftHigh: win.panel ? Math.min(win.panelFits, room) : high
         property real middleHigh: win.picture ? sheet.height + strip.implicitHeight : high
         Behavior on width { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on middle { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on rightWide { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on leftHigh { enabled: win.open; Move { ease: Ease.resize } }
         Behavior on middleHigh { enabled: win.open; Move { ease: Ease.resize } }
-        readonly property real away: win.height * 1.15 - y
+        // from past its edge, and back over it, all of it: turned, a piece is higher than it stands
+        readonly property real clear: win.height * 0.15 + Math.max(leftHigh, middleHigh, high)
+        readonly property real away: edge === "top" ? -off - clear : edge === "bottom" ? off + clear : 0
+        readonly property real aside: edge === "left" ? -restX - width - clear : edge === "right" ? win.width - restX + clear : 0
 
         // ═════════════ the search field, and what it turns into ═════════════
         Piece {
             id: fieldPiece
-            slot: 0
+            // (from the left, the right one leads: they don't run through each other)
+            slot: stage.edge === "left" ? 2 : 0
             here: win.open
             away: stage.away
+            aside: stage.aside
+            y: stage.hang(height)
             width: Math.max(96, stage.width - stage.middle - stage.rightWide - 2 * win.gap)
             height: stage.leftHigh
             // (a slider and a switch are two parts with a gap between: nothing behind them)
             color: win.mode === "slider" || win.mode === "toggle" ? "transparent" : Colors.surface_container_high
-            radii: win.panel ? [win.big, win.tight, win.big, win.big] : [win.round, win.tight, win.tight, win.round]
+            radii: win.panel ? [win.big, stage.edge === "top" ? win.tight : win.big, stage.edge === "bottom" ? win.tight : win.big, win.big] : [win.round, win.tight, win.tight, win.round]
 
             // the light that means the AI, round the piece while it thinks
             AiGlow { id: glow; anchors.fill: parent; z: -1; radius: win.big; thinking: Asker.busy && win.open && win.panel && win.item.key === "ask"; theme: [Colors.primary, Colors.tertiary, Colors.secondary] }
@@ -570,7 +596,9 @@ PanelWindow {
             slot: 1
             here: win.open
             away: stage.away
+            aside: stage.aside
             x: fieldPiece.width + win.gap
+            y: stage.hang(height)
             width: stage.middle
             height: stage.middleHigh
             color: Colors.primary_container
@@ -600,10 +628,12 @@ PanelWindow {
         // ═════════════ the type ═════════════
         Piece {
             id: typePiece
-            slot: 2
+            slot: stage.edge === "left" ? 0 : 2
             here: win.open
             away: stage.away
+            aside: stage.aside
             x: itemPiece.x + itemPiece.width + win.gap
+            y: stage.hang(height)
             width: stage.rightWide
             height: stage.high
             readonly property string type: win.item.type
@@ -666,7 +696,9 @@ PanelWindow {
         // how it works, the first few times
         Hints {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.max(stage.leftHigh, stage.middleHigh) + 16
+            // (on the side away from the bottom edge)
+            readonly property real high: Math.max(stage.leftHigh, stage.middleHigh)
+            y: stage.edge === "bottom" ? -high - 16 - height : high * (1 - stage.down) + 16
             opacity: win.open && win.hinting ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 260 } }

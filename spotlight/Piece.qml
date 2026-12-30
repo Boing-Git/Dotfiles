@@ -12,8 +12,10 @@ Item {
     property int slot: 0
     property int slots: 3
     property bool here: false
-    // how far off it comes from (px; negative: from above), and how far it turns on the way
+    // how far off it comes from (px, down; negative: from above. `aside`: to the right, negative: from the left), and how
+    // far it turns on the way
     property real away: 1000
+    property real aside: 0
     property real turn: Settings.turn
 
     property color color: "transparent"
@@ -58,7 +60,7 @@ Item {
     opacity: Ease.calm ? Math.max(0, 1 - out) : 1
     transform: [
         Rotation { origin.x: piece.width / 2; origin.y: piece.height / 2; angle: Ease.calm ? 0 : piece.out * piece.turn * piece._way },
-        Translate { y: Ease.calm ? 0 : piece.out * piece.away }
+        Translate { x: Ease.calm ? 0 : piece.out * piece.aside; y: Ease.calm ? 0 : piece.out * piece.away }
     ]
 
     Rectangle {

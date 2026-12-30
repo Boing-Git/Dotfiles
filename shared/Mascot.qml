@@ -9,6 +9,8 @@ import "m3shapes.js" as M3
 //   "puffy"    a pufferfish in M3E's Puffy shape: it puffs up (bigger, spikes out) when poked
 //              or held, breathes slowly at rest
 //   "droplet"  a water drop: wobbles when touched, with a glassy shine and ripples under it
+//   "spotlight" a caterpillar of three pieces, as its bar: the head and two that follow, and when it's touched or
+//              glad they hop one after another
 //
 //   Mascot { kind: "dial-e"; width: 120; height: 120; body: Roles.primary_container; ... }
 //
@@ -110,7 +112,8 @@ Item {
         "dial-e":  { "": "12SidedCookie", happy: "Sunny", sad: "GhostIsh", angry: "Burst", love: "Heart", dizzy: "SoftBoom", asleep: "Arch" },
         "puffy":   { "": "Puffy", happy: "Flower", sad: "GhostIsh", angry: "Boom", love: "Heart", dizzy: "SoftBurst", asleep: "Puffy" },
         "droplet": { "": "M50 5C50 5 16 47 16 64C16 83 31 95 50 95C69 95 84 83 84 64C84 47 50 5 50 5Z",
-                     happy: "8LeafClover", sad: "GhostIsh", angry: "Burst", love: "Heart", dizzy: "Puffy", asleep: "Semicircle" }
+                     happy: "8LeafClover", sad: "GhostIsh", angry: "Burst", love: "Heart", dizzy: "Puffy", asleep: "Semicircle" },
+        "spotlight": { "": "Square", happy: "Sunny", sad: "GhostIsh", angry: "Burst", love: "Heart", dizzy: "SoftBoom", asleep: "Circle" }
     })
     readonly property string feeling: mood !== "" ? mood : asleep ? "asleep" : ""
     readonly property string shapeNow: (shapes[kind] || shapes["dial-e"])[feeling] || (shapes[kind] || shapes["dial-e"])[""]
@@ -186,12 +189,12 @@ Item {
     function poke() {
         if (calm) return
         sx.kick(2.2); sy.kick(-2.6)
-        for (const e of [pupilL, pupilR, puffyEye, dropL, dropR]) { e.springX.kick(Math.random() * 600 - 300); e.springY.kick(Math.random() * 600 - 300) }
+        for (const e of [pupilL, pupilR, puffyEye, dropL, dropR, spotL, spotR]) { e.springX.kick(Math.random() * 600 - 300); e.springY.kick(Math.random() * 600 - 300) }
         puffBy(0.6)
         wobble.kick(160)
         ripples.start()
     }
-    function cheer() { if (!calm) { hop.kick(-900); sy.kick(-2) } }
+    function cheer() { if (!calm) { hop.kick(-900); sy.kick(-2); if (kind === "spotlight") ripples.start() } }
 
     // cross: it shakes (the angry shape and colour come with the mood)
     SpringValue { id: shake; to: 0; value: 0; stiffness: 900; dampingRatio: root.calm ? 1 : 0.12; epsilon: 0.05 }
@@ -235,7 +238,7 @@ Item {
         NumberAnimation { to: 0; duration: 1900; easing.type: Easing.InOutSine }
     }
 
-    // the whole body's motion, shared by the three: squash and stretch from the feet, the
+    // the whole body's motion, shared by them all: squash and stretch from the feet, the
     // feeling's size, the hop, the shake, the run's bob and lean
     component Body: Item {
         anchors.fill: parent
@@ -302,7 +305,7 @@ Item {
             radius: width / 2
             x: eye.size * 0.55
             y: eye.size * 0.75 + fall.t * eye.size * 1.6
-            // light, so it reads as a tear on any of the three bodies
+            // light, so it reads as a tear on any of the bodies
             color: root.eyeWhite
             visible: root.mood === "sad"
             opacity: root.calm ? 0.9 : 1 - fall.t
@@ -639,6 +642,74 @@ Item {
                 Repeater { model: [Qt.point(root.s * 0.28, root.s * 0.76), Qt.point(root.s * 0.72, root.s * 0.76)]; delegate: root.cheek }
                 Mouth { x0: root.s * 0.43; x1: root.s * 0.57; y0: root.s * 0.81; bend: root.s * 0.06 }
             }
+        }
+    }
+
+    // ── Spotlight ── the head (or the feeling's shape) and the two pieces behind it, each on its little feet. The
+    // ripples' clock is their hop: one piece after another
+    Body {
+        visible: root.kind === "spotlight"
+
+        Repeater {
+            model: root.kind === "spotlight" ? [{ x: 0.81, size: 0.2, late: 0.5 }, { x: 0.515, size: 0.28, late: 0.25 }] : []
+            Item {
+                id: piece
+                required property var modelData
+                required property int index
+                readonly property real t: Math.max(0, Math.min(1, (ripples.t - modelData.late) * 1.8))
+                width: root.s * modelData.size
+                height: width
+                x: root.s * modelData.x
+                y: root.s * 0.86 - height - root.s * (0.16 * Math.sin(t * Math.PI) + 0.015 * root.breath * (index + 1))
+                   - (root.running && !root.calm ? Math.abs(Math.sin(root.stride - modelData.late * 3)) * root.s * 0.05 : 0)
+                Rectangle { width: parent.width * 0.46; height: root.s * 0.08; radius: height / 2; x: (parent.width - width) / 2; y: parent.height - height * 0.45; color: root.ink }
+                Rectangle { anchors.fill: parent; radius: width * 0.36; color: piece.index === 0 ? root.accent : root.shownBody }
+            }
+        }
+
+        // the head, on two feet
+        Item {
+            id: spotHead
+            width: root.s * 0.58
+            height: width
+            x: -root.s * 0.05
+            y: root.s * 0.88 - height - root.s * 0.1 * Math.sin(Math.max(0, Math.min(1, ripples.t * 1.8)) * Math.PI)
+            Repeater {
+                model: 2
+                Rectangle {
+                    required property int index
+                    width: root.s * 0.13
+                    height: root.s * 0.09
+                    radius: height / 2
+                    color: root.ink
+                    x: spotHead.width * (index === 0 ? 0.24 : 0.54)
+                    y: spotHead.height - height * 0.75 - (root.running && !root.calm ? Math.max(0, Math.sin(root.stride + index * Math.PI)) * root.s * 0.05 : 0)
+                }
+            }
+            Shape {
+                id: spotBody
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                rotation: spin.value * 3   // (a quarter turn: its four sides land on themselves)
+                ShapePath {
+                    fillColor: root.shownBody
+                    strokeColor: "transparent"
+                    PathPolyline { path: root.kind === "spotlight" ? root.outline(spotBody.width) : [] }
+                }
+            }
+        }
+
+        // cuteness: eyes a quarter of the head each, just under its middle, a tiny mouth between them
+        Item {
+            anchors.fill: parent
+            anchors.topMargin: spotHead.y - root.s * 0.3
+            anchors.bottomMargin: -anchors.topMargin
+            GooglyEye { id: spotL; size: root.s * 0.16; x: root.s * 0.06; y: root.s * 0.5 }
+            GooglyEye { id: spotR; size: root.s * 0.16; x: root.s * 0.26; y: root.s * 0.5 }
+            Brow { x0: root.s * 0.07; y0: root.s * 0.46; w: root.s * 0.14; side: -1 }
+            Brow { x0: root.s * 0.27; y0: root.s * 0.46; w: root.s * 0.14; side: 1 }
+            Repeater { model: [Qt.point(root.s * 0.08, root.s * 0.7), Qt.point(root.s * 0.4, root.s * 0.7)]; delegate: root.cheek }
+            Mouth { x0: root.s * 0.19; x1: root.s * 0.29; y0: root.s * 0.71; bend: root.s * 0.05 }
         }
     }
     NumberAnimation {

@@ -1,0 +1,1 @@
+../shared/settings/FocusRing.qml

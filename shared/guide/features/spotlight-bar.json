@@ -7,7 +7,7 @@
   "kind": "feature",
   "job": "Getting around",
   "icon": "search",
-  "say": "Three pieces that hold everything: what you type or change, the thing itself and its kind. Each is as big as what's in it, so nothing is cut. Scroll or press ↑ ↓ through the things, Tab through App, Setting, Control and Wallpaper. A click on the handle at the bottom of the screen opens it.",
+  "say": "Three pieces that hold everything: what you type or change, the thing itself and its kind. Each is as big as what's in it, so nothing is cut. Scroll or press ↑ ↓ through the things, Tab through App, Setting, Control and Wallpaper. A click on the handle at its edge of the screen opens it; Settings has which edge that is.",
   "order": 1,
   "words": "three pieces cookie scroll handle",
   "open": {

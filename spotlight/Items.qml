@@ -210,11 +210,12 @@ Singleton {
           mark: () => "schedule", state: () => pretty(today.reduce((a, t) => a + t.s, 0)), none: () => ({ icon: "hourglass_empty", text: "Nothing counted yet today" }),
           rows: () => today.slice(0, 12).map(t => ({ key: t.c, title: t.name, note: pretty(t.s) + " today", icon: "apps", image: t.e ? Quickshell.iconPath(t.e.icon, true) : "",
               act: () => { if (t.e) t.e.execute() }, go: true })) } : null,
-        { key: "shells", name: "Shells", icon: "swap_horiz", type: "Control", mode: "panel", words: "switch dial-e puffy droplet spotlight desktop",
-          state: () => "Spotlight", mark: () => "check", tiles: 5,
+        { key: "shells", name: "Shells", icon: "swap_horiz", type: "Control", mode: "panel", words: "switch dial-e puffy droplet spotlight desktop about mascot",
+          state: () => "Spotlight", mark: () => "check", tiles: 3,
           rows: () => [["dial-e", "Dial-E", "donut_large"], ["puffy", "Puffy", "bubble_chart"], ["droplet", "Droplet", "water_drop"], ["", "Spotlight", "search"]].map(s => ({ key: "shell:" + s[0], title: s[1], icon: s[2], on: s[0] === "", go: s[0] !== "",
               act: () => { if (s[0]) run([script("shell"), "switch", s[0]]) } }))
-              .concat([{ key: "guide", title: "Guide", icon: "menu_book", act: () => run([script("guide"), "shells/spotlight"]), go: true }]) },
+              .concat([{ key: "guide", title: "Guide", icon: "menu_book", act: () => run([script("guide"), "shells/spotlight"]), go: true },
+                       { key: "about", title: "About", icon: "info", act: () => about(), go: true }]) },
         { key: "power", name: "Power", icon: "power_settings_new", type: "Control", mode: "panel", words: "shut down restart reboot log out lock suspend sleep off",
           state: () => "Choose", mark: () => "touch_app", tiles: 5,
           rows: () => [["Lock", "lock", ["loginctl", "lock-session"], ""], ["Suspend", "bedtime", ["systemctl", "suspend"], ""],
@@ -225,6 +226,7 @@ Singleton {
 
     // the Screenshot item asks shell.qml for Dial-E's screenshot tool
     signal shoot()
+    signal about()
 
     // a number for each object, the same every time it's asked (a window's own row, whatever its title says)
     QtObject {

@@ -3,9 +3,9 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// About: the dotfiles' three shells as their mascots, side by side on a card, in every shell that has one. The shell
+// About: the dotfiles' shells as their mascots, side by side on a card, in every shell that has one. The shell
 // that runs (`here`) is the one picked; a click, or Tab and the arrows and Enter, picks another to read its line.
-// All three watch the pointer. Escape or a click outside closes it. (Changing shell is Settings → All shells → Shell.)
+// They all watch the pointer. Escape or a click outside closes it. (Changing shell is Settings → All shells → Shell.)
 // Each mascot keeps a secret (the spoilers section at the end of quickshell/CLAUDE.md).
 //
 //   About { here: "droplet"; roles: Colors; screen: … }      open(), or: qs ipc call about open
@@ -59,7 +59,10 @@ PanelWindow {
           story: "Puff! I'm Puffy, the shell OmniFormis started as. I puff up when you open things and calm down when you close them. Try my control center's quick toggles, the launcher's /run and the overview." },
         { name: "droplet", title: "Droplet", tone: "secondary",
           line: "Pull a drop out of the edge and drag it onto the next.",
-          story: "Blup. I'm Droplet. In my shell you pull a drop out of the edge and drag it onto circles, and the chain joins like water: Apps onto an app, Wi-Fi onto a network. A click on a circle does it too." }
+          story: "Blup. I'm Droplet. In my shell you pull a drop out of the edge and drag it onto circles, and the chain joins like water: Apps onto an app, Wi-Fi onto a network. A click on a circle does it too." },
+        { name: "spotlight", title: "Spotlight", tone: "primary",
+          line: "One bar in three pieces: type a thing, or scroll to it.",
+          story: "Wheee! I'm Spotlight, and I'm three pieces because my bar is. We always go one after the other. Type anything and I roll to it, scroll and I go through it all, and my first piece turns into whatever you need: a slider, a switch, a list." }
     ]
     readonly property var shell: shells.find(s => s.name === picked) || shells[0]
 
@@ -99,7 +102,7 @@ PanelWindow {
 
     Rectangle {
         id: card
-        width: 760
+        width: 880
         height: 440
         anchors.centerIn: parent
         radius: 32                  // M3E extra large increased
@@ -129,7 +132,7 @@ PanelWindow {
             opacity: card.held
             anchors.horizontalCenter: parent.horizontalCenter
             y: 62
-            spacing: 24
+            spacing: 8
 
             Repeater {
                 model: win.shells
@@ -139,7 +142,7 @@ PanelWindow {
                     readonly property string name: modelData.name
                     readonly property bool runs: name === win.here
                     readonly property bool picked: name === win.picked
-                    width: 210
+                    width: 200
                     height: 250
 
                     activeFocusOnTab: true
@@ -211,12 +214,22 @@ PanelWindow {
                         color: win.roles.on_surface_variant
                     }
 
-                    // hold Puffy until it's fully puffed, or pull Droplet down to pour it: its secret
+                    // hold Puffy until it's fully puffed, pull Droplet down to pour it, or scroll Spotlight round: its secret
                     MouseArea {
                         anchors.fill: mascot
                         property real pressedAt: 0
                         property point from: Qt.point(0, 0)
                         property bool secret: false
+
+                        // (three notches of the wheel, or as far on a touchpad)
+                        property real rolled: 0
+                        onWheel: wheel => {
+                            if (slot.name !== "spotlight") return
+                            const before = Math.floor(rolled / 120)
+                            rolled += Math.abs(wheel.angleDelta.y)
+                            if (Math.floor(rolled / 120) > before) mascot.poke()   // (a touchpad sends many small ones)
+                            if (rolled >= 360) { rolled = 0; slot.tell() }
+                        }
                         onPressed: mouse => {
                             pressedAt = Date.now()
                             from = Qt.point(mouse.x, mouse.y)

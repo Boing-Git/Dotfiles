@@ -4,7 +4,7 @@ import Quickshell.Io
 import "dial-e/screenshot" as DialE
 import "puffy/desktop" as Puffy
 
-// Spotlight: one bar that finds and does everything (Bar.qml). At rest there is only a small handle at the bottom
+// Spotlight: one bar that finds and does everything (Bar.qml). At rest there is only a small handle on its edge
 // of the screen; a click on it, or a key, brings the bar up in three pieces. The volume and brightness
 // (Osd.qml), an arriving notification (Toast.qml) and the lock (Lock.qml) are made of the same pieces.
 //
@@ -26,6 +26,10 @@ Scope {
     Timer { id: shootSoon; interval: 640; onTriggered: shooter.start(NaN, NaN) }
     Connections { target: shooter; function onPhaseChanged() { if (shooter.phase === "freezing") bar.close() } }
 
+    // the shells' mascots (shared/About.qml): Shells → About, qs ipc call about open
+    About { id: about; here: "spotlight"; roles: Colors }
+    Connections { target: Items; function onAbout() { bar.close(); about.open() } }
+
     // the desktop widgets every shell shows, and the Infinite layout's zoom out
     Puffy.DesktopWidgets { id: desktopWidgets }
     Binding { target: Items; property: "albumWall"; value: desktopWidgets.albumWall }
@@ -33,7 +37,7 @@ Scope {
 
     // a new theme (color-schemes/set-theme.sh): Spotlight takes it where it stands, so the bar stays open while you try
     // wallpapers. (A file of its own saved meanwhile waits until nothing is out.)
-    readonly property bool engaged: bar.open || lock.locked || toast.out || osd.out || shooter.phase !== "idle" || shootSoon.running
+    readonly property bool engaged: bar.open || lock.locked || toast.out || osd.out || shooter.phase !== "idle" || shootSoon.running || about.shown
     IpcHandler { target: "theme"; function reload(): void { Colors.reload() } }
     Binding { target: Quickshell; property: "watchFiles"; value: !root.engaged }
 

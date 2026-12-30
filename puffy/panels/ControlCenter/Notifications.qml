@@ -187,7 +187,7 @@ Item {
         height: 64
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 8
-        x: notificationsRoot.mapToItem(parent, 0, 0).x
+        x: (parent.width - width) / 2
         
         color: "transparent"
         opacity: notificationsRoot.count > 0 && !notificationsRoot.editing ? 1.0 : 0.0

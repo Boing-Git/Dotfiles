@@ -69,29 +69,44 @@ Rectangle {
     readonly property real artSize: isVertical && !isExpanded ? artGrown : 148
     // lying down, the cover pushes the words aside as far as it reaches (its size, its offset and the music's
     // stretch), and is no bigger than leaves them room
-    readonly property real artScale: isVertical ? 0.9 : Math.max(0.2, Math.min(currentMediaPlayerArtScale, (artMostReach - 74 - currentMediaPlayerArtOffsetX) / 74 / (1 + Vars.mediaArtStretch / 2)))
+    readonly property real artScale: isVertical ? 0.9 : Math.max(0.2, Math.min(currentMediaPlayerArtScale, (artMostReach - 74 - currentMediaPlayerArtOffsetX) / 74 / (1 + Vars.mediaArtStretch / 2), (artMostReach + 16 + sideRoom) / 74 / (1 + Vars.mediaArtStretch / 2 + artWidest)))
     readonly property real artMostReach: Math.max(148, Math.min(width, 500) - 284)
-    readonly property real artReach: Math.max(0, Math.min(artMostReach, 74 + currentMediaPlayerArtOffsetX + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
-    // the cover sticks out over the card's top edge (Album art sticks out): the card stands this much lower in its
-    // box, so a third of what's seen of the cover is over it, more with a Y offset upwards. It isn't cut to the card then
+    // how far the cover may stick out past the card's sides before something cuts it (the control center's panel does)
+    property real sideRoom: Infinity
+    // (its shape's furthest point at the loudest, of half its box)
+    readonly property real artWidest: artShapeReach * (1 + Vars.mediaArtStretch)
+    readonly property real artHalf: (isVertical ? artSize / 2 : 74) * artScale * artWidest
+    // the X offset, held to where the cover is still whole (its middle is 16 + 74 into the card)
+    readonly property real artShift: isVertical ? Math.max(-artShiftMost, Math.min(artShiftMost, currentMediaPlayerArtOffsetX)) : Math.max(currentMediaPlayerArtOffsetX, artHalf - 90 - sideRoom)
+    readonly property real artShiftMost: Math.max(0, width / 2 + sideRoom - artHalf)
+    readonly property real artReach: Math.max(0, Math.min(artMostReach, 74 + artShift + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
+    // the cover sticks out over the card's edge (Album art sticks out): the card leaves this much of its box free, over
+    // it and under it. A third of what's seen of the cover is over the top edge, and the Y offset moves it from there:
+    // up, or down past the bottom edge (upright, down only into the card: its words are under it). It isn't cut then
     readonly property bool artPops: Vars.mediaPlayerArtPops
     readonly property real artAcross: isVertical ? artSize : 148 * artScale
-    readonly property real artSeen: artAcross * (isVertical ? artScale : 1) * Math.max(...M3.radii(M3.paths[currentMediaPlayerShape] || M3.paths["12SidedCookie"], 48)) / 50
-    readonly property real artOver: !artPops ? 0 : Math.min(artAcross * 0.7, artAcross / 2 - artSeen / 6 + (isVertical ? 16 : 0) - Math.min(0, currentMediaPlayerArtOffsetY))
+    readonly property real artShapeReach: Math.max(...M3.radii(M3.paths[currentMediaPlayerShape] || M3.paths["12SidedCookie"], 48)) / 50
+    readonly property real artSeen: artAcross * (isVertical ? artScale : 1) * artShapeReach
+    // (its middle, from the card's top edge)
+    readonly property real artSpot: Math.max(-artAcross * 0.2, Math.min(isVertical ? artAcross / 2 : 180 + artAcross * 0.2, artSeen / 6 - (isVertical ? 16 : 0) + currentMediaPlayerArtOffsetY))
+    readonly property real artOver: !artPops ? 0 : Math.max(0, artAcross / 2 - artSpot)
+    readonly property real artBelow: !artPops || isVertical || isExpanded && !isHorizontalExpansion ? 0 : Math.max(0, artSpot + artSeen / 2 - 180)
     // how much taller than its card that makes the box (upright, it is in the cover's own room)
     readonly property real rise: isVertical ? 0 : artOver
     // the height with the lyrics closed
-    readonly property real restHeight: isVertical ? 160 + artGrown : 180 + rise
+    readonly property real restHeight: isVertical ? 172 + artGrown : 180 + rise + artBelow
 
     // ── where things are ── all of the above is where they end up; these go there, together, in one slide
     property real artOut: artOver
+    property real artUnder: artBelow
     property real artWide: artSize
-    property real artMid: artPops ? artAcross / 2 - artOver - (isVertical ? 0 : 16) : isVertical ? artSize / 2 + Math.min(0, currentMediaPlayerArtOffsetY) : 74 + currentMediaPlayerArtOffsetY
-    property real artAside: currentMediaPlayerArtOffsetX
+    property real artMid: artPops ? (isVertical ? artAcross / 2 - artOver : artSpot - 16) : isVertical ? artSize / 2 + Math.min(0, currentMediaPlayerArtOffsetY) : 74 + currentMediaPlayerArtOffsetY
+    property real artAside: artShift
     property real upright: isVertical ? 1 : 0
     property real wordsX: isVertical ? 0 : artReach + 16
     property real wordsY: isVertical ? artSize - artOver + 16 : 0
     Behavior on artOut { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+    Behavior on artUnder { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     Behavior on artWide { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     Behavior on artMid { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     Behavior on artAside { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -246,6 +261,7 @@ Rectangle {
         id: card
         anchors.fill: parent
         anchors.topMargin: mediaPlayerRoot.artOut
+        anchors.bottomMargin: mediaPlayerRoot.artUnder
     }
 
     Primitives.SquircleMask {
@@ -402,7 +418,7 @@ Rectangle {
         id: contentLayer
         anchors.fill: card
         // (a layer would cut the cover off at the card's edge)
-        layer.enabled: mediaPlayerRoot.artOut === 0
+        layer.enabled: !mediaPlayerRoot.artPops && mediaPlayerRoot.artOut === 0 && mediaPlayerRoot.artUnder === 0
         layer.smooth: true
         layer.samples: Vars.layerSamples
         layer.effect: MultiEffect {
@@ -412,18 +428,16 @@ Rectangle {
             maskSpreadAtMin: 1.0
         }
 
-        GridLayout {
+        Item {
+            id: inner
             anchors.fill: parent
             anchors.margins: 16
-            rowSpacing: 16
-            columnSpacing: 16
-            columns: (isExpanded && isHorizontalExpansion) ? 2 : 1
 
+            // (with the lyrics beside it, it keeps the width it had: 500 of the card's 900)
             Item {
                 id: songArea
-                Layout.fillWidth: true
-                Layout.fillHeight: !isExpanded || isHorizontalExpansion
-                Layout.preferredHeight: isVertical ? mediaPlayerRoot.wordsY + words.implicitHeight : 148
+                width: isHorizontalExpansion ? 468 : inner.width
+                height: !isExpanded || isHorizontalExpansion ? inner.height : isVertical ? mediaPlayerRoot.wordsY + words.implicitHeight : 148
 
                 // the album art
                 Item {
@@ -539,26 +553,28 @@ Rectangle {
             height: songArea.height - y
             spacing: 0
 
-            // Top section: Titles and Play Button
+            // The title, as wide as the words go
+            QsText {
+                text: mprisPlayer ? (mprisPlayer.trackTitle || (mprisPlayer.metadata ? mprisPlayer.metadata["xesam:title"] : null) || mprisPlayer.identity || "Unknown Title") : "No Media Playing"
+                font.family: Vars.fontFamily
+                font.pixelSize: 22     // M3 title large, emphasized
+                setWeight: 800
+                color: Theme.on_surface
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            // Under it the artist, the time with the player it comes from, and Play/Pause
             RowLayout {
                 Layout.fillWidth: true
+                Layout.topMargin: 2
                 spacing: 12
 
-                // Metadata Column
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
                     Layout.alignment: Qt.AlignTop
+                    spacing: 2
 
-                    QsText {
-                        text: mprisPlayer ? (mprisPlayer.trackTitle || (mprisPlayer.metadata ? mprisPlayer.metadata["xesam:title"] : null) || mprisPlayer.identity || "Unknown Title") : "No Media Playing"
-                        font.family: Vars.fontFamily
-                        font.pixelSize: 22     // M3 title large, emphasized
-                        setWeight: 800
-                        color: Theme.on_surface
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
                     QsText {
                         text: mprisPlayer ? (mprisPlayer.trackArtist || "") : "Play something and it shows here"
                         font.family: Vars.fontFamily
@@ -567,103 +583,99 @@ Rectangle {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
 
-                    Item {
-                        Layout.preferredHeight: 4
-                    } // Spacer
+                        QsText {
+                            text: formatTime(mprisPlayer ? mprisPlayer.position : 0) + " / " + formatTime(mprisPlayer ? mprisPlayer.length : 0)
+                            font.family: Vars.fontFamily
+                            font.pixelSize: 12
+                            color: Theme.on_surface_variant
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
 
-                    QsText {
-                        text: formatTime(mprisPlayer ? mprisPlayer.position : 0) + " / " + formatTime(mprisPlayer ? mprisPlayer.length : 0)
-                        font.family: Vars.fontFamily
-                        font.pixelSize: 12
-                        color: Theme.on_surface_variant
+                        // Player Selector Pill
+                        Primitives.Squircle {
+                            id: playerSelectorPill
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: playerSelectorRow.implicitWidth + 24
+                            Layout.preferredHeight: 36
+                            Layout.minimumWidth: Layout.preferredWidth
+                            radius: Vars.corner(18)
+                            antialiasing: true
+                            // Tonal, so play/pause stays the one filled primary action on the card
+                            color: Theme.secondary_container
+                            visible: Mpris.players.values.length > 1
+
+                            RowLayout {
+                                id: playerSelectorRow
+                                anchors.centerIn: parent
+                                spacing: 4
+                                QsText {
+                                    text: mprisPlayer ? (mprisPlayer.identity || "Unknown") : "Player"
+                                    font.family: Vars.fontFamily
+                                    font.pixelSize: 14
+                                    color: Theme.on_secondary_container
+                                    setWeight: 600
+                                }
+                                SymbolIcon {
+                                    size: 20
+                                    color: Theme.on_secondary_container
+                                    weight: 700
+                                    text: "\ue5cf" // expand_more
+                                }
+                            }
+                            MouseArea {
+                                id: playerSelectorMouse
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                                activeFocusOnTab: true
+                                Primitives.FocusRing { target: playerSelectorMouse.parent }
+                                onClicked: activate()
+                                function activate() {
+                                    playerDropdown.visible = !playerDropdown.visible;
+                                }
+                            }
+                        }
                     }
                 }
 
-                // Player Selector and Play/Pause Button
-                RowLayout {
-                    Layout.alignment: Qt.AlignBottom | Qt.AlignRight
-                    spacing: 12 // Reverted spacing
+                // Play/Pause Button
+                Primitives.Squircle {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredWidth: 52
+                    Layout.preferredHeight: 52
+                    Layout.minimumWidth: 52
+                    radius: Vars.corner(playHit.pressed ? 10 : 16)      // M3E large, squarer while pressed
+                    Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
+                    antialiasing: true
+                    color: Theme.primary
 
-                    // Player Selector Pill
-                    Primitives.Squircle {
-                        id: playerSelectorPill
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: playerSelectorRow.implicitWidth + 24
-                        Layout.preferredHeight: 36
-                        Layout.minimumWidth: Layout.preferredWidth
-                        radius: Vars.corner(18)
-                        antialiasing: true
-                        // Tonal, so play/pause stays the one filled primary action on the card
-                        color: Theme.secondary_container
-                        visible: Mpris.players.values.length > 1
-
-                        RowLayout {
-                            id: playerSelectorRow
-                            anchors.centerIn: parent
-                            spacing: 4
-                            QsText {
-                                text: mprisPlayer ? (mprisPlayer.identity || "Unknown") : "Player"
-                                font.family: Vars.fontFamily
-                                font.pixelSize: 14
-                                color: Theme.on_secondary_container
-                                setWeight: 600
-                            }
-                            SymbolIcon {
-                                size: 20
-                                color: Theme.on_secondary_container
-                                weight: 700
-                                text: "\ue5cf" // expand_more
-                            }
-                        }
-                        MouseArea {
-                            id: playerSelectorMouse
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
-                            activeFocusOnTab: true
-                            Primitives.FocusRing { target: playerSelectorMouse.parent }
-                            onClicked: activate()
-                            function activate() {
-                                playerDropdown.visible = !playerDropdown.visible;
-                            }
-                        }
+                    SymbolIcon {
+                        filled: true
+                        anchors.centerIn: parent
+                        size: 28
+                        color: Theme.on_primary
+                        text: mprisPlayer && mprisPlayer.isPlaying ? "\ue034" : "\ue037" // pause : play_arrow
                     }
-
-                    // Play/Pause Button
-                    Primitives.Squircle {
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: 52
-                        Layout.preferredHeight: 52
-                        Layout.minimumWidth: 52
-                        radius: Vars.corner(playHit.pressed ? 10 : 16)      // M3E large, squarer while pressed
-                        Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast } }
-                        antialiasing: true
-                        color: Theme.primary
-
-                        SymbolIcon {
-                            filled: true
-                            anchors.centerIn: parent
-                            size: 28
-                            color: Theme.on_primary
-                            text: mprisPlayer && mprisPlayer.isPlaying ? "\ue034" : "\ue037" // pause : play_arrow
-                        }
-                        MouseArea {
-                            id: playHit
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
-                            activeFocusOnTab: true
-                            Primitives.FocusRing { target: parent.parent }
-                            onClicked: activate()
-                            function activate() {
-                                if (!mprisPlayer)
-                                    return;
-                                if (typeof mprisPlayer.togglePlaying === "function")
-                                    mprisPlayer.togglePlaying();
-                                else if (typeof mprisPlayer.playPause === "function")
-                                    mprisPlayer.playPause();
-                            }
+                    MouseArea {
+                        id: playHit
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        // the keys: Tab and the arrows reach it, Enter / Space work it (core/keynav.js)
+                        activeFocusOnTab: true
+                        Primitives.FocusRing { target: parent.parent }
+                        onClicked: activate()
+                        function activate() {
+                            if (!mprisPlayer)
+                                return;
+                            if (typeof mprisPlayer.togglePlaying === "function")
+                                mprisPlayer.togglePlaying();
+                            else if (typeof mprisPlayer.playPause === "function")
+                                mprisPlayer.playPause();
                         }
                     }
                 }
@@ -904,14 +916,28 @@ Rectangle {
         }
     }
 
-    // Lyrics Area
+    // Lyrics Area: beside the song, a column of its own as high as the card, its lines from the left; or under it, in the
+    // middle. As big as it will be from the start: the card grows round it, then the lines come in
     Item {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.preferredWidth: mediaPlayerRoot.isHorizontalExpansion ? 400 : -1
-        visible: mediaPlayerRoot.isExpanded
+        id: lyricsArea
+        readonly property bool beside: mediaPlayerRoot.isHorizontalExpansion
+        readonly property int align: beside ? Text.AlignLeft : Text.AlignHCenter
+        // how far the cover sticks out while they're open (upright it is its plain size, 148, then): so they stay where
+        // they are as they fade out, though the cover grows again
+        readonly property real over: !mediaPlayerRoot.isVertical ? mediaPlayerRoot.artOver : !mediaPlayerRoot.artPops ? 0
+            : Math.max(0, Math.min(148 * 0.7, 74 - 148 * mediaPlayerRoot.artSeen / mediaPlayerRoot.artAcross / 6 + 16 - mediaPlayerRoot.currentMediaPlayerArtOffsetY))
+        // (under the song, and under the cover where that hangs lower)
+        readonly property real under: mediaPlayerRoot.isVertical ? 148 - over + 16 + words.implicitHeight
+            : Math.max(148, mediaPlayerRoot.artPops ? mediaPlayerRoot.artSpot - 16 + mediaPlayerRoot.artSeen / 2 : 0)
+        x: beside ? songArea.width + 32 : 0
+        y: beside ? -16 : under + 16
+        width: beside ? 900 - 32 - x - 8 : inner.width
+        height: beside ? 180 : Math.max(0, 650 - 32 - over - y)
+        opacity: mediaPlayerRoot.isExpanded ? 1 : 0
+        visible: opacity > 0
+        Primitives.ContentFade on opacity { after: Vars.animationDuration * 0.6 }
         clip: true
-        
+
         ListView {
             id: lyricsListView
             anchors.fill: parent
@@ -928,7 +954,8 @@ Rectangle {
             // are never reachable. Dragging suspends the lock; it resumes a few seconds after
             // the user lets go so the view still catches back up to playback on its own.
             highlightRangeMode: (mediaPlayerRoot.autoScrollLyrics && !mediaPlayerRoot.lyricsManualScroll) ? ListView.StrictlyEnforceRange : ListView.NoHighlightRange
-            highlightMoveDuration: Vars.animationDuration
+            // (it opens on the line being sung, not on its way there)
+            highlightMoveDuration: lyricsArea.opacity < 1 ? 0 : Vars.animationDuration
 
             header: Item { width: lyricsListView.width; height: Math.max(0, lyricsListView.height / 2 - 20) }
             footer: Item { width: lyricsListView.width; height: Math.max(0, lyricsListView.height / 2 - 20) }
@@ -965,7 +992,7 @@ Rectangle {
             }
 
             Behavior on contentY {
-                enabled: mediaPlayerRoot.autoScrollLyrics && !mediaPlayerRoot.lyricsManualScroll && !lyricsListView.dragging && !lyricsListView.flicking
+                enabled: lyricsArea.opacity === 1 && mediaPlayerRoot.autoScrollLyrics && !mediaPlayerRoot.lyricsManualScroll && !lyricsListView.dragging && !lyricsListView.flicking
                 NumberAnimation {
                     duration: 400
                     easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard
@@ -982,9 +1009,11 @@ Rectangle {
                 font.pixelSize: (mediaPlayerRoot.autoScrollLyrics && index === mediaPlayerRoot.currentLyricIndex) ? 22 : 16
                 setWeight: (mediaPlayerRoot.autoScrollLyrics && index === mediaPlayerRoot.currentLyricIndex) ? 800 : 500
                 color: (mediaPlayerRoot.autoScrollLyrics && index === mediaPlayerRoot.currentLyricIndex) ? Theme.on_surface : Theme.on_surface_variant
-                opacity: mediaPlayerRoot.autoScrollLyrics ? (index === mediaPlayerRoot.currentLyricIndex ? 1.0 : 0.6) : 0.85
+                // (beside the song only five lines fit: they fade towards the card's edges, unless you scroll)
+                opacity: !mediaPlayerRoot.autoScrollLyrics ? 0.85 : index === mediaPlayerRoot.currentLyricIndex ? 1
+                    : lyricsArea.beside && !mediaPlayerRoot.lyricsManualScroll ? Math.max(0.15, 0.85 - 0.3 * Math.abs(index - mediaPlayerRoot.currentLyricIndex)) : 0.6
                 wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: lyricsArea.align
                 
                 Behavior on font.pixelSize { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                 Behavior on opacity { NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -1011,7 +1040,7 @@ Rectangle {
                     font.pixelSize: 14
                     color: Theme.on_surface_variant
                     font.italic: true
-                    horizontalAlignment: Text.AlignHCenter
+                    horizontalAlignment: lyricsArea.align
                     visible: mediaPlayerRoot.lyricsText !== "" && mediaPlayerRoot.lyricsText !== mediaPlayerRoot.noLyrics
                 }
                 
@@ -1024,7 +1053,7 @@ Rectangle {
                     color: Theme.on_surface
                     opacity: 0.85
                     wrapMode: Text.WordWrap
-                    horizontalAlignment: Text.AlignHCenter
+                    horizontalAlignment: lyricsArea.align
                 }
             }
         }

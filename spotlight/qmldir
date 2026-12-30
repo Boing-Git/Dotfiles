@@ -39,3 +39,6 @@ ContentFade 1.0 ContentFade.qml
 SpringValue 1.0 SpringValue.qml
 SmoothText 1.0 SmoothText.qml
 SymbolIcon 1.0 SymbolIcon.qml
+About 1.0 About.qml
+Mascot 1.0 Mascot.qml
+FocusRing 1.0 FocusRing.qml
