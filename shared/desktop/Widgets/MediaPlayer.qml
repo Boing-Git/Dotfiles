@@ -72,8 +72,17 @@ Rectangle {
     readonly property real artScale: isVertical ? 0.9 : Math.max(0.2, Math.min(currentMediaPlayerArtScale, (artMostReach - 74 - currentMediaPlayerArtOffsetX) / 74 / (1 + Vars.mediaArtStretch / 2)))
     readonly property real artMostReach: Math.max(148, Math.min(width, 500) - 284)
     readonly property real artReach: isVertical ? artSize : Math.max(0, Math.min(artMostReach, 74 + currentMediaPlayerArtOffsetX + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
-    // the card's height with the lyrics closed
-    readonly property real restHeight: isVertical ? 160 + artGrown : 180
+    // the cover sticks out over the card's top edge (Album art sticks out): the card stands this much lower in its
+    // box, so a third of what's seen of the cover is over it, more with a Y offset upwards. It isn't cut to the card then
+    readonly property bool artPops: Vars.mediaPlayerArtPops
+    readonly property real artAcross: isVertical ? artSize : 148 * artScale
+    readonly property real artSeen: artAcross * (isVertical ? artScale : 1) * Math.max(...M3.radii(M3.paths[currentMediaPlayerShape] || M3.paths["12SidedCookie"], 48)) / 50
+    property real artOut: !artPops ? 0 : Math.min(artAcross * 0.7, artAcross / 2 - artSeen / 6 + (isVertical ? 16 : 0) - Math.min(0, currentMediaPlayerArtOffsetY))
+    Behavior on artOut {
+        NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
+    }
+    // the height with the lyrics closed (upright, the cover's own room is what sticks out)
+    readonly property real restHeight: isVertical ? 160 + artGrown : 180 + artOut
     property bool isHorizontalExpansion: !forceVerticalExpansion && !isVertical && Vars.mediaPlayerLyricsExpansion === "Horizontal"
     property var syncedLyricsLines: []
     property int currentLyricIndex: -1
@@ -217,9 +226,16 @@ Rectangle {
     }
     color: "transparent"
 
+    // the card itself: all of it, but for what the cover sticks out by
+    Item {
+        id: card
+        anchors.fill: parent
+        anchors.topMargin: mediaPlayerRoot.artOut
+    }
+
     Primitives.SquircleMask {
         id: rootMaskShape
-        anchors.fill: parent
+        anchors.fill: card
         property real targetRad: Vars.corner(32)
         topLeftRadius: targetRad
         topRightRadius: targetRad
@@ -234,7 +250,7 @@ Rectangle {
     ShaderEffectSource {
         id: rootMask
         sourceItem: rootMaskShape
-        anchors.fill: parent
+        anchors.fill: card
         hideSource: true
         visible: false
         // Supersampled so the rounded-corner mask the MultiEffects below cut against has more
@@ -255,7 +271,7 @@ Rectangle {
 
     Item {
         id: combinedBackground
-        anchors.fill: parent
+        anchors.fill: card
         layer.enabled: true
         layer.smooth: true
         layer.samples: Vars.layerSamples
@@ -311,14 +327,14 @@ Rectangle {
         id: pane
         visible: glass && Vars.widgetGlass
         glass: mediaPlayerRoot.onDesktop
-        anchors.fill: parent
+        anchors.fill: card
         radius: Vars.corner(32)
         color: Vars.tColor(mediaPlayerRoot.cardColor, Vars.widgetOpacity, true)
     }
 
     // Stage 2: Mask the combined background to perfectly fit the rounded corners
     Item {
-        anchors.fill: parent
+        anchors.fill: card
         visible: !pane.visible
 
         MultiEffect {
@@ -369,8 +385,9 @@ Rectangle {
 
     Item {
         id: contentLayer
-        anchors.fill: parent
-        layer.enabled: true
+        anchors.fill: card
+        // (a layer would cut the cover off at the card's edge)
+        layer.enabled: mediaPlayerRoot.artOut === 0
         layer.smooth: true
         layer.samples: Vars.layerSamples
         layer.effect: MultiEffect {
@@ -397,7 +414,7 @@ Rectangle {
                 // Left: Album Art with upward glow
                 Item {
                     Layout.preferredWidth: mediaPlayerRoot.artReach
-                    Layout.preferredHeight: mediaPlayerRoot.artSize
+                    Layout.preferredHeight: mediaPlayerRoot.artSize - (mediaPlayerRoot.isVertical ? mediaPlayerRoot.artOut : 0)
                     Layout.alignment: isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
 
                 Item {
@@ -408,7 +425,8 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.horizontalCenterOffset: mediaPlayerRoot.artSize / 2 + mediaPlayerRoot.currentMediaPlayerArtOffsetX
                     // (upright, never down over the words and the progress bar)
-                    anchors.verticalCenterOffset: mediaPlayerRoot.isVertical ? Math.min(0, mediaPlayerRoot.currentMediaPlayerArtOffsetY) : mediaPlayerRoot.currentMediaPlayerArtOffsetY
+                    anchors.verticalCenterOffset: mediaPlayerRoot.artPops ? (mediaPlayerRoot.isVertical ? -mediaPlayerRoot.artOut / 2 : mediaPlayerRoot.artAcross / 2 - mediaPlayerRoot.artOut - card.height / 2)
+                        : mediaPlayerRoot.isVertical ? Math.min(0, mediaPlayerRoot.currentMediaPlayerArtOffsetY) : mediaPlayerRoot.currentMediaPlayerArtOffsetY
                     
                     Behavior on anchors.horizontalCenterOffset {
                         NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard }
@@ -955,6 +973,9 @@ Rectangle {
             }
             
             delegate: QsText {
+                // (asked for: SmoothText has a required property, so nothing arrives by itself)
+                required property var modelData
+                required property int index
                 width: ListView.view.width
                 text: modelData.text
                 font.family: Vars.fontFamily

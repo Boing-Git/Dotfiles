@@ -32,9 +32,10 @@ Item {
     property size rest: Qt.size(0, 0)       // how big it was where it was put
     onFullChanged: if (dodges) Qt.callLater(dodge)
     function dodge() {
-        const at = Qt.point(places.posX, places.posY)
-        if (pinned || !panel.visible || rest.width === 0 || full.width <= rest.width && full.height <= rest.height || DesktopEdit.over(key, at.x, at.y, rest.width * size, rest.height * size) > 0) { aside = Qt.point(0, 0); return }
-        const free = DesktopEdit.free(key, at.x, at.y, full.width * size, full.height * size)
+        // (what's seen of it: its box's empty edge may well lie on a neighbour)
+        const edge = inset * size, at = Qt.point(places.posX + edge, places.posY + edge)
+        if (pinned || !panel.visible || rest.width === 0 || full.width <= rest.width && full.height <= rest.height || DesktopEdit.over(key, at.x, at.y, rest.width * size - 2 * edge, rest.height * size - 2 * edge) > 0) { aside = Qt.point(0, 0); return }
+        const free = DesktopEdit.free(key, at.x, at.y, full.width * size - 2 * edge, full.height * size - 2 * edge)
         aside = Qt.point(free.x - at.x, free.y - at.y)
     }
     // (what it measures as it is made isn't it growing)

@@ -84,6 +84,7 @@ var m3StandardDecelerate = [ 0.000000, 0.000000, 0.000000, 1.000000 ];
 var maximumFlickVelocity = 3000;
 var mediaPlayerArtOffsetX = 0;
 var mediaPlayerArtOffsetY = 51;
+var mediaPlayerArtPops = false;
 var mediaPlayerArtScale = 2;
 var mediaPlayerExpandOverlaps = false;
 var mediaPlayerLyricsAutoScroll = true;

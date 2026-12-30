@@ -88,6 +88,7 @@ QtObject {
     property string mediaPlayerShape: RawVars.mediaPlayerShape !== undefined ? RawVars.mediaPlayerShape : ""
     property real mediaPlayerArtScale: RawVars.mediaPlayerArtScale !== undefined ? RawVars.mediaPlayerArtScale : 0
     property real mediaPlayerArtOffsetX: RawVars.mediaPlayerArtOffsetX !== undefined ? RawVars.mediaPlayerArtOffsetX : 0
+    property bool mediaPlayerArtPops: RawVars.mediaPlayerArtPops !== undefined ? RawVars.mediaPlayerArtPops : false
     property real mediaPlayerArtOffsetY: RawVars.mediaPlayerArtOffsetY !== undefined ? RawVars.mediaPlayerArtOffsetY : 0
     property real mediaPlayerWaveThickness: RawVars.mediaPlayerWaveThickness !== undefined ? RawVars.mediaPlayerWaveThickness : 0
     property string mediaPlayerOrientation: RawVars.mediaPlayerOrientation !== undefined ? RawVars.mediaPlayerOrientation : ""
@@ -232,6 +233,7 @@ QtObject {
         if (root.mediaPlayerShape !== RawVars.mediaPlayerShape) root.mediaPlayerShape = RawVars.mediaPlayerShape;
         if (root.mediaPlayerArtScale !== RawVars.mediaPlayerArtScale) root.mediaPlayerArtScale = RawVars.mediaPlayerArtScale;
         if (root.mediaPlayerArtOffsetX !== RawVars.mediaPlayerArtOffsetX) root.mediaPlayerArtOffsetX = RawVars.mediaPlayerArtOffsetX;
+        if (root.mediaPlayerArtPops !== RawVars.mediaPlayerArtPops) root.mediaPlayerArtPops = RawVars.mediaPlayerArtPops;
         if (root.mediaPlayerArtOffsetY !== RawVars.mediaPlayerArtOffsetY) root.mediaPlayerArtOffsetY = RawVars.mediaPlayerArtOffsetY;
         if (root.mediaPlayerWaveThickness !== RawVars.mediaPlayerWaveThickness) root.mediaPlayerWaveThickness = RawVars.mediaPlayerWaveThickness;
         if (root.mediaPlayerOrientation !== RawVars.mediaPlayerOrientation) root.mediaPlayerOrientation = RawVars.mediaPlayerOrientation;
