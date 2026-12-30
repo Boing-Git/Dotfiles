@@ -138,7 +138,7 @@ Item {
     // to look similar.
     property real iconGap: 2
     property real ringPeakY: ring.cy - ring.r
-    readonly property real activeSweepAngle: Math.max(ring.minVisibleSweep, ring.sweepAngle * root.ringLevel)
+    readonly property real activeSweepAngle: root.ringLevel <= 0 ? 0 : Math.max(ring.minVisibleSweep, ring.sweepAngle * root.ringLevel)
     // Badges sit a fixed gap below the ring's feet instead of riding them exactly, so the ring
     // reads as clearly above the date/month row rather than running right into it.
     property real badgeRowCenterY: 31
@@ -153,7 +153,8 @@ Item {
 
         // Dim background ring (full sweep)
         ShapePath {
-            strokeColor: Theme.surface_variant
+            // (see-through on_surface: surface_variant is a translucent pill's own colour, and only the level showed)
+            strokeColor: Qt.alpha(Theme.on_surface, 0.24)
             strokeWidth: 3
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap

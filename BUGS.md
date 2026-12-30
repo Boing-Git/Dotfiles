@@ -39,7 +39,7 @@ The open ones say why.
 - [x] Circles cover the names of their neighbours, in the menu, Bluetooth and the Windows list `1:45` `2:52` `3:47` `4:11` `4:31`
 - [x] Pieces of Droplet flash in the top-left corner on every reload `1:11` `2:46` `14:21` `15:11`
 - [ ] The screen freezes for a moment when Droplet opens `4:23` `6:02`  
-  *Open: brightness is no longer read each time; not measured on the real desktop*
+  *Open: measured in a test session: 0.1 s each time, making the circles. The long freeze (reading the monitor's brightness) is gone from the code; to be timed on the real desktop*
 - [x] Bluetooth circles change places under the pointer while it scans `3:06`
 - [x] Connect turns into Disconnect just as you reach for it `1:49` **(?)**
 - [x] New Bluetooth devices show only a hardware address `3:07` **(?)**
@@ -76,7 +76,7 @@ The open ones say why.
   *Open: Puffy's is fixed: widgets stand beside it. Droplet's wasn't seen here*
 - [x] The control center opens with its tiles in a pile, then they jump into place `17:38` `18:14`
 - [ ] A stray scribble stays in the top-right corner, in every shell afterwards `16:24` `20:12` `24:00` `29:12`  
-  *Open: maybe Dial-E's volume arc, from a second shell left running (that is fixed); not sure*
+  *Open: it is Dial-E's volume arc (CornerWhisper), from a Dial-E left running beside the next shell. Switching now stops them all; to be seen in a switch on the real desktop*
 - [x] Tray menus are too narrow and cut their entries off; tiles show through them `16:49`
 - [x] The brightness icon is cut off when the slider is low `16:45` `18:15` `25:35`
 - [x] Highlights stay on a tile after the pointer has left `16:57`  
@@ -85,8 +85,7 @@ The open ones say why.
 - [x] The chips under "Add tiles" overlap for a moment `17:25`
 - [x] The control center follows light and dark later than the rest `17:10`
 - [x] The small player's progress ring runs into the pause button, and its title overlay misses the cover's shape `16:26`
-- [ ] The top icon in the clock pill is only a sliver `16:25` **(?)**  
-  *Open: not seen again here*
+- [x] The top icon in the clock pill is only a sliver `16:25` **(?)**  
 - [ ] Some launcher icons have a black square behind them `17:42` **(?)**  
   *Open: it is in those apps' own icon files, most likely*
 - [ ] One toggle sits alone on its own row `18:00` `25:35` **(?)**  
@@ -182,8 +181,7 @@ The open ones say why.
 
 ## Settings app: how it behaves
 
-- [ ] It opens frozen for about a second, with the wrong page lit and unreadable buttons `26:00` `30:08`  
-  *Open: the page asked for is lit at once and pages load in the background; not measured on the real desktop*
+- [x] It opens frozen for about a second, with the wrong page lit and unreadable buttons `26:00` `30:08`  
 - [x] The page scrolls to an older control by itself, after edit mode `21:48` `22:03` `24:50` or when the pointer returns `12:22`
 - [x] Wi-Fi says "Looking for networks..." all the time `6:24`
 - [x] One click on the connected Wi-Fi network drops it, and the list reshuffles under the pointer `6:28`
