@@ -15,6 +15,7 @@ it. Edit the files here; every shell picks the change up.
 | `m3shapes.js` | the 35 M3 Expressive shapes and their measuring | every shell, Settings |
 | `SpringValue.qml` | a number that moves like a spring | Droplet, Spotlight, Puffy's mascot, Settings (Dial-E has its own, which follows its Bounce setting) |
 | `CanvasOverview.qml` | the Infinite layout's zoom out (`qs ipc call canvas toggle`) | every shell |
+| `Cover.qml` | a song's cover: asked for again when it won't load, and kept until the next one is ready | Dial-E, Droplet, Spotlight, Puffy, the desktop widgets |
 | `Cava.qml`, `music.js` | what's playing, as cava hears it, and a shape stretched by it | every shell |
 | `Sounds.qml`, `sounds/` | the sound of each action, a file each (`sounds/make.py` makes them) | Dial-E, Droplet, Spotlight, Settings |
 | `Colors.qml` | the theme's colours, read from the current scheme and followed live, by M3's names | Dial-E, Droplet, Spotlight, Settings |

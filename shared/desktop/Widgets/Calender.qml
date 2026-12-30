@@ -105,6 +105,9 @@ Item {
                     QsText {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
+                        // ("Wednesday 30" is wider than the room beside the arrows: smaller, so the day is always there)
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 14
                         text: root.isThisMonth ? Qt.formatDate(root.today, "dddd d") : root.monthNames[root.currentMonth]
                         color: Theme.on_surface
                         font.pixelSize: 22      // M3 title large, emphasized

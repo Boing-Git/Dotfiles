@@ -29,12 +29,18 @@ Primitives.SquircleMask {
     Component.onCompleted: { Timekeeper.watchers++; Timekeeper.look() }
     Component.onDestruction: Timekeeper.watchers--
 
-    readonly property bool ringing: Timekeeper.ringing !== ""
+    // what rings. Stopped, it closes as it was: its words and buttons don't change on the way out
+    property string rang: Timekeeper.ringing
+    readonly property string rings: Timekeeper.ringing
+    onRingsChanged: Qt.callLater(hear)
+    onOpenChanged: hear()
+    function hear() { if (open || rings !== "") rang = rings }
+    readonly property bool ringing: rang !== ""
     readonly property bool resting: page === "stopwatch" && Timekeeper.watch.resting
     readonly property bool settable: page === "alarm" || page === "timer" && !Timekeeper.timing
 
     // what the hands and the words show
-    readonly property real shownMs: page === "timer" ? (Timekeeper.ringing === "timer" ? 0 : Timekeeper.timerLeft) : resting ? Timekeeper.watch.left : Timekeeper.watch.worked
+    readonly property real shownMs: page === "timer" ? (rang === "timer" ? 0 : Timekeeper.timerLeft) : resting ? Timekeeper.watch.left : Timekeeper.watch.worked
     readonly property int shownSeconds: page === "timer" || resting ? Math.ceil(shownMs / 1000) : Math.floor(shownMs / 1000)
     function timeOfDay(minutes) {
         const d = new Date(2000, 0, 1, 0, minutes)
@@ -45,8 +51,8 @@ Primitives.SquircleMask {
         return (h ? h + " h " : "") + (m % 60 || !h ? m % 60 + " min" : "")
     }
     readonly property string words: {
-        if (Timekeeper.ringing === "timer" && page === "timer") return "Time's up"
-        if (Timekeeper.ringing === "alarm" && page === "alarm") return "It's time"
+        if (rang === "timer" && page === "timer") return "Time's up"
+        if (rang === "alarm" && page === "alarm") return "It's time"
         if (page === "timer") return Timekeeper.timing ? "Timer" : Timekeeper.timerPaused ? "Paused" : "Turn the hand, or type it"
         if (page === "alarm") return Timekeeper.alarmOn ? "Rings in " + inWords(Timekeeper.alarmLeft) : "Off · turn a hand, or type it"
         if (!Timekeeper.breakEvery) return "No breaks"
@@ -118,12 +124,12 @@ Primitives.SquircleMask {
             anchors.horizontalCenter: parent.horizontalCenter
             readonly property string path: M3.paths[Vars.clockShape] || M3.paths.Circle
             readonly property real dial: width * Math.min(...M3.radii(path, 72)) / 50 * 0.88
-            readonly property color fill: root.resting ? Theme.tertiary_container : Theme.surface_container_highest
+            readonly property color fill: root.resting ? Theme.tertiary_container : Theme.secondary_container
 
             Image {
                 anchors.fill: parent
                 sourceSize: Qt.size(width, height)
-                readonly property color c: Theme.part(face.fill, false, true)
+                readonly property color c: Theme.part(face.fill, true, true)
                 source: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='" + face.path
                     + "' fill='rgb(" + [c.r, c.g, c.b].map(v => Math.round(v * 255)).join(",") + ")' fill-opacity='" + c.a + "'/></svg>"
             }
@@ -142,7 +148,8 @@ Primitives.SquircleMask {
                         height: parent.index % 3 ? 6 : 12
                         radius: width / 2
                         antialiasing: true
-                        color: parent.index % 3 ? Theme.on_surface_variant : Theme.on_surface
+                        color: root.resting ? Theme.on_tertiary_container : Theme.on_secondary_container
+                        opacity: parent.index % 3 ? 0.7 : 1
                     }
                 }
             }

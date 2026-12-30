@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../../theme"
 import "../../core/primitives" as Primitives
@@ -66,6 +67,11 @@ Rectangle {
     property real artMost: 400
     readonly property real artGrown: Math.max(48, Math.min(width - 32, artMost, 148 * currentMediaPlayerArtScale))
     readonly property real artSize: isVertical && !isExpanded ? artGrown : 148
+    // lying down, the cover pushes the words aside as far as it reaches (its size, its offset and the music's
+    // stretch), and is no bigger than leaves them room
+    readonly property real artScale: isVertical ? 0.9 : Math.max(0.2, Math.min(currentMediaPlayerArtScale, (artMostReach - 74 - currentMediaPlayerArtOffsetX) / 74 / (1 + Vars.mediaArtStretch / 2)))
+    readonly property real artMostReach: Math.max(148, Math.min(width, 500) - 284)
+    readonly property real artReach: isVertical ? artSize : Math.max(0, Math.min(artMostReach, 74 + currentMediaPlayerArtOffsetX + 74 * artScale * (1 + Vars.mediaArtStretch / 2)))
     // the card's height with the lyrics closed
     readonly property real restHeight: isVertical ? 160 + artGrown : 180
     property bool isHorizontalExpansion: !forceVerticalExpansion && !isVertical && Vars.mediaPlayerLyricsExpansion === "Horizontal"
@@ -122,39 +128,48 @@ Rectangle {
     }
 
     function fetchLyrics(artist, title) {
-        if (!artist || !title) return;
-        var queryTrack = artist + " - " + title;
-        if (currentLyricsTrack === queryTrack) return;
-        
+        var queryTrack = (artist || "") + " - " + (title || "");
+        if (currentLyricsTrack === queryTrack && (isLoadingLyrics || hasSyncedLyrics || lyricsText !== noLyrics)) return;
+
         currentLyricsTrack = queryTrack;
-        isLoadingLyrics = true;
-        lyricsText = "Loading lyrics...";
         hasSyncedLyrics = false;
         syncedLyricsLines = [];
-        
-        var cleanedTitle = cleanTrackTitle(title);
+        currentLyricIndex = -1;
+        // (they are looked up by both names)
+        if (!artist || !title) { isLoadingLyrics = false; lyricsText = noLyrics; return; }
 
-        var cmdArray = ["lyrics-fetcher", artist, cleanedTitle || title, "--raw"];
-        var cmd = JSON.stringify(cmdArray);
-        var qmlString = 'import QtQuick; import Quickshell.Io; Process { ' +
-                        'command: ' + cmd + '; ' +
-                        'running: true; ' +
-                        'stdout: StdioCollector { ' +
-                        '    onStreamFinished: { ' +
-                        '        var out = this.text.trim(); ' +
-                        '        if (out.length > 0 && !out.startsWith("Error:") && !out.includes("not found")) { ' +
-                        '            mediaPlayerRoot.lyricsText = out; ' +
-                        '            mediaPlayerRoot.isLoadingLyrics = false; ' +
-                        '            mediaPlayerRoot.parseSyncedLyrics(out); ' +
-                        '        } else { ' +
-                        '            mediaPlayerRoot.lyricsText = "No lyrics found."; ' +
-                        '            mediaPlayerRoot.isLoadingLyrics = false; ' +
-                        '        } ' +
-                        '    } ' +
-                        '} ' +
-                        'onExited: destroy() ' +
-                        '}';
-        Qt.createQmlObject(qmlString, mediaPlayerRoot);
+        lyricsText = "";
+        isLoadingLyrics = true;
+        fetcher.next = [queryTrack, "timeout", "20", "lyrics-fetcher", artist, cleanTrackTitle(title) || title, "--raw"];
+        fetcher.start();
+    }
+    readonly property string noLyrics: "No lyrics for this song"
+    // however it ends (nothing found, no network, not installed), it says so
+    Process {
+        id: fetcher
+        property string asked: ""
+        // (one at a time: the song changing meanwhile, the newest is looked up after it)
+        property var next: null
+        function start() { if (running || !next) return; asked = next[0]; command = next.slice(1); next = null; running = true }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (fetcher.asked !== mediaPlayerRoot.currentLyricsTrack) return;
+                var out = text.trim();
+                mediaPlayerRoot.isLoadingLyrics = false;
+                mediaPlayerRoot.lyricsText = out.length > 0 && !out.startsWith("Error:") && !/^[^\n]*not found[^\n]*$/i.test(out) ? out : mediaPlayerRoot.noLyrics;
+                if (mediaPlayerRoot.lyricsText === out) mediaPlayerRoot.parseSyncedLyrics(out);
+            }
+        }
+        // (not started at all: no stream to finish)
+        onRunningChanged: if (!running) { Qt.callLater(start); quietly.restart() }
+    }
+    Timer {
+        id: quietly
+        interval: 500
+        onTriggered: if (!fetcher.running && !fetcher.next && mediaPlayerRoot.isLoadingLyrics) {
+            mediaPlayerRoot.isLoadingLyrics = false;
+            mediaPlayerRoot.lyricsText = mediaPlayerRoot.noLyrics;
+        }
     }
 
     property string currentTrackId: mprisPlayer ? (mprisPlayer.trackArtist + " - " + (mprisPlayer.trackTitle || "")) : ""
@@ -229,14 +244,13 @@ Rectangle {
     }
 
     // Background Image
-    Image {
+    Cover {
         id: bgArt
         anchors.fill: parent
-        source: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
+        from: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
         sourceSize.width: 384   // (it is only shown blurred)
         fillMode: Image.PreserveAspectCrop
         visible: false
-        readonly property bool there: String(source) !== ""   // (a url is never === "")
     }
 
     Item {
@@ -271,10 +285,13 @@ Rectangle {
                 saturation: 1.2
                 autoPaddingEnabled: false
             }
+            // (past the card on every side: the blur fades out at its picture's edges)
+            anchors.margins: -Vars.blurAmount
             visible: bgArt.there && Vars.isTranslucent(mediaPlayerRoot.onDesktop)
 
             Image {
                 anchors.fill: parent
+                retainWhileLoading: true
                 source: bgArt.source
                 sourceSize.width: 384
                 fillMode: Image.PreserveAspectCrop
@@ -338,8 +355,9 @@ Rectangle {
         return mins + ":" + (secs < 10 ? "0" : "") + secs;
     }
 
+    // (four times a second: looked at once a second, some seconds were skipped)
     Timer {
-        interval: 1000
+        interval: 250
         repeat: true
         running: mprisPlayer && mprisPlayer.isPlaying
         onTriggered: {
@@ -378,16 +396,17 @@ Rectangle {
 
                 // Left: Album Art with upward glow
                 Item {
-                    Layout.preferredWidth: mediaPlayerRoot.artSize
+                    Layout.preferredWidth: mediaPlayerRoot.artReach
                     Layout.preferredHeight: mediaPlayerRoot.artSize
                     Layout.alignment: isVertical ? Qt.AlignHCenter : Qt.AlignVCenter
 
                 Item {
                     id: albumArtContainer
-                    width: parent.width
-                    height: parent.height
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: mediaPlayerRoot.currentMediaPlayerArtOffsetX
+                    width: mediaPlayerRoot.artSize
+                    height: mediaPlayerRoot.artSize
+                    anchors.horizontalCenter: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.horizontalCenterOffset: mediaPlayerRoot.artSize / 2 + mediaPlayerRoot.currentMediaPlayerArtOffsetX
                     // (upright, never down over the words and the progress bar)
                     anchors.verticalCenterOffset: mediaPlayerRoot.isVertical ? Math.min(0, mediaPlayerRoot.currentMediaPlayerArtOffsetY) : mediaPlayerRoot.currentMediaPlayerArtOffsetY
                     
@@ -399,7 +418,7 @@ Rectangle {
                     }
 
                     // (upright, a tenth of its room is for the music to swell it into)
-                    scale: mediaPlayerRoot.isVertical ? 0.9 : mediaPlayerRoot.currentMediaPlayerArtScale
+                    scale: mediaPlayerRoot.artScale
                     Behavior on scale {
                         NumberAnimation {
                             duration: Vars.animationDuration
@@ -411,11 +430,10 @@ Rectangle {
                 // what's playing, as cava hears it (only while the control center is open and it plays)
                 Cava { id: cava; running: mediaPlayerRoot.shown && mediaPlayerRoot.isPlaying && !Vars.reduceMotion }
 
-                Image {
+                Cover {
                     id: albumImage
-                    source: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
+                    from: mprisPlayer && mprisPlayer.trackArtUrl ? mprisPlayer.trackArtUrl : ""
                     visible: false
-                    asynchronous: true
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 384
                     sourceSize.height: 384
@@ -428,12 +446,15 @@ Rectangle {
                 Shape {
                     id: artShape
                     readonly property real coverZoom: 1 + Vars.mediaArtStretch   // (for the one that flies: AlbumWallpaper.qml)
-                    Component.onCompleted: AlbumWall.covers = AlbumWall.covers.concat([artShape])
+                    Component.onCompleted: { shape = wanted; AlbumWall.covers = AlbumWall.covers.concat([artShape]) }
                     Component.onDestruction: AlbumWall.covers = AlbumWall.covers.filter(c => c && c !== artShape)
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
-                    opacity: albumImage.status === Image.Ready ? AlbumWall.left : 1
-                    readonly property string basePath: M3.paths[mediaPlayerRoot.currentMediaPlayerShape] || M3.paths["12SidedCookie"]
+                    opacity: albumImage.there ? AlbumWall.left : 1
+                    // (the shape on show: a new one takes its place once the old has shrunk away)
+                    property string shape: ""
+                    readonly property string wanted: mediaPlayerRoot.currentMediaPlayerShape
+                    readonly property string basePath: M3.paths[shape || wanted] || M3.paths["12SidedCookie"]
                     readonly property var baseRadii: M3.radii(basePath, 48)
                     readonly property string path: cava.levels.length > 0
                         ? MusicPath.blob(50, 50, 1, cava.levels, Vars.mediaArtStretch, 48, baseRadii, rotation) : basePath
@@ -448,10 +469,11 @@ Rectangle {
                     }
 
                     // a new shape pops in: shrinks away and grows back as the new one
-                    onBasePathChanged: shapeAnim.restart()
+                    onWantedChanged: if (shape !== "" && shape !== wanted) shapeAnim.restart()
                     SequentialAnimation {
                         id: shapeAnim
                         NumberAnimation { target: artShape; property: "scale"; to: 0.01; duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customEmphasizedAccelerate }
+                        ScriptAction { script: artShape.shape = artShape.wanted }
                         NumberAnimation { target: artShape; property: "scale"; to: 1.0; duration: 350; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customExpressiveSpatialFast }
                     }
 
@@ -465,7 +487,7 @@ Rectangle {
                     ShapePath {
                         strokeColor: "transparent"
                         fillColor: "transparent"
-                        fillItem: albumImage.status === Image.Ready ? albumImage : null
+                        fillItem: albumImage.there ? albumImage : null
                         // the cover at its own pixel size: fit it (covering, centred, as far as the
                         // music stretches the shape)
                         readonly property real tw: Math.max(1, albumImage.implicitWidth)
@@ -479,16 +501,16 @@ Rectangle {
                 // a tap: the cover flies onto the wallpaper (again: back in here)
                 MouseArea {
                     anchors.fill: parent
-                    enabled: albumImage.source != ""
+                    enabled: albumImage.from !== ""
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: AlbumWall.toggle(String(albumImage.source), artShape, artShape.path)
+                    onClicked: AlbumWall.toggle(albumImage.from, artShape, artShape.path)
                 }
                 SymbolIcon {
                     anchors.centerIn: parent
-                    visible: albumImage.status !== Image.Ready || AlbumWall.shown && AlbumWall.phase === ""
+                    visible: !albumImage.there || AlbumWall.shown && AlbumWall.phase === ""
                     size: 48
-                    color: albumImage.status !== Image.Ready ? Theme.on_surface_variant : Theme.on_surface
-                    text: albumImage.status !== Image.Ready ? "music_note" : "wallpaper"
+                    color: !albumImage.there ? Theme.on_surface_variant : Theme.on_surface
+                    text: !albumImage.there ? "music_note" : "wallpaper"
                 }
                 }
             }
@@ -732,7 +754,8 @@ Rectangle {
                                 return;
 
                             var lw = progressContainer.thick;
-                            var amplitude = 3;
+                            // (at the start of a song there's no room for a wave yet: a dot, then it swells)
+                            var amplitude = 3 * Math.min(1, Math.max(0, width - lw) / 24);
                             var frequency = 0.25;
 
                             ctx.beginPath();
@@ -879,7 +902,7 @@ Rectangle {
             clip: true
             spacing: 12
 
-            currentIndex: mediaPlayerRoot.currentLyricIndex
+            currentIndex: Math.max(0, mediaPlayerRoot.currentLyricIndex)   // (before the first line: at it, not at nothing)
             preferredHighlightBegin: height / 2 - 20
             preferredHighlightEnd: height / 2 + 20
             // StrictlyEnforceRange locks the viewport to the synced currentIndex, so without
@@ -968,10 +991,7 @@ Rectangle {
                     color: Theme.on_surface_variant
                     font.italic: true
                     horizontalAlignment: Text.AlignHCenter
-                    visible: mediaPlayerRoot.lyricsText !== "" && mediaPlayerRoot.lyricsText !== "Loading lyrics..." && 
-                             mediaPlayerRoot.lyricsText !== "No lyrics found." && 
-                             mediaPlayerRoot.lyricsText !== "Error parsing lyrics." && 
-                             mediaPlayerRoot.lyricsText !== "Lyrics not found."
+                    visible: mediaPlayerRoot.lyricsText !== "" && mediaPlayerRoot.lyricsText !== mediaPlayerRoot.noLyrics
                 }
                 
                 QsText {

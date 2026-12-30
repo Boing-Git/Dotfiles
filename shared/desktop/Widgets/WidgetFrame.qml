@@ -13,15 +13,32 @@ Item {
     required property var places         // its Settings: posX, posY and size
     property bool pinned: false          // it sits on the wallpaper's shape: it can't be moved
     property real below: 0               // kept free under it, px
+    property real inset: 0               // its box is this much bigger than what's seen of it, at the corner
+    property bool dodges: false          // growing (the lyrics open, more bars), it moves off its neighbours
+    property size full: Qt.size(box.width, box.height)      // how big the box is, or is on its way to be
     readonly property Item box: parent
     readonly property string key: widget + "@" + (panel.screen ? panel.screen.name : "")
     readonly property real size: places.size
     // (the screen's size, not the window's: a window only just shown is still a small one)
     readonly property real maxX: panel.screen ? Math.max(0, panel.screen.width - box.width * size) : 9999
     readonly property real maxY: panel.screen ? Math.max(0, panel.screen.height - box.height * size - below) : 9999
-    // where it stands: its place, as far as the screen goes
-    readonly property real homeX: Math.max(0, Math.min(places.posX, maxX))
-    readonly property real homeY: Math.max(0, Math.min(places.posY, maxY))
+    // where it stands: its place, as far as the screen goes (and out of the way of the shell's own pill)
+    readonly property point clear: DesktopEdit.beside(panel.screen, places.posX + aside.x, places.posY + aside.y, full.width * size, full.height * size)
+    readonly property real homeX: Math.max(0, Math.min(clear.x, maxX))
+    readonly property real homeY: Math.max(0, Math.min(clear.y, maxY))
+
+    // ── making way ── grown over a neighbour it wasn't on before, it stands as near as it can without
+    property point aside: Qt.point(0, 0)
+    property size rest: Qt.size(0, 0)       // how big it was where it was put
+    onFullChanged: if (dodges) Qt.callLater(dodge)
+    function dodge() {
+        const at = Qt.point(places.posX, places.posY)
+        if (pinned || !panel.visible || rest.width === 0 || full.width <= rest.width && full.height <= rest.height || DesktopEdit.over(key, at.x, at.y, rest.width * size, rest.height * size) > 0) { aside = Qt.point(0, 0); return }
+        const free = DesktopEdit.free(key, at.x, at.y, full.width * size, full.height * size)
+        aside = Qt.point(free.x - at.x, free.y - at.y)
+    }
+    // (what it measures as it is made isn't it growing)
+    Timer { interval: 1500; running: frame.dodges && frame.panel.visible; onTriggered: frame.rest = frame.full }
 
     anchors.fill: parent
     z: 10
@@ -49,6 +66,8 @@ Item {
     property var from: null
     function spot() { return { x: Math.round(box.x), y: Math.round(box.y), size: places.size } }
     function put(s) {
+        aside = Qt.point(0, 0)
+        rest = full
         places.size = s.size || 1
         places.posX = Math.round(s.x)
         places.posY = Math.round(s.y)
@@ -84,12 +103,12 @@ Item {
         onReleased: if (!frame.pinned) frame.finish()
     }
 
-    // the corner: as big as the pointer pulls it
+    // the corner: as big as the pointer pulls it. Small, on the corner that's seen, so what's in the widget stays in view
     Primitives.Squircle {
-        anchors { right: parent.right; bottom: parent.bottom; margins: 4 / frame.size }
-        width: 32
-        height: 32
-        radius: 16
+        anchors { right: parent.right; bottom: parent.bottom; margins: frame.inset }
+        width: 24
+        height: 24
+        radius: 12
         scale: 1 / frame.size
         transformOrigin: Item.BottomRight
         visible: opacity > 0
@@ -97,19 +116,28 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         color: corner.pressed ? Theme.primary : Theme.secondary_container
         Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-        SymbolIcon { anchors.centerIn: parent; text: "open_in_full"; size: 18; rotation: 90; color: corner.pressed ? Theme.on_primary : Theme.on_secondary_container }
+        SymbolIcon { anchors.centerIn: parent; text: "open_in_full"; size: 14; rotation: 90; color: corner.pressed ? Theme.on_primary : Theme.on_secondary_container }
         MouseArea {
             id: corner
             anchors.fill: parent
-            anchors.margins: -6
+            anchors.margins: -10
             cursorShape: Qt.SizeFDiagCursor
             preventStealing: true
-            onPressed: frame.from = frame.spot()
-            onPositionChanged: m => {
-                const p = mapToItem(frame.box.parent, m.x, m.y), s = Math.max((p.x - frame.box.x) / frame.box.width, (p.y - frame.box.y) / frame.box.height)
-                frame.places.size = Math.round(Math.max(0.5, Math.min(1.6, s)) * 50) / 50
+            // where on it the pointer took hold: it stays under it
+            property point hold
+            readonly property real w: frame.box.width - frame.inset
+            readonly property real h: frame.box.height - frame.inset
+            onPressed: m => {
+                frame.from = frame.spot()
+                const p = mapToItem(frame.box.parent, m.x, m.y)
+                hold = Qt.point(p.x - frame.box.x - w * frame.size, p.y - frame.box.y - h * frame.size)
             }
-            onReleased: frame.finish()
+            onPositionChanged: m => {
+                const p = mapToItem(frame.box.parent, m.x, m.y), x = p.x - hold.x - frame.box.x, y = p.y - hold.y - frame.box.y
+                // (as far along the widget's own diagonal as the pointer is)
+                frame.places.size = Math.max(0.7, Math.min(1.6, (x * w + y * h) / (w * w + h * h)))
+            }
+            onReleased: { frame.places.size = Math.round(frame.places.size * 50) / 50; frame.finish() }
             onDoubleClicked: { frame.places.size = 1; frame.finish() }
         }
     }

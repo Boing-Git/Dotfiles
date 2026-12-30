@@ -13,6 +13,7 @@ StatusBar 1.0 panels/StatusBar.qml
 VolumeOsd 1.0 popups/VolumeOsd.qml
 MediaIsland 1.0 popups/MediaIsland.qml
 Cava 1.0 popups/Cava.qml
+Cover 1.0 popups/Cover.qml
 BrightnessOsd 1.0 popups/BrightnessOsd.qml
 
 NotificationCard 1.0 popups/NotificationCard.qml

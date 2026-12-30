@@ -167,6 +167,23 @@ def wear(p, was):
     if not hypr and "translucent" in (shared.get("shellStyle"), shared.get("widgetStyle")):
         hypr = {"blur_enabled": True}
 
+    # the wallpaper first, on its way in before anything else changes; its colours are made while the rest is set
+    picture = str(p.get("wallpaper") or "").removeprefix("file://")
+    if not os.path.isfile(picture):
+        picture = ""        # (deleted or moved since: the colours still come back)
+    if picture and picture != was["wallpaper"]:
+        kind = shared.get("wallpaperTransition") or read(STATE / "dotfiles-shared.json").get("wallpaperTransition") or "wipe"
+        run(SCRIPTS / "wallpaper", picture, "--transition-type", kind, "--transition-angle", "30", "--transition-step", "90")
+    scheme, mode = p.get("scheme") or "material-you", p.get("colorMode") or was["colorMode"]
+    theme = p.get("theme") or ([p["matugenScheme"], "saturation", ""] if p.get("matugenScheme") else [])
+    if len(theme) != 3:
+        theme = was["theme"]
+    if scheme != "material-you":
+        if (scheme, mode) != (was["scheme"], was["colorMode"]):
+            start("bash", CONFIG / "color-schemes/set-theme.sh", scheme, mode)
+    elif (picture or was["wallpaper"], scheme, mode, theme) != (was["wallpaper"], was["scheme"], was["colorMode"], was["theme"]):
+        start(SCRIPTS / "theme-apply.sh", "wear", picture, mode, *(["scheme", theme[0], "source", theme[1], "colour", theme[2]] if len(theme) == 3 else []))
+
     merge(STATE / "dotfiles-shared.json", {k: v for k, v in shared.items() if SHARED.match(k)})
     for key, value in variable.items():
         if key in was["variables"] and was["variables"][key] != value:
@@ -179,22 +196,6 @@ def wear(p, was):
             omniformis("hypr", "set", key, words(value), OMNIFORMIS_NO_SIDE_EFFECTS="1")
     if p.get("layout"):
         run(SCRIPTS / "shell", "ipc", "call", "widgets", "lay", json.dumps(p["layout"]))
-
-    picture = str(p.get("wallpaper") or "").removeprefix("file://")
-    if not os.path.isfile(picture):
-        picture = ""        # (deleted or moved since: the colours still come back)
-    if picture and picture != was["wallpaper"]:
-        kind = shared.get("wallpaperTransition") or read(STATE / "dotfiles-shared.json").get("wallpaperTransition") or "wipe"
-        start(SCRIPTS / "wallpaper", picture, "--transition-type", kind, "--transition-angle", "30", "--transition-step", "90")
-    scheme, mode = p.get("scheme") or "material-you", p.get("colorMode") or was["colorMode"]
-    theme = p.get("theme") or ([p["matugenScheme"], "saturation", ""] if p.get("matugenScheme") else [])
-    if len(theme) != 3:
-        theme = was["theme"]
-    if scheme != "material-you":
-        if (scheme, mode) != (was["scheme"], was["colorMode"]):
-            start("bash", CONFIG / "color-schemes/set-theme.sh", scheme, mode)
-    elif (picture or was["wallpaper"], scheme, mode, theme) != (was["wallpaper"], was["scheme"], was["colorMode"], was["theme"]):
-        start(SCRIPTS / "theme-apply.sh", "wear", picture, mode, *(["scheme", theme[0], "source", theme[1], "colour", theme[2]] if len(theme) == 3 else []))
 
 
 def merge(path, values, keep=None):

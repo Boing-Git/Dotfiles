@@ -76,7 +76,7 @@ PanelWindow {
             else if (pt === "TopRight" || pt === "MiddleRight" || pt === "BottomRight") widgetX -= frame.size * vitalsContainer.width;
             return widgetX;
         }
-        return Math.min(vitalsSettings.posX, frame.maxX);
+        return frame.homeX;
     }
 
     property int computedY: {
@@ -92,7 +92,7 @@ PanelWindow {
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= frame.size * vitalsContainer.height;
             return widgetY;
         }
-        return Math.min(vitalsSettings.posY, frame.maxY);
+        return frame.homeY;
     }
 
     // ---- Data: reuses the exact commands TaskManagerPage.qml polls for its CPU/RAM/GPU readouts ----

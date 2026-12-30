@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory() as d:
     sets = [a[1:] for a in did if a[0] == "omniformis"]
     assert sets == [["qs", "set", "clockShape", "Sunny"], ["qs", "set", "radiusAmount", "0.5"], ["hypr", "set", "gaps_in", "5"]], sets
     assert ["shell", "ipc", "call", "widgets", "lay", json.dumps(world["layout"])] in did
-    assert ["wallpaper", "sea.jpg", "--transition-type", "wipe", "--transition-angle", "30", "--transition-step", "90"] in did, did
+    assert ["wallpaper", str(d / "sea.jpg"), "--transition-type", "wipe", "--transition-angle", "30", "--transition-step", "90"] in did, did
     assert ["theme-apply.sh", "wear", "sea.jpg", "dark", "scheme", "scheme-tonal-spot", "source", "saturation", "colour", ""] in did, did
     assert state("dotfiles-shared.json") == {"shellStyle": "solid", "widgetStyle": "translucent", "glassTint": 0.3, "aiEngine": "magnitude", "dnd": False}
     # Dial-E's: glide back, the volume set since back to its default, what isn't the look as it was

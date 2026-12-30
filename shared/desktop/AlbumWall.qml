@@ -29,7 +29,8 @@ Singleton {
     // the cover `item` shows, in the outline `path` (on a 0..100 grid; "" a circle)
     function toggle(art, item, path) {
         if (phase !== "") return
-        home = Vars.reduceMotion ? null : place(item, path)
+        // (over open windows it doesn't fly, it would go behind them as it lands: it fades in)
+        home = Vars.reduceMotion || DesktopEdit.covered(item?.QsWindow.window?.screen) ? null : place(item, path)
         if (shown) { leave(); return }
         if (!art) return
         const whose = Mpris.players.values.find(p => p.trackArtUrl === art)
@@ -61,7 +62,7 @@ Singleton {
     function collapse() {
         if (!shown || phase !== "") return
         const old = home && seen(home.item) ? home.item : null, item = old || covers.find(seen)
-        if (Vars.reduceMotion) home = null
+        if (Vars.reduceMotion || home && DesktopEdit.covered(Quickshell.screens.find(s => s.name === home.screen))) home = null
         else if (item) home = place(item, old ? home.path : item.path) || home
         leave()
     }

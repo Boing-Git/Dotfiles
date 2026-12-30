@@ -132,7 +132,7 @@ PanelWindow {
         readonly property real pictureH: Math.round((384 - 28) * 9 / 16)
         x: root.whole ? Math.max(12, Math.min(root.at.x, root.width - width - 12)) : root.at.x + width + 12 > root.width ? Math.max(12, root.at.x - width - 116) : root.at.x
         y: Math.max(12, Math.min(root.at.y, root.height - height - 12))
-        width: wide ? 384 : typing ? 300 : root.whole ? 284 : 232
+        width: wide ? 384 : typing ? 300 : root.whole || root.widget !== "" ? 284 : 232
         Behavior on width { enabled: card.up && !Vars.reduceMotion; NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
         height: (typing ? 64 : 0) + above + (list.count > 0 ? list.height + 8 : none.visible ? 40 : 0) + 8
         Behavior on height { enabled: card.up && !Vars.reduceMotion; NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -203,7 +203,7 @@ PanelWindow {
                             Image {
                                 anchors.centerIn: parent
                                 width: 200; height: parent.height
-                                source: Looks.source(picture.path); sourceSize: Qt.size(400, 224)
+                                source: Looks.thumb(picture.path); sourceSize: Qt.size(400, 250); retainWhileLoading: true
                                 fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true
                                 scale: picture.hovered && !Vars.reduceMotion ? 1.08 : 1
                                 Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
@@ -252,6 +252,8 @@ PanelWindow {
                     baseRadius: Math.max(0, card.radius - 8)
                     selected: ListView.isCurrentItem
                     activeFocusOnTab: false
+                    hoverLit: false
+                    onPointed: list.currentIndex = index
                     onClicked: modelData.run()
                     Accessible.role: Accessible.MenuItem
                     Accessible.name: modelData.label

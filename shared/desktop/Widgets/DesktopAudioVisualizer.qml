@@ -112,7 +112,7 @@ PanelWindow {
             else if (pt === "TopRight" || pt === "MiddleRight" || pt === "BottomRight") widgetX -= frame.size * visualizerContainer.width;
             return widgetX;
         }
-        return Math.min(visualizerSettings.posX, frame.maxX);
+        return frame.homeX;
     }
 
     property int computedY: {
@@ -128,7 +128,7 @@ PanelWindow {
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= frame.size * visualizerContainer.height;
             return widgetY;
         }
-        return Math.min(visualizerSettings.posY, frame.maxY);
+        return frame.homeY;
     }
 
     // ---- Audio data ----
@@ -647,7 +647,15 @@ PanelWindow {
                     ctx.lineWidth = strokeW;
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
-                    ctx.strokeStyle = strokeColor;
+                    if (window.colorMode === "Gradient") {
+                        // from one of its two colours to the other, the way the line reads
+                        var g = card.isLineVertical ? ctx.createLinearGradient(0, 0, 0, height) : ctx.createLinearGradient(0, 0, width, closed ? height : 0);
+                        g.addColorStop(0, window.resolveThemeColor(window.gradientStart));
+                        g.addColorStop(1, window.resolveThemeColor(window.gradientEnd));
+                        ctx.strokeStyle = g;
+                    } else {
+                        ctx.strokeStyle = strokeColor;
+                    }
                     smoothPath(ctx, pts, closed);
                     ctx.stroke();
                 }
@@ -655,6 +663,8 @@ PanelWindow {
                 onPtsChanged: requestPaint()
                 onClosedChanged: requestPaint()
                 onStrokeColorChanged: requestPaint()
+                readonly property string blend: window.colorMode + window.resolveThemeColor(window.gradientStart) + window.resolveThemeColor(window.gradientEnd)
+                onBlendChanged: requestPaint()
                 onStrokeWChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
@@ -724,6 +734,6 @@ PanelWindow {
             }
         }
 
-        WidgetFrame { id: frame; panel: window; widget: "Music visualizer"; places: visualizerSettings; pinned: window.anchorEnabled }
+        WidgetFrame { id: frame; panel: window; widget: "Music visualizer"; places: visualizerSettings; pinned: window.anchorEnabled; dodges: true }
     }
 }

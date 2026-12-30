@@ -18,11 +18,14 @@ DesktopCard {
     property var place: null            // { name, latitude, longitude }
     property var now: null              // open-meteo's answer
     property string wrong: ""
-    onTownChanged: { place = null; now = null; soon.restart() }
+    property bool unknown: false        // it's the town that's wrong, not the connection
+    property int missed: 0              // how often in a row it couldn't be reached
+    onTownChanged: { place = null; now = null; wrong = ""; unknown = false; missed = 0; soon.restart() }
     onFahrenheitChanged: soon.restart()
     // (typing in Settings saves as it goes: once it rests)
     Timer { id: soon; interval: 1200; running: true; onTriggered: root.look() }
-    Timer { interval: root.wrong === "" ? 1800000 : 300000; running: root.town !== ""; repeat: true; onTriggered: root.look() }
+    // (not reached, as at login before the Wi-Fi is up: again soon, then less and less often)
+    Timer { interval: root.missed === 0 ? 1800000 : Math.min(300000, 10000 * Math.pow(2, root.missed - 1)); running: root.town !== "" && !root.unknown; repeat: true; onTriggered: root.look() }
 
     function get(url, then) {
         const asked = town, r = new XMLHttpRequest()
@@ -30,8 +33,9 @@ DesktopCard {
             if (r.readyState !== XMLHttpRequest.DONE || asked !== root.town) return
             let j = null
             try { if (r.status === 200) j = JSON.parse(r.responseText) } catch (e) {}
-            if (j) then(j); else root.wrong = "Can't reach the weather"
+            if (j) { root.missed = 0; then(j) } else { root.missed++; root.wrong = "Can't reach the weather" }
         }
+        r.timeout = 15000
         r.open("GET", url)
         r.send()
     }
@@ -39,7 +43,7 @@ DesktopCard {
         if (town === "") return
         if (!place) {
             get("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(town), j => {
-                if (!j.results || !j.results.length) { wrong = "No town called " + town; return }
+                if (!j.results || !j.results.length) { unknown = true; wrong = "No town called " + town; return }
                 place = j.results[0]
                 look()
             })
@@ -68,7 +72,8 @@ DesktopCard {
             }
             anchors.horizontalCenter: parent.horizontalCenter; text: root.wrong !== "" ? "cloud_off" : "partly_cloudy_day"; size: 56; filled: true; color: Theme.primary }
         DesktopCard.Line { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: root.wrong || (root.town === "" ? "Weather for which town?" : "Looking outside…") }
-        DesktopCard.Press { anchors.horizontalCenter: parent.horizontalCenter; visible: root.town === "" || root.wrong !== ""; text: root.town === "" ? "Set the town" : "Change the town"; main: true; onUsed: DesktopEdit.settings("Weather") }
+        DesktopCard.Press { anchors.horizontalCenter: parent.horizontalCenter; visible: root.town === "" || root.wrong !== ""; text: root.town === "" ? "Set the town" : root.unknown ? "Change the town" : "Try again"; main: true
+            onUsed: if (root.town === "" || root.unknown) DesktopEdit.settings("Weather"); else { root.wrong = ""; root.look() } }
     }
 
     Item {

@@ -1,0 +1,1 @@
+../shared/Cover.qml

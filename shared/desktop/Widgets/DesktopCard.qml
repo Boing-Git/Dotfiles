@@ -16,8 +16,8 @@ Item {
     default property alias content: inside.data
     readonly property real corner: Vars.corner(28)
 
-    x: Math.min(places.posX, frame.maxX)
-    y: Math.min(places.posY, frame.maxY)
+    x: frame.homeX
+    y: frame.homeY
 
     Settings {
         id: places

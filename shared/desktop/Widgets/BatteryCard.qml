@@ -11,7 +11,8 @@ DesktopCard {
     widget: "Batteries"
     key: "Battery"
     width: 256
-    height: list.count > 0 ? 32 + list.count * 64 - 8 : 160
+    // (never smaller than with nothing connected, so the widgets around it stay lined up)
+    height: Math.max(160, 32 + list.count * 64 - 8)
     Behavior on height { enabled: !Vars.reduceMotion; NumberAnimation { duration: Vars.animationDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
     BtDevices { id: bt }
     readonly property var devices: bt.mine.filter(d => d.connected && d.batteryAvailable).slice(0, 5)
@@ -24,7 +25,7 @@ DesktopCard {
         DesktopCard.Line { anchors.horizontalCenter: parent.horizontalCenter; text: bt.on ? "Nothing connected" : "Bluetooth is off"; color: Theme.on_surface_variant }
     }
     Column {
-        anchors { fill: parent; margins: 16 }
+        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 16 }
         spacing: 8
         Repeater {
             id: list

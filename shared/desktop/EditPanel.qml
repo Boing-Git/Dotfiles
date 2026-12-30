@@ -96,7 +96,7 @@ Primitives.Squircle {
             color: Theme.surface_container_highest
             scale: area.pressed ? 0.96 : 1
             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
-            Image { anchors.fill: parent; source: Looks.source(pick.path); sourceSize: Qt.size(360, 220); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+            Image { anchors.fill: parent; source: Looks.thumb(pick.path); sourceSize: Qt.size(400, 250); fillMode: Image.PreserveAspectCrop; asynchronous: true; retainWhileLoading: true }
             Loader { width: parent.width; active: !!pick.look; sourceComponent: LookPreview { look: pick.look } }
             Rectangle {
                 visible: pick.name !== ""
@@ -242,10 +242,21 @@ Primitives.Squircle {
         MouseArea { id: hit; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sounds.play("tap"); wide.used() } }
     }
 
+    // what's scrolled out under the edges of a page fades there instead of being sliced
+    component Edges: Item {
+        required property Flickable of
+        anchors.fill: of
+        Rectangle { width: parent.width; height: 28; opacity: Math.min(1, parent.of.contentY / 28); gradient: Gradient { GradientStop { position: 0; color: root.color } GradientStop { position: 1; color: Qt.alpha(root.color, 0) } } }
+        Rectangle { width: parent.width; height: 28; anchors.bottom: parent.bottom; opacity: Math.max(0, Math.min(1, (parent.of.contentHeight - parent.of.height - parent.of.contentY) / 28)); gradient: Gradient { GradientStop { position: 0; color: Qt.alpha(root.color, 0) } GradientStop { position: 1; color: root.color } } }
+    }
+
     Component {
         id: stylePage
+        Item {
+        Edges { of: flick; z: 1 }
         Flickable {
             id: flick
+            anchors.fill: parent
             clip: true
             contentHeight: body.height
             boundsBehavior: Flickable.StopAtBounds
@@ -280,6 +291,7 @@ Primitives.Squircle {
                     }
                 }
             }
+        }
         }
     }
 }

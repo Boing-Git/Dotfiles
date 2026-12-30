@@ -65,7 +65,7 @@ PanelWindow {
             else if (pt === "TopRight" || pt === "MiddleRight" || pt === "BottomRight") widgetX -= frame.size * clockContainer.width;
             return widgetX;
         }
-        return Math.min(clockSettings.posX, frame.maxX);
+        return frame.homeX;
     }
 
     property int computedY: {
@@ -81,7 +81,7 @@ PanelWindow {
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= frame.size * clockContainer.height;
             return widgetY;
         }
-        return Math.max(0, Math.min(clockSettings.posY, frame.maxY));   // (a place saved for a shorter card)
+        return frame.homeY;
     }
 
     Item {

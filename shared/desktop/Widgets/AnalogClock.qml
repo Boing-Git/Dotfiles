@@ -220,6 +220,11 @@ Item {
                             height: dial.height
                             anchors.centerIn: parent
                             rotation: index * 30
+                            // it makes way for the seconds dot and the date, which go round on the same rim
+                            function from(angle) { return Math.abs(((index * 30 - angle) % 360 + 540) % 360 - 180) }
+                            opacity: (root.currentSecondHandStyle === "Orbiting Dot" && from(root.seconds * 6) < 9)
+                                || (root.currentShowDate && from(root.seconds * 6 + 180) < dateOrbit.span / 2 + 5) ? 0 : 1
+                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
                             
                             Rectangle {
                                 width: index % 3 == 0 ? 4 : 2
@@ -301,6 +306,7 @@ Item {
                     readonly property real rim: dial.height * 0.45 + 8 * dial.unit
                     QsText { id: letter; visible: false; font.pixelSize: 16 * dial.unit; setWeight: 800 }
                     FontMetrics { id: widths; font: letter.font }
+                    readonly property real span: wide(root.dateString) / rim * 180 / Math.PI   // degrees it takes up
                     function wide(text) { return widths.advanceWidth(text) + text.length * 0.8 * dial.unit }
 
                     Repeater {

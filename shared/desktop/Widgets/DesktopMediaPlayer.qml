@@ -69,7 +69,7 @@ PanelWindow {
             else if (pt === "TopRight" || pt === "MiddleRight" || pt === "BottomRight") widgetX -= frame.size * refWidth;
             return widgetX;
         }
-        return Math.min(playerSettings.posX, frame.maxX);
+        return frame.homeX;
     }
 
     property int computedY: {
@@ -86,13 +86,16 @@ PanelWindow {
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= frame.size * refHeight;
             return widgetY;
         }
-        return Math.min(playerSettings.posY, frame.maxY);
+        return frame.homeY;
     }
 
     Item {
         id: playerContainer
-        width: (playerLoader.item && playerLoader.item.isExpanded && playerLoader.item.isHorizontalExpansion ? 900 : 500) + 48
-        height: (playerLoader.item && playerLoader.item.isExpanded && !playerLoader.item.isHorizontalExpansion ? 650 : (playerLoader.item ? playerLoader.item.restHeight : 180)) + 48
+        // how big it is, or is on its way to be
+        readonly property size full: Qt.size((playerLoader.item && playerLoader.item.isExpanded && playerLoader.item.isHorizontalExpansion ? 900 : 500) + 48,
+            (playerLoader.item && playerLoader.item.isExpanded && !playerLoader.item.isHorizontalExpansion ? 650 : (playerLoader.item ? playerLoader.item.restHeight : 180)) + 48)
+        width: full.width
+        height: full.height
         x: computedX
         y: computedY
 
@@ -113,6 +116,6 @@ PanelWindow {
             }
         }
 
-        WidgetFrame { id: frame; panel: window; widget: "Media player"; places: playerSettings; pinned: window.anchorEnabled }
+        WidgetFrame { id: frame; panel: window; widget: "Media player"; places: playerSettings; pinned: window.anchorEnabled; inset: 24; dodges: true; full: playerContainer.full }
     }
 }

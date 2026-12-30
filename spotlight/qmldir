@@ -32,6 +32,7 @@ Lock 1.0 Lock.qml
 WifiNets 1.0 WifiNets.qml
 BtDevices 1.0 BtDevices.qml
 Cava 1.0 Cava.qml
+Cover 1.0 Cover.qml
 CanvasOverview 1.0 CanvasOverview.qml
 AiGlow 1.0 AiGlow.qml
 ContentFade 1.0 ContentFade.qml

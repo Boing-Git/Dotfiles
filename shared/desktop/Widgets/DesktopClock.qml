@@ -5,6 +5,7 @@ import QtCore
 import "../.."
 import "../../theme"
 import "../../core/primitives" as Primitives
+import "../timekeeper.js" as Sums
 
 PanelWindow {
     id: window
@@ -96,7 +97,7 @@ PanelWindow {
             else if (pt === "TopRight" || pt === "MiddleRight" || pt === "BottomRight") widgetX -= frame.size * clockContainer.width;
             return widgetX;
         }
-        return Math.min(clockSettings.posX, frame.maxX);
+        return frame.homeX;
     }
 
     property int computedY: {
@@ -112,7 +113,7 @@ PanelWindow {
             else if (pt === "BottomLeft" || pt === "BottomCenter" || pt === "BottomRight") widgetY -= frame.size * clockContainer.height;
             return widgetY;
         }
-        return Math.min(clockSettings.posY, frame.maxY);
+        return frame.homeY;
     }
 
     Item {
@@ -135,10 +136,43 @@ PanelWindow {
             sourceComponent: AnalogClock { place: Qt.point(clockContainer.x, clockContainer.y) }
         }
 
+        // something runs: what, and how long still (the stopwatch: so far; the alarm: when)
+        Primitives.Squircle {
+            id: runs
+            readonly property string what: Timekeeper.timing ? "timer" : Timekeeper.watching ? "stopwatch" : Timekeeper.alarmOn ? "alarm" : ""
+            // (what it said stays while it fades)
+            property string said: "timer"
+            onWhatChanged: if (what !== "") said = what
+            Component.onCompleted: if (what !== "") said = what
+            opacity: what !== "" && !window.dialogShown ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } }
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 8 }
+            width: told.width + 24
+            height: 36
+            radius: 18
+            color: Theme.tertiary_container
+            Row {
+                id: told
+                anchors.centerIn: parent
+                spacing: 6
+                SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: ({ "timer": "hourglass_top", "stopwatch": "timer", "alarm": "alarm" })[runs.said]; size: 20; filled: true; color: Theme.on_tertiary_container }
+                Primitives.QsText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 16
+                    font.features: ({ "tnum": 1 })
+                    setWeight: 700
+                    color: Theme.on_tertiary_container
+                    text: runs.said === "alarm" ? Qt.formatTime(new Date(2000, 0, 1, 0, Timekeeper.alarm), Shared.lockTime === "24" ? "HH:mm" : "h:mm AP")
+                        : runs.said === "timer" ? Sums.clock(Timekeeper.timerLeft, true) : Sums.clock(Timekeeper.watch.worked, false)
+                }
+            }
+        }
+
         TapHandler { id: tap; onTapped: window.toggle() }
         HoverHandler { cursorShape: Qt.PointingHandCursor }
 
-        WidgetFrame { id: frame; panel: window; widget: "Clock"; places: clockSettings; pinned: window.anchorEnabled }
+        WidgetFrame { id: frame; panel: window; widget: "Clock"; places: clockSettings; pinned: window.anchorEnabled; inset: 32 }
     }
 
     // beside the clock, on the side with room, level with it. Made only while it's shown

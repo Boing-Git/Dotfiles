@@ -25,6 +25,31 @@ Singleton {
     function original(path) { return String(path || "").replace(/^.*\/wallpaper\/[a-z]+-[a-z]+[a-z0-9-]*\//, "/").replace(/^.*\/wallpaper-heic\//, "/").replace(/\.(heic|heif|webp)\.png$/i, ".$1") }
     function source(path) { return path ? "file://" + Shared.picture(path).split("/").map(encodeURIComponent).join("/") : "" }
 
+    // small copies of them for the pickers, made once (reading a 4K picture for each took them seconds): `thumb` is a
+    // picture's, or itself until there is one
+    property var thumbs: ({})
+    function thumb(path) { return thumbs[path] ? "file://" + thumbs[path] : source(path) }
+    onWallpapersChanged: if (wallpapers.length) shrinker.running = true
+    Process {
+        id: shrinker
+        // two passes: those there are, then all of them (a line each: the copy, a tab, the picture)
+        command: ["sh", "-c", 'cd "$1" 2>/dev/null || { mkdir -p "$1" && cd "$1"; }; shift; '
+            + 'for all in "" yes; do for p in "$@"; do t=$(printf "%s" "$p" | md5sum | cut -c1-32).jpg; src=$p; case $p in *.[hH][eE][iI][cCfF]|*.[wW][eE][bB][pP]) src=$HEIC$p.png;; esac; '
+            + '[ -n "$all" ] && ! [ "$t" -nt "$src" ] && [ -f "$src" ] && nice -n 15 magick "$src[0]" -auto-orient -resize "400x250^" -quality 85 "$t.new.jpg" 2>/dev/null && mv "$t.new.jpg" "$t"; '
+            + '[ "$t" -nt "$src" ] && printf "%s/%s\t%s\n" "$PWD" "$t" "$p"; done; echo; done', "sh",
+            (Quickshell.env("XDG_CACHE_HOME") || root.home + "/.cache") + "/dotfiles-wallpapers/small"].concat(root.wallpapers)
+        environment: ({ HEIC: Shared.heicDir })
+        stdout: SplitParser {
+            property var found: ({})
+            onRead: line => {
+                const at = line.indexOf("\t")
+                if (at > 0) { found[line.slice(at + 1)] = line.slice(0, at); return }
+                root.thumbs = found
+                found = {}
+            }
+        }
+    }
+
     // ── how it lies on a screen of another shape ── "whole" (all of it, on itself blurred) or "crop" (it fills the
     // screen), kept by scripts/wallpaper, which shows the one that's up that way at once
     property string fit: "whole"
@@ -43,9 +68,9 @@ Singleton {
     readonly property alias making: colours.running
     function wear(path) {
         const file = String(path).replace(/^file:\/\//, "")
-        Quickshell.execDetached([scripts + "wallpaper", file, "--transition-type", Shared.wallpaperTransition, "--transition-angle", "30", "--transition-step", "90"])
         colours.running = false
-        colours.command = [scripts + "theme-apply.sh", "wear", file, ""]
+        // (the picture first, and the colours made gently: they come after it, and it comes in smoothly)
+        colours.command = ["sh", "-c", '"$1/wallpaper" "$2" --transition-type "$3" --transition-angle 30 --transition-step 90; exec nice -n 10 "$1/theme-apply.sh" wear "$2" ""', "sh", scripts, file, Shared.wallpaperTransition]
         colours.running = true
     }
     Process {

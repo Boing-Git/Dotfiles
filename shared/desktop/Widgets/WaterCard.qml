@@ -24,7 +24,7 @@ DesktopCard {
         width: 72
         height: parent.height - 32
         radius: Math.max(0, root.corner - 16)
-        color: Theme.part(Theme.surface_container_highest, false, true)
+        color: Theme.part(Theme.surface_container_highest, true, true)
         Primitives.Squircle {
             id: level
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
@@ -62,7 +62,7 @@ DesktopCard {
                 spacing: 4
                 Rectangle {
                     width: 14; height: 32; radius: 7
-                    color: Theme.part(Theme.surface_container_highest, false, true)
+                    color: Theme.part(Theme.surface_container_highest, true, true)
                     Rectangle {
                         readonly property real full: Math.min(1, (DesktopNotes.water[modelData.key] || 0) / root.goal)
                         anchors.bottom: parent.bottom

@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import "../theme"
 
 // Edit mode for the desktop: the wallpaper shrinks (desktop/DesktopStage.qml draws it, over the windows), the
@@ -97,6 +98,77 @@ Singleton {
     property var spots: ({})          // (WidgetFrame.qml keeps it: key → { x, y, size })
     function note(key, spot) { const s = Object.assign({}, spots); s[key] = spot; spots = s }
     function lay(layout) { for (const k in layout) place(k, layout[k]) }
+
+    // ── room ── how much of the other widgets (those that are on) this box would lie on, px²
+    function others(key) {
+        const on = {}, at = key.split("@")[1]
+        for (const w of widgets) on[w.name] = !!Vars[w.key]
+        return Object.keys(spots).filter(k => k !== key && k.split("@")[1] === at && on[k.split("@")[0]]).map(k => spots[k])
+    }
+    function lap(x, y, w, h, s) { return Math.max(0, Math.min(x + w, s.x + s.w * s.size) - Math.max(x, s.x)) * Math.max(0, Math.min(y + h, s.y + s.h * s.size) - Math.max(y, s.y)) }
+    function over(key, x, y, w, h) { return others(key).reduce((sum, s) => sum + lap(x, y, w, h, s), 0) }
+    // the place nearest to x, y where it lies on none of them, or on as little as can be
+    function free(key, x, y, w, h) {
+        const all = others(key), screen = Quickshell.screens.find(s => s.name === key.split("@")[1])
+        if (!screen) return Qt.point(x, y)
+        const maxX = Math.max(0, screen.width - w), maxY = Math.max(0, screen.height - h)
+        let best = Qt.point(Math.min(x, maxX), Math.min(y, maxY)), least = Infinity
+        const look = (a, b) => {
+            // (a gap round it counts too, but less than going far)
+            const cost = all.reduce((sum, s) => sum + lap(a, b, w, h, s) * 100 + (lap(a - 12, b - 12, w + 24, h + 24, s) > 0 ? 40 : 0), 0) + Math.hypot(a - x, b - y)
+            if (cost < least) { least = cost; best = Qt.point(a, b) }
+        }
+        look(best.x, best.y)
+        for (let a = 0; ; a = Math.min(maxX, a + 24)) {
+            for (let b = 0; ; b = Math.min(maxY, b + 24)) { look(a, b); if (b >= maxY) break }
+            if (a >= maxX) break
+        }
+        return best
+    }
+    // one that is switched on finds a free place, if it would land on others. (Not as the shell starts: then they
+    // are where they were left. A preset says where they go right after, so that stands)
+    property var were: null
+    readonly property var switched: widgets.map(w => !!Vars[w.key])
+    onSwitchedChanged: {
+        const before = were
+        were = switched
+        if (!before || !started) return
+        const fresh = widgets.filter((w, i) => switched[i] && !before[i] && w.key !== "desktopIconsEnabled")
+        if (fresh.length) { settling.names = settling.names.concat(fresh.map(w => w.name)); settling.restart() }
+    }
+    property bool started: false
+    Timer { interval: 3000; running: true; onTriggered: root.started = true }
+    Timer {
+        id: settling
+        property var names: []
+        interval: 200
+        onTriggered: {
+            const which = names
+            names = []
+            for (const k in root.spots) {
+                const s = root.spots[k], w = s.w * s.size, h = s.h * s.size
+                if (which.indexOf(k.split("@")[0]) < 0 || root.waiting[k] || root.over(k, s.x, s.y, w, h) === 0) continue
+                const at = root.free(k, s.x, s.y, w, h)
+                root.place(k, { x: Math.round(at.x), y: Math.round(at.y), size: s.size })
+                delete root.waiting[k]
+            }
+        }
+    }
+    // what the shell itself has standing on the desktop ({ screen: { x, y, width, height } }: the clock pill at an
+    // edge): a widget saved under it stands beside it instead
+    property var pills: ({})
+    function pill(screen, box) { const p = Object.assign({}, pills); if (box) p[screen] = box; else delete p[screen]; pills = p }
+    function beside(screen, x, y, w, h) {
+        const p = screen ? pills[screen.name] : null
+        if (!p || raised || x + w <= p.x || y + h <= p.y || x >= p.x + p.width || y >= p.y + p.height) return Qt.point(x, y)
+        // (out by the shortest way there is)
+        const ways = [[p.x + p.width + 12 - x, 0], [p.x - 12 - w - x, 0], [0, p.y + p.height + 12 - y], [0, p.y - 12 - h - y]]
+            .filter(([a, b]) => x + a >= 0 && y + b >= 0 && x + a + w <= screen.width && y + b + h <= screen.height)
+            .sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))
+        return ways.length ? Qt.point(x + ways[0][0], y + ways[0][1]) : Qt.point(x, y)
+    }
+    // are there windows on the desktop you see on this screen
+    function covered(screen) { const w = screen ? Hyprland.monitorFor(screen)?.activeWorkspace : null; return !!w && w.toplevels.values.length > 0 }
 
     // the desktop's menu, asked for by a widget (DesktopWidgets.qml opens it): `page` one of DesktopMenu's
     signal asked(var screen, real x, real y, string widget, string page)

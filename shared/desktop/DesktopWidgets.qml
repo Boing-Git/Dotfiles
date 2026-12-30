@@ -12,6 +12,7 @@ import ".."   // SettingsApply (a singleton of the shell folder's qmldir)
 // each on every screen, and the small cards in one (Widgets/DesktopCards.qml). Settings app → Widgets switches each on and styles it; in edit mode
 // (DesktopEdit) drag one to place it (it stays there in every shell). In game mode they are torn down.
 Scope {
+    id: root
     // false until the shell is ready for them
     property bool ready: true
     // each keeps its place in Puffy's settings file (~/.config/boing/quickshell.conf), so one stays
@@ -30,7 +31,12 @@ Scope {
     // the song's cover as the wallpaper (a click on it in any player), and what it has to know
     Binding { target: AlbumWall; property: "other"; value: NowPlaying.player }
     Binding { target: Wallpapers; property: "wanted"; value: wantsWallpapers || AlbumWall.shown || DesktopEdit.wanted || icons.instances.some(i => i.menuOpen) }
-    Connections { target: Wallpapers; function onShownChanged() { AlbumWall.look(Wallpapers.shown) } }
+    Connections { target: Wallpapers; function onShownChanged() {
+        // (the picture itself: an effect or another fit draws the same one anew)
+        const now = {}
+        for (const s in Wallpapers.shown) now[s] = Looks.original(Wallpapers.shown[s])
+        AlbumWall.look(now)
+    } }
     Variants { model: screens; AlbumWallpaper {} }
     // the wallpaper itself, under every widget: a click sends the cover on it back to the player, a right-click
     // has the desktop's menu
@@ -54,6 +60,8 @@ Scope {
             }
         }
     } } }
+    // the pictures for its menu and for edit mode are ready before they're asked for
+    Timer { interval: 5000; running: root.ready; onTriggered: Looks.load() }
     // edit mode: a right-click on the wallpaper, or `qs ipc call widgets edit`
     Variants { model: screens; DesktopStage {} }
     IpcHandler {
@@ -61,9 +69,9 @@ Scope {
         function edit(): void { DesktopEdit.wanted ? DesktopEdit.done() : DesktopEdit.start() }
         // the clock's timer, stopwatch and alarm, on the screen you are on (Super + Ctrl + C: hypr/modules/dialBinds.lua)
         function clock(): void { (clocks.instances.find(c => c.screen?.name === Hyprland.focusedMonitor?.name) ?? clocks.instances[0])?.toggle() }
-        // where they are, and back there (a preset: scripts/parts/presets.py)
+        // where they are, and back there (a preset: scripts/parts/presets.py; its wallpaper shows, so a cover on it goes)
         function spots(): string { return JSON.stringify(DesktopEdit.spots) }
-        function lay(spots: string): void { try { DesktopEdit.lay(JSON.parse(spots)) } catch (e) { console.warn("widgets lay: " + e) } }
+        function lay(spots: string): void { if (AlbumWall.shown) AlbumWall.fade(); try { DesktopEdit.lay(JSON.parse(spots)) } catch (e) { console.warn("widgets lay: " + e) } }
     }
     // the wallpapers, in every shell (Super + Ctrl + W: hypr/modules/dialBinds.lua)
     IpcHandler { target: "wallpaper"; function toggle(): void { DesktopEdit.toggle("wallpaper") } }

@@ -32,7 +32,7 @@ Item {
             fillItem: big.status === Image.Ready ? big : small
             readonly property real tw: Math.max(1, fillItem.implicitWidth)
             readonly property real th: Math.max(1, fillItem.implicitHeight)
-            readonly property real fit: Math.max(root.width / tw, root.height / th) * root.zoom
+            readonly property real fit: Math.max(root.width / tw, root.height / th) * Math.max(1.01, root.zoom)   // (a hair bigger than its outline: exactly as big, its edge shows as a line)
             fillTransform: PlanarTransform.fromRotate(root.upright ? -root.rotation : 0, root.width / 2, root.height / 2)
                 .times(PlanarTransform.fromAffineMatrix(fit, 0, 0, fit, (root.width - tw * fit) / 2, (root.height - th * fit) / 2))
             scale: Qt.size(root.width / 100, root.height / 100)
