@@ -9,6 +9,13 @@
 #                                  Launcher, VSCodium, virtual machines ...
 #   omniformis install links       only the links, the fonts and the launcher entries: after a pull
 #                                  that added or moved something. No password, no packages
+#   omniformis install --dry-run   any of the above, said and not done: no password, no packages,
+#                                  no links moved, nothing downloaded. Also: links --dry-run,
+#                                  --apps --dry-run
+#   omniformis install restore     put back the newest <name>.bak-<time> each link replaced, keeping
+#                                  the OmniFormis link itself as <name>.omniformis-<time>. A file you
+#                                  made yourself since is left alone, and said. Packages, services
+#                                  and the colour schemes are not undone. Also: restore --dry-run
 #
 # On NixOS the programs and most links come from the Home Manager module, at the rebuild. On Arch the
 # programs are the lists in aur/PKGBUILD, and the system is brought up to date first. It asks for your
@@ -20,12 +27,20 @@ repo=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 cfg=${XDG_CONFIG_HOME:-$HOME/.config}
 stamp=$(date +%Y%m%d-%H%M%S)
 missed=()                               # what couldn't be installed; the rest goes on without it
+dry=                                    # --dry-run: say every change, make none of them
 
 say() { printf '\n\e[1m%s\e[0m\n' "$*"; }
 die() { echo "$*" >&2; exit 1; }
 has() { command -v "$1" >/dev/null; }
+plan() { echo "would $*"; }             # a dry run's line for a change it is not making
 
 link() { # link SRC DST
+    if [ -n "$dry" ]; then
+        if [ "$(readlink -f "$2" 2>/dev/null)" = "$(readlink -f "$1")" ]; then echo "keep $2 (already OmniFormis)"
+        elif [ -e "$2" ] || [ -L "$2" ]; then plan "keep your old $2 as $2.bak-$stamp, then link $2 -> $1"
+        else plan "link $2 -> $1"; fi
+        return
+    fi
     [ "$(readlink -f "$2")" = "$(readlink -f "$1")" ] && return
     if [ -L "$2" ] && [ ! -e "$2" ]; then rm "$2"        # a dead link: nothing to keep
     elif [ -e "$2" ]; then mv "$2" "$2.bak-$stamp"; echo "kept your old $2 as $2.bak-$stamp"; fi
@@ -83,18 +98,23 @@ approved() { PATH=${quiet:+$quiet:}$PATH "$@"; }
 
 # on both systems: what programs write into, which Home Manager can't link
 links_everywhere() {
-    mkdir -p "$cfg" ~/.local/bin
+    [ -n "$dry" ] || mkdir -p "$cfg" ~/.local/bin
     # matugen writes the generated themes in here, so it is a copy of its own, never a link. It
     # starts with Gruvbox: Material You's colours are made from the first wallpaper you choose
     if [ ! -e "$cfg/color-schemes" ]; then
-        cp -r "$repo/color-schemes" "$cfg/color-schemes"
-        ln -sf "$cfg"/color-schemes/gruvbox-medium/dark/* "$cfg/color-schemes/current/"
-        # so it's a new home: the Guide opens at the first login, once, and asks for what a fresh
-        # system lacks (the network, Bluetooth, a browser)
-        local guide=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide
-        if [ ! -e "$guide/settings.json" ]; then
-            mkdir -p "$guide"
-            printf '{\n  "login": true,\n  "start": true\n}\n' > "$guide/settings.json"
+        if [ -n "$dry" ]; then
+            plan "copy the colour schemes to $cfg/color-schemes, starting on Gruvbox"
+            plan "open the Guide at the first login, once"
+        else
+            cp -r "$repo/color-schemes" "$cfg/color-schemes"
+            ln -sf "$cfg"/color-schemes/gruvbox-medium/dark/* "$cfg/color-schemes/current/"
+            # so it's a new home: the Guide opens at the first login, once, and asks for what a fresh
+            # system lacks (the network, Bluetooth, a browser)
+            local guide=${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-guide
+            if [ ! -e "$guide/settings.json" ]; then
+                mkdir -p "$guide"
+                printf '{\n  "login": true,\n  "start": true\n}\n' > "$guide/settings.json"
+            fi
         fi
     fi
     # (Home Manager can have linked this one)
@@ -113,37 +133,49 @@ links_arch() {
     link "$cfg/color-schemes/current/starship.toml" "$cfg/starship.toml"
     # fastfetch's logo: the repo comes with NixOS's
     if [ "$(readlink "$repo/config/fastfetch/config.jsonc")" = Nixos.jsonc ]; then
-        ln -sfn Arch.jsonc "$repo/config/fastfetch/config.jsonc"
+        if [ -n "$dry" ]; then plan "point fastfetch at the Arch logo"
+        else ln -sfn Arch.jsonc "$repo/config/fastfetch/config.jsonc"; fi
     fi
     # cava's theme: the repo's link names the author's home folder, and cava won't start without it
     [ -e "$repo/config/cava/themes/custom.ini" ] ||
-        ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"
+        { if [ -n "$dry" ]; then plan "point cava's theme at $cfg/color-schemes/current/cava.ini"
+          else ln -sfn "$cfg/color-schemes/current/cava.ini" "$repo/config/cava/themes/custom.ini"; fi; }
     # and Spotify's colours, the same
     [ -e "$repo/spicetify/Themes/M3E/color.ini" ] ||
-        ln -sfn "$cfg/color-schemes/current/spicetify.ini" "$repo/spicetify/Themes/M3E/color.ini"
+        { if [ -n "$dry" ]; then plan "point Spotify's colours at $cfg/color-schemes/current/spicetify.ini"
+          else ln -sfn "$cfg/color-schemes/current/spicetify.ini" "$repo/spicetify/Themes/M3E/color.ini"; fi; }
 
     # the fonts of the shells, the Settings app and Hyprland's group bar, from Google's own font repo
     # (only the ones you don't have)
-    have=$(fc-list : family) fonts=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omniformis
-    for f in "Google Sans Flex=googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf" \
-             "Google Sans Code=googlesanscode/GoogleSansCode%5Bwght%5D.ttf" \
-             "Rubik=rubik/Rubik%5Bwght%5D.ttf"; do
-        name=${f%%=*} file=${f#*=}
-        [[ $have == *"$name"* ]] && continue
-        mkdir -p "$fonts"
-        ttf=$fonts/${file%%/*}.ttf
-        if curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/$file" -o "$ttf.part"; then mv "$ttf.part" "$ttf"
-        else rm -f "$ttf.part"; echo "couldn't download the font $name: get it from https://fonts.google.com"; fi
-    done
-    [ ! -d "$fonts" ] || fc-cache "$fonts"
+    fonts=${XDG_DATA_HOME:-$HOME/.local/share}/fonts/omniformis
+    if [ -n "$dry" ]; then
+        plan "download the fonts you don't have (Google Sans Flex, Google Sans Code, Rubik) into $fonts"
+    else
+        have=$(fc-list : family)
+        for f in "Google Sans Flex=googlesansflex/GoogleSansFlex%5BROND,opsz,slnt,wdth,wght%5D.ttf" \
+                 "Google Sans Code=googlesanscode/GoogleSansCode%5Bwght%5D.ttf" \
+                 "Rubik=rubik/Rubik%5Bwght%5D.ttf"; do
+            name=${f%%=*} file=${f#*=}
+            [[ $have == *"$name"* ]] && continue
+            mkdir -p "$fonts"
+            ttf=$fonts/${file%%/*}.ttf
+            if curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/$file" -o "$ttf.part"; then mv "$ttf.part" "$ttf"
+            else rm -f "$ttf.part"; echo "couldn't download the font $name: get it from https://fonts.google.com"; fi
+        done
+        [ ! -d "$fonts" ] || fc-cache "$fonts"
+    fi
 
     # the apps (Settings, Screen Time, Emoji, ...) in the launcher
-    mkdir -p ~/.local/share/applications
-    for f in "$repo"/shared/*/dotfiles-*.desktop; do
-        app=~/.local/share/applications/${f##*/}
-        rm -f "$app"                                    # it can be a link into the repo
-        sed "s|/home/boing/Dotfiles|$repo|" "$f" > "$app"
-    done
+    if [ -n "$dry" ]; then
+        plan "write the launcher entries (Settings, Screen Time, Emoji, ...) into ~/.local/share/applications"
+    else
+        mkdir -p ~/.local/share/applications
+        for f in "$repo"/shared/*/dotfiles-*.desktop; do
+            app=~/.local/share/applications/${f##*/}
+            rm -f "$app"                                    # it can be a link into the repo
+            sed "s|/home/boing/Dotfiles|$repo|" "$f" > "$app"
+        done
+    fi
 }
 
 # ---- NixOS ----
@@ -151,6 +183,14 @@ links_arch() {
 nixos() {
     local flake=${NIXOS_FLAKE:-$HOME/Nixos} host=
     links_everywhere
+    if [ -n "$dry" ]; then
+        if [ -e "$flake" ]; then plan "update OmniFormis in $flake and rebuild NixOS from it (your config stays as it is)"
+        elif [ "$(id -un)" = boing ]; then plan "get the system flake into $flake, put this computer's disks in it, and rebuild NixOS"
+        else echo "Your NixOS config has to load OmniFormis first (README: Nix Flake / Home Manager); Boing's own flake would not be fetched."
+        fi
+        say "Dry run: nothing was changed."
+        return
+    fi
     if [ -e "$flake" ]; then
         say "$flake is there already: your config stays as it is"
     elif [ "$(id -un)" = boing ]; then
@@ -182,6 +222,7 @@ listed() { ( . "$repo/aur/PKGBUILD"; declare -n list=$1; printf '%s\n' "${list[@
 
 # installs what isn't there yet (another package that provides it counts); what fails is told at the end
 get() {
+    [ -z "$dry" ] || { plan "install: $*"; return; }
     local lacking p
     mapfile -t lacking < <(pacman -T "$@")
     [ ${#lacking[@]} -gt 0 ] || return 0
@@ -192,6 +233,7 @@ get() {
 
 aur=
 aur_helper() {
+    [ -z "$dry" ] || { plan "use yay or paru for the AUR, building yay first if neither is there"; return; }
     for aur in yay paru; do has $aur && return; done
     local dir
     aur=yay dir=$(mktemp -d)
@@ -203,6 +245,7 @@ aur_helper() {
 # the glass for windows: hyprpm builds it for the Hyprland that is running, so only from inside it
 glass_later=
 glass() {
+    [ -z "$dry" ] || { plan "add the glass for windows (hyprglass), from inside Hyprland"; return; }
     has hyprpm || return 0
     if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
         glass_later=yes
@@ -219,6 +262,7 @@ glass() {
 # Never now (it could cut the connection this needs), and not beside another network service: the two would
 # fight over the same adapters. The Guide's first start offers to switch then
 services() {
+    [ -z "$dry" ] || { plan "enable Bluetooth, and NetworkManager unless another network service runs it"; return; }
     local other
     sudo systemctl enable bluetooth || true
     systemctl is-enabled -q NetworkManager 2>/dev/null && return
@@ -229,6 +273,22 @@ services() {
 
 arch() {
     local lacking tool
+    if [ -n "$dry" ]; then
+        say "Dry run: what installing OmniFormis would do here"
+        plan "ask for your password once"
+        plan "bring the system up to date (pacman -Syu) and install what the desktop needs: $(listed depends | paste -sd' ')"
+        say "Linking OmniFormis"
+        links_everywhere
+        links_arch
+        services
+        plan "build the omniformis CLI and the lyrics fetcher into ~/.local (installing rust first if cargo is missing)"
+        aur_helper
+        get $(listed optdepends)
+        glass
+        [ -z "$apps" ] || boings_apps
+        say "Dry run: nothing was changed. Restart, then log in to Hyprland would be the last step."
+        return
+    fi
     ask_once
     say "Installing what the desktop needs"
     sudo pacman -Syu --needed --noconfirm base-devel git
@@ -268,6 +328,7 @@ arch() {
 # not needed by the desktop: the apps and tweaks of the computer OmniFormis is from
 boings_apps() {
     local f ext
+    [ -z "$dry" ] || { plan "install Boing's own apps and tweaks (--apps): Spotify, VSCodium, virtual machines, the fish login shell, ..."; return; }
     say "Installing Boing's own apps (--apps)"
     get unzip file-roller xdg-utils gtk3 desktop-file-utils cairo pango tree gobject-introspection cbonsai \
         fuzzel loupe blanket github-cli cmake ninja pkgconf swappy aubio fftw xkeyboard-config \
@@ -314,10 +375,58 @@ boings_apps() {
     fi
 }
 
+# ---- putting back what the links replaced ----
+
+# The newest <name>.bak-<time> beside each link, back where it was. Only where what stands there now
+# is OmniFormis's own link (or nothing): a file made since is the user's, and stays. The link itself
+# is kept as <name>.omniformis-<time>, so restoring is undoable by hand. What no link replaced --
+# packages, services, the colour schemes copy, the launcher entries -- is not undone, and is said.
+restore() {
+    local -A newest=()
+    local bak orig now target kept=0 skipped=0
+    for bak in "$cfg"/*.bak-[0-9]* ~/.local/bin/*.bak-[0-9]*; do
+        [ -e "$bak" ] || [ -L "$bak" ] || continue
+        orig=${bak%.bak-*}
+        # the stamps sort by time, so the last one seen for a name is its newest
+        [[ -z ${newest[$orig]:-} || $bak > ${newest[$orig]} ]] && newest[$orig]=$bak
+    done
+    if [ ${#newest[@]} -eq 0 ]; then
+        echo "Nothing to restore: no <name>.bak-<time> beside the links in $cfg or ~/.local/bin."
+        return
+    fi
+    for orig in $(printf '%s\n' "${!newest[@]}" | sort); do
+        bak=${newest[$orig]}
+        if [ -L "$orig" ]; then
+            target=$(readlink -f "$orig")
+            case "$target" in
+                "$repo"/* | "$cfg"/color-schemes/*) ;;  # OmniFormis's link: safe to move aside
+                *) echo "left $orig alone: it is a link to $target, not OmniFormis's, so $bak stays"; skipped=$((skipped + 1)); continue ;;
+            esac
+        elif [ -e "$orig" ]; then
+            echo "left $orig alone: you made it since, so $bak stays"
+            skipped=$((skipped + 1)); continue
+        fi
+        if [ -n "$dry" ]; then
+            [ -L "$orig" ] && plan "keep the OmniFormis link $orig as $orig.omniformis-$stamp"
+            plan "restore $bak -> $orig"
+        else
+            [ -L "$orig" ] && mv "$orig" "$orig.omniformis-$stamp"
+            mv "$bak" "$orig"
+            echo "restored $orig (from $bak)"
+        fi
+        kept=$((kept + 1))
+    done
+    [ -n "$dry" ] && say "Dry run: nothing was changed." ||
+        echo "Packages, services, the colour schemes and the launcher entries were not undone."
+    [ $skipped -eq 0 ] || echo "$skipped left alone, above."
+    [ $kept -gt 0 ] || [ $skipped -gt 0 ]
+}
+
 # ---- what was asked ----
 
 # the newest OmniFormis first; when that brought anything, this starts again as the new one
 newest() {
+    [ -z "$dry" ] || { plan "get the newest OmniFormis first, and start again as it if that brought anything"; return 0; }
     [ -z "${DOTFILES_PULLED:-}" ] || return 0
     local head
     head=$(git -C "$repo" rev-parse HEAD)
@@ -326,14 +435,20 @@ newest() {
 }
 
 main() {
-    local ID= ID_LIKE= PRETTY_NAME= system what=${1:-all}
-    apps=
-    case "$*" in
-        "" | links) ;;
-        --apps) apps=yes what=all ;;
-        --no-apps) what=all ;;                  # (how it was asked for before it was the default)
-        *) sed -n '2,/^set /p' "$repo/scripts/install" | sed '$d; s/^# \{0,1\}//'; [[ $1 == -h || $1 == --help ]]; exit ;;
-    esac
+    local ID= ID_LIKE= PRETTY_NAME= system what=all arg
+    apps= dry=
+    for arg in "$@"; do
+        case "$arg" in
+            links | restore) what=$arg ;;
+            --apps) apps=yes ;;
+            --no-apps) ;;                       # (how it was asked for before it was the default)
+            --dry-run) dry=yes ;;
+            -h | --help) sed -n '2,/^set /p' "$repo/scripts/install" | sed '$d; s/^# \{0,1\}//'; return ;;
+            *) sed -n '2,/^set /p' "$repo/scripts/install" | sed '$d; s/^# \{0,1\}//' >&2
+               die "install: '$arg' is not one of: links, restore, --apps, --dry-run" ;;
+        esac
+    done
+    [ -z "$apps" ] || [ "$what" = all ] || die "install: --apps goes with a whole install, not with $what"
     . "${OS_RELEASE:-/etc/os-release}"
     case " $ID $ID_LIKE " in
         *" nixos "*) system=nixos ;;
@@ -341,11 +456,19 @@ main() {
         *) die "OmniFormis installs on NixOS and on Arch Linux (and what is based on it), not on ${PRETTY_NAME:-this system}. Nothing was changed." ;;
     esac
     [ "$(id -u)" != 0 ] || die "Run this as yourself, not as root: it asks for your password itself."
-    [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
-    if [ "$what" = links ]; then
+    # a dry run and a restore change nothing of OmniFormis's own, so they may run from any copy:
+    # that is how you look before you move it to ~/Dotfiles, and how you put things back after
+    if [ -z "$dry" ] && [ "$what" != restore ]; then
+        [ "$repo" -ef "$HOME/Dotfiles" ] || die "OmniFormis runs from ~/Dotfiles, and this copy is in $repo: move or link it there first."
+    elif [ ! "$repo" -ef "$HOME/Dotfiles" ]; then
+        echo "This copy is in $repo, not ~/Dotfiles: a real install would ask you to move it there first."
+    fi
+    if [ "$what" = restore ]; then
+        restore
+    elif [ "$what" = links ]; then
         links_everywhere
         [ $system = nixos ] || links_arch
-        echo "Linked."
+        [ -n "$dry" ] && say "Dry run: nothing was changed." || echo "Linked."
     else
         newest "$@"
         $system

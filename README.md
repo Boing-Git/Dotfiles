@@ -259,6 +259,8 @@ It gets OmniFormis and runs `omniformis install`, which you can run again whenev
 * **Arch Linux**, and what is based on it (EndeavourOS, CachyOS): it asks for your password once, brings the system up to date and installs everything the desktop needs. For my own apps too (Spotify, VSCodium, virtual machines, …), put ` -s -- --apps` after `bash`. At the first login the Guide opens by itself, asks for your keyboard layout, gets you online, turns Bluetooth on and installs the web browser you pick.
 * **NixOS**: the desktop comes from your own system flake, with the module in the next section. My flake is for my computer, so only a user called `boing` gets it, and a `~/Nixos` that is there keeps its config: only its `flake.lock` moves to this OmniFormis, before the rebuild.
 * **Any other distribution**: it says so, and changes nothing.
+* **Look first**: add ` -s -- --dry-run` and it says everything it would do — the system update, the packages, every link and what each one would keep as `<name>.bak-<time>` — and changes nothing, not even the clone when `~/Dotfiles` isn't there yet. `omniformis install links --dry-run` and `--apps --dry-run` work the same way.
+* **Put things back**: `omniformis install restore` returns the newest `<name>.bak-<time>` each link replaced, keeping the OmniFormis link itself as `<name>.omniformis-<time>`. A file you made yourself since is left alone. Packages, services and the colour schemes are not undone. `restore --dry-run` says it first.
 
 ### ❄️ Nix Flake / Home Manager
 

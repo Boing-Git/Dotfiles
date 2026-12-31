@@ -51,6 +51,27 @@ grep -q "not on Ubuntu 24.04" "$tmp/out" && [ ! -e ~/.config ] || fail "Ubuntu w
 rm -rf ~/Dotfiles
 OS_RELEASE="$tmp/ubuntu" bash "$here/scripts/install.sh" >"$tmp/out" 2>&1 && fail "the starter went on on Ubuntu"
 [ ! -e ~/Dotfiles ] || fail "the starter fetched the dotfiles on Ubuntu"
+# a dry run through the starter, with no dotfiles yet: it says the clone, and doesn't make it
+OS_RELEASE="$tmp/arch" bash "$here/scripts/install.sh" --dry-run >"$tmp/out" 2>&1 || fail "the starter's dry run stopped"
+grep -q "would clone OmniFormis into ~/Dotfiles" "$tmp/out" && [ ! -e ~/Dotfiles ] || fail "the starter's dry run cloned"
+
+# a dry run: the whole plan, and nothing done -- no password, no packages, no links, no downloads
+new_home dry
+mkdir -p ~/.config/hypr && echo mine >~/.config/hypr/hyprland.conf
+run arch --dry-run || fail "the dry run stopped"
+grep -q "would keep your old $HOME/.config/hypr as $HOME/.config/hypr.bak-" "$tmp/out" || fail "the dry run doesn't say what it would keep"
+grep -q "would link $HOME/.config/quickshell" "$tmp/out" || fail "the dry run doesn't say what it would link"
+grep -q "would bring the system up to date" "$tmp/out" || fail "the dry run hides the system update"
+grep -q "Dry run: nothing was changed" "$tmp/out" || fail "the dry run doesn't say so"
+[ -z "$(grep -v '^id ' "$CALLS")" ] || fail "the dry run called something: $(cat "$CALLS")"
+[ "$(cat ~/.config/hypr/hyprland.conf)" = mine ] && [ ! -e ~/.config/quickshell ] &&
+    [ ! -e ~/.config/color-schemes ] && [ ! -e ~/.local ] || fail "the dry run changed the home folder"
+run arch links --dry-run || fail "the links dry run stopped"
+grep -q "would link" "$tmp/out" && [ -z "$(grep -v '^id ' "$CALLS")" ] && [ ! -e ~/.config/quickshell ] || fail "the links dry run did something"
+run nixos --dry-run || fail "the NixOS dry run stopped"
+grep -q "has to load OmniFormis" "$tmp/out" && [ -z "$(grep -v '^id ' "$CALLS")" ] || fail "the NixOS dry run did something"
+run arch restore --dry-run || fail "restore with nothing to restore stopped"
+grep -q "Nothing to restore" "$tmp/out" || fail "restore doesn't say there is nothing"
 
 # links, in a home that has a Hyprland config of its own
 new_home links
@@ -71,6 +92,19 @@ run cachyos links || fail "a second time failed"
 [ "$before" = "$(find ~/.config ~/.local | sort)" ] || fail "a second time changed something"
 # (a home that has the dotfiles already isn't a first start)
 rm $guide; run cachyos links; [ ! -e $guide ] || fail "the Guide opens again on a computer that had the dotfiles"
+# restore: the kept Hyprland config back, the OmniFormis link kept beside it, and a file
+# made since left alone with its backup
+mkdir -p ~/.config/btop.bak-20000101-000000 && echo old >~/.config/btop.bak-20000101-000000/btop.conf
+rm ~/.config/btop && mkdir ~/.config/btop && echo new >~/.config/btop/btop.conf
+run cachyos restore --dry-run || fail "the restore dry run stopped"
+grep -q "would restore .*/hypr.bak-.* -> $HOME/.config/hypr" "$tmp/out" || fail "the restore dry run doesn't say what it would put back"
+grep -q "left $HOME/.config/btop alone" "$tmp/out" || fail "the restore dry run would take a file made since"
+[ -L ~/.config/hypr ] && [ "$(cat ~/.config/hypr.bak-*/hyprland.conf)" = mine ] || fail "the restore dry run moved something"
+run cachyos restore || fail "restore stopped"
+[ "$(cat ~/.config/hypr/hyprland.conf)" = mine ] || fail "the old Hyprland config wasn't put back"
+[ -L ~/.config/hypr.omniformis-* ] || fail "the OmniFormis link wasn't kept"
+[ "$(cat ~/.config/btop/btop.conf)" = new ] && [ -e ~/.config/btop.bak-20000101-000000 ] || fail "restore took a file made since"
+grep -q "were not undone" "$tmp/out" || fail "restore doesn't say what it doesn't undo"
 
 # everything, on Arch: what the package lists, and one name that is gone doesn't stop the rest
 new_home arch
