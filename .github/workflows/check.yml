@@ -1,0 +1,33 @@
+# Every test there is, on every push and pull request: scripts/check, the same command
+# CONTRIBUTING asks for before each push. What the runner hasn't got (qmllint, ImageMagick)
+# is SKIPPED or PARTLY in its output, never ok, and a failure anywhere fails this.
+name: Check
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The installer's syntax, before anything runs it
+        run: bash -n scripts/install scripts/install.sh scripts/check
+
+      - name: Every test there is
+        # the tests copy the repo into empty home folders, again and again: /tmp on the
+        # runner is big enough, but a small tmpfs is not, so they get the disk instead
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: bash scripts/check
