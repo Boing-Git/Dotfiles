@@ -59,7 +59,7 @@ stub("firefox", "")
 stub("zen-browser", "")
 (T / "arch").write_text("ID=arch\n")
 (T / "nixos").write_text('ID=nixos\nPRETTY_NAME="NixOS"\n')
-env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS="",
+env = dict(os.environ, S=str(S), HOME=str(T / "home"), PATH=f"{T}/bin:{os.environ['PATH']}", OS_RELEASE=str(T / "arch"), XDG_DATA_DIRS=str(T / "usr/share"),   # (empty would mean the real /usr/share, icons and all: a CI runner has browsers)
            BASICS_SYS=str(T / "sys"), BASICS_ROUTES=str(S / "route"), BASICS_WAIT="1", BASICS_ETC=str(T / "etc"), BASICS_XKB=str(T / "xkb"), BASICS_KEYMAPS=str(T / "keymaps"), NO_ROUTE=HEAD, BACK=ROUTE.format("eth0"))
 env.pop("XDG_DATA_HOME", None)
 env.pop("XDG_CACHE_HOME", None)
