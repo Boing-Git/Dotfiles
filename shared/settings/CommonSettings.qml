@@ -200,8 +200,12 @@ Item {
         }
     }
     property var _then: null
+
+    // what was asked for while another command ran, in order (a running Process takes no new command)
+    property var _waiting: []
     function run(args, then) {
         if (dry) { console.info("settings (dry): " + JSON.stringify(args)); return }
+        if (setter.running) { _waiting = _waiting.concat([{ args: args, then: then }]); return }
         _then = then || null
         setter.command = args
         setter.running = true
@@ -246,6 +250,10 @@ Item {
         onExited: code => {
             if (code !== 0) src.failed(err.text.trim().split("\n")[0] || "That didn't take")
             else if (src._then) src._then()
+            if (running || !src._waiting.length) return
+            const next = src._waiting[0]
+            src._waiting = src._waiting.slice(1)
+            src.run(next.args, next.then)
         }
     }
 }

@@ -424,7 +424,9 @@ PanelWindow {
             matchIndex: dial.found ? ring.selectedIndex : dial.searchMatchIndex
             onTextChanged: dial.searchText = text
             onClicked: dial.searching = true
-            onAccepted: if (dial.applySelected()) { clear(); dial.searching = false }
+
+            // (nothing matches: Enter doesn't open whatever happens to be at the mark)
+            onAccepted: if (dial.searchMatched && dial.applySelected()) { clear(); dial.searching = false }
             onCancelled: dial.searching = false
             onStep: dir => dial.nextMatch(dir)
         }

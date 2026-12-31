@@ -184,10 +184,18 @@ QtObject {
         watchChanges: true
         onFileChanged: reload()
         onLoaded: {
+
+            // a change of ours is about to be written: the file is older than what we have
+            if (root._saveTimer.running) return
             try {
                 const o = JSON.parse(text())
                 if (!o || typeof o !== "object") return
+                const before = root._stored
                 root._stored = o
+
+                // what another process reset is gone from the file: back to its own value
+                for (const type in before) for (const k in before[type])
+                    if (!o[type] || !(k in o[type])) for (const l of root._live[type] || []) if (k in l.defaults) root._put(l.obj, k, l.defaults[k])
                 for (const type in o) for (const l of root._live[type] || []) for (const k in o[type]) root._put(l.obj, k, o[type][k])
                 root.revision++
             } catch (e) { /* empty or broken: keep what we have */ }

@@ -131,7 +131,9 @@ Item {
                 back.interval = from > index ? Math.max(1, (from - 1 - index) * eclipse.cfg.beadStagger) : 1
                 back.restart()
             }
-            Component.onCompleted: if (out) flight.snap(1)
+
+            // (`to` as well: snap leaves it at 0, and then deleting the letter moved nothing)
+            Component.onCompleted: if (out) { flight.to = 1; flight.snap(1) }
             Timer {
                 id: back
                 onTriggered: flight.to = 0

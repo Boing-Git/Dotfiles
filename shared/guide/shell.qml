@@ -251,7 +251,7 @@ ShellRoot {
 
         Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: Qt.exit(0) }
         Shortcut { sequences: ["Alt+Left", "Escape", StandardKey.Back]; enabled: app.over !== "" && !app.ask; onActivated: app.back() }
-        Shortcut { sequences: [StandardKey.Find, "/"]; enabled: !app.starting; onActivated: app.focusSearch() }
+        Shortcut { sequences: [StandardKey.Find, "/"]; enabled: !app.starting && !app.ask; onActivated: app.focusSearch() }
 
         // the arrows, Page Up / Page Down, Home and End (keynav.js), and typing anywhere on a page starts a search
         Item {

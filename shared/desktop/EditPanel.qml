@@ -133,6 +133,12 @@ Primitives.Squircle {
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData[1]
                     Accessible.checked: on
+                    activeFocusOnTab: true
+                    Keys.onSpacePressed: few.picked(modelData[0])
+                    Keys.onReturnPressed: few.picked(modelData[0])
+                    Keys.onEnterPressed: few.picked(modelData[0])
+                    border.width: activeFocus ? 2 : 0
+                    border.color: Theme.on_surface
                     Row {
                         anchors.centerIn: parent
                         spacing: 8
@@ -156,6 +162,12 @@ Primitives.Squircle {
         color: Theme.part(Theme.secondary_container)
         Accessible.role: Accessible.Button
         Accessible.name: text
+        activeFocusOnTab: true
+        Keys.onSpacePressed: used()
+        Keys.onReturnPressed: used()
+        Keys.onEnterPressed: used()
+        border.width: activeFocus ? 2 : 0
+        border.color: Theme.primary
         Primitives.Squircle { anchors.fill: parent; radius: wide.radius; color: Qt.alpha(Theme.on_secondary_container, hit.pressed ? 0.1 : hit.containsMouse ? 0.08 : 0); Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.BezierSpline; easing.bezierCurve: Vars.customStandard } } }
         SymbolIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; text: wide.icon; size: 22; color: Theme.on_secondary_container }
         Primitives.QsText { x: 52; anchors.verticalCenter: parent.verticalCenter; text: wide.text; font.pixelSize: 14; setWeight: 600; color: Theme.on_secondary_container }

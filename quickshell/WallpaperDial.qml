@@ -112,8 +112,8 @@ DialDelegate {
         }
         _spinTo = -1
 
-        // nothing to swap: no search before, and none now
-        if (m.length === 0 && !library.filtered) { searchMatchIndex = -1; return }
+        // nothing to swap: no search before, and none now (nor one still waiting to be swapped in)
+        if (m.length === 0 && !library.filtered) { swapTimer.stop(); searchMatchIndex = -1; return }
         _pendingMatches = m
         swapTimer.restart()
     }
@@ -292,7 +292,9 @@ DialDelegate {
         matchIndex: dial.searchMatchIndex
         onTextChanged: dial.searchText = text
         onClicked: dial.searching = true
-        onAccepted: { dial.applySelected(); clear(); dial.searching = false }
+
+        // (nothing matches: Enter doesn't put on whatever happens to be at the mark)
+        onAccepted: { if (!dial.searchMatched) return; dial.applySelected(); clear(); dial.searching = false }
         onCancelled: dial.searching = false
         onStep: dir => dial.nextMatch(dir)
     }

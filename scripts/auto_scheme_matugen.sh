@@ -19,12 +19,13 @@ fi
 # standard_deviation.r = Hue Variance
 # standard_deviation.g = Saturation Variance
 # standard_deviation.b = Contrast
-METRICS=$(magick "$WALLPAPER" -colorspace HSL -format "%[fx:mean.g] %[fx:maxima.g] %[fx:median.g] %[fx:mean.b] %[fx:maxima.b] %[fx:standard_deviation.r] %[fx:standard_deviation.g] %[fx:standard_deviation.b]" info:)
+# ([0]: a GIF is judged by its first frame, not by all of them run together)
+METRICS=$(magick "${WALLPAPER}[0]" -colorspace HSL -format "%[fx:mean.g] %[fx:maxima.g] %[fx:median.g] %[fx:mean.b] %[fx:maxima.b] %[fx:standard_deviation.r] %[fx:standard_deviation.g] %[fx:standard_deviation.b]" info:)
 read -r MEAN_SAT MAX_SAT MEDIAN_SAT MEAN_BRIGHT MAX_BRIGHT STD_HUE STD_SAT STD_BRIGHT <<< "$METRICS"
 
 # 2. Extract vibrant accent color (crucial for dark/OLED/cyberpunk wallpapers)
 # Filters out pure dark/near-black/muddy pixels (chroma > 40 and brightness > 80)
-ACCENT_HEX=$(magick "$WALLPAPER" -resize 100x100 -depth 8 -colors 16 -format "%c\n" histogram:info: \
+ACCENT_HEX=$(magick "${WALLPAPER}[0]" -resize 100x100 -depth 8 -colors 16 -format "%c\n" histogram:info: \
   | tr -s " " | sed "s/^ *//" | sort -nr \
   | awk '{
       match($0, /#[0-9A-Fa-f]{6}/);
@@ -108,9 +109,11 @@ if [[ "$USE_ACCENT_COLOR" == true && -n "$ACCENT_HEX" ]]; then
     matugen color hex "$ACCENT_HEX" -m "$MODE" -t "$SCHEME" $CONFIG_ARG
     
     # Fix wallpaper path references in generated files when using color hex
+    # (& | and \ mean something to sed: a picture's name can have them)
+    SAFE=$(printf '%s' "$WALLPAPER" | sed 's/[&|\\]/\\&/g')
     for target in "$HOME/.config/color-schemes/material-you/$MODE/hypr-colors.lua" "$HOME/.config/color-schemes/material-you/$MODE/vscode-colors.json"; do
         if [[ -f "$target" ]]; then
-            sed -i "s|image = \"Null\"|image = \"$WALLPAPER\"|g; s|\"wallpaper\": \"[^\"]*\"|\"wallpaper\": \"$WALLPAPER\"|g" "$target" 2>/dev/null || true
+            sed -i "s|image = \"Null\"|image = \"$SAFE\"|g; s|\"wallpaper\": \"[^\"]*\"|\"wallpaper\": \"$SAFE\"|g" "$target" 2>/dev/null || true
         fi
     done
 else

@@ -150,7 +150,7 @@ Singleton {
     // opening the shell reads what can change meanwhile: the week's screen time, the automations,
     // the wallpapers
     onOpenChanged: {
-        if (!open) { Tray.done(); newDevices = []; return }
+        if (!open) { Tray.done(); newDevices = []; if (scanning) scanning.discovering = false; scanning = null; return }
         place()
         wallLister.running = true
         if (Settings.automations) automationLister.running = true
@@ -301,6 +301,9 @@ Singleton {
     // the ones a scan found, in the order it found them (each keeps its place as more turn up). A device that
     // hasn't said its name yet has only its address for one: it waits until it has
     property var newDevices: []
+
+    // the adapter whose scan was started here: it stops as the shell closes
+    property var scanning: null
     function foundAt(d) {
         const i = newDevices.indexOf(d.address)
         return i >= 0 ? i : newDevices.push(d.address) - 1
@@ -313,7 +316,7 @@ Singleton {
             a.enabled ? "Bluetooth is off" : "Bluetooth is on", () => { a.enabled = !a.enabled })]
         if (!a.enabled) return out
         out.push(task(a.discovering ? "Stop scan" : "Scan", a.discovering ? "bluetooth_searching" : "search",
-            a.discovering ? "Stopped scanning" : "Scanning for devices", () => { a.discovering = !a.discovering },
+            a.discovering ? "Stopped scanning" : "Scanning for devices", () => { const scan = !a.discovering; a.discovering = scan; root.scanning = scan ? a : null },
             { on: a.discovering }))
         const title = d => d.name !== "" ? d.name : d.deviceName
         const devs = Bluetooth.devices.values
@@ -420,6 +423,8 @@ Singleton {
 
     // each app's seconds this week, or null without a week of screen time to go by (then no
     // app loses its place for going unused)
+    // (kept: Apps asks again at every look and every letter, and each app's window class is a search of its own)
+    readonly property var weekUsed: { void appCount; return weekUse() }
     function weekUse() {
         const days = usage.days
         if (!Settings.screenTime || !usage.on || days.length < 7 || Object.keys(days[6].apps).length === 0) return null
@@ -443,7 +448,7 @@ Singleton {
     }
 
     function allApps() {
-        const used = weekUse() || {}
+        const used = weekUsed || {}
         const at = id => { const i = placed.indexOf(id); return i < 0 ? placeCount : i }
         return DesktopEntries.applications.values.filter(e => !e.noDisplay)
             .sort((a, b) => (at(a.id) - at(b.id)) || ((used[b.id] || 0) - (used[a.id] || 0)) || a.name.localeCompare(b.name))
@@ -650,7 +655,7 @@ Singleton {
         const items = [
             ["Lock", "lock", "Locked", ["loginctl", "lock-session"]],
             ["Suspend", "bedtime", "Suspending", ["systemctl", "suspend"]],
-            ["Log out", "logout", "Logging out", ["hyprctl", "dispatch", "exit"]],
+            ["Log out", "logout", "Logging out", ["hyprctl", "dispatch", Hyprland.usingLua ? "hl.dsp.exit()" : "exit"]],
             ["Restart", "restart_alt", "Restarting", ["systemctl", "reboot"]],
             ["Shut down", "power_settings_new", "Shutting down", ["systemctl", "poweroff"]]
         ]

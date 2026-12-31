@@ -37,7 +37,9 @@ Page {
                                          .sort((a, b) => a.title.localeCompare(b.title))
     readonly property bool none: q !== "" && !searching && !placesHit.length && !cardsHit.length && !opts.length && !pkgs.length
 
-    onQChanged: wait.restart()
+
+    // (searching from the first letter: "Nothing matches" would show while it waits for the next one)
+    onQChanged: { searching = q !== ""; wait.restart() }
     Component.onCompleted: { if (q !== "") run(); if (!app.railWide) bar.focusInput() }
     Timer { id: wait; interval: 300; onTriggered: page.run() }
     function run() {

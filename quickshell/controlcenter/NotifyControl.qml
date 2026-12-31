@@ -85,9 +85,9 @@ Item {
             fill: notify.info.urgent ? Roles.error_container : notify.shown ? Roles.primary_container : Roles.surface_container_high
             ink: notify.info.urgent ? Roles.on_error_container : notify.shown ? Roles.on_primary_container : Roles.on_surface_variant
             image: notify.info.image
-            symbol: notify.shown ? notify.info.symbol : Prefs.dnd ? "notifications_off" : "notifications_none"
+            symbol: notify.shown ? notify.info.symbol : Notifs.count > 0 ? "clear_all" : Prefs.dnd ? "notifications_off" : "notifications_none"
             note: notify.shown ? notify.info.app + (notify.info.age !== "" ? "  ·  " + notify.info.age : "") : ""
-            title: notify.shown ? notify.info.summary : "All caught up"
+            title: notify.shown ? notify.info.summary : Notifs.count > 0 ? "Clear all" : "All caught up"
             body: notify.shown ? notify.info.body : Prefs.dnd ? "Do not disturb is on: nothing pops out" : ""
         }
     }

@@ -37,7 +37,10 @@ ShellRoot {
     Timer { id: bye; interval: Look.effects.duration; onTriggered: Qt.exit(0) }
 
     function act(what) {
-        if (doing !== "" || !win.picked) return
+        if (doing !== "" || !win.picked || read.running || leaving) return
+
+        // (asked for while the frame still grows: what it grows to is meant)
+        grow.complete()
         const f = still.implicitWidth / win.width, r = win.sel
         doing = what
         said = ""

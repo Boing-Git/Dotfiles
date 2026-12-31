@@ -88,7 +88,9 @@ Item {
             horizontalAlignment: TextInput.AlignRight
             onEditingFinished: {
                 const v = parseFloat(text)
-                if (isFinite(v)) root.moved(Math.max(root.min, Math.min(root.max, +v.toFixed(root.decimals))))
+
+                // (left as it was: nothing to send, or every click in and out would write the setting again)
+                if (isFinite(v) && text !== root.show(root.value)) root.moved(Math.max(root.min, Math.min(root.max, +v.toFixed(root.decimals))))
                 text = Qt.binding(() => root.show(root.value))
             }
         }

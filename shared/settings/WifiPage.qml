@@ -60,6 +60,7 @@ Page {
                 tip: page.shownNet === net.n.name ? "Hide the password" : "Show the password"
                 onClicked: {
                     if (page.shownNet === net.n.name) { page.shownNet = ""; page.shownSecret = ""; return }
+                    auth.wrong = false
                     page.revealing = page.revealing === net.n.name ? "" : net.n.name
                 }
             }
@@ -112,7 +113,9 @@ Page {
             wrong = code !== 0
             if (wrong) return
             page.revealing = ""
-            secret.command = ["nmcli", "-s", "-g", "802-11-wireless-security.psk", "connection", "show", "id", ssid]
+
+            // (-e no: else a : or \ in the password comes with a \ before it)
+            secret.command = ["nmcli", "-s", "-e", "no", "-g", "802-11-wireless-security.psk", "connection", "show", "id", ssid]
             secret.running = true
         }
     }

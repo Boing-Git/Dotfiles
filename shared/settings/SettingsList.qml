@@ -288,7 +288,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: 32
                                             height: 24
-                                            Picture { anchors.centerIn: parent; scale: 0.6; on: true; pic: row.folds ? P.draw(row.kind, row.it.value) || ({}) : ({}) }
+                                            SettingPicture { anchors.centerIn: parent; scale: 0.6; on: true; pic: row.folds ? P.draw(row.kind, row.it.value) || ({}) : ({}) }
                                         }
                                         Txt { anchors.verticalCenter: parent.verticalCenter; role: "labelLarge"; text: page.optionLabel(row.it, row.it.value); color: Colors.primary }
                                         SymbolIcon { anchors.verticalCenter: parent.verticalCenter; text: "arrow_drop_down"; size: 20; color: Colors.primary; rotation: 180 * row.fold }

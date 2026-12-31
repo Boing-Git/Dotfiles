@@ -30,9 +30,14 @@ Singleton {
     property var thumbs: ({})
     function thumb(path) { return thumbs[path] ? "file://" + thumbs[path] : source(path) }
     // (a moment later: its command has the new list only then)
-    onWallpapersChanged: if (wallpapers.length) Qt.callLater(() => { shrinker.running = true })
+    onWallpapersChanged: if (wallpapers.length) Qt.callLater(() => { if (shrinker.running) shrinker.again = true; else shrinker.running = true })
     Process {
         id: shrinker
+
+        // (the list changed while it was at the one before: once more, for the new ones)
+        property bool again: false
+        onExited: if (again) { again = false; running = true }
+
         // two passes: those there are, then all of them (a line each: the copy, a tab, the picture)
         command: ["sh", "-c", 'cd "$1" 2>/dev/null || { mkdir -p "$1" && cd "$1"; }; shift; '
             + 'for all in "" yes; do for p in "$@"; do t=$(printf "%s" "$p" | md5sum | cut -c1-32).jpg; src=$p; case $p in *.[hH][eE][iI][cCfF]|*.[wW][eE][bB][pP]) src=$HEIC$p.png;; esac; '

@@ -36,9 +36,9 @@ Page {
     property int asked: 0
     function search() {
         const q = page.query.trim()
+        const n = ++asked
         if (q === "") { results = []; searching = false; return }
         searching = true
-        const n = ++asked
         app.call(["options", q], j => {
             if (n !== page.asked) return
             page.searching = false
@@ -91,7 +91,13 @@ Page {
         Layout.fillWidth: true
         Layout.bottomMargin: 8
         placeholder: "Search options, e.g. printing, bluetooth, firewall"
-        onTextChanged: { page.query = text; wait.restart() }
+        onTextChanged: {
+            page.query = text
+
+            // (from the first letter: "No option matches" would show while it waits for the next one)
+            page.searching = text.trim() !== ""
+            wait.restart()
+        }
     }
     Flow {
         visible: page.open === "" && page.query === ""

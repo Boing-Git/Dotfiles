@@ -225,6 +225,8 @@ PanelWindow {
     Timer {
         id: endTimer
         onTriggered: {
+            // (another shot is on its way by now)
+            if (tool.phase !== "done") return
             tool.phase = "idle"
             frozen.source = ""
         }
@@ -233,6 +235,7 @@ PanelWindow {
     // ── taking the shot ── cropped and copied; then its thumbnail comes up (peek)
     function shoot() {
         if (phase !== "select" || box.sel.width < 1 || box.sel.height < 1) return
+        endTimer.stop()   // (the shot before may still be on its way out)
         const r = box.sel, f = pixelRatio
         const crop = Math.max(1, Math.round(r.width * f)) + "x" + Math.max(1, Math.round(r.height * f))
             + "+" + Math.round(r.x * f) + "+" + Math.round(r.y * f)
@@ -256,7 +259,8 @@ PanelWindow {
     Process {
         id: worker
         onExited: code => {
-            if (code === 0) { if (tool.cfg.showPeek) peek.show(); else peek.save(); return }
+            // (the next shot started already: this one is kept without its thumbnail)
+            if (code === 0) { if (tool.cfg.showPeek && tool.phase === "done") peek.show(); else peek.save(); return }
             tool.snackText = "Couldn't take the screenshot"
             snackTimer.restart()
         }

@@ -574,7 +574,9 @@ Item {
             }
             root.slipped()
         }
-        onWheel: event => root.scrolled(event.angleDelta.y > 0 ? -1 : 1)
+
+        // (a sideways scroll, or a touchpad's closing event, has no y: not a notch)
+        onWheel: event => { if (event.angleDelta.y !== 0) root.scrolled(event.angleDelta.y > 0 ? -1 : 1) }
     }
 
     // a circle centred on the corner (or the edge's middle), so only a quarter (or half) shows

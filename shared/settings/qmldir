@@ -48,7 +48,7 @@ GuideSettings 1.0 GuideSettings.qml
 KeyChips 1.0 KeyChips.qml
 Page 1.0 Page.qml
 Heading 1.0 Heading.qml
-Picture 1.0 Picture.qml
+SettingPicture 1.0 SettingPicture.qml
 Pictures 1.0 Pictures.qml
 ListRow 1.0 ListRow.qml
 Segment 1.0 Segment.qml

@@ -235,16 +235,17 @@ Item {
                     color: modelData.urgency === NotificationUrgency.Critical ? Theme.error_container : Theme.primary_container
 
                     IconImage {
+                        id: appIcon
                         anchors.centerIn: parent
                         source: Quickshell.iconPath(modelData.appIcon || "", true)
                         implicitSize: 18
-                        visible: modelData.appIcon !== "" && modelData.appIcon !== undefined
+                        visible: source != ""
                         asynchronous: false
                     }
 
                     SymbolIcon {
                         anchors.centerIn: parent
-                        visible: modelData.appIcon === "" || modelData.appIcon === undefined
+                        visible: appIcon.source == ""   // (also an icon the theme doesn't have)
                         text: {
                             const name = (modelData.appName || "").toLowerCase();
                             if (modelData.urgency === NotificationUrgency.Critical) return "\ue000"; // error icon
@@ -384,7 +385,23 @@ Item {
                            ? Theme.error : Theme.on_surface
                     opacity: 0.8
 
+                    // a newer notification takes the card over: it gets its whole time, and isn't
+                    // cleared with the one before it
+                    Connections {
+                        target: rootCard
+                        enabled: rootCard.isPopup
+                        function onModelDataChanged() {
+                            if (!rootCard.modelData) return;
+                            dismissTimer.stop();
+                            rootCard.dismissing = false;
+                            if (!dragArea.drag.active) container.x = 0;
+                            progressBar.width = Qt.binding(() => progressBar.parent.width);
+                            if (countdown.running) countdown.restart();
+                        }
+                    }
+
                     SequentialAnimation {
+                        id: countdown
                         running: rootCard.modelData.urgency !== NotificationUrgency.Critical && isPopup
                         paused: running && cardHover.hovered
                         PauseAnimation { duration: Vars.animationDuration }

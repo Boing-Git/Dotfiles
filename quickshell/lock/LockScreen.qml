@@ -112,8 +112,10 @@ Scope {
     function _makeBlur() {
         if (blurTarget === "" || blurrer.running) return
         blurrer.target = blurTarget
+
+        // ([0]: only the first frame of a moving picture, else magick writes a file per frame)
         blurrer.exec(["sh", "-c",
-            'test -s "$2" || { mkdir -p "$(dirname "$2")" && magick "$1" -resize "1280x720^" $3 -quality 92 "$2.part.jpg" && mv "$2.part.jpg" "$2"; }',
+            'test -s "$2" || { mkdir -p "$(dirname "$2")" && magick "$1[0]" -resize "1280x720^" $3 -quality 92 "$2.part.jpg" && mv "$2.part.jpg" "$2"; }',
             "sh", wallpaper, blurTarget, Prefs.lockBlur > 0 ? "-blur 0x" + (Prefs.lockBlur * 2.4) : ""])
     }
     Process {
@@ -278,6 +280,10 @@ Scope {
     }
 
     function type(text, shift) {
+        // still showing "wrong": that password goes first, so this letter starts the next one
+        // (the timer would have cleared it along with the wrong one)
+        if (wrong) { wrongTimer.stop(); wrong = false; clear() }
+
         // a letter tells whether Caps Lock is on
         const up = text !== text.toLowerCase(), low = text !== text.toUpperCase()
         if (up || low) capsLock = up !== shift
@@ -339,7 +345,8 @@ Scope {
     property string _answer: ""
 
     function submit() {
-        if (count === 0 || checking || !covered) return
+        // (`wrong`: a second Enter would send the same wrong password again, and use up a try)
+        if (count === 0 || checking || wrong || !covered) return
         _answer = password
         note = ""
         checking = true

@@ -53,7 +53,7 @@ Page {
         current = "material-you"
         if (dry) { console.info("settings (dry): theme-apply wear " + choices.join(" ")); return }
         // (detached from this app's pipes, as setScheme's)
-        setter.exec(["sh", "-c", 'exec setsid "$0" wear "" "$@" </dev/null >/dev/null 2>&1', applyScript, mode].concat(choices))
+        change("wear " + choices.filter((c, i) => i % 2 === 0).join(" "), ["sh", "-c", 'exec setsid "$0" wear "" "$@" </dev/null >/dev/null 2>&1', applyScript, mode].concat(choices))
     }
     function pickKind(k) { wear(["scheme", k, "colour", own ? made : ""]) }
 
@@ -115,8 +115,7 @@ Page {
         mode = m
         if (dry) { console.info("settings (dry): omniformis theme set " + name + " " + m); return }
         // no pipe of ours reaches set-theme.sh: once this Process is done, its next echo would die of SIGPIPE halfway through the switch
-        setter.command = ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec setsid "$bin" theme set "$1" "$2" </dev/null >/dev/null 2>&1', "sh", name, m]
-        setter.running = true
+        change("theme", ["sh", "-c", 'bin="$HOME/.local/bin/omniformis"; [ -x "$bin" ] || bin=omniformis; exec setsid "$bin" theme set "$1" "$2" </dev/null >/dev/null 2>&1', "sh", name, m])
     }
 
     Process {
@@ -150,13 +149,26 @@ Page {
     function setWallpaper(kind, value) {
         page[kind] = value
         if (dry) { console.info("settings (dry): wallpaper " + kind + " " + value); return }
-        setter.command = [wallpaperScript, kind, value]
+        change(kind, [wallpaperScript, kind, value])
+    }
+
+    // one change at a time (a theme cut off halfway leaves half of each); the newest of each kind waits its turn
+    property var waiting: []
+    function change(kind, args) {
+        if (setter.running) { waiting = waiting.filter(w => w.kind !== kind).concat([{ kind: kind, args: args }]); return }
+        setter.command = args
         setter.running = true
     }
     Process {
         id: setter
         stderr: StdioCollector { id: err }
-        onExited: code => { if (code !== 0) page.failed(err.text.trim().split("\n")[0] || "The theme didn't change") }
+        onExited: code => {
+            if (code !== 0) page.failed(err.text.trim().split("\n")[0] || "The theme didn't change")
+            if (!page.waiting.length) return
+            const next = page.waiting[0]
+            page.waiting = page.waiting.slice(1)
+            page.change(next.kind, next.args)
+        }
     }
 
     Heading { text: "Mode" }

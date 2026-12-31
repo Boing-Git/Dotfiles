@@ -58,7 +58,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: Look.effects.duration; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.effects.bezier } }
                 }
 
-                Picture { id: drawing; x: 16; y: 14; pic: b.pic; on: b.on }
+                SettingPicture { id: drawing; x: 16; y: 14; pic: b.pic; on: b.on }
                 Txt {
                     x: 6
                     width: parent.width - 12

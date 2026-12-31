@@ -149,6 +149,12 @@ Item {
                 searchInput._deliberateFocusLoss = true;
                 root.returnPressed(event);
             }
+
+            // (the number pad's Enter)
+            Keys.onEnterPressed: (event) => {
+                searchInput._deliberateFocusLoss = true;
+                root.returnPressed(event);
+            }
             Keys.onEscapePressed: (event) => {
                 searchInput._deliberateFocusLoss = true;
                 root.escapePressed(event);

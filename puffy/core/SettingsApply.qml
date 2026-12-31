@@ -70,7 +70,13 @@ QtObject {
                 console.warn("SettingsApply: couldn't take " + key + " = " + now[key] + " from variables.js: " + e);
             }
         }
-        if (reloadShell && !writer.running)
+        if (!reloadShell)
+            return;
+
+        // (while this shell is still writing, the reload waits for its last write)
+        if (writer.running)
+            writer.reloadShell = true;
+        else
             Quickshell.reload(false);
     }
 

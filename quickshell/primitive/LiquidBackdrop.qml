@@ -97,7 +97,7 @@ Item {
 
                 Image {
                     anchors.fill: parent
-                    source: Backdrop.wallpaper === "" ? "" : Backdrop.fileUrl(Backdrop.wallpaper)
+                    source: Backdrop.seen === "" ? "" : Backdrop.fileUrl(Backdrop.seen)
                     sourceSize: Backdrop.sharpSize
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true

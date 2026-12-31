@@ -345,7 +345,9 @@ Singleton {
         id: clipLister
         command: ["sh", "-c", 'umask 077; mkdir -p "$1"; cliphist list | head -n 30 | while IFS="$(printf \'\\t\')" read -r id preview; do\n'
             + '  case "$preview" in "[[ binary data"*) test -s "$1/$id" || cliphist decode "$id" > "$1/$id";; esac\n'
-            + '  printf "%s\\t%s\\n" "$id" "$preview"\ndone', "sh", root.clipCache]
+            + '  printf "%s\\t%s\\n" "$id" "$preview"\ndone\n'
+            // (pictures that fell off the list go: the folder is in memory)
+            + 'keep=" $(cliphist list | head -n 30 | cut -f1 | tr "\\n" " ")"; for f in "$1"/*; do case "$keep" in *" ${f##*/} "*) ;; *) rm -f -- "$f";; esac; done', "sh", root.clipCache]
         stdout: StdioCollector {
             onStreamFinished: root.copies = text.split("\n").filter(l => l.indexOf("\t") > 0).map(l => {
                 const tab = l.indexOf("\t"), id = l.slice(0, tab), preview = l.slice(tab + 1).trim()
@@ -375,7 +377,7 @@ Singleton {
         id: wallLister
         property string was: ""
         // (a HEIC / HEIF / WebP gets the PNG its picture is drawn from, Shared.picture: made once)
-        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -iE "\\.(hei[cf]|webp)$" | xargs -r -d "\\n" "$1" readable >/dev/null; printf "%s\\n" "$list" | while IFS= read -r f; do [ -z "$f" ] || printf "%s\\t%s\\n" "$f" "$(readlink -f "$f")"; done', "sh", root.script("wallpaper")]
+        command: ["sh", "-c", 'list=$(find -L "$HOME/Pictures/Wallpapers" -maxdepth 3 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.heic" -o -iname "*.heif" \\) 2>/dev/null | sort | head -n 500); printf "%s\\n" "$list" | grep -iE "\\.(hei[cf]|webp)$" | xargs -r -d "\\n" "$1" readable >/dev/null; [ -z "$list" ] || { printf "%s\\n" "$list"; printf "%s\\n" "$list" | xargs -d "\\n" readlink -m --; } | awk "{ a[NR] = \\$0 } END { n = NR / 2; for (i = 1; i <= n; i++) print a[i] \\"\\\\t\\" a[i + n] }"', "sh", root.script("wallpaper")]
         stdout: StdioCollector { onStreamFinished: { if (text !== wallLister.was) { wallLister.was = text; root.files = text.split("\n").filter(l => l !== "").map(l => l.split("\t")) } root.looked = true } }
     }
 

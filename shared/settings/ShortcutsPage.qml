@@ -74,6 +74,9 @@ Item {
 
     Item {
         id: catcher
+
+        // the keys go elsewhere (the search box was clicked): recording ends, or Hyprland's shortcuts would stay off
+        onActiveFocusChanged: if (!activeFocus) page.stop()
         Keys.onPressed: e => {
             if (page.recording === "") return
             e.accepted = true

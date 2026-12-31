@@ -111,6 +111,13 @@ Item {
         locked: false 
 
         onLockedChanged: {
+
+            // (not the last unlock's "Welcome back!")
+            if (locked) {
+                errorResetTimer.stop();
+                root.authError = false;
+                root.statusMessage = "";
+            }
             if (locked && !pamContext.active) {
                 pamContext.start();
             }
@@ -321,6 +328,9 @@ Item {
                                 }
                                 onAccepted: {
                                     if (text.length > 0) {
+
+                                        // (the last error's timer would clear this try's words)
+                                        errorResetTimer.stop();
                                         root.authError = false;
                                         root.statusMessage = "Authenticating...";
                                         if (pamContext.active && pamContext.responseRequired) {

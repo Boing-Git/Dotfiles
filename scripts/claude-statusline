@@ -3,9 +3,8 @@
 # (settings.json → statusLine). Reads Claude's JSON on stdin; colours come from the live
 # starship palette, so it follows theme changes.
 in=$(cat)
-model=$(jq -r '.model.display_name // "Claude"' <<<"$in")
-effort=$(jq -r '.effort.level // empty' <<<"$in")
-dir=$(jq -r '.workspace.current_dir // .cwd // empty' <<<"$in"); dir=${dir:-$PWD}
+{ read -r model; read -r effort; read -r dir; } < <(jq -r '.model.display_name // "Claude", .effort.level // "", .workspace.current_dir // .cwd // ""' <<<"$in")
+dir=${dir:-$PWD}
 
 pal=~/.config/starship.toml
 col() { # hex of palette key $1 → "r;g;b" (a grey when the palette is missing)

@@ -21,10 +21,14 @@ Item {
     property string error: ""
     property bool loading: false
     property var _pending: ({})
+
+    // asked to read while a read ran: that one may have the old values, so it is read once more
+    property bool again: false
     signal failed(string text)
 
     function refresh() {
-        if (lister.running) return
+        if (lister.running) { again = true; return }
+        again = false
         loading = true
         lister.command = listArgs
         lister.running = true
@@ -61,7 +65,7 @@ Item {
                 src.loading = false
             }
         }
-        onExited: code => { if (code !== 0) { src.error = src.unavailable; src.loading = false } }
+        onExited: code => { if (code !== 0) { src.error = src.unavailable; src.loading = false } if (src.again) src.refresh() }
     }
     Process {
         id: setter

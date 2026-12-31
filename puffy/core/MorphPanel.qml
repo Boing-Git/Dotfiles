@@ -21,6 +21,10 @@ Primitives.SquircleMask {
     readonly property real corner: open ? openRadius : MorphState.anyExpanded ? MorphState.targetRadius : MorphState.pillRadius
 
     onOpenChanged: open ? MorphState.notifyOpened(openWidth, openHeight, openRadius, panel) : MorphState.notifyClosed()
+
+    // (its monitor unplugged while it's open: the pill would stay counted as open for good)
+    Component.onDestruction: if (open) MorphState.notifyClosed()
+
     function resized() { if (open) MorphState.updateDimensions(openWidth, openHeight, openRadius) }
     onOpenWidthChanged: resized()
     onOpenHeightChanged: resized()

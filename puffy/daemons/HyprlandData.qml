@@ -23,6 +23,12 @@ Singleton {
 
     function flushPendingUpdates() {
         if (pendingWindowsUpdate) {
+
+            // a list still being read may miss this change: read again once it's in
+            if (getClients.running) {
+                eventDebounceTimer.restart();
+                return;
+            }
             pendingWindowsUpdate = false;
             updateWindowList();
         }
@@ -37,7 +43,7 @@ Singleton {
 
         function onRawEvent(event) {
             const eventName = `${event?.name ?? event?.event ?? event?.type ?? ""}`;
-            if (["openwindow", "closewindow", "movewindow", "movewindowv2", "windowtitle", "workspace", "workspacev2", "activewindow", "activewindowv2"].includes(eventName)) {
+            if (["openwindow", "closewindow", "movewindow", "movewindowv2", "windowtitle", "workspace", "workspacev2", "activewindow", "activewindowv2", "fullscreen", "changefloatingmode"].includes(eventName)) {
                 scheduleUpdates();
             }
         }

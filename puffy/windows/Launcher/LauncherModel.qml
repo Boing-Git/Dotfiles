@@ -182,7 +182,7 @@ Item {
     property bool askWaking: false
     property real askWokeAt: 0
     function askWake() {
-        if (askWaking || Date.now() - askWokeAt < 10 * 60 * 1000)
+        if (Vars.assistant === false || askWaking || Date.now() - askWokeAt < 10 * 60 * 1000)
             return;
         askWaking = true;
         waker.running = true;
@@ -194,7 +194,12 @@ Item {
             onRead: line => {
                 var e;
                 try { e = JSON.parse(line); } catch (err) { return; }
-                if (e.type === "ready") rootModel.askWokeAt = Date.now();
+                if (e.type === "ready") {
+                    rootModel.askWokeAt = Date.now();
+
+                    // (nothing asked yet: what stands there is the waking's own "Loading it…")
+                    if (rootModel.askQuestion === "") rootModel.askAnswer = "";
+                }
                 else if (e.type === "error") rootModel.askAnswer = e.text;
             }
         }
@@ -300,7 +305,9 @@ Item {
     // (and opening /ask wakes the model; opening /run reads the automations again)
     onFilterTextChanged: {
         scheduleSync();
-        if (filterText.startsWith("/ask"))
+
+        // (_shownFor: what was typed before; a wake that failed isn't tried again at every letter)
+        if (filterText.startsWith("/ask") && !_shownFor.startsWith("/ask"))
             askWake();
         if (filterText === "/run" || filterText === "/run ")
             automationLister.running = true;

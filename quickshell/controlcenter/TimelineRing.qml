@@ -100,13 +100,14 @@ Item {
     // than `wavePiece` px, so the wave stays round
     readonly property int wavePieces: Math.max(1, Math.ceil(dial.timelineStep / Math.max(0.5, st("wavePiece", 3))))
 
-    // the wave travels while the control is animated
+    // the wave travels while the control is animated and there is a wave (a flat line looks the
+    // same wherever it is: moving it only redrew every piece of it each frame)
     property real wavePhase: 0
     NumberAnimation on wavePhase {
         from: 0; to: Math.PI * 2
         duration: root.st("waveSpeed", 1800)
         loops: Animation.Infinite
-        running: root.dial.open && root.dial.hasTimeline && root.dial.tlAnimated && !Shared.reduceMotion
+        running: root.dial.open && root.dial.hasTimeline && root.dial.tlAnimated && root.waveAmp !== 0 && !Shared.reduceMotion
     }
 
     // how far (degrees) from the gem the line stays hidden. With side buttons: past them,

@@ -21,18 +21,23 @@ if [ -f "$run.pid" ] && kill -0 "$(cat "$run.pid")" 2>/dev/null; then
     kill "$pid"   # (TERM: a job started with & ignores INT)
     while kill -0 "$pid" 2>/dev/null; do sleep 0.05; done   # (the file is whole once it has gone)
     rm -f "$run.pid"
-    notify "Writing it down…" "" 0 "$(cat "$run.note" 2>/dev/null)" >"$run.note"
+
+    # its own from here on: the key can start the next recording while this one is written down
+    wav=$run.$$.wav
+    mv -f "$run.wav" "$wav"
+    note=$(notify "Writing it down…" "" 0 "$(cat "$run.note" 2>/dev/null)")
+    rm -f "$run.note"
+
     # one line, without whisper's notes for the quiet bits ([BLANK_AUDIO], (wind blowing)…)
-    text=$(whisper-cli -m "$model" -f "$run.wav" -nt -np 2>/dev/null |
+    text=$(whisper-cli -m "$model" -f "$wav" -nt -np 2>/dev/null |
         sed 's/\[[^]]*\]//g; s/([^)]*)//g' | tr -s ' \n' '  ' | sed 's/^ *//; s/ *$//')
-    rm -f "$run.wav"
+    rm -f "$wav"
     if [ -n "$text" ]; then
-        notify "Typed" "$text" 3 "$(cat "$run.note")" >/dev/null
+        notify "Typed" "$text" 3 "$note" >/dev/null
         wtype -- "$text"
     else
-        notify "Didn't catch that" "Nothing was said, or the microphone is off" 5 "$(cat "$run.note")" >/dev/null
+        notify "Didn't catch that" "Nothing was said, or the microphone is off" 5 "$note" >/dev/null
     fi
-    rm -f "$run.note"
     exit 0
 fi
 
@@ -40,10 +45,15 @@ for t in pw-record whisper-cli wtype; do
     command -v "$t" >/dev/null || { notify "Dictation needs $t" "It comes with OmniFormis's Nix module: rebuild to get it" >/dev/null; exit 1; }
 done
 if ! [ -f "$model" ]; then
+
+    # one download at a time: the key pressed again would write into the same file
+    exec 9>"$run.lock"
+    flock -n 9 || { notify "Still getting the speech model" "Try again in a moment" >/dev/null; exit 0; }
     notify "Getting the speech model" "Once, about 150 MB" >/dev/null
     mkdir -p "${model%/*}"
     curl -fsSL -o "$model.part" "$url" && mv "$model.part" "$model" ||
         { rm -f "$model.part"; notify "Couldn't get the speech model" "Check the connection, then try again" >/dev/null; exit 1; }
+    exec 9>&-
 fi
 pw-record --rate 16000 --channels 1 "$run.wav" &
 echo $! >"$run.pid"

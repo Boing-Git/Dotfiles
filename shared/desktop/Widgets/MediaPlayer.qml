@@ -214,7 +214,9 @@ Rectangle {
     property string currentTrackId: mprisPlayer ? (mprisPlayer.trackArtist + " - " + (mprisPlayer.trackTitle || "")) : ""
     onCurrentTrackIdChanged: {
         if (isExpanded) {
-            fetchLyrics(mprisPlayer.trackArtist, mprisPlayer.trackTitle || (mprisPlayer.metadata ? mprisPlayer.metadata["xesam:title"] : ""));
+
+            // (the player itself may have gone)
+            fetchLyrics(mprisPlayer?.trackArtist, mprisPlayer?.trackTitle || mprisPlayer?.metadata?.["xesam:title"]);
         }
     }
 
@@ -773,7 +775,7 @@ Rectangle {
                             to: Math.PI * 2
                             duration: 1500
                             loops: Animation.Infinite
-                            running: mprisPlayer && mprisPlayer.isPlaying
+                            running: mediaPlayerRoot.shown && !!mprisPlayer && mprisPlayer.isPlaying
                         }
 
                         onPaint: {

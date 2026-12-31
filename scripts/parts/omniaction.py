@@ -295,8 +295,12 @@ def run(item, files):
             stem = next((name[: -len(e)] for _, exts, _ in shutil.get_unpack_formats() for e in exts
                          if name.lower().endswith(e)), name)
             dest = free(str(Path(f).parent / stem))
-            shutil.unpack_archive(f, dest)
-            notify("Extracted", Path(dest).name)
+            try:
+                shutil.unpack_archive(f, dest)
+            except Exception as e:  # noqa: BLE001 (damaged, locked with a password, no room: each has its own error)
+                notify("Couldn't extract " + name, str(e))
+            else:
+                notify("Extracted", Path(dest).name)
     elif item.startswith("convert:"):
         ext = item.split(":", 1)[1]
         for f in files:
@@ -327,7 +331,10 @@ def run(item, files):
     elif item == "upload":
         links = []
         for f in files:
-            r = subprocess.run(["curl", "-sS", "-F", "file=@" + f, "https://0x0.st"], capture_output=True, text=True)
+
+            # (in quotes: curl ends a bare name at a comma or a semicolon)
+            quoted = f.replace("\\", "\\\\").replace('"', '\\"')
+            r = subprocess.run(["curl", "-sS", "-F", f'file=@"{quoted}"', "https://0x0.st"], capture_output=True, text=True)
             if r.returncode == 0 and r.stdout.startswith("http"):
                 links.append(r.stdout.strip())
         if links:

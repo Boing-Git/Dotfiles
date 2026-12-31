@@ -76,7 +76,10 @@ PanelWindow {
 
         // its angle from the middle mark, -180 .. 180
         const deg = ((Math.atan2(dy, dx) * 180 / Math.PI - ring.anchorDeg) % 360 + 540) % 360 - 180
-        return Math.round((deg - spin.scroll) / spin.stepDeg) + 1
+        const id = Math.round((deg - spin.scroll) / spin.stepDeg) + 1
+
+        // past the last one there's no tile to click
+        return id <= lastId ? id : 0
     }
 
     // ── showing and hiding ──

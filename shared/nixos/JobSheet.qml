@@ -15,6 +15,7 @@ Item {
     readonly property bool running: code < 0
     // the last line nix calls an error: what went wrong, in a sentence
     readonly property string problem: {
+        if (running) return ""
         for (let i = lines.length - 1; i >= 0; i--) if (/^error:|^\s*error:/.test(lines[i])) return lines[i].replace(/^\s*error:\s*/, "")
         return ""
     }
@@ -35,8 +36,22 @@ Item {
     }
     function add(line) {
         const l = line.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, "")
-        lines = lines.length > 4000 ? lines.slice(-3000).concat([l]) : lines.concat([l])
+        waiting.push(l)
+        if (!gather.running) gather.start()
     }
+
+    // a build says hundreds of lines a second, and each new `lines` makes the list again: they go in together
+    readonly property var waiting: []
+    function flush() {
+        gather.stop()
+        if (!waiting.length) return
+        const more = waiting.splice(0)
+        lines = lines.length > 4000 ? lines.slice(-3000).concat(more) : lines.concat(more)
+    }
+    Timer { id: gather; interval: 60; onTriggered: sheet.flush() }
+
+    // (the job has ended: its last lines are read right away)
+    onCodeChanged: if (code >= 0) flush()
     // the job's state as one icon, in the pill and on the sheet: it turns while the job runs (the
     // wait is time itself), and when it ends it stands upright (a stopped turn left the tick at any
     // angle) and pops (done) or shakes once (failed), so the end registers from the corner of an eye

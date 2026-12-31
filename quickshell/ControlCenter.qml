@@ -758,7 +758,7 @@ PanelWindow {
             keys.splice(to, 0, k)
             reordering = true
             controlOrder = keys
-            orderWriter.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"',
+            orderWriter.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
                               "sh", Vars.controlOrderPath, JSON.stringify(keys)])
             const i = keys.indexOf(keep)
             if (i >= 0) { spin.scroll = -i * spin.stepDeg; selectedControl = i }

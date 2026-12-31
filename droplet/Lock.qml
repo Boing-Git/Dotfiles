@@ -47,12 +47,20 @@ Scope {
         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { submit(); return }
         if (event.key === Qt.Key_Escape || (event.key === Qt.Key_U && (event.modifiers & Qt.ControlModifier))) { password = ""; return }
         if (event.key === Qt.Key_Backspace) { password = Array.from(password).slice(0, -1).join(""); return }
-        if (event.text !== "" && event.text.charCodeAt(0) >= 32) { wrong = false; note = ""; password += event.text }
+
+        // (Delete has a text too, a character nobody sees)
+        if (event.key === Qt.Key_Delete || event.text === "" || event.text.charCodeAt(0) < 32) return
+
+        // the next try begun while the wrong one still drips away: it starts from nothing
+        if (wrong) { dripTimer.stop(); password = "" }
+        wrong = false
+        note = ""
+        password += event.text
     }
 
     property string _answer: ""
     function submit() {
-        if (count === 0 || checking) return
+        if (count === 0 || checking || wrong) return
         _answer = password
         checking = true
         pam.start()
@@ -186,7 +194,7 @@ Scope {
                             px.start()
                             grow.start()
                         }
-                        onAliveChanged: if (alive) { fall.y = 0; if (prev) { px.snap(prev.cx); px.start() } }
+                        onAliveChanged: if (alive) { drip.stop(); fall.y = 0; if (prev) { px.snap(prev.cx); px.start() } }
 
                         // wrong: it drips down, a little after the one before it
                         QtObject { id: fall; property real y: 0 }

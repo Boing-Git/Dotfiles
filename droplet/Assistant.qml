@@ -74,6 +74,7 @@ Scope {
         input.text = ""
         steps = []
         answer = ""
+        answerOk = true
         confirmStep = null
         busy = true
         asker.command = ["python3", assistant, "ask", t]
@@ -111,7 +112,12 @@ Scope {
         stdout: SplitParser {
             onRead: line => { try { root.event(JSON.parse(line)) } catch (err) {} }
         }
-        onExited: root.busy = false
+        onExited: {
+            // it ended without a word (it couldn't start, or crashed): say so
+            if (root.busy && root.answer === "" && root.steps.length === 0 && root.confirmStep === null)
+                root.event({ type: "error", text: "Something went wrong: try again" })
+            root.busy = false
+        }
     }
 
     function begin(text) { open(); input.text = text; input.cursorPosition = text.length }

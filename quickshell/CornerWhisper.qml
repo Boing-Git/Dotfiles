@@ -121,9 +121,11 @@ PanelWindow {
         Component.onCompleted: snap(to)
     }
 
-    // the wave travels while music plays; it lies flat (and nothing repaints) otherwise
+    // the wave travels while music plays; it lies flat (and nothing repaints) otherwise, and
+    // under the lock screen, where nobody sees it
     readonly property bool waving: (Prefs.cornerVolume === "music" || Prefs.cornerVolume === "both")
         && Prefs.musicPlaying && hasVolume && !busy && level > 0 && !Shared.reduceMotion
+        && !(Dials.lock && Dials.lock.locked)
     property real wavePhase: 0
     NumberAnimation on wavePhase {
         from: 0; to: Math.PI * 2

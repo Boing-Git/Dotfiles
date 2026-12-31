@@ -44,7 +44,10 @@ Page {
     // shows at once
     property var all: []
     property var gpuUse: ({})
-    readonly property var procs: (sortBy === "gpu" ? all.filter(p => p.pid in gpuUse) : all)
+
+    // (searched before the busiest 15 are taken, so an idle process is found too)
+    readonly property string find: query.trim().toLowerCase()
+    readonly property var procs: all.filter(p => (sortBy !== "gpu" || p.pid in gpuUse) && (!find || p.name.toLowerCase().indexOf(find) >= 0 || p.pid.indexOf(find) >= 0))
         .sort((a, b) => sortBy === "gpu" ? gpuUse[b.pid] - gpuUse[a.pid] : b[sortBy] - a[sortBy]).slice(0, 15)
         .map(p => ({ pid: p.pid, name: p.name, use: sortBy === "gpu" ? gpuUse[p.pid] + " MB of GPU memory" : p.cpu + "% CPU   ·   " + p.mem + "% memory" }))
     Process {
@@ -79,10 +82,6 @@ Page {
                 page.gpuUse = out
             }
         }
-    }
-    readonly property var shown: {
-        const q = query.trim().toLowerCase()
-        return q ? procs.filter(p => p.name.toLowerCase().indexOf(q) >= 0 || p.pid.indexOf(q) >= 0) : procs
     }
     Process { id: killer; onExited: psProc.running = true }
     // ending a process takes two clicks: × asks, "End it" sends TERM (it can save and quit); one
@@ -158,14 +157,14 @@ Page {
         onPicked: id => page.sortBy = id
     }
     Txt {
-        visible: page.sortBy === "gpu" && page.procs.length === 0
+        visible: page.sortBy === "gpu" && !page.find && page.procs.length === 0
         Layout.leftMargin: 16
         role: "bodyMedium"
         text: "Nothing on the GPU that this can see (it reads NVIDIA's list)"
         color: Colors.on_surface_variant
     }
     Repeater {
-        model: page.shown
+        model: page.procs
         ListRow {
             required property var modelData
             readonly property var entry: DesktopEntries.applications.values.length >= 0 ? DesktopEntries.heuristicLookup(modelData.name) : null

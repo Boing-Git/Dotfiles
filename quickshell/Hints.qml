@@ -111,7 +111,7 @@ QtObject {
 
     property Process _writer: Process {}
     function save() {
-        _writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"',
+        _writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
                       "sh", Vars.hintsPath, JSON.stringify(Object.assign({}, seen, { "@touched": touched }))])
     }
 

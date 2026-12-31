@@ -38,9 +38,9 @@ Page {
     property int asked: 0
     function search() {
         const q = page.query.trim()
+        const n = ++asked
         if (q === "") { results = []; searching = false; return }
         searching = true
-        const n = ++asked
         app.call(["search", q, "--from", page.source], j => {
             if (n !== page.asked) return            // a newer search is on its way
             page.searching = false
@@ -69,7 +69,13 @@ Page {
             id: bar
             Layout.fillWidth: true
             placeholder: "Search " + page.source
-            onTextChanged: { page.query = text; wait.restart() }
+            onTextChanged: {
+                page.query = text
+
+                // (from the first letter: "Nothing is called that" would show while it waits for the next one)
+                page.searching = text.trim() !== ""
+                wait.restart()
+            }
         }
         Button {
             id: from

@@ -391,6 +391,7 @@ Item {
         }
         Keys.onEscapePressed: { text = ""; bar.cancelled() }
         Keys.onReturnPressed: bar.accepted()
+        Keys.onEnterPressed: bar.accepted()
         Keys.onTabPressed: bar.step(1)
         Keys.onBacktabPressed: bar.step(-1)
         Keys.onDownPressed: bar.step(1)

@@ -19,7 +19,7 @@ Item {
     property bool needPassword: false
     property bool wrong: false      // the password was, the last time
     readonly property string phrase: job ? job.phrase || "" : ""
-    readonly property bool said: phrase === "" || sayIt.typed.trim().toLowerCase() === phrase
+    readonly property bool said: phrase === "" || sayIt.typed.trim().toLowerCase() === phrase.toLowerCase()
     readonly property bool ready: said && (!needPassword || pwd.typed !== "")
     visible: opacity > 0
     // (what it says comes once the card is there, and is gone before the card goes)

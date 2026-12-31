@@ -80,6 +80,9 @@ def daemon():
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         return 0  # one is running already
+
+    # a mark left by a session that ended while you were away would stop the counting for good
+    IDLE.unlink(missing_ok=True)
     st = {"day": datetime.date.today()}
     st["apps"] = load(st["day"])
     # stopped (logging out): what was counted since the last write is kept

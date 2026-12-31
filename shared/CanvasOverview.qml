@@ -73,7 +73,9 @@ Scope {
         Hyprland.refreshMonitors()
         relist.restart()   // Hyprland answers a moment later
     }
-    function close() { open = false }
+
+    // (a list still being read again after a change would open it once more)
+    function close() { relistLater.stop(); relist.stop(); open = false }
 
     // the real windows: one window moved or resized, or all of them moved together
     // A tiled window can't be put somewhere exactly (Hyprland only places floating ones), so

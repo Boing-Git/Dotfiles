@@ -13,9 +13,14 @@ Page {
     property var info: ({})
     property bool loading: true
     property int days: 30
+    property int asked: 0
     function load() {
+        const n = ++asked
         loading = true
-        app.call(["unused", String(days)], j => { page.loading = false; if (j.error) app.say(j.error, "error"); else page.info = j })
+        app.call(["unused", String(days)], j => {
+            if (n !== page.asked) return            // other days were picked since
+            page.loading = false; if (j.error) app.say(j.error, "error"); else page.info = j
+        })
     }
     Component.onCompleted: load()
     Connections { target: app; function onRevisionChanged() { page.load() } }

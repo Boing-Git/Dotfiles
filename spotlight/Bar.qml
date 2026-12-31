@@ -212,7 +212,7 @@ PanelWindow {
     }
     function flip() {
         const it = item
-        if (!it.flip) return
+        if (!it.flip || !it.on) return
         Sounds.play(it.on() ? "off" : "on")
         it.flip()
     }
@@ -223,6 +223,8 @@ PanelWindow {
         it.set(v)
     }
     function nudge(d) {
+        // (the field is still the last one's slider for a moment after the item changed)
+        if (!item.set) return
         const v = Math.max(0, Math.min(1, Math.round((item.value() + d * 0.05) * 100) / 100))
         if (v === item.value()) { shaker.kick(Ease.calm ? 0 : d * Ease.kick(5)); return }
         level(v)
@@ -263,7 +265,8 @@ PanelWindow {
         settle.stop()
         leaveList()
         Asker.stop()
-        if (Asker.answer !== "") Asker.clear()
+        // (one that was stopped halfway goes too; a question it asked waits)
+        if (!Asker.confirm) Asker.clear()
     }
     function toggle() { open ? close() : show(0) }
     // a shared key (Super + C, D…): opens at `at`; pressed again there, it goes

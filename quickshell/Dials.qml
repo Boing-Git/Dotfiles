@@ -249,7 +249,7 @@ QtObject {
     // writes through the shell, so the folder is made the first time
     property Process _writer: Process {}
     function save() {
-        _writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1"',
+        _writer.exec(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf "%s\\n" "$2" > "$1.tmp" && mv "$1.tmp" "$1"',
                       "sh", Vars.dialPositionsPath, JSON.stringify(moved, null, 2)])
     }
 
